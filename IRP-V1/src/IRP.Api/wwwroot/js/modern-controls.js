@@ -18,10 +18,10 @@ function enhanceText(el){
 }
 function enhanceSelect(sel){
  if(sel.hasAttribute(mark)||sel.multiple)return;
- sel.setAttribute(mark,"combo");
+ sel.setAttribute(mark,"combo");sel.tabIndex=-1;
  const host=document.createElement("span");host.className="arya-modern-combo";
  sel.parentNode.insertBefore(host,sel);host.appendChild(sel);
- const face=document.createElement("button");face.type="button";face.className="arya-combo-face";face.setAttribute("aria-haspopup","listbox");face.setAttribute("aria-expanded","false");
+ const face=document.createElement("button");face.type="button";face.className="arya-combo-face";face.setAttribute("aria-haspopup","listbox");face.setAttribute("aria-expanded","false");face.setAttribute("role","combobox");face.setAttribute("aria-label",sel.getAttribute("aria-label")||sel.getAttribute("name")||"انتخاب");
  const value=document.createElement("span");value.className="arya-combo-value";
  const arrow=document.createElement("span");arrow.className="arya-combo-arrow";arrow.textContent="⌄";face.append(value,arrow);
  const popup=document.createElement("div");popup.className="arya-combo-popup";popup.setAttribute("role","listbox");
@@ -41,7 +41,7 @@ function enhanceSelect(sel){
  };
  const close=()=>{host.classList.remove("open");face.setAttribute("aria-expanded","false");search.value="";};
  const open=()=>{if(sel.disabled)return;draw();host.classList.add("open");face.setAttribute("aria-expanded","true");search.focus()};
- face.addEventListener("click",()=>host.classList.contains("open")?close():open());
+ face.addEventListener("click",()=>host.classList.contains("open")?close():open());\n face.addEventListener("keydown",e=>{if(e.key==="ArrowDown"||e.key==="Enter"||e.key===" "){e.preventDefault();open()}else if(e.key==="Escape"){close()}});
  search.addEventListener("input",draw);
  search.addEventListener("keydown",e=>{if(e.key==="Escape"){close();face.focus()}else if(e.key==="Enter"){const first=popup.querySelector(".arya-combo-option:not(:disabled)");if(first)first.click()}});
  sel.addEventListener("change",draw);

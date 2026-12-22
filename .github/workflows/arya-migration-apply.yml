@@ -89,6 +89,7 @@ jobs:
           set -euo pipefail
           createdb -h 127.0.0.1 -U postgres arya_legacy_ci
           docker run --rm --network host -e PGPASSWORD=design_time_only postgres:16 pg_dump --schema-only --no-owner --no-privileges -h 127.0.0.1 -U postgres -d arya_design_time | psql -h 127.0.0.1 -U postgres -d arya_legacy_ci -v ON_ERROR_STOP=1
+          psql -h 127.0.0.1 -U postgres -d arya_legacy_ci -v ON_ERROR_STOP=1 -c 'ALTER TABLE "BaseMappings" DROP CONSTRAINT IF EXISTS "FK_BaseMappings_BaseCategories_BaseCategoryId"; DROP INDEX IF EXISTS "IX_BaseMappings_BaseCategoryId";'
           dotnet run --configuration Release --project IRP-V1/src/IRP.Api/IRP.Api.csproj > /tmp/arya-legacy-api.log 2>&1 &
           api_pid=$!
           cleanup() {

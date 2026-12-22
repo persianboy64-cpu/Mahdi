@@ -29,6 +29,7 @@ const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
 new Function(controlsCode);
 assert.ok(controlsCode.includes('function enhanceText('), 'Modern text input control is missing.');
 assert.ok(controlsCode.includes('function enhanceSelect('), 'Modern combo control is missing.');
+assert.ok(controlsCode.includes('e.key==="ArrowDown"'), 'Modern combo keyboard navigation is missing.');
 assert.ok(controlsCode.includes('new MutationObserver'), 'Dynamically created controls must also be enhanced.');
 assert.ok(controlsCss.includes('arya-modern-field'), 'Modern text input styles are missing.');
 assert.ok(controlsCss.includes('arya-modern-combo'), 'Modern combo styles are missing.');

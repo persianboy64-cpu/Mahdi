@@ -1,3 +1,4 @@
+// وضعیت: نشانی دریافت بسته آریا از مخزن مستقل Mahdi؛ تغییر این بخش نیازمند تأیید است.
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
@@ -10,7 +11,7 @@ Application.Run(new OnlineSetupForm());
 
 sealed class OnlineSetupForm : Form
 {
-    private const string ManifestUrl = "https://github.com/persianboy64-cpu/IrpDna/releases/latest/download/arya-update.json";
+    private const string ManifestUrl = "https://github.com/persianboy64-cpu/Mahdi/releases/latest/download/arya-update.json";
     private readonly Label _status = new() { Dock = DockStyle.Top, Height = 58, TextAlign = ContentAlignment.MiddleCenter, Text = "در حال بررسی آخرین نسخه آریا..." };
     private readonly ProgressBar _progress = new() { Dock = DockStyle.Top, Height = 24, Style = ProgressBarStyle.Marquee };
     private readonly Button _cancel = new() { Dock = DockStyle.Bottom, Height = 38, Text = "لغو" };

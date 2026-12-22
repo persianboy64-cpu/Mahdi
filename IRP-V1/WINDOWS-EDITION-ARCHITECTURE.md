@@ -144,3 +144,18 @@ Required saved-report behavior:
 - Report sharing does not bypass data-level permissions; row-level restrictions apply before aggregation and export.
 - Backup can be restored on a clean installation.
 - No mode switch silently copies, overwrites, or merges data.
+
+## Current database architecture decision — 2026-12-22
+
+**This section supersedes earlier provider statements in this historical architecture specification. The active implementation is PostgreSQL-only; the previous SQLite provider design is no longer an operational target.**
+
+- API: Npgsql is the only supported EF Core provider. SQLite connection strings and SQLite mode settings are rejected.
+- Windows standalone: PostgreSQL 16 portable binaries are bundled with the application. The desktop manager initializes and starts a local PostgreSQL cluster in %LOCALAPPDATA%/AryaContractorManagement/PostgreSQLData.
+- Credentials: local PostgreSQL administrator and application credentials are generated randomly and protected with Windows DPAPI for the current user.
+- LAN: one host runs the API and PostgreSQL instance; clients connect to the host API and do not open database connections directly.
+- Online: the API connects to the configured PostgreSQL service.
+- Schema lifecycle: EF Core versioned migrations are applied at startup. Legacy PostgreSQL schemas are adopted only after structural and relationship checks, then newer migrations are applied.
+- Packaging: the offline Windows package includes PostgreSQL bin/lib/share and the Visual C++ runtime. The Windows smoke test runs API/RBAC/operation/report checks against a real temporary PostgreSQL cluster.
+- Update rollback: the installer stops PostgreSQL safely before taking a local data-directory snapshot. This is not a substitute for tested pg_dump/pg_restore backup and recovery.
+
+Remaining work: legacy SQLite data import tooling with row-count/checksum verification, full pg_dump/pg_restore backup and recovery tests, LAN multi-client validation, and load testing with at least 50 concurrent users. Until these are complete, the PostgreSQL-only runtime transition is not declared fully accepted for production.

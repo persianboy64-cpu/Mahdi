@@ -11,7 +11,7 @@ permissions:
   checks: write
 concurrency:
   group: arya-quality-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   web-pwa-validation:
     name: Web and PWA validation

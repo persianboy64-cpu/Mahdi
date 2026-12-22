@@ -166,7 +166,7 @@ Quality Gates مربوط به PostgreSQL، orphan audit آزمایشی، Build A
 - درج و حذف Contractor همراه با حذف آبشاری تاریخچه وضعیت موفق شد.
 - آزمون پذیرش ساختار قدیمی فاقد تاریخچه Migration موفق شد؛ این آزمون با کپی schema-only یک دیتابیس آزمایشی و حذف داده تاریخچه شبیه‌سازی شد، نه با دیتابیس واقعی کاربران.
 - API Build موفق شد.
-همچنین اجرای `Arya Quality Gates` شماره ۴۶، شناسه `51104004935`، با نتیجه **success** پایان یافت: Build API، اجرای API و آمادگی اتصال روی PostgreSQL از مسیر Migration، audit رابطه‌ها، Build دسکتاپ و اعتبارسنجی Web/PWA موفق بودند.
+همچنین اجرای `Arya Quality Gates` شماره ۵۶، شناسه `51104004935`، با نتیجه **success** پایان یافت: Build API، اجرای API و آمادگی اتصال روی PostgreSQL از مسیر Migration، audit رابطه‌ها، Build دسکتاپ و اعتبارسنجی Web/PWA موفق بودند.
 
 ## 14. وضعیت CodeQL
 - گردش‌کار CodeQL به v4 ارتقا یافته و API و پروژه‌های Windows به‌صورت صریح build می‌شوند.

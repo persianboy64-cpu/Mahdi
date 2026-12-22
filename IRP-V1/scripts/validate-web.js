@@ -20,4 +20,16 @@ assert.ok(loginStart >= 0 && logoutStart > loginStart, 'Could not isolate login(
 const loginCode = clientCode.slice(loginStart, logoutStart);
 assert.doesNotMatch(loginCode, /await\s+boot\s*\(/, 'Login must not wait for dashboard loading.');
 
-console.log('Web client syntax and login regression checks passed.');
+const controlsJsPath = htmlPath.replace('index.html', 'js/modern-controls.js');
+const controlsCssPath = htmlPath.replace('index.html', 'css/modern-controls.css');
+assert.ok(html.includes('/js/modern-controls.js?v='), 'Modern controls script must be loaded by the application.');
+assert.ok(html.includes('/css/modern-controls.css?v='), 'Modern controls stylesheet must be loaded by the application.');
+const controlsCode = fs.readFileSync(controlsJsPath, 'utf8');
+const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
+new Function(controlsCode);
+assert.ok(controlsCode.includes('function enhanceText('), 'Modern text input control is missing.');
+assert.ok(controlsCode.includes('function enhanceSelect('), 'Modern combo control is missing.');
+assert.ok(controlsCode.includes('new MutationObserver'), 'Dynamically created controls must also be enhanced.');
+assert.ok(controlsCss.includes('arya-modern-field'), 'Modern text input styles are missing.');
+assert.ok(controlsCss.includes('arya-modern-combo'), 'Modern combo styles are missing.');
+console.log('Web client, login and modern controls checks passed.');

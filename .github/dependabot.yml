@@ -1,0 +1,15 @@
+# وضعیت: پایش خودکار وابستگی‌ها؛ به‌روزرسانی‌ها فقط به شکل PR و پس از بررسی پذیرفته می‌شوند.
+version: 2
+updates:
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "review-required"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "review-required"]

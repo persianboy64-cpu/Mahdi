@@ -1,19 +1,34 @@
 $ErrorActionPreference = "Stop"
+# وضعیت: آزمون یکپارچگی PostgreSQL، پشتیبان‌گیری/بازیابی و بار همزمان ۵۰ درخواست؛ تغییرات بعدی این آزمون نیازمند تأیید مالک پروژه است.
 $root = (Get-Location).Path
 $server = Join-Path $root "artifacts/local-server/IRP.Api.exe"
 if (!(Test-Path $server)) { throw "Published local API executable was not found: $server" }
 
 $temp = Join-Path $env:TEMP ("arya-smoke-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Force $temp | Out-Null
-$db = Join-Path $temp "smoke.db"
 $stdout = Join-Path $temp "api.out.log"
 $stderr = Join-Path $temp "api.err.log"
 $port = 5197
+$pgPort = 5198
+$pgBin = Join-Path $root "artifacts/local-server/PostgreSQL/pgsql/bin"
+$pgData = Join-Path $temp "postgres-data"
+$pgLog = Join-Path $temp "postgres.log"
+$pgCtl = Join-Path $pgBin "pg_ctl.exe"
+$initdb = Join-Path $pgBin "initdb.exe"
+$createdb = Join-Path $pgBin "createdb.exe"
+if (!(Test-Path $pgCtl) -or !(Test-Path $initdb) -or !(Test-Path $createdb)) { throw "Portable PostgreSQL binaries were not packaged." }
+$env:PATH = "$pgBin;$env:PATH"
+& $initdb -D $pgData -U postgres --encoding=UTF8 --auth=trust
+if ($LASTEXITCODE -ne 0) { throw "PostgreSQL initdb failed." }
+& $pgCtl -D $pgData -l $pgLog -o "-h 127.0.0.1 -p $pgPort" -w start
+if ($LASTEXITCODE -ne 0) { throw "PostgreSQL server failed to start." }
+& $createdb -h 127.0.0.1 -p $pgPort -U postgres arya_smoke
+if ($LASTEXITCODE -ne 0) { throw "PostgreSQL smoke database creation failed." }
 $url = "http://127.0.0.1:$port"
 $env:ASPNETCORE_URLS = $url
 $env:ASPNETCORE_ENVIRONMENT = "Production"
-$env:IRP_STORAGE = "sqlite"
-$env:ConnectionStrings__Irp = "Data Source=$db"
+$env:IRP_STORAGE = "postgresql"
+$env:ConnectionStrings__Irp = "Host=127.0.0.1;Port=$pgPort;Database=arya_smoke;Username=postgres;Pooling=true"
 $env:Jwt__Issuer = "Arya.Smoke"
 $env:Jwt__Audience = "Arya.Smoke.Client"
 $env:Jwt__SigningKey = "smoke-test-signing-key-which-is-longer-than-thirty-two-characters"
@@ -168,13 +183,63 @@ try {
     if ($backupJson.users | Where-Object { $_.PSObject.Properties.Name -contains "PasswordHash" }) { throw "Backup must not export password hashes." }
     if (!$backupJson.fuelTypes -or !$backupJson.fuelPurchases -or !$backupJson.financialTransactions) { throw "Backup omitted fuel inventory or finance data." }
 
+    # Verify a native PostgreSQL physical backup/restore cycle in an isolated database.
+    $pgDump = Join-Path $pgBin "pg_dump.exe"
+    $pgRestore = Join-Path $pgBin "pg_restore.exe"
+    $psql = Join-Path $pgBin "psql.exe"
+    if (!(Test-Path $pgDump) -or !(Test-Path $pgRestore) -or !(Test-Path $psql)) {
+        throw "PostgreSQL backup/restore utilities were not packaged."
+    }
+    $dumpPath = Join-Path $temp "arya-smoke.dump"
+    & $pgDump --host=127.0.0.1 --port=$pgPort --username=postgres --format=custom --no-owner --file=$dumpPath arya_smoke
+    if ($LASTEXITCODE -ne 0 -or !(Test-Path $dumpPath) -or (Get-Item $dumpPath).Length -le 0) {
+        throw "pg_dump failed to create a non-empty custom-format backup."
+    }
+    & $createdb -h 127.0.0.1 -p $pgPort -U postgres arya_restore
+    if ($LASTEXITCODE -ne 0) { throw "Could not create the isolated PostgreSQL restore database." }
+    & $pgRestore --host=127.0.0.1 --port=$pgPort --username=postgres --dbname=arya_restore --no-owner --exit-on-error $dumpPath
+    if ($LASTEXITCODE -ne 0) { throw "pg_restore failed to restore the PostgreSQL backup." }
+    $sourceContractors = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM "Contractors"').Trim()
+    if ($LASTEXITCODE -ne 0) { throw "Could not read source contractor count for restore verification." }
+    $restoredContractors = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_restore -Atc 'SELECT COUNT(*) FROM "Contractors"').Trim()
+    if ($LASTEXITCODE -ne 0 -or $restoredContractors -ne $sourceContractors) {
+        throw "PostgreSQL restore verification failed: source contractors=$sourceContractors, restored contractors=$restoredContractors."
+    }
+    $sourceMigrations = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM "__EFMigrationsHistory"').Trim()
+    $restoredMigrations = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_restore -Atc 'SELECT COUNT(*) FROM "__EFMigrationsHistory"').Trim()
+    if ($LASTEXITCODE -ne 0 -or $restoredMigrations -ne $sourceMigrations) {
+        throw "PostgreSQL migration history did not survive backup/restore."
+    }
+
+    # Exercise 50 simultaneous authenticated API reads and enforce a bounded response time.
+    $loadTimer = [Diagnostics.Stopwatch]::StartNew()
+    $loadResults = 1..50 | ForEach-Object -Parallel {
+        $requestTimer = [Diagnostics.Stopwatch]::StartNew()
+        try {
+            $response = Invoke-WebRequest -Uri "$using:url/api/contractors" -Headers @{ Authorization = "Bearer $using:adminToken" } -UseBasicParsing -TimeoutSec 30
+            $requestTimer.Stop()
+            [pscustomobject]@{ Ok = ($response.StatusCode -eq 200); Status = [int]$response.StatusCode; ElapsedMs = $requestTimer.ElapsedMilliseconds }
+        } catch {
+            $requestTimer.Stop()
+            [pscustomobject]@{ Ok = $false; Status = 0; ElapsedMs = $requestTimer.ElapsedMilliseconds; Error = $_.Exception.Message }
+        }
+    } -ThrottleLimit 50
+    $loadTimer.Stop()
+    $failedRequests = @($loadResults | Where-Object { !$_.Ok })
+    if ($loadResults.Count -ne 50 -or $failedRequests.Count -gt 0) {
+        throw "50-client PostgreSQL API load test failed: completed=$($loadResults.Count), failed=$($failedRequests.Count)."
+    }
+    $latencies = @($loadResults | ForEach-Object { [long]$_.ElapsedMs } | Sort-Object)
+    $p95Index = [Math]::Min($latencies.Count - 1, [Math]::Ceiling($latencies.Count * 0.95) - 1)
+    Write-Host "PASS: PostgreSQL pg_dump/pg_restore verified; contractor rows=$restoredContractors; 50 concurrent reads passed in $($loadTimer.ElapsedMilliseconds) ms; p95=$($latencies[$p95Index]) ms."
+
     # Verify the exact authentication-bypass mode used by the pre-release Windows desktop.
     if ($process -and !$process.HasExited) {
         Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
         $process.WaitForExit(5000)
     }
     $env:IRP_PREVIEW_AUTH_BYPASS = "true"
-    $env:ConnectionStrings__Irp = "Data Source=" + (Join-Path $temp "preview.db")
+    $env:ConnectionStrings__Irp = "Host=127.0.0.1;Port=$pgPort;Database=arya_smoke;Username=postgres;Pooling=true"
     $previewStdout = Join-Path $temp "preview-api.out.log"
     $previewStderr = Join-Path $temp "preview-api.err.log"
     $process = Start-Process -FilePath $server -WorkingDirectory (Split-Path $server) -PassThru -WindowStyle Hidden -RedirectStandardOutput $previewStdout -RedirectStandardError $previewStderr
@@ -214,6 +279,9 @@ try {
 }
 finally {
     if ($process -and !$process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
+    if ((Test-Path $pgCtl) -and (Test-Path (Join-Path $pgData "PG_VERSION"))) {
+        & $pgCtl -D $pgData -m fast -w stop | Out-Null
+    }
     Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
     Remove-Item Env:ASPNETCORE_URLS, Env:ASPNETCORE_ENVIRONMENT, Env:IRP_STORAGE, Env:IRP_PREVIEW_AUTH_BYPASS, Env:ConnectionStrings__Irp, Env:Jwt__Issuer, Env:Jwt__Audience, Env:Jwt__SigningKey, Env:IRP_ADMIN_USERNAME, Env:IRP_ADMIN_PASSWORD -ErrorAction SilentlyContinue
 }

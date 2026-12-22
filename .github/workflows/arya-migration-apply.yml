@@ -1,0 +1,130 @@
+# وضعیت: آزمون همه Migrationهای افزایشی EF Core روی PostgreSQL تمیز و legacy؛ تغییر بعدی این گردش‌کار نیازمند تأیید است.
+name: Arya PostgreSQL Migration Integration
+on:
+  push:
+    branches: ["database-postgresql-unification"]
+    paths:
+      - "IRP-V1/src/IRP.Api/Migrations/**"
+      - "IRP-V1/src/IRP.Api/Data.cs"
+      - "IRP-V1/src/IRP.Api/IrpDbDesignTimeFactory.cs"
+      - "scripts/postgresql-relationship-audit.sql"
+      - ".github/workflows/arya-migration-apply.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: arya-postgresql-migration-integration
+  cancel-in-progress: false
+jobs:
+  migrate-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: design_time_only
+          POSTGRES_DB: arya_design_time
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d arya_design_time"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: database-postgresql-unification
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Install EF Core CLI and restore API
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.0.0
+          dotnet restore IRP-V1/src/IRP.Api/IRP.Api.csproj
+      - name: Apply versioned migrations to an empty PostgreSQL database
+        run: |
+          dotnet ef database update \
+            --project IRP-V1/src/IRP.Api/IRP.Api.csproj \
+            --startup-project IRP-V1/src/IRP.Api/IRP.Api.csproj
+      - name: Verify all application tables and migration history
+        env:
+          PGPASSWORD: design_time_only
+        run: |
+          set -euo pipefail
+          table_count=$(psql -h 127.0.0.1 -U postgres -d arya_design_time -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' AND table_name IN ('BaseCategories','BaseMappings','CompanySettings','Contractors','ContractorStatusHistories','Devices','FinancialTransactions','FuelOperations','FuelPurchases','FuelTypes','HourOperations','OperationAuditEntries','Pellas','Rates','RawScaleRecords','Users','WeightOperations');")
+          test "$table_count" = "17"
+          migration_count=$(psql -h 127.0.0.1 -U postgres -d arya_design_time -Atc 'SELECT count(*) FROM "__EFMigrationsHistory";')
+          test "$migration_count" -ge "1"
+          echo "PostgreSQL schema contains 17 application tables and $migration_count applied migration(s)."
+      - name: Verify relationship integrity and cascade behavior
+        env:
+          PGPASSWORD: design_time_only
+        run: |
+          set -euo pipefail
+          psql -h 127.0.0.1 -U postgres -d arya_design_time -v ON_ERROR_STOP=1 -f scripts/postgresql-relationship-audit.sql
+          contractor_id=$(psql -q -h 127.0.0.1 -U postgres -d arya_design_time -Atc "INSERT INTO \"Contractors\" (\"Name\",\"IsActive\") VALUES ('CI-FK-CASCADE', TRUE) RETURNING \"Id\";")
+          psql -h 127.0.0.1 -U postgres -d arya_design_time -v ON_ERROR_STOP=1 -c "INSERT INTO \"ContractorStatusHistories\" (\"ContractorId\",\"IsActive\",\"EffectiveFrom\",\"CreatedAtUtc\") VALUES ($contractor_id, TRUE, CURRENT_DATE, NOW());"
+          psql -h 127.0.0.1 -U postgres -d arya_design_time -v ON_ERROR_STOP=1 -c "DELETE FROM \"Contractors\" WHERE \"Id\"=$contractor_id;"
+          remaining=$(psql -h 127.0.0.1 -U postgres -d arya_design_time -Atc "SELECT count(*) FROM \"ContractorStatusHistories\" WHERE \"ContractorId\"=$contractor_id;")
+          test "$remaining" = "0"
+          echo "ContractorStatusHistories cascade delete behavior passed."
+      - name: Verify startup adopts an existing PostgreSQL schema
+        shell: bash
+        env:
+          PGPASSWORD: design_time_only
+          ASPNETCORE_URLS: http://127.0.0.1:5190
+          ASPNETCORE_ENVIRONMENT: Production
+          ConnectionStrings__Irp: Host=127.0.0.1;Port=5432;Database=arya_legacy_ci;Username=postgres;Password=design_time_only
+          Jwt__Issuer: Arya.CI
+          Jwt__Audience: Arya.CI.Client
+          Jwt__SigningKey: arya-ci-only-signing-key-with-more-than-thirty-two-characters
+        run: |
+          set -euo pipefail
+          createdb -h 127.0.0.1 -U postgres arya_legacy_ci
+          docker run --rm --network host -e PGPASSWORD=design_time_only postgres:16 pg_dump --schema-only --no-owner --no-privileges -h 127.0.0.1 -U postgres -d arya_design_time | psql -h 127.0.0.1 -U postgres -d arya_legacy_ci -v ON_ERROR_STOP=1
+          psql -h 127.0.0.1 -U postgres -d arya_legacy_ci -v ON_ERROR_STOP=1 -c 'ALTER TABLE "BaseMappings" DROP CONSTRAINT IF EXISTS "FK_BaseMappings_BaseCategories_BaseCategoryId"; DROP INDEX IF EXISTS "IX_BaseMappings_BaseCategoryId";'
+          dotnet run --configuration Release --project IRP-V1/src/IRP.Api/IRP.Api.csproj > /tmp/arya-legacy-api.log 2>&1 &
+          api_pid=$!
+          cleanup() {
+            kill "$api_pid" 2>/dev/null || true
+            wait "$api_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          ready=false
+          for attempt in $(seq 1 60); do
+            if ! kill -0 "$api_pid" 2>/dev/null; then
+              cat /tmp/arya-legacy-api.log
+              echo "Legacy PostgreSQL startup failed."
+              exit 1
+            fi
+            if curl --fail --silent http://127.0.0.1:5190/health/ready; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" != true ]; then
+            cat /tmp/arya-legacy-api.log
+            echo "API did not adopt the legacy PostgreSQL schema."
+            exit 1
+          fi
+          history_count=$(psql -h 127.0.0.1 -U postgres -d arya_legacy_ci -Atc "SELECT count(*) FROM \"__EFMigrationsHistory\" WHERE \"MigrationId\"='20261222155518_InitialPostgresSchema';")
+          settings_count=$(psql -h 127.0.0.1 -U postgres -d arya_legacy_ci -Atc 'SELECT count(*) FROM "CompanySettings";')
+          fuel_type_count=$(psql -h 127.0.0.1 -U postgres -d arya_legacy_ci -Atc 'SELECT count(*) FROM "FuelTypes";')
+          migration_count=$(psql -h 127.0.0.1 -U postgres -d arya_legacy_ci -Atc 'SELECT count(*) FROM "__EFMigrationsHistory";')
+          base_category_fk=$(psql -h 127.0.0.1 -U postgres -d arya_legacy_ci -Atc "SELECT count(*) FROM pg_constraint WHERE conname='FK_BaseMappings_BaseCategories_BaseCategoryId' AND contype='f';")
+          test "$history_count" = "1"
+          test "$migration_count" -ge "2"
+          test "$base_category_fk" = "1"
+          test "$settings_count" = "1"
+          test "$fuel_type_count" = "3"
+          echo "Legacy PostgreSQL adoption and incremental migration passed."
+      - name: Build API
+        run: dotnet build IRP-V1/src/IRP.Api/IRP.Api.csproj --configuration Release --no-restore

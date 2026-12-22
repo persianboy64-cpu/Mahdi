@@ -1,0 +1,75 @@
+# وضعیت: تولید خودکار Migrationهای افزایشی PostgreSQL در شاخه کاری؛ تغییر بعدی این گردش‌کار نیازمند تأیید است.
+name: Arya PostgreSQL Migration Scaffold
+on:
+  push:
+    branches: ["database-postgresql-unification"]
+    paths:
+      - "IRP-V1/src/IRP.Api/Data.cs"
+      - "IRP-V1/src/IRP.Api/IrpDbDesignTimeFactory.cs"
+      - ".github/workflows/arya-migration-scaffold.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: arya-migration-scaffold
+  cancel-in-progress: false
+jobs:
+  scaffold:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: database-postgresql-unification
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Install EF Core CLI
+        run: dotnet tool install --global dotnet-ef --version 10.0.0
+      - name: Restore API
+        run: dotnet restore IRP-V1/src/IRP.Api/IRP.Api.csproj
+      - name: Scaffold pending PostgreSQL model changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          if dotnet ef migrations has-pending-model-changes \
+            --project IRP-V1/src/IRP.Api/IRP.Api.csproj \
+            --startup-project IRP-V1/src/IRP.Api/IRP.Api.csproj; then
+            echo "No pending EF Core model changes."
+          else
+            migration_name="PostgreSqlModelUpdate$(date -u +%Y%m%d%H%M%S)"
+            dotnet ef migrations add "$migration_name" \
+              --project IRP-V1/src/IRP.Api/IRP.Api.csproj \
+              --startup-project IRP-V1/src/IRP.Api/IRP.Api.csproj \
+              --output-dir Migrations
+          fi
+      - name: Build API and validate generated migration SQL
+        run: |
+          dotnet build IRP-V1/src/IRP.Api/IRP.Api.csproj --configuration Release --no-restore
+          mkdir -p artifacts
+          dotnet ef migrations script --idempotent \
+            --project IRP-V1/src/IRP.Api/IRP.Api.csproj \
+            --startup-project IRP-V1/src/IRP.Api/IRP.Api.csproj \
+            --output artifacts/InitialPostgresSchema.sql
+          test -s artifacts/InitialPostgresSchema.sql
+      - name: Commit generated migration to working branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add IRP-V1/src/IRP.Api/Migrations
+          if git diff --cached --quiet; then
+            echo "No generated migration changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "db: scaffold pending PostgreSQL model migration"
+          git push origin HEAD:database-postgresql-unification
+      - name: Upload generated SQL preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: arya-postgresql-initial-migration-sql
+          path: artifacts/InitialPostgresSchema.sql
+          if-no-files-found: error
+          retention-days: 14

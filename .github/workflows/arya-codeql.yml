@@ -1,0 +1,52 @@
+# وضعیت: تحلیل امنیتی ایستا برای آریا؛ تغییر این گردش‌کار نیازمند تأیید است.
+name: Arya CodeQL Security
+on:
+  push:
+    branches: ["database-postgresql-unification"]
+  pull_request:
+    branches: ["main", "database-postgresql-unification"]
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+jobs:
+  analyze:
+    name: CodeQL CSharp
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: csharp
+          build-mode: manual
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restore and build API for CodeQL
+        run: |
+          dotnet restore IRP-V1/src/IRP.Api/IRP.Api.csproj
+          dotnet build IRP-V1/src/IRP.Api/IRP.Api.csproj --configuration Release --no-restore
+      - name: Restore and build Windows projects for CodeQL
+        run: |
+          dotnet restore IRP-V1/src/IRP.Desktop/IRP.Desktop.csproj -p:EnableWindowsTargeting=true
+          dotnet build IRP-V1/src/IRP.Desktop/IRP.Desktop.csproj --configuration Release --no-restore -p:EnableWindowsTargeting=true
+          dotnet restore IRP-V1/src/IRP.Updater/IRP.Updater.csproj -p:EnableWindowsTargeting=true
+          dotnet build IRP-V1/src/IRP.Updater/IRP.Updater.csproj --configuration Release --no-restore -p:EnableWindowsTargeting=true
+          dotnet restore IRP-V1/src/IRP.OnlineSetup/IRP.OnlineSetup.csproj -p:EnableWindowsTargeting=true
+          dotnet build IRP-V1/src/IRP.OnlineSetup/IRP.OnlineSetup.csproj --configuration Release --no-restore -p:EnableWindowsTargeting=true
+      - name: Analyze CodeQL and export SARIF
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:csharp"
+          output: sarif-results
+          upload: never
+      - name: Upload CodeQL SARIF artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: arya-codeql-sarif
+          path: sarif-results
+          if-no-files-found: error
+          retention-days: 14

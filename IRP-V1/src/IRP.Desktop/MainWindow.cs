@@ -1,4 +1,4 @@
-// وضعیت: نشانی دریافت بروزرسانی آریا از مخزن مستقل Mahdi؛ تغییر این بخش نیازمند تأیید است.
+// وضعیت: راه‌اندازی PostgreSQL محلی برای اجرای آفلاین و میزبان LAN؛ این بخش نهایی‌شده است و تغییر بعدی نیازمند تأیید است.
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using System.Diagnostics;
@@ -37,6 +37,7 @@ public sealed class MainWindow : Form
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "AryaContractorManagement", "Data");
     private Process? _server;
+    private readonly PostgreSqlLocalManager _postgres = new();
     private bool _updateCheckRunning;
     private int _webRecoveryAttempts;
     private const string LocalUrl = "http://127.0.0.1:5187";
@@ -73,7 +74,7 @@ public sealed class MainWindow : Form
 
         _updateTimer.Tick += async (_, _) => await RunScheduledUpdateCheckAsync();
         Load += async (_, _) => { DiagnosticService.Record("window.load"); await InitializeOfflineAsync(); };
-        FormClosed += (_, _) => { _updateTimer.Stop(); StopLocalServer(); };
+        FormClosed += async (_, _) => { _updateTimer.Stop(); await StopLocalServerAsync(); };
         _ = ListenForUpdatePreparationAsync();
     }
 
@@ -92,22 +93,23 @@ public sealed class MainWindow : Form
             if (!File.Exists(serverExe))
                 throw new FileNotFoundException("فایل سرویس محلی در بسته نصب پیدا نشد.", serverExe);
 
-            var databasePath = Path.Combine(_dataDirectory, "arya.db");
+            _status.Text = "در حال راه‌اندازی PostgreSQL محلی آریا...";
+            var postgresConnectionString = await _postgres.StartAsync();
+            DiagnosticService.Record("postgresql.local.ready", new { dataDirectory = _postgres.DataDirectory, lanMode = _lanMode });
             var start = new ProcessStartInfo(serverExe)
             {
                 WorkingDirectory = serverDirectory,
                 UseShellExecute = false,
-                CreateNoWindow = true,
-                WindowStyle = ProcessWindowStyle.Hidden,
+                CreateNoWindow = true,                WindowStyle = ProcessWindowStyle.Hidden,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true
             };
             start.Environment["ASPNETCORE_URLS"] = _lanMode ? "http://0.0.0.0:5187" : LocalUrl;
             start.Environment["ASPNETCORE_ENVIRONMENT"] = "Production";
-            start.Environment["IRP_STORAGE"] = "sqlite";
+            start.Environment["IRP_STORAGE"] = "postgresql";
             // Keep authentication disabled in the pre-release desktop build; the final release will restore it.
             start.Environment["IRP_PREVIEW_AUTH_BYPASS"] = "true";
-            start.Environment["ConnectionStrings__Irp"] = "Data Source=" + databasePath;
+            start.Environment["ConnectionStrings__Irp"] = postgresConnectionString;
             start.Environment["Jwt__Issuer"] = "Arya.Local";
             start.Environment["Jwt__Audience"] = "Arya.Desktop";
             start.Environment["Jwt__SigningKey"] = Convert.ToHexString(RandomNumberGenerator.GetBytes(48));
@@ -184,7 +186,7 @@ public sealed class MainWindow : Form
                 }
                 else if (e.IsSuccess) _webRecoveryAttempts = 0;
                 _status.Text = e.IsSuccess
-                    ? (_lanMode ? "میزبان شبکه آریا فعال است | پایگاه‌داده SQLite محلی" : "نسخه آفلاین فعال است | پایگاه‌داده محلی SQLite")
+                    ? (_lanMode ? "میزبان شبکه آریا فعال است | PostgreSQL محلی" : "نسخه آفلاین فعال است | PostgreSQL محلی")
                     : "بارگذاری رابط آریا ناموفق بود.";
                 if (e.IsSuccess) SendUpdatePreferencesToWebView();
             };
@@ -197,8 +199,7 @@ public sealed class MainWindow : Form
                 var addresses = GetLanAddresses();
                 var message = addresses.Count == 0
                     ? "نشانی IPv4 شبکه پیدا نشد."
-                    : string.Join(Environment.NewLine, addresses.Select(x => "http://" + x + ":5187"));
-                BeginInvoke(new Action(() => FormMessageBox.Show(this,
+                    : string.Join(Environment.NewLine, addresses.Select(x => "http://" + x + ":5187"));                BeginInvoke(new Action(() => FormMessageBox.Show(this,
                     "میزبان شبکه آریا فعال شد. دستگاه‌های متصل به همین شبکه می‌توانند از نشانی زیر وارد شوند.\n\n"
                     + message + "\n\nپورت 5187 باید در فایروال مجاز باشد.",
                     "حالت شبکه محلی", MessageBoxButtons.OK, MessageBoxIcon.Information)));
@@ -209,6 +210,8 @@ public sealed class MainWindow : Form
         catch (Exception ex)
         {
             DiagnosticService.Exception("startup", ex);
+            try { await _postgres.StopAsync(); }
+            catch (Exception stopError) { DiagnosticService.Exception("postgresql.startup.cleanup", stopError); }
             _status.Text = "راه‌اندازی نسخه آفلاین ناموفق بود.";
             FormMessageBox.Show(
                 "برنامه نتوانست سرویس و پایگاه‌داده محلی را راه‌اندازی کند.\n\n" + ex.Message,
@@ -297,8 +300,7 @@ public sealed class MainWindow : Form
                 }
             }
             if (File.Exists(cachedInstaller))
-            {
-                var cachedInfo = new FileInfo(cachedInstaller);
+            {                var cachedInfo = new FileInfo(cachedInstaller);
                 if (selectedSize <= 0 || cachedInfo.Length == selectedSize)
                 {
                     await using var cachedStream = File.OpenRead(cachedInstaller);
@@ -397,7 +399,6 @@ public sealed class MainWindow : Form
             var hash = Convert.ToHexString(await SHA256.HashDataAsync(cached, cancellationToken));
             return string.Equals(hash, expectedHash, StringComparison.OrdinalIgnoreCase);
         }
-
         try
         {
             // A verified installer is kept on disk and reused; retries never download it again.
@@ -497,8 +498,7 @@ public sealed class MainWindow : Form
                     {
                         var value = (int)Math.Clamp(received * 1000 / total.Value, 0, 1000);
                         _updateProgress.Value = value;
-                        var bytesPerSecond = (received - offset) / Math.Max(1, downloadClock.Elapsed.TotalSeconds);
-                        var remainingSeconds = bytesPerSecond > 0 ? (total.Value - received) / bytesPerSecond : 0;
+                        var bytesPerSecond = (received - offset) / Math.Max(1, downloadClock.Elapsed.TotalSeconds);                        var remainingSeconds = bytesPerSecond > 0 ? (total.Value - received) / bytesPerSecond : 0;
                         var remaining = TimeSpan.FromSeconds(Math.Max(0, remainingSeconds));
                         var eta = remaining.TotalHours >= 1 ? remaining.ToString(@"hh\:mm\:ss") : remaining.ToString(@"mm\:ss");
                         var speed = FormatBytes((long)bytesPerSecond) + "/s";
@@ -597,8 +597,7 @@ public sealed class MainWindow : Form
                 Directory.CreateDirectory(Path.Combine(temporary, relative));
             }
             foreach (var file in Directory.EnumerateFiles(installDirectory, "*", SearchOption.AllDirectories))
-            {
-                var relative = Path.GetRelativePath(installDirectory, file);
+            {                var relative = Path.GetRelativePath(installDirectory, file);
                 var destination = Path.Combine(temporary, relative);
                 Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
                 File.Copy(file, destination, overwrite: true);
@@ -697,8 +696,7 @@ if ($LASTEXITCODE -le 7) {
         return new UpdatePreferences();
     }
 
-    private void SaveUpdatePreferences()
-    {
+    private void SaveUpdatePreferences()    {
         Directory.CreateDirectory(_dataDirectory);
         File.WriteAllText(UpdatePreferencesPath, JsonSerializer.Serialize(_updatePreferences, new JsonSerializerOptions { WriteIndented = true }));
         _nextAutomaticCheckAt = DateTime.Now.AddSeconds(5);
@@ -797,8 +795,7 @@ if ($LASTEXITCODE -le 7) {
 
     private void CancelWebViewPreparation()
     {
-        if (InvokeRequired)
-        {
+        if (InvokeRequired)        {
             if (!IsDisposed && IsHandleCreated)
                 BeginInvoke(new Action(CancelWebViewPreparation));
             return;
@@ -897,8 +894,7 @@ if ($LASTEXITCODE -le 7) {
         if (!TimeOnly.TryParse(_updatePreferences.StartTime, out var start) ||
             !TimeOnly.TryParse(_updatePreferences.EndTime, out var end)) return false;
         var current = TimeOnly.FromDateTime(now);
-        if (start == end) return true;
-        return start < end ? current >= start && current <= end : current >= start || current <= end;
+        if (start == end) return true;        return start < end ? current >= start && current <= end : current >= start || current <= end;
     }
 
     private sealed class UpdatePreferences
@@ -997,27 +993,24 @@ if ($LASTEXITCODE -le 7) {
         }
         throw new TimeoutException("سرویس محلی در زمان مقرر آماده نشد.");
     }
-
-    private void StopLocalServer()
+    private async Task StopLocalServerAsync()
     {
         var server = _server;
-        if (server is null) return;
-
         try
         {
-            if (!server.HasExited)
+            if (server is not null)
             {
-                server.Kill(entireProcessTree: true);
-                if (!server.WaitForExit(15000))
+                if (!server.HasExited)
                 {
-                    DiagnosticService.Record("local-server.shutdown.timeout",
-                        new { pid = server.Id, timeoutMs = 15000 }, "error");
-                    return;
+                    server.Kill(entireProcessTree: true);
+                    if (!server.WaitForExit(15000))
+                        DiagnosticService.Record("local-server.shutdown.timeout",
+                            new { pid = server.Id, timeoutMs = 15000 }, "error");
                 }
-            }
 
-            DiagnosticService.Record("local-server.shutdown.completed",
-                new { pid = server.Id, exitCode = server.ExitCode });
+                DiagnosticService.Record("local-server.shutdown.completed",
+                    new { pid = server.Id, exitCode = SafeExitCode(server) });
+            }
         }
         catch (Exception ex)
         {
@@ -1026,8 +1019,19 @@ if ($LASTEXITCODE -le 7) {
         }
         finally
         {
-            server.Dispose();
+            server?.Dispose();
             _server = null;
+        }
+
+        try
+        {
+            await _postgres.StopAsync();
+            DiagnosticService.Record("postgresql.local.shutdown.completed",
+                new { dataDirectory = _postgres.DataDirectory });
+        }
+        catch (Exception ex)
+        {
+            DiagnosticService.Exception("postgresql.local.shutdown", ex);
         }
     }
 
@@ -1097,8 +1101,7 @@ if ($LASTEXITCODE -le 7) {
         const el = e.target && e.target.closest ? e.target.closest('button,a,[role="button"],input[type="submit"]') : null;
         if (!el) return;
         send('ui.action', {
-          tag: String(el.tagName || '').toLowerCase(),
-          id: String(el.id || '').slice(0, 80),
+          tag: String(el.tagName || '').toLowerCase(),          id: String(el.id || '').slice(0, 80),
           role: String(el.getAttribute('role') || '').slice(0, 40),
           action: String(el.getAttribute('data-action') || el.getAttribute('aria-label') || '').slice(0, 100),
           path: location.pathname
@@ -1197,8 +1200,7 @@ if ($LASTEXITCODE -le 7) {
             Controls.Add(_cancel);
             _cancel.Click += (_, _) => _cts.Cancel();
             FormClosing += (_, e) =>
-            {
-                if (!_allowClose && !_cts.IsCancellationRequested)
+            {                if (!_allowClose && !_cts.IsCancellationRequested)
                 {
                     _cts.Cancel();
                     e.Cancel = true;

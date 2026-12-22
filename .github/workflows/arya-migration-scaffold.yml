@@ -1,4 +1,4 @@
-# وضعیت: تولید و اعتبارسنجی Migration پایه PostgreSQL فقط در شاخه کاری؛ تغییر این گردش‌کار نیازمند تأیید است.
+# وضعیت: تولید خودکار Migrationهای افزایشی PostgreSQL در شاخه کاری؛ تغییر بعدی این گردش‌کار نیازمند تأیید است.
 name: Arya PostgreSQL Migration Scaffold
 on:
   push:
@@ -29,17 +29,19 @@ jobs:
         run: dotnet tool install --global dotnet-ef --version 10.0.0
       - name: Restore API
         run: dotnet restore IRP-V1/src/IRP.Api/IRP.Api.csproj
-      - name: Scaffold initial PostgreSQL migration
+      - name: Scaffold pending PostgreSQL model changes
         shell: bash
         run: |
           set -euo pipefail
-          if [ ! -d IRP-V1/src/IRP.Api/Migrations ]; then
-            dotnet ef migrations add InitialPostgresSchema \
+          if dotnet ef migrations has-pending-model-changes \
+            --project IRP-V1/src/IRP.Api/IRP.Api.csproj \
+            --startup-project IRP-V1/src/IRP.Api/IRP.Api.csproj; then
+            echo "No pending EF Core model changes."
+          else
+            dotnet ef migrations add PostgreSqlModelUpdate \
               --project IRP-V1/src/IRP.Api/IRP.Api.csproj \
               --startup-project IRP-V1/src/IRP.Api/IRP.Api.csproj \
               --output-dir Migrations
-          else
-            echo "Migration directory already exists; refusing to overwrite the baseline."
           fi
       - name: Build API and validate generated migration SQL
         run: |
@@ -61,7 +63,7 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "db: scaffold versioned PostgreSQL baseline migration"
+          git commit -m "db: scaffold pending PostgreSQL model migration"
           git push origin HEAD:database-postgresql-unification
       - name: Upload generated SQL preview
         uses: actions/upload-artifact@v4

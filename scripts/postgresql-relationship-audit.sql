@@ -4,7 +4,23 @@
 DO $$
 DECLARE
     orphan_count bigint;
+    foreign_key_exists boolean;
 BEGIN
+    SELECT EXISTS (
+        SELECT 1
+          FROM pg_constraint fk
+          JOIN pg_class source_table ON source_table.oid = fk.conrelid
+          JOIN pg_class target_table ON target_table.oid = fk.confrelid
+         WHERE fk.contype = 'f'
+           AND source_table.relname = 'ContractorStatusHistories'
+           AND target_table.relname = 'Contractors'
+           AND pg_get_constraintdef(fk.oid) LIKE '%FOREIGN KEY ("ContractorId")%'
+    )
+    INTO foreign_key_exists;
+
+    IF NOT foreign_key_exists THEN
+        RAISE EXCEPTION 'Required foreign key ContractorStatusHistories.ContractorId -> Contractors.Id is missing';
+    END IF;
     IF to_regclass('"Contractors"') IS NULL
        OR to_regclass('"ContractorStatusHistories"') IS NULL
        OR to_regclass('"BaseMappings"') IS NULL

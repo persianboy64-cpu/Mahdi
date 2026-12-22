@@ -75,5 +75,51 @@ jobs:
           remaining=$(psql -h 127.0.0.1 -U postgres -d arya_design_time -Atc "SELECT count(*) FROM \"ContractorStatusHistories\" WHERE \"ContractorId\"=$contractor_id;")
           test "$remaining" = "0"
           echo "ContractorStatusHistories cascade delete behavior passed."
+      - name: Verify startup adopts an existing PostgreSQL schema
+        shell: bash
+        env:
+          PGPASSWORD: design_time_only
+          ASPNETCORE_URLS: http://127.0.0.1:5190
+          ASPNETCORE_ENVIRONMENT: Production
+          ConnectionStrings__Irp: Host=127.0.0.1;Port=5432;Database=arya_legacy_ci;Username=postgres;Password=design_time_only
+          Jwt__Issuer: Arya.CI
+          Jwt__Audience: Arya.CI.Client
+          Jwt__SigningKey: arya-ci-only-signing-key-with-more-than-thirty-two-characters
+        run: |
+          set -euo pipefail
+          createdb -h 127.0.0.1 -U postgres arya_legacy_ci
+          pg_dump --schema-only --no-owner --no-privileges -h 127.0.0.1 -U postgres -d arya_design_time | psql -h 127.0.0.1 -U postgres -d arya_legacy_ci -v ON_ERROR_STOP=1
+          dotnet run --configuration Release --project IRP-V1/src/IRP.Api/IRP.Api.csproj > /tmp/arya-legacy-api.log 2>&1 &
+          api_pid=$!
+          cleanup() {
+            kill "$api_pid" 2>/dev/null || true
+            wait "$api_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          ready=false
+          for attempt in $(seq 1 60); do
+            if ! kill -0 "$api_pid" 2>/dev/null; then
+              cat /tmp/arya-legacy-api.log
+              echo "Legacy PostgreSQL startup failed."
+              exit 1
+            fi
+            if curl --fail --silent http://127.0.0.1:5190/health/ready; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" != true ]; then
+            cat /tmp/arya-legacy-api.log
+            echo "API did not adopt the legacy PostgreSQL schema."
+            exit 1
+          fi
+          history_count=$(psql -h 127.0.0.1 -U postgres -d arya_legacy_ci -Atc "SELECT count(*) FROM \"__EFMigrationsHistory\" WHERE \"MigrationId\"='20261222155518_InitialPostgresSchema';")
+          settings_count=$(psql -h 127.0.0.1 -U postgres -d arya_legacy_ci -Atc 'SELECT count(*) FROM "CompanySettings";')
+          fuel_type_count=$(psql -h 127.0.0.1 -U postgres -d arya_legacy_ci -Atc 'SELECT count(*) FROM "FuelTypes";')
+          test "$history_count" = "1"
+          test "$settings_count" = "1"
+          test "$fuel_type_count" = "3"
+          echo "Legacy PostgreSQL baseline adoption and initial settings passed."
       - name: Build API
         run: dotnet build IRP-V1/src/IRP.Api/IRP.Api.csproj --configuration Release --no-restore

@@ -38,7 +38,8 @@ jobs:
             --startup-project IRP-V1/src/IRP.Api/IRP.Api.csproj; then
             echo "No pending EF Core model changes."
           else
-            dotnet ef migrations add PostgreSqlModelUpdate \
+            migration_name="PostgreSqlModelUpdate$(date -u +%Y%m%d%H%M%S)"
+            dotnet ef migrations add "$migration_name" \
               --project IRP-V1/src/IRP.Api/IRP.Api.csproj \
               --startup-project IRP-V1/src/IRP.Api/IRP.Api.csproj \
               --output-dir Migrations

@@ -1,8 +1,9 @@
 name: Arya Windows Offline Desktop
-# Rebuild the desktop package whenever the shared application release is finalized.
+# وضعیت: گردش‌کار انتشار مستقل آریا در مخزن Mahdi؛ تغییرات بعدی نیازمند تأیید است.
+# Build and publish the Windows package from the standalone repository.
 on:
   push:
-    branches: ["irp-v1-mvp"]
+    branches: ["main"]
     paths:
       - "IRP-V1/src/IRP.Desktop/**"
       - "IRP-V1/src/IRP.Updater/**"
@@ -323,7 +324,7 @@ jobs:
           $deltaHash = $installerHash
           $deltaSize = $installerSize
           try {
-            $previous = Invoke-RestMethod -Uri "https://api.github.com/repos/persianboy64-cpu/IrpDna/releases/latest" -Headers @{ "Accept" = "application/vnd.github+json"; "User-Agent" = "Arya-Release-Builder" }
+            $previous = Invoke-RestMethod -Uri "https://api.github.com/repos/persianboy64-cpu/Mahdi/releases/latest" -Headers @{ "Accept" = "application/vnd.github+json"; "User-Agent" = "Arya-Release-Builder" }
             $previousInstaller = $previous.assets | Where-Object { $_.name -match "^Arya-Setup-Windows-x64-v(.+)\.exe$" } | Select-Object -First 1
             $previousDeltaInstaller = $previous.assets | Where-Object { $_.name -match "^Arya-Delta-Windows-x64-v(.+)\.exe$" } | Select-Object -First 1
             # One-time migration: legacy clients expect ZIP deltas, so this transition release must use the full EXE.
@@ -407,8 +408,8 @@ jobs:
           $tag = "arya-windows-v1.0.${{ github.run_number }}"
           $installer = "Arya-Setup-Windows-x64-v1.0.${{ github.run_number }}.exe"
           $deltaAsset = "Arya-Delta-Windows-x64-v1.0.${{ github.run_number }}.exe"
-          $installerUrl = "https://github.com/persianboy64-cpu/IrpDna/releases/download/$tag/$installer"
-          $deltaUrl = "https://github.com/persianboy64-cpu/IrpDna/releases/download/$tag/$deltaAsset"
+          $installerUrl = "https://github.com/persianboy64-cpu/Mahdi/releases/download/$tag/$installer"
+          $deltaUrl = "https://github.com/persianboy64-cpu/Mahdi/releases/download/$tag/$deltaAsset"
           $deltaFromVersions = [System.Collections.Generic.List[string]]::new()
           if ($env:IS_DELTA -eq "true" -and -not [string]::IsNullOrWhiteSpace($env:DELTA_FROM_VERSION)) {
             [void]$deltaFromVersions.Add($env:DELTA_FROM_VERSION)

@@ -94,7 +94,7 @@ jobs:
           New-Item -ItemType Directory -Force package/LocalServer | Out-Null
           Copy-Item artifacts/desktop/* package/
           Copy-Item artifacts/updater/AryaUpdater.exe package/AryaUpdater.exe
-          Copy-Item artifacts/local-server/* package/LocalServer/ -Recurse
+          Get-ChildItem artifacts/local-server | Where-Object { $_.Name -ne 'PostgreSQL' } | Copy-Item -Destination package/LocalServer -Recurse -Force
           Copy-Item artifacts/local-server/PostgreSQL package/PostgreSQL -Recurse
           New-Item -ItemType Directory -Force package/Prerequisites | Out-Null
           Copy-Item artifacts/MicrosoftEdgeWebView2RuntimeInstallerX64.exe package/Prerequisites/
@@ -164,6 +164,7 @@ jobs:
           Name: "{group}\Arya"; Filename: "{app}\AryaContractorManagement.exe"; Check: not IsExtractOnly
           Name: "{autodesktop}\Arya"; Filename: "{app}\AryaContractorManagement.exe"; Tasks: desktopicon; Check: not IsExtractOnly
           [Run]
+          Filename: "{app}\\Prerequisites\\vc_redist.x64.exe"; Parameters: "/install /quiet /norestart"; StatusMsg: "Installing Microsoft Visual C++ runtime..."; Flags: waituntilterminated; Check: not IsExtractOnly
           Filename: "{app}\AryaContractorManagement.exe"; Description: "Launch Arya"; Parameters: "{code:GetLaunchParameters}"; Check: ShouldLaunchApp; Flags: nowait runasoriginaluser
           [Registry]
           Root: HKLM64; Subkey: "Software\Arya\ContractorManagement"; ValueType: string; ValueName: "Version"; ValueData: "{#MyAppVersion}"; Flags: uninsdeletevalue; Check: not IsExtractOnly

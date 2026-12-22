@@ -8,13 +8,17 @@ function enhanceText(el){
  if(el.hasAttribute(mark)||el.type==="hidden"||el.type==="file"||el.type==="checkbox"||el.type==="radio"||el.type==="submit"||el.type==="button"||el.type==="range"||el.type==="color")return;
  if(!textTypes.has((el.type||"text").toLowerCase())&&!el.matches("textarea"))return;
  el.setAttribute(mark,"text");
+ const mode=(el.dataset.aryaMode||el.type||"text").toLowerCase();el.dataset.aryaResolvedMode=mode;
+ if(mode==="number")el.setAttribute("inputmode",el.step==="1"?"numeric":"decimal");
  const host=document.createElement("span");host.className="arya-modern-field";
  el.parentNode.insertBefore(host,el);host.appendChild(el);
  const clear=document.createElement("button");clear.type="button";clear.className="arya-clear";clear.setAttribute("aria-label","پاک کردن");clear.textContent="×";host.appendChild(clear);
  const refresh=()=>host.classList.toggle("has-value",!!el.value&&!el.readOnly&&!el.disabled);
+ const validate=()=>{const v=String(el.value||"").replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)>0x660&&c.charCodeAt(0)<0x66a?c.charCodeAt(0)-0x660:c.charCodeAt(0)-0x6f0)).trim();let e="";if(el.required&&!v)e="این فیلد الزامی است";else if(mode==="time"&&v&&!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(v))e="ساعت نادرست است";else if(mode==="number"&&v&&!/^-?\\d+(?:[.,]\\d+)?$/.test(v))e="عدد نادرست است";else if(el.type==="email"&&v&&!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(v))e="ایمیل نادرست است";host.classList.toggle("arya-invalid",!!e);el.setAttribute("aria-invalid",String(!!e));if(e)el.title=e;return !e;};
+ el.addEventListener("blur",validate);
  clear.addEventListener("click",()=>{el.value="";dispatch(el,"input");dispatch(el,"change");el.focus();refresh()});
  el.addEventListener("input",refresh);el.addEventListener("change",refresh);el.addEventListener("focus",refresh);el.addEventListener("blur",refresh);
- refresh();
+ refresh();validate();
 }
 function enhanceSelect(sel){
  if(sel.hasAttribute(mark)||sel.multiple)return;
@@ -57,5 +61,5 @@ function scan(root=document){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(),{once:true});else scan();
 new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.("input,textarea,select"))scan(n.parentNode||document);else scan(n)}}))).observe(document.documentElement,{childList:true,subtree:true});
-window.AryaModernControls={refresh:scan,version:"1.0.0"};
+window.AryaModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),version:"1.1.0"};
 })();

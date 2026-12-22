@@ -14,7 +14,7 @@ function enhanceText(el){
  el.parentNode.insertBefore(host,el);host.appendChild(el);
  const clear=document.createElement("button");clear.type="button";clear.className="arya-clear";clear.setAttribute("aria-label","پاک کردن");clear.textContent="×";host.appendChild(clear);
  const refresh=()=>host.classList.toggle("has-value",!!el.value&&!el.readOnly&&!el.disabled);
- const validate=()=>{const v=String(el.value||"").replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)>0x660&&c.charCodeAt(0)<0x66a?c.charCodeAt(0)-0x660:c.charCodeAt(0)-0x6f0)).trim();let e="";if(el.required&&!v)e="این فیلد الزامی است";else if(mode==="time"&&v&&!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(v))e="ساعت نادرست است";else if(mode==="number"&&v&&!/^-?\\d+(?:[.,]\\d+)?$/.test(v))e="عدد نادرست است";else if(el.type==="email"&&v&&!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(v))e="ایمیل نادرست است";host.classList.toggle("arya-invalid",!!e);el.setAttribute("aria-invalid",String(!!e));if(e)el.title=e;return !e;};
+ const validate=()=>{const v=String(el.value||"").replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)>0x660&&c.charCodeAt(0)<0x66a?c.charCodeAt(0)-0x660:c.charCodeAt(0)-0x6f0)).trim();let e="";if(el.required&&!v)e="این فیلد الزامی است";else if(mode==="time"&&v&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(v))e="ساعت نادرست است";else if(mode==="number"&&v&&!/^-?\d+(?:[.,]\d+)?$/.test(v))e="عدد نادرست است";else if(el.type==="email"&&v&&!/^[^@\s]+@[^@\s]+\\.[^@\s]+$/.test(v))e="ایمیل نادرست است";host.classList.toggle("arya-invalid",!!e);el.setAttribute("aria-invalid",String(!!e));if(e)el.title=e;return !e;};
  el.addEventListener("blur",validate);
  clear.addEventListener("click",()=>{el.value="";dispatch(el,"input");dispatch(el,"change");el.focus();refresh()});
  el.addEventListener("input",refresh);el.addEventListener("change",refresh);el.addEventListener("focus",refresh);el.addEventListener("blur",refresh);
@@ -45,7 +45,8 @@ function enhanceSelect(sel){
  };
  const close=()=>{host.classList.remove("open");face.setAttribute("aria-expanded","false");search.value="";};
  const open=()=>{if(sel.disabled)return;draw();host.classList.add("open");face.setAttribute("aria-expanded","true");search.focus()};
- face.addEventListener("click",()=>host.classList.contains("open")?close():open());\n face.addEventListener("keydown",e=>{if(e.key==="ArrowDown"||e.key==="Enter"||e.key===" "){e.preventDefault();open()}else if(e.key==="Escape"){close()}});
+ face.addEventListener("click",()=>host.classList.contains("open")?close():open());
+ face.addEventListener("keydown",e=>{if(e.key==="ArrowDown"||e.key==="Enter"||e.key===" "){e.preventDefault();open()}else if(e.key==="Escape"){close()}});
  search.addEventListener("input",draw);
  search.addEventListener("keydown",e=>{if(e.key==="Escape"){close();face.focus()}else if(e.key==="Enter"){const first=popup.querySelector(".arya-combo-option:not(:disabled)");if(first)first.click()}});
  sel.addEventListener("change",draw);

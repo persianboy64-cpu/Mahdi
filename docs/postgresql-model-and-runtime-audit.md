@@ -188,3 +188,40 @@ Quality Gates مربوط به PostgreSQL، orphan audit آزمایشی، Build A
 - `main` و Release رسمی `1.0.4` تغییر نکرده‌اند.
 - PR شماره ۱ همچنان Draft و ادغام‌نشده است.
 - هیچ نسخه جدیدی منتشر نشده است.
+
+## 16. الحاقیه وضعیت اجرایی پس از حذف provider SQLite
+**این بخش جدیدترین وضعیت شاخه را بیان می‌کند؛ بخش‌های ۱ تا ۱۵ تاریخچه ممیزی و snapshotهای قبلی هستند و برخی گزاره‌های آن‌ها با وضعیت فعلی جایگزین شده‌اند.**
+
+### تغییرات ثبت‌شده
+- IRP.Api/Program.cs: provider عملیاتی فقط Npgsql است؛ تنظیم IRP_STORAGE=sqlite یا connection string با قالب Data Source= به‌صورت صریح رد می‌شود.
+- IRP.Api.csproj: ارجاع‌های Microsoft.EntityFrameworkCore.Sqlite و SQLitePCLRaw.bundle_e_sqlite3 حذف شده‌اند.
+- SqliteSchemaCompatibility.cs: فایل حذف شده است.
+- MainWindow.cs: شروع API محلی به PostgreSqlLocalManager متصل شده و connection string PostgreSQL محلی به API تحویل می‌شود؛ هنگام خروج، توقف کنترل‌شده PostgreSQL انجام می‌شود.
+- PostgreSqlLocalManager.cs: خوشه PostgreSQL محلی را در مسیر LocalAppData ایجاد و اجرا می‌کند؛ رمزهای مدیر و برنامه با DPAPI CurrentUser محافظت می‌شوند.
+- Migration افزایشی 20261222161723_PostgreSqlModelUpdate اضافه شده است؛ این migration FK اختیاری BaseMappings.BaseCategoryId به BaseCategories با رفتار Restrict و precision سه ستون عددی را اعمال می‌کند.
+- پس از پذیرش schema قدیمی PostgreSQL، API اکنون migrationهای بعد از baseline را نیز اجرا می‌کند.
+- workflow تولید migration از این پس تغییرات مدل را با نام یکتای زمان‌دار scaffold می‌کند.
+- workflow ویندوز برای بسته‌بندی PostgreSQL 16 portable، بررسی SHA256 آرشیو، افزودن bin/lib/share و پیش‌نیاز Visual C++ تغییر کرده است.
+- smoke test آفلاین از PostgreSQL استفاده می‌کند و workflow نصب، backup پیش از به‌روزرسانی را پس از توقف امن PostgreSQL از پوشه data تهیه می‌کند.
+- Quality Gates شامل بررسی نبود provider SQLite در مسیرهای عملیاتی و نبود pending model changes است.
+- workflow ویندوز در شاخه کاری برای تست بسته‌بندی اجرا می‌شود، اما انتشار Release فقط روی main مجاز است.
+
+### اعتبارسنجی
+- تولید Migration افزایشی روی commit 8cd1c3c9a7425e76dbd951c51faaabf894f8b4f0 با موفقیت پایان یافت و commit تولیدشده a469190e82f5f39b3d2248245bba20dbe2dabb24 است.
+- workflowهای مربوط به آخرین commit در زمان ثبت این الحاقیه در GitHub Actions در صف/حال اجرا هستند؛ نتیجه نهایی build ویندوز، smoke test PostgreSQL، Quality Gates و legacy migration integration هنوز قطعی نیست و تا پایان اجرا نباید موفق اعلام شود.
+
+### مواردی که هنوز مانع اعلام «حذف کامل و نهایی SQLite» هستند
+1. تأیید موفقیت build و smoke test واقعی روی Windows با PostgreSQL portable، از جمله اجرای initdb, pg_ctl, API و CRUD.
+2. تأیید اجرای migration پایه و افزایشی روی دیتابیس تمیز و اعمال migration افزایشی روی schema قدیمی.
+3. بازبینی کل مخزن برای مراجع باقی‌مانده SQLite در updater، installer، مستندات و مسیرهای جانبی؛ تاریخچه ممیزی قدیمی در همین سند عمداً حفظ شده و به‌عنوان وضعیت فعلی تلقی نمی‌شود.
+4. طراحی و تست ابزار انتقال داده SQLite موجود به PostgreSQL، با تطبیق تعداد ردیف‌ها و checksum؛ حذف provider به‌تنهایی داده قدیمی را منتقل نمی‌کند.
+5. تکمیل و آزمون backup/restore مستقل PostgreSQL با pg_dump و pg_restore؛ backup پوشه data در نصاب فقط snapshot قبل از update است و جایگزین راهکار بازیابی کامل نیست.
+6. آزمون واقعی حالت آفلاین و LAN و آزمون بار حداقل ۵۰ کاربر همزمان.
+
+تا زمانی که موارد فوق تأیید نشده‌اند، هیچ نسخه‌ای منتشر نمی‌شود و حذف کامل SQLite اعلام نخواهد شد.
+
+## وضعیت شاخه و انتشار
+- شاخه کاری: database-postgresql-unification.
+- main و Release رسمی 1.0.4 دست‌نخورده باقی مانده‌اند.
+- PR شماره ۱ همچنان Draft و ادغام‌نشده است.
+- هیچ نسخه جدیدی در این مرحله منتشر نشده است.

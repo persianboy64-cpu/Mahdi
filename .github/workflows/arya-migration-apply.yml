@@ -69,7 +69,7 @@ jobs:
         run: |
           set -euo pipefail
           psql -h 127.0.0.1 -U postgres -d arya_design_time -v ON_ERROR_STOP=1 -f scripts/postgresql-relationship-audit.sql
-          contractor_id=$(psql -h 127.0.0.1 -U postgres -d arya_design_time -Atc "INSERT INTO \"Contractors\" (\"Name\",\"IsActive\") VALUES ('CI-FK-CASCADE', TRUE) RETURNING \"Id\";")
+          contractor_id=$(psql -q -h 127.0.0.1 -U postgres -d arya_design_time -Atc "INSERT INTO \"Contractors\" (\"Name\",\"IsActive\") VALUES ('CI-FK-CASCADE', TRUE) RETURNING \"Id\";")
           psql -h 127.0.0.1 -U postgres -d arya_design_time -v ON_ERROR_STOP=1 -c "INSERT INTO \"ContractorStatusHistories\" (\"ContractorId\",\"IsActive\",\"EffectiveFrom\",\"CreatedAtUtc\") VALUES ($contractor_id, TRUE, CURRENT_DATE, NOW());"
           psql -h 127.0.0.1 -U postgres -d arya_design_time -v ON_ERROR_STOP=1 -c "DELETE FROM \"Contractors\" WHERE \"Id\"=$contractor_id;"
           remaining=$(psql -h 127.0.0.1 -U postgres -d arya_design_time -Atc "SELECT count(*) FROM \"ContractorStatusHistories\" WHERE \"ContractorId\"=$contractor_id;")

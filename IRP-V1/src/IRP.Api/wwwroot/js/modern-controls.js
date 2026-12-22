@@ -39,7 +39,7 @@ function enhanceSelect(sel){
    if(i===0&&(!o.value||o.disabled)&&!q)return;
    if(q&&!o.text.toLocaleLowerCase("fa").includes(q))return;
    const b=document.createElement("button");b.type="button";b.className="arya-combo-option";b.textContent=o.text;b.disabled=o.disabled;b.setAttribute("role","option");b.setAttribute("aria-selected",String(o.value===sel.value));
-   b.addEventListener("click",()=>{sel.value=o.value;dispatch(sel,"input");dispatch(sel,"change");close();draw();sel.focus()});popup.appendChild(b);count++;
+   b.addEventListener("click",()=>{sel.value=o.value;dispatch(sel,"input");dispatch(sel,"change");close();draw();face.focus()});b.addEventListener("keydown",e=>{if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const opts=[...popup.querySelectorAll(".arya-combo-option:not(:disabled)")];const i=opts.indexOf(b);opts[Math.max(0,Math.min(opts.length-1,i+(e.key==="ArrowDown"?1:-1)))].focus()}else if(e.key==="Escape"){e.preventDefault();close();face.focus()}});popup.appendChild(b);count++;
   });
   if(!count){const empty=document.createElement("div");empty.className="arya-combo-empty";empty.textContent="موردی یافت نشد";popup.appendChild(empty)}
  };
@@ -48,7 +48,7 @@ function enhanceSelect(sel){
  face.addEventListener("click",()=>host.classList.contains("open")?close():open());
  face.addEventListener("keydown",e=>{if(e.key==="ArrowDown"||e.key==="Enter"||e.key===" "){e.preventDefault();open()}else if(e.key==="Escape"){close()}});
  search.addEventListener("input",draw);
- search.addEventListener("keydown",e=>{if(e.key==="Escape"){close();face.focus()}else if(e.key==="Enter"){const first=popup.querySelector(".arya-combo-option:not(:disabled)");if(first)first.click()}});
+ search.addEventListener("keydown",e=>{if(e.key==="Escape"){close();face.focus()}else if(e.key==="ArrowDown"){e.preventDefault();popup.querySelector(".arya-combo-option:not(:disabled)")?.focus()}else if(e.key==="Enter"){const first=popup.querySelector(".arya-combo-option:not(:disabled)");if(first)first.click()}});
  sel.addEventListener("change",draw);
  sel.addEventListener("focus",()=>{face.focus()});
  sel.addEventListener("keydown",e=>{if(e.key==="Escape")close();if(e.key==="ArrowDown"&&!host.classList.contains("open")){e.preventDefault();open()}});

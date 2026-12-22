@@ -1,0 +1,84 @@
+# وضعیت: ممیزی مدل داده و مسیر اجرای دیتابیس آریا؛ این سند فقط گزارش بررسی است و تغییر در کد عملیاتی را مجاز نمی‌کند.
+
+## دامنه بررسی
+شاخه `database-postgresql-unification`، فایل‌های:
+- `IRP-V1/src/IRP.Api/Data.cs`
+- `IRP-V1/src/IRP.Api/Program.cs`
+- `IRP-V1/src/IRP.Api/IRP.Api.csproj`
+- `IRP-V1/src/IRP.Api/SqliteSchemaCompatibility.cs`
+- `IRP-V1/src/IRP.Desktop/MainWindow.cs`
+- `IRP-V1/src/IRP.Desktop/Program.cs`
+- فهرست پوشه‌های API و Desktop
+
+این بررسی بر پایه محتوای فایل‌های GitHub است؛ build یا اجرای دیتابیس در این گام انجام نشده است.
+
+## 1. مدل EF Core
+در `Data.cs` تعداد 17 مجموعه DbSet شناسایی شد:
+
+| DbSet | جدول پیش‌فرض EF |
+|---|---|
+| Contractors | Contractors |
+| ContractorStatusHistories | ContractorStatusHistories |
+| Devices | Devices |
+| Rates | Rates |
+| WeightOperations | WeightOperations |
+| BaseMappings | BaseMappings |
+| Pellas | Pellas |
+| BaseCategories | BaseCategories |
+| RawScaleRecords | RawScaleRecords |
+| HourOperations | HourOperations |
+| FuelOperations | FuelOperations |
+| FuelPurchases | FuelPurchases |
+| FuelTypes | FuelTypes |
+| FinancialTransactions | FinancialTransactions |
+| Users | Users |
+| CompanySettings | CompanySettings |
+| OperationAuditEntries | OperationAuditEntries |
+
+تنظیمات صریح مدل شامل unique indexها برای نام پیمانکار، نام کاربری، کد دستگاه، پلاک نرمال‌شده (فیلترشده)، کلید مبنا، نام پله، نام دسته‌بندی و نوع سوخت است. همچنین precision برای وزن، نرخ، مبلغ، ساعت و مقادیر سوخت تنظیم شده است.
+
+**نکته مهم:** در مدل فعلی فقط رابطه navigation صریح مشاهده‌شده، ارتباط Device به Contractor است. برای سایر فیلدهای شناسه‌ای مانند ContractorId در تاریخچه وضعیت و BaseCategoryId در BaseMapping، باید تصمیم درباره FK واقعی و رفتار حذف قبل از ساخت migration روشن شود. ایجاد FK بدون بررسی داده‌های فعلی می‌تواند migration را شکست دهد.
+
+## 2. وضعیت migration
+- پوشه `IRP-V1/src/IRP.Api/Migrations` در شاخه بررسی‌شده وجود ندارد (درخواست محتوا پاسخ 404 داد).
+- در پروژه API بسته EF Core Design وجود دارد، اما وجود ابزار/فایل migration نسخه‌بندی‌شده تأیید نشد.
+- startup همچنان `EnsureCreatedAsync()` را اجرا می‌کند.
+- در `Program.cs` تعداد 8 فراخوانی `ExecuteSqlRawAsync` وجود دارد که بخشی از DDL و indexهای schema را در startup اجرا می‌کنند.
+- در نتیجه، ساخت migration پایه از روی مدل به‌تنهایی امن نیست: باید ابتدا با DDL دستی و schema موجود تطبیق داده شود تا از حذف ستون‌ها، تغییر نوع یا ساخت دوباره جدول‌ها جلوگیری شود.
+
+## 3. شکاف کلیدی بین API و Desktop
+در `MainWindow.cs` برنامه دسکتاپ هنگام اجرای سرویس محلی این تنظیمات را اعمال می‌کند:
+- `IRP_STORAGE=sqlite`
+- `ConnectionStrings__Irp=Data Source=.../arya.db`
+- در حالت LAN، آدرس سرویس روی `0.0.0.0:5187` bind می‌شود، اما provider و فایل دیتابیس همچنان SQLite محلی هستند.
+
+بنابراین، با وجود موفقیت CI برای PostgreSQL، مسیر اجرای Desktop فعلی هنوز SQLite است. همچنین bind شدن API روی شبکه به‌تنهایی به معنی دیتابیس مشترک LAN نیست؛ در مسیر فعلی فایل دیتابیس روی همان میزبان سرویس قرار دارد. معماری LAN باید به‌صورت صریح تعیین کند که یک میزبان مرکزی PostgreSQL دارد و کلاینت‌ها به API مرکزی متصل می‌شوند، یا مدل دیگری مدنظر است.
+
+## 4. وضعیت سازگاری SQLite
+در `SqliteSchemaCompatibility.cs`:
+- 11 دستور `CREATE TABLE IF NOT EXISTS` برای جداول/ساختارهای SQLite شناسایی شد.
+- 37 فراخوانی `EnsureColumnAsync` برای افزودن ستون‌های سازگاری شناسایی شد.
+- کد از `Microsoft.Data.Sqlite`، `PRAGMA` و syntax مخصوص SQLite استفاده می‌کند.
+- این فایل باید در مرحله نهایی حذف شود، اما فقط بعد از آماده شدن ابزار انتقال داده و اثبات مهاجرت موفق؛ حذف زودهنگام مسیر ارتقای نصب‌های قدیمی را از بین می‌برد.
+
+## 5. یافته‌ها و اولویت
+| شناسه | شدت | یافته | اقدام لازم |
+|---|---|---|---|
+| DB-007 | بحرانی | Desktop صریحاً SQLite را انتخاب می‌کند، حتی در مسیر LAN | طراحی و پیاده‌سازی سرویس PostgreSQL محلی/مرکزی و قرارداد اتصال |
+| DB-008 | بحرانی | schema با EnsureCreated و DDL دستی startup مدیریت می‌شود | تطبیق کامل مدل و DDL و سپس migrations |
+| DB-009 | زیاد | 17 DbSet وجود دارد ولی migration پایه و snapshot تأیید نشد | ایجاد migration پس از تثبیت مدل |
+| DB-010 | زیاد | برخی شناسه‌ها در مدل FK صریح ندارند | بررسی orphan data و تصمیم FK/رفتار حذف پیش از migration |
+| DB-011 | زیاد | سازگاری SQLite شامل 37 افزودن ستون و DDL مستقل است | طراحی انتقال نسخه‌دار و حفظ داده پیش از حذف کد |
+| DB-012 | زیاد | bind شبکه در Desktop با SQLite محلی همراه است | تعریف معماری LAN و تست کلاینت‌های چندگانه به API مرکزی |
+
+## 6. تصمیمات فنی مورد نیاز در همین شاخه
+پیشنهاد فنی برای ادامه:
+1. ابتدا migrationهای PostgreSQL را در یک دیتابیس CI خالی بسازیم و تمام 17 جدول و indexها را از مدل تثبیت‌شده ایجاد کنیم.
+2. سپس schema ساخته‌شده با DDL موجود در startup مقایسه شود و اختلاف‌ها به migrationهای بعدی منتقل شوند.
+3. قبل از افزودن FK، queryهای orphan-check برای `ContractorStatusHistories.ContractorId` و `BaseMappings.BaseCategoryId` و هر شناسه مرجع دیگر اجرا شوند.
+4. ابزار انتقال SQLite جدا از API ساخته شود؛ ابتدا فقط report/dry-run، سپس انتقال به PostgreSQL خالی.
+5. PostgreSQL محلی Windows و PostgreSQL مرکزی LAN باید lifecycle، اتصال و پشتیبان‌گیری مشخص و جداگانه داشته باشند.
+6. تا پایان آزمون انتقال، مسیر SQLite فعلی حفظ شود.
+
+## نتیجه این مرحله
+ممیزی ساختار مدل و اجرای Desktop تکمیل و در این سند ثبت شد. هیچ فایل کد عملیاتی، تنظیمات اجرایی، دیتابیس یا نصاب تغییر نکرده است. این مرحله هنوز migration یا انتقال داده را اجرا نکرده است.

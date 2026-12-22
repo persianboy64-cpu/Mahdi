@@ -1,3 +1,4 @@
+// وضعیت: نشانی دریافت بروزرسانی آریا از مخزن مستقل Mahdi؛ تغییر این بخش نیازمند تأیید است.
 using Microsoft.Win32;
 using System.Diagnostics;
 using System.Net.Http.Json;
@@ -9,7 +10,7 @@ using System.Text;
 
 internal sealed class UpdateManagerForm : Form
 {
-    private const string ManifestUrl = "https://github.com/persianboy64-cpu/IrpDna/releases/latest/download/arya-update.json";
+    private const string ManifestUrl = "https://github.com/persianboy64-cpu/Mahdi/releases/latest/download/arya-update.json";
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(30) };
     private readonly TextBox _installPath = new() { ReadOnly = true, Dock = DockStyle.Fill };
     private readonly Label _current = new() { AutoSize = true, Text = "نسخه نصب‌شده: در حال شناسایی..." };

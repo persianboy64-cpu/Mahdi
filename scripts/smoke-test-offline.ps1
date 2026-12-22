@@ -1,4 +1,5 @@
 $ErrorActionPreference = "Stop"
+# وضعیت: آزمون یکپارچگی PostgreSQL، پشتیبان‌گیری/بازیابی و بار همزمان ۵۰ درخواست؛ تغییرات بعدی این آزمون نیازمند تأیید مالک پروژه است.
 $root = (Get-Location).Path
 $server = Join-Path $root "artifacts/local-server/IRP.Api.exe"
 if (!(Test-Path $server)) { throw "Published local API executable was not found: $server" }
@@ -181,6 +182,56 @@ try {
     if ($backupJson.format -ne "arya-json-backup-v1") { throw "Backup format marker is invalid." }
     if ($backupJson.users | Where-Object { $_.PSObject.Properties.Name -contains "PasswordHash" }) { throw "Backup must not export password hashes." }
     if (!$backupJson.fuelTypes -or !$backupJson.fuelPurchases -or !$backupJson.financialTransactions) { throw "Backup omitted fuel inventory or finance data." }
+
+    # Verify a native PostgreSQL physical backup/restore cycle in an isolated database.
+    $pgDump = Join-Path $pgBin "pg_dump.exe"
+    $pgRestore = Join-Path $pgBin "pg_restore.exe"
+    $psql = Join-Path $pgBin "psql.exe"
+    if (!(Test-Path $pgDump) -or !(Test-Path $pgRestore) -or !(Test-Path $psql)) {
+        throw "PostgreSQL backup/restore utilities were not packaged."
+    }
+    $dumpPath = Join-Path $temp "arya-smoke.dump"
+    & $pgDump --host=127.0.0.1 --port=$pgPort --username=postgres --format=custom --no-owner --file=$dumpPath arya_smoke
+    if ($LASTEXITCODE -ne 0 -or !(Test-Path $dumpPath) -or (Get-Item $dumpPath).Length -le 0) {
+        throw "pg_dump failed to create a non-empty custom-format backup."
+    }
+    & $createdb -h 127.0.0.1 -p $pgPort -U postgres arya_restore
+    if ($LASTEXITCODE -ne 0) { throw "Could not create the isolated PostgreSQL restore database." }
+    & $pgRestore --host=127.0.0.1 --port=$pgPort --username=postgres --dbname=arya_restore --no-owner --exit-on-error $dumpPath
+    if ($LASTEXITCODE -ne 0) { throw "pg_restore failed to restore the PostgreSQL backup." }
+    $sourceContractors = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM "Contractors"').Trim()
+    if ($LASTEXITCODE -ne 0) { throw "Could not read source contractor count for restore verification." }
+    $restoredContractors = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_restore -Atc 'SELECT COUNT(*) FROM "Contractors"').Trim()
+    if ($LASTEXITCODE -ne 0 -or $restoredContractors -ne $sourceContractors) {
+        throw "PostgreSQL restore verification failed: source contractors=$sourceContractors, restored contractors=$restoredContractors."
+    }
+    $sourceMigrations = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM "__EFMigrationsHistory"').Trim()
+    $restoredMigrations = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_restore -Atc 'SELECT COUNT(*) FROM "__EFMigrationsHistory"').Trim()
+    if ($LASTEXITCODE -ne 0 -or $restoredMigrations -ne $sourceMigrations) {
+        throw "PostgreSQL migration history did not survive backup/restore."
+    }
+
+    # Exercise 50 simultaneous authenticated API reads and enforce a bounded response time.
+    $loadTimer = [Diagnostics.Stopwatch]::StartNew()
+    $loadResults = 1..50 | ForEach-Object -Parallel {
+        $requestTimer = [Diagnostics.Stopwatch]::StartNew()
+        try {
+            $response = Invoke-WebRequest -Uri "$using:url/api/contractors" -Headers @{ Authorization = "Bearer $using:adminToken" } -UseBasicParsing -TimeoutSec 30
+            $requestTimer.Stop()
+            [pscustomobject]@{ Ok = ($response.StatusCode -eq 200); Status = [int]$response.StatusCode; ElapsedMs = $requestTimer.ElapsedMilliseconds }
+        } catch {
+            $requestTimer.Stop()
+            [pscustomobject]@{ Ok = $false; Status = 0; ElapsedMs = $requestTimer.ElapsedMilliseconds; Error = $_.Exception.Message }
+        }
+    } -ThrottleLimit 50
+    $loadTimer.Stop()
+    $failedRequests = @($loadResults | Where-Object { !$_.Ok })
+    if ($loadResults.Count -ne 50 -or $failedRequests.Count -gt 0) {
+        throw "50-client PostgreSQL API load test failed: completed=$($loadResults.Count), failed=$($failedRequests.Count)."
+    }
+    $latencies = @($loadResults | ForEach-Object { [long]$_.ElapsedMs } | Sort-Object)
+    $p95Index = [Math]::Min($latencies.Count - 1, [Math]::Ceiling($latencies.Count * 0.95) - 1)
+    Write-Host "PASS: PostgreSQL pg_dump/pg_restore verified; contractor rows=$restoredContractors; 50 concurrent reads passed in $($loadTimer.ElapsedMilliseconds) ms; p95=$($latencies[$p95Index]) ms."
 
     # Verify the exact authentication-bypass mode used by the pre-release Windows desktop.
     if ($process -and !$process.HasExited) {

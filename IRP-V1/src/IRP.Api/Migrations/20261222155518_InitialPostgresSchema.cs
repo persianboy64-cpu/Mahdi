@@ -1,3 +1,4 @@
+// وضعیت: Migration پایه PostgreSQL آریا؛ تغییر این ساختار پس از تثبیت مدل نیازمند تأیید است.
 ﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;

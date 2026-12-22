@@ -90,3 +90,12 @@
 ## جمع‌بندی
 
 در این نقطه تغییر کد عملیاتی هنوز ایمن نیست؛ ابتدا باید زیرساخت PostgreSQL محلی، migrationها و ابزار انتقال داده آماده شوند. یافته‌های بحرانی بالا موانع فنی مشخص و قابل آزمون هستند.
+
+## به‌روزرسانی اجرای مرحله بعد — 2026-12-22
+
+- گردش‌کار `.github/workflows/arya-quality-gates.yml` به PostgreSQL 16 service container مجهز شد.
+- پس از build API، گردش‌کار API را با connection string آزمایشی PostgreSQL اجرا می‌کند و endpoint `/health/ready` را تا 120 ثانیه بررسی می‌کند.
+- هدف این gate فقط اثبات startup و اتصال API به PostgreSQL در CI است؛ هنوز تست مهاجرت EF، تست CRUD کامل یا تست بار محسوب نمی‌شود.
+- commit گردش‌کار: `e6b563542cfbaa971e8c77ed29fef86d558a9843`
+- اجرای GitHub Actions برای این commit از API قابل مشاهده نبود (فهرست runها خالی برگشت). بنابراین نتیجه build یا gate را موفق اعلام نمی‌کنیم. چون تغییرات با GitHub App ثبت شده‌اند، ممکن است رویداد push باعث اجرای workflow نشده باشد؛ اجرای دستی از Actions یا PR آزمایشی لازم است.
+- هیچ کد عملیاتی API، schema یا installer در این مرحله تغییر نکرده است.

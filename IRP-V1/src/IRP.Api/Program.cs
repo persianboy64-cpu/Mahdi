@@ -1,3 +1,4 @@
+// وضعیت: راه‌اندازی دیتابیس آریا؛ PostgreSQL از Migration نسخه‌بندی‌شده و SQLite فقط از مسیر سازگاری موقت استفاده می‌کند. تغییر این بخش نیازمند تأیید است.
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -176,11 +177,22 @@ app.UseStaticFiles(new StaticFileOptions
 });
 await using (var scope = app.Services.CreateAsyncScope()) {
     var db = scope.ServiceProvider.GetRequiredService<IrpDb>();
-    await db.Database.EnsureCreatedAsync();
+    var legacyPostgresSchema = false;
     if (useSqlite)
+    {
+        await db.Database.EnsureCreatedAsync();
         await SqliteSchemaCompatibility.EnsureAsync(db);
+    }
+    else
+    {
+        legacyPostgresSchema = await PostgreSqlMigrationBootstrap.IsLegacySchemaAsync(db);
+        if (legacyPostgresSchema)
+            await db.Database.EnsureCreatedAsync();
+        else
+            await db.Database.MigrateAsync();
+    }
     await db.Database.ExecuteSqlRawAsync("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_Users_Username\" ON \"Users\" (\"Username\");");
-    if (!useSqlite)
+    if (legacyPostgresSchema)
     {
     await db.Database.ExecuteSqlRawAsync("""
         ALTER TABLE "Devices" ADD COLUMN IF NOT EXISTS "OwnerName" character varying(200) NULL;
@@ -311,6 +323,9 @@ await using (var scope = app.Services.CreateAsyncScope()) {
             ON "OperationAuditEntries" ("OccurredAtUtc", "Id");
         """);
     }
+    if (legacyPostgresSchema)
+        await PostgreSqlMigrationBootstrap.AdoptInitialMigrationAsync(db);
+
     if (!await db.CompanySettings.AnyAsync())
     {
         db.CompanySettings.Add(new CompanySettings());

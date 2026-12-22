@@ -76,3 +76,16 @@
 - هیچ دیتابیس واقعی یا فایل داده‌ای در این مرحله تغییر نکرده است.
 - شاخه `main` و انتشار `1.0.4` خارج از دامنه این کار باقی می‌مانند.
 - این سند برنامه اجرایی است، نه ادعای تکمیل مهاجرت.
+
+## وضعیت اجرا پس از تأیید حذف provider SQLite — 2026-12-22
+
+بخش‌های بالا برنامه و snapshotهای قبلی هستند. تغییرات عملیاتی جدید:
+- API فقط Npgsql را ثبت می‌کند و SQLite connection/provider را رد می‌کند.
+- بسته‌های EF SQLite و SQLitePCLRaw از پروژه API حذف شده و SqliteSchemaCompatibility.cs حذف شده است.
+- Desktop از PostgreSqlLocalManager برای PostgreSQL محلی استفاده می‌کند.
+- Migration افزایشی 20261222161723_PostgreSqlModelUpdate اعمال شده است؛ precision سه ستون و FK اختیاری BaseMapping به BaseCategory را تثبیت می‌کند.
+- اجرای PostgreSQL Migration Integration شماره 10 با شناسه 51108509856 موفق شد: migrationهای دیتابیس خالی، رابطه‌ها، رفتار cascade، پذیرش schema قدیمی و migration افزایشی روی schema قدیمی همگی موفق بودند.
+- Windows pipeline روی commit e9a030d6c33b04e187a503282991bb8bb35c7011: API publish، bundle باینری PostgreSQL با SHA256، smoke test PostgreSQL، Desktop publish، Updater و OnlineSetup publish موفق شدند. در آخرین مشاهده ساخت EXE نصاب هنوز در حال اجرا بود.
+- ابزار انتقال داده از نصب‌های قدیمی، backup/restore مستقل pg_dump/pg_restore و تست بار ۵۰ کاربر همزمان هنوز تکمیل نشده‌اند.
+
+این وضعیت به معنی پذیرش نهایی تولیدی نیست. انتشار نسخه جدید متوقف می‌ماند تا Windows installer build، Quality Gates، migration integration و بررسی باقی‌مانده‌های اجرایی با نتیجه موفق بسته شوند.

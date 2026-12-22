@@ -1,0 +1,26 @@
+/* وضعیت: پوسته کنترل‌های مدرن آریا؛ هر تغییر ظاهری/رفتاری این بخش نیازمند تأیید است. */
+.arya-modern-field{position:relative;min-width:0;width:100%;font:inherit}
+.arya-modern-field input:not([type=checkbox]):not([type=radio]),.arya-modern-field textarea{width:100%;min-height:38px;border:1px solid #d0d5dd;border-radius:8px;background:#fff;color:#344054;padding:8px 38px 8px 34px;outline:0;transition:border-color .15s,box-shadow .15s}
+.arya-modern-field input:focus,.arya-modern-field textarea:focus{border-color:#2563eb;box-shadow:0 0 0 2px #2563eb18}
+.arya-modern-field input[readonly],.arya-modern-field input:disabled,.arya-modern-field textarea:disabled{background:#f8fafc;color:#667085}
+.arya-modern-field .arya-clear{position:absolute;left:5px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:#344054;display:none;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.arya-modern-field.has-value .arya-clear{display:flex}
+.arya-modern-field .arya-clear:hover{background:#f2f4f7}
+.arya-modern-combo{position:relative;width:100%;min-width:0}
+.arya-modern-combo select{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:0!important;z-index:2!important;cursor:pointer!important}
+.arya-modern-combo .arya-combo-face{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:7px 12px;border:1px solid #d0d5dd;border-radius:8px;background:#fff;color:#344054;cursor:pointer;text-align:right}
+.arya-modern-combo.open .arya-combo-face,.arya-modern-combo:focus-within .arya-combo-face{border-color:#2563eb;box-shadow:0 0 0 2px #2563eb18}
+.arya-modern-combo .arya-combo-value{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arya-modern-combo .arya-combo-arrow{color:#667085;font-size:12px}
+.arya-modern-combo .arya-combo-popup{display:none;position:absolute;z-index:10000;top:calc(100% + 4px);right:0;left:0;max-height:280px;overflow:auto;padding:5px;border:1px solid #d0d5dd;border-radius:9px;background:#fff;box-shadow:0 12px 30px #15274620}
+.arya-modern-combo.open .arya-combo-popup{display:block}
+.arya-modern-combo .arya-combo-search{width:100%;min-height:34px;margin-bottom:5px;padding:6px 9px;border:1px solid #e4e7ec;border-radius:7px;outline:0}
+.arya-modern-combo .arya-combo-option{display:block;width:100%;padding:8px 10px;border:0;border-radius:6px;background:transparent;color:#344054;text-align:right;cursor:pointer}
+.arya-modern-combo .arya-combo-option:hover,.arya-modern-combo .arya-combo-option[aria-selected=true]{background:#f2f4f7}
+.arya-modern-combo .arya-combo-option:disabled{opacity:.45;cursor:not-allowed}
+.arya-modern-combo .arya-combo-empty{padding:10px;color:#667085;text-align:center}
+.arya-modern-combo select:disabled+.arya-combo-face{opacity:.55;cursor:not-allowed}
+.arya-modern-field textarea{min-height:76px;padding:9px 12px;resize:vertical}
+.arya-modern-field input[type=checkbox],.arya-modern-field input[type=radio]{accent-color:#2563eb}
+.arya-modern-field.arya-invalid input{border-color:#d92d20}
+@media(prefers-reduced-motion:reduce){.arya-modern-field input,.arya-modern-combo .arya-combo-face{transition:none}}

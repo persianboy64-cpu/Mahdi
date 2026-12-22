@@ -117,9 +117,13 @@ jobs:
           history_count=$(psql -h 127.0.0.1 -U postgres -d arya_legacy_ci -Atc "SELECT count(*) FROM \"__EFMigrationsHistory\" WHERE \"MigrationId\"='20261222155518_InitialPostgresSchema';")
           settings_count=$(psql -h 127.0.0.1 -U postgres -d arya_legacy_ci -Atc 'SELECT count(*) FROM "CompanySettings";')
           fuel_type_count=$(psql -h 127.0.0.1 -U postgres -d arya_legacy_ci -Atc 'SELECT count(*) FROM "FuelTypes";')
+          migration_count=$(psql -h 127.0.0.1 -U postgres -d arya_legacy_ci -Atc 'SELECT count(*) FROM "__EFMigrationsHistory";')
+          base_category_fk=$(psql -h 127.0.0.1 -U postgres -d arya_legacy_ci -Atc "SELECT count(*) FROM pg_constraint WHERE conname='FK_BaseMappings_BaseCategories_BaseCategoryId' AND contype='f';")
           test "$history_count" = "1"
+          test "$migration_count" -ge "2"
+          test "$base_category_fk" = "1"
           test "$settings_count" = "1"
           test "$fuel_type_count" = "3"
-          echo "Legacy PostgreSQL baseline adoption and initial settings passed."
+          echo "Legacy PostgreSQL adoption and incremental migration passed."
       - name: Build API
         run: dotnet build IRP-V1/src/IRP.Api/IRP.Api.csproj --configuration Release --no-restore

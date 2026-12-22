@@ -1,3 +1,4 @@
+// وضعیت: مدل داده آریا؛ رابطه تاریخچه وضعیت پیمانکار با ساختار SQLite همسان شده است. تغییر بعدی این بخش نیازمند تأیید است.
 using Microsoft.EntityFrameworkCore;
 
 namespace IRP.Api;
@@ -40,6 +41,12 @@ public sealed class IrpDb(DbContextOptions<IrpDb> options) : DbContext(options)
         b.Entity<Contractor>().Property(x => x.AccountNumber).HasMaxLength(50);
         b.Entity<Contractor>().Property(x => x.Iban).HasMaxLength(34);
         b.Entity<ContractorStatusHistory>().HasIndex(x => new { x.ContractorId, x.EffectiveFrom });
+        b.Entity<ContractorStatusHistory>()
+            .HasOne<Contractor>()
+            .WithMany()
+            .HasForeignKey(x => x.ContractorId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Cascade);
         b.Entity<Device>().HasIndex(x => x.Code).IsUnique();
         b.Entity<Device>().HasIndex(x => x.ContractorId);
         b.Entity<Device>().Property(x => x.OwnerName).HasMaxLength(200);

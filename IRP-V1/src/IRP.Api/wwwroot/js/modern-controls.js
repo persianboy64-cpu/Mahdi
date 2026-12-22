@@ -18,7 +18,7 @@ function enhanceText(el){
  el.addEventListener("blur",validate);
  clear.addEventListener("click",()=>{el.value="";dispatch(el,"input");dispatch(el,"change");el.focus();refresh()});
  el.addEventListener("input",refresh);el.addEventListener("change",refresh);el.addEventListener("focus",refresh);el.addEventListener("blur",refresh);
- refresh();validate();
+ refresh();
 }
 function enhanceSelect(sel){
  if(sel.hasAttribute(mark)||sel.multiple)return;

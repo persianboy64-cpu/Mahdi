@@ -142,3 +142,49 @@
 
 ## نتیجه به‌روزشده
 Quality Gates مربوط به PostgreSQL، orphan audit آزمایشی، Build API/Desktop و اعتبارسنجی Web/PWA موفق شده‌اند. با این حال، CodeQL و بسته‌بندی Windows در آخرین مشاهده هنوز در حال اجرا بودند. هیچ migration نسخه‌بندی‌شده، انتقال SQLite به PostgreSQL، حذف provider SQLite یا تغییر مسیر اجرای Desktop انجام نشده است.
+
+
+## 11. Migration پایه نسخه‌بندی‌شده ایجاد و اعتبارسنجی شد
+- کارخانه طراحی‌زمان EF Core در `IRP-V1/src/IRP.Api/IrpDbDesignTimeFactory.cs` اضافه شد.
+- Migration پایه `20261222155518_InitialPostgresSchema` به همراه Designer و ModelSnapshot در پوشه `IRP-V1/src/IRP.Api/Migrations` تولید و در شاخه کاری ثبت شد.
+- Migration شامل ۱۷ جدول برنامه و جدول تاریخچه EF Core است.
+- تولید SQL idempotent و Build API پس از تولید Migration موفق بود.
+- Artifact خروجی SQL با نام `arya-postgresql-initial-migration-sql` برای ۱۴ روز در اجرای scaffold نگهداری می‌شود.
+
+## 12. راه‌اندازی Migration و پذیرش ساختار PostgreSQL قدیمی
+- فایل `PostgreSqlMigrationBootstrap.cs` اضافه شد.
+- برای دیتابیس PostgreSQL تازه یا دارای تاریخچه معتبر، API از `MigrateAsync()` استفاده می‌کند.
+- برای ساختار قدیمی فاقد تاریخچه Migration، API مسیر جداگانه‌ای دارد: تشخیص ساختار، اجرای DDL سازگاری موجود، کنترل وجود ۱۷ جدول، بررسی orphanها و اطمینان از کلیدهای خارجی Device و ContractorStatusHistory؛ سپس فقط پس از موفقیت این کنترل‌ها شناسه Migration پایه در `__EFMigrationsHistory` ثبت می‌شود.
+- اگر ساختار ناقص، تاریخچه ناشناخته یا داده یتیم پیدا شود، پذیرش خودکار متوقف می‌شود؛ هیچ ردیف داده‌ای برای عبور از کنترل‌ها حذف نمی‌شود.
+- مسیر SQLite فعلاً همچنان `EnsureCreatedAsync` و `SqliteSchemaCompatibility` را به‌کار می‌برد.
+
+## 13. نتایج آزمون‌های واقعی PostgreSQL
+اجرای `Arya PostgreSQL Migration Integration` شماره ۷، شناسه `51104005565`، با نتیجه **success** پایان یافت:
+- Migration پایه روی PostgreSQL 16 تمیز اعمال شد.
+- ۱۷ جدول برنامه و یک رکورد تاریخچه Migration تأیید شد.
+- اسکریپت بررسی رابطه‌ها و orphanها موفق شد.
+- درج و حذف Contractor همراه با حذف آبشاری تاریخچه وضعیت موفق شد.
+- آزمون پذیرش ساختار قدیمی فاقد تاریخچه Migration موفق شد؛ این آزمون با کپی schema-only یک دیتابیس آزمایشی و حذف داده تاریخچه شبیه‌سازی شد، نه با دیتابیس واقعی کاربران.
+- API Build موفق شد.
+همچنین اجرای `Arya Quality Gates` شماره ۴۶، شناسه `51104004935`، با نتیجه **success** پایان یافت: Build API، اجرای API و آمادگی اتصال روی PostgreSQL از مسیر Migration، audit رابطه‌ها، Build دسکتاپ و اعتبارسنجی Web/PWA موفق بودند.
+
+## 14. وضعیت CodeQL
+- گردش‌کار CodeQL به v4 ارتقا یافته و API و پروژه‌های Windows به‌صورت صریح build می‌شوند.
+- چون قابلیت Code Scanning در تنظیمات مخزن فعال نیست، بارگذاری مستقیم SARIF به GitHub مجاز نیست. برای جلوگیری از نمایش نتیجه امنیتی کاذب، تحلیل اجرا و SARIF به‌صورت Artifact ذخیره می‌شود.
+- Artifact تحلیل روی commit `119dfe09bd55721dbdd12b76647a432ba9d04931` بررسی شد و صفر نتیجه CodeQL داشت. اجرای جدیدتر روی commit `2a5d84c5d1fe3d1f6ff1308695bce66cde463ffa` در زمان این گزارش هنوز در حال اجرا بود؛ نتیجه آن هنوز اعلام نمی‌شود.
+- برای نمایش هشدارها در Security/Code Scanning مخزن، مالک باید Code Scanning را در Settings مخزن فعال کند.
+
+## 15. موانع باقی‌مانده برای PostgreSQL-only
+- `IRP.Api.csproj` هنوز به `Microsoft.EntityFrameworkCore.Sqlite` و `SQLitePCLRaw.bundle_e_sqlite3` وابسته است.
+- `MainWindow.cs` دسکتاپ هنوز `IRP_STORAGE=sqlite` و فایل `arya.db` را تنظیم می‌کند؛ در حالت LAN نیز API محلی با SQLite محلی اجرا می‌شود و دیتابیس مشترک PostgreSQL ایجاد نمی‌شود.
+- `SqliteSchemaCompatibility.cs` و `scripts/smoke-test-offline.ps1` هنوز مسیر SQLite دارند.
+- گردش‌کار Windows هنوز بسته آفلاین را با توضیح ذخیره داده در `arya.db` می‌سازد و کپی فایل‌های `arya.db`، `-wal` و `-shm` را برای پشتیبان پیش از بروزرسانی انجام می‌دهد.
+- ابزار انتقال داده SQLite به PostgreSQL، تطبیق تعداد ردیف‌ها/checksum، backup/restore با `pg_dump/pg_restore` و آزمون بازیابی هنوز تکمیل نشده‌اند.
+- آزمون بار حداقل ۵۰ کاربر همزمان و آزمون CRUD/تعارض داده‌ها هنوز انجام نشده است.
+- در مدل EF Core، `BaseMapping.BaseCategoryId` همچنان nullable و بدون FK است. همچنین precisionهای `CompanySettings.RetentionPercent`، `HourOperation.BreakHours` و `RawScaleRecord.Weight` در مدل به‌صورت صریح تعیین نشده‌اند؛ این اختلاف‌ها پیش از Migration بعدی باید با تأیید مالک مدل تصمیم‌گیری شوند.
+
+## وضعیت انتشار و شاخه‌ها
+- تمام تغییرات این مرحله فقط در شاخه `database-postgresql-unification` هستند.
+- `main` و Release رسمی `1.0.4` تغییر نکرده‌اند.
+- PR شماره ۱ همچنان Draft و ادغام‌نشده است.
+- هیچ نسخه جدیدی منتشر نشده است.

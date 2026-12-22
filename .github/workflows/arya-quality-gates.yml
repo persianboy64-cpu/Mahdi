@@ -1,0 +1,46 @@
+# وضعیت: دروازه‌های کنترل کیفیت شاخه کاری آریا؛ تغییر این گردش‌کار نیازمند تأیید است.
+name: Arya Quality Gates
+on:
+  push:
+    branches: ["database-postgresql-unification"]
+  pull_request:
+    branches: ["main", "database-postgresql-unification"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  checks: write
+concurrency:
+  group: arya-quality-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web-pwa-validation:
+    name: Web and PWA validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate web client
+        run: node IRP-V1/scripts/validate-web.js IRP-V1/src/IRP.Api/wwwroot/index.html
+      - name: Validate service worker and offline queue
+        run: |
+          node --check IRP-V1/src/IRP.Api/wwwroot/sw.js
+          node IRP-V1/scripts/validate-offline-queue.js IRP-V1/src/IRP.Api/wwwroot/sw.js
+          node -e "JSON.parse(require('fs').readFileSync('IRP-V1/src/IRP.Api/wwwroot/manifest.webmanifest','utf8'))"
+  dotnet-build:
+    name: .NET API and Desktop build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restore and build API
+        run: |
+          dotnet restore IRP-V1/src/IRP.Api/IRP.Api.csproj
+          dotnet build IRP-V1/src/IRP.Api/IRP.Api.csproj --configuration Release --no-restore
+      - name: Restore and build Desktop
+        run: |
+          dotnet restore IRP-V1/src/IRP.Desktop/IRP.Desktop.csproj
+          dotnet build IRP-V1/src/IRP.Desktop/IRP.Desktop.csproj --configuration Release --no-restore

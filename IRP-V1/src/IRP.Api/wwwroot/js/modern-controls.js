@@ -1,0 +1,61 @@
+/* وضعیت: منطق کنترل‌های مدرن آریا؛ تغییر این بخش نیازمند تأیید است. */
+(()=>{
+"use strict";
+const mark="data-arya-modern";
+const dispatch=(el,type)=>el.dispatchEvent(new Event(type,{bubbles:true}));
+const textTypes=new Set(["text","number","email","tel","search","time","date","url","password"]);
+function enhanceText(el){
+ if(el.hasAttribute(mark)||el.type==="hidden"||el.type==="file"||el.type==="checkbox"||el.type==="radio"||el.type==="submit"||el.type==="button"||el.type==="range"||el.type==="color")return;
+ if(!textTypes.has((el.type||"text").toLowerCase())&&!el.matches("textarea"))return;
+ el.setAttribute(mark,"text");
+ const host=document.createElement("span");host.className="arya-modern-field";
+ el.parentNode.insertBefore(host,el);host.appendChild(el);
+ const clear=document.createElement("button");clear.type="button";clear.className="arya-clear";clear.setAttribute("aria-label","پاک کردن");clear.textContent="×";host.appendChild(clear);
+ const refresh=()=>host.classList.toggle("has-value",!!el.value&&!el.readOnly&&!el.disabled);
+ clear.addEventListener("click",()=>{el.value="";dispatch(el,"input");dispatch(el,"change");el.focus();refresh()});
+ el.addEventListener("input",refresh);el.addEventListener("change",refresh);el.addEventListener("focus",refresh);el.addEventListener("blur",refresh);
+ refresh();
+}
+function enhanceSelect(sel){
+ if(sel.hasAttribute(mark)||sel.multiple)return;
+ sel.setAttribute(mark,"combo");
+ const host=document.createElement("span");host.className="arya-modern-combo";
+ sel.parentNode.insertBefore(host,sel);host.appendChild(sel);
+ const face=document.createElement("button");face.type="button";face.className="arya-combo-face";face.setAttribute("aria-haspopup","listbox");face.setAttribute("aria-expanded","false");
+ const value=document.createElement("span");value.className="arya-combo-value";
+ const arrow=document.createElement("span");arrow.className="arya-combo-arrow";arrow.textContent="⌄";face.append(value,arrow);
+ const popup=document.createElement("div");popup.className="arya-combo-popup";popup.setAttribute("role","listbox");
+ const search=document.createElement("input");search.type="search";search.className="arya-combo-search";search.placeholder="جستجو...";search.setAttribute("aria-label","جستجو در فهرست");
+ popup.appendChild(search);host.append(face,popup);
+ const selectedText=()=>{const o=sel.options[sel.selectedIndex];return o?o.text:""};
+ const draw=()=>{
+  value.textContent=selectedText()||"انتخاب کنید";popup.querySelectorAll(".arya-combo-option,.arya-combo-empty").forEach(x=>x.remove());
+  const q=search.value.trim().toLocaleLowerCase("fa");let count=0;
+  [...sel.options].forEach((o,i)=>{
+   if(i===0&&(!o.value||o.disabled)&&!q)return;
+   if(q&&!o.text.toLocaleLowerCase("fa").includes(q))return;
+   const b=document.createElement("button");b.type="button";b.className="arya-combo-option";b.textContent=o.text;b.disabled=o.disabled;b.setAttribute("role","option");b.setAttribute("aria-selected",String(o.value===sel.value));
+   b.addEventListener("click",()=>{sel.value=o.value;dispatch(sel,"input");dispatch(sel,"change");close();draw();sel.focus()});popup.appendChild(b);count++;
+  });
+  if(!count){const empty=document.createElement("div");empty.className="arya-combo-empty";empty.textContent="موردی یافت نشد";popup.appendChild(empty)}
+ };
+ const close=()=>{host.classList.remove("open");face.setAttribute("aria-expanded","false");search.value="";};
+ const open=()=>{if(sel.disabled)return;draw();host.classList.add("open");face.setAttribute("aria-expanded","true");search.focus()};
+ face.addEventListener("click",()=>host.classList.contains("open")?close():open());
+ search.addEventListener("input",draw);
+ search.addEventListener("keydown",e=>{if(e.key==="Escape"){close();face.focus()}else if(e.key==="Enter"){const first=popup.querySelector(".arya-combo-option:not(:disabled)");if(first)first.click()}});
+ sel.addEventListener("change",draw);
+ sel.addEventListener("focus",()=>{face.focus()});
+ sel.addEventListener("keydown",e=>{if(e.key==="Escape")close();if(e.key==="ArrowDown"&&!host.classList.contains("open")){e.preventDefault();open()}});
+ document.addEventListener("pointerdown",e=>{if(!host.contains(e.target))close()});
+ const observer=new MutationObserver(draw);observer.observe(sel,{childList:true,subtree:true,attributes:true,characterData:true});
+ draw();
+}
+function scan(root=document){
+ root.querySelectorAll('input:not([data-arya-modern]),textarea:not([data-arya-modern])').forEach(enhanceText);
+ root.querySelectorAll('select:not([data-arya-modern])').forEach(enhanceSelect);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(),{once:true});else scan();
+new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.("input,textarea,select"))scan(n.parentNode||document);else scan(n)}}))).observe(document.documentElement,{childList:true,subtree:true});
+window.AryaModernControls={refresh:scan,version:"1.0.0"};
+})();

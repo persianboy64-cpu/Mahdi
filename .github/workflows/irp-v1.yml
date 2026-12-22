@@ -1,7 +1,8 @@
-name: IRP V1 validation
+name: Arya application validation
+ # وضعیت: اعتبارسنجی مستقل آریا؛ تغییرات بعدی نیازمند تأیید است.
 on:
   push:
-    branches: ["irp-v1-mvp"]
+    branches: ["main"]
     paths: ["IRP-V1/**"]
   pull_request:
     paths: ["IRP-V1/**"]

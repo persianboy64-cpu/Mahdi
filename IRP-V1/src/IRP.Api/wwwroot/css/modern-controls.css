@@ -7,7 +7,7 @@
 .arya-modern-field.has-value .arya-clear{display:flex}
 .arya-modern-field .arya-clear:hover{background:#f2f4f7}
 .arya-modern-combo{position:relative;width:100%;min-width:0}
-.arya-modern-combo select{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:0!important;z-index:2!important;cursor:pointer!important}
+.arya-modern-combo select{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:0!important;z-index:2!important;cursor:pointer!important;pointer-events:none!important}
 .arya-modern-combo .arya-combo-face{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:7px 12px;border:1px solid #d0d5dd;border-radius:8px;background:#fff;color:#344054;cursor:pointer;text-align:right}
 .arya-modern-combo.open .arya-combo-face,.arya-modern-combo:focus-within .arya-combo-face{border-color:#2563eb;box-shadow:0 0 0 2px #2563eb18}
 .arya-modern-combo .arya-combo-value{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

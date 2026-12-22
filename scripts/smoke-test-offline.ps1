@@ -5,15 +5,29 @@ if (!(Test-Path $server)) { throw "Published local API executable was not found:
 
 $temp = Join-Path $env:TEMP ("arya-smoke-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Force $temp | Out-Null
-$db = Join-Path $temp "smoke.db"
 $stdout = Join-Path $temp "api.out.log"
 $stderr = Join-Path $temp "api.err.log"
 $port = 5197
+$pgPort = 5198
+$pgBin = Join-Path $root "artifacts/local-server/PostgreSQL/pgsql/bin"
+$pgData = Join-Path $temp "postgres-data"
+$pgLog = Join-Path $temp "postgres.log"
+$pgCtl = Join-Path $pgBin "pg_ctl.exe"
+$initdb = Join-Path $pgBin "initdb.exe"
+$createdb = Join-Path $pgBin "createdb.exe"
+if (!(Test-Path $pgCtl) -or !(Test-Path $initdb) -or !(Test-Path $createdb)) { throw "Portable PostgreSQL binaries were not packaged." }
+$env:PATH = "$pgBin;$env:PATH"
+& $initdb -D $pgData -U postgres --encoding=UTF8 --auth=trust
+if ($LASTEXITCODE -ne 0) { throw "PostgreSQL initdb failed." }
+& $pgCtl -D $pgData -l $pgLog -o "-h 127.0.0.1 -p $pgPort" -w start
+if ($LASTEXITCODE -ne 0) { throw "PostgreSQL server failed to start." }
+& $createdb -h 127.0.0.1 -p $pgPort -U postgres arya_smoke
+if ($LASTEXITCODE -ne 0) { throw "PostgreSQL smoke database creation failed." }
 $url = "http://127.0.0.1:$port"
 $env:ASPNETCORE_URLS = $url
 $env:ASPNETCORE_ENVIRONMENT = "Production"
-$env:IRP_STORAGE = "sqlite"
-$env:ConnectionStrings__Irp = "Data Source=$db"
+$env:IRP_STORAGE = "postgresql"
+$env:ConnectionStrings__Irp = "Host=127.0.0.1;Port=$pgPort;Database=arya_smoke;Username=postgres;Pooling=true"
 $env:Jwt__Issuer = "Arya.Smoke"
 $env:Jwt__Audience = "Arya.Smoke.Client"
 $env:Jwt__SigningKey = "smoke-test-signing-key-which-is-longer-than-thirty-two-characters"
@@ -174,7 +188,7 @@ try {
         $process.WaitForExit(5000)
     }
     $env:IRP_PREVIEW_AUTH_BYPASS = "true"
-    $env:ConnectionStrings__Irp = "Data Source=" + (Join-Path $temp "preview.db")
+    $env:ConnectionStrings__Irp = "Host=127.0.0.1;Port=$pgPort;Database=arya_smoke;Username=postgres;Pooling=true"
     $previewStdout = Join-Path $temp "preview-api.out.log"
     $previewStderr = Join-Path $temp "preview-api.err.log"
     $process = Start-Process -FilePath $server -WorkingDirectory (Split-Path $server) -PassThru -WindowStyle Hidden -RedirectStandardOutput $previewStdout -RedirectStandardError $previewStderr
@@ -214,6 +228,9 @@ try {
 }
 finally {
     if ($process -and !$process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
+    if ((Test-Path $pgCtl) -and (Test-Path (Join-Path $pgData "PG_VERSION"))) {
+        & $pgCtl -D $pgData -m fast -w stop | Out-Null
+    }
     Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
     Remove-Item Env:ASPNETCORE_URLS, Env:ASPNETCORE_ENVIRONMENT, Env:IRP_STORAGE, Env:IRP_PREVIEW_AUTH_BYPASS, Env:ConnectionStrings__Irp, Env:Jwt__Issuer, Env:Jwt__Audience, Env:Jwt__SigningKey, Env:IRP_ADMIN_USERNAME, Env:IRP_ADMIN_PASSWORD -ErrorAction SilentlyContinue
 }

@@ -18,10 +18,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: github/codeql-action/init@v3
+      - uses: github/codeql-action/init@v4
         with:
           languages: csharp
-          build-mode: autobuild
-      - uses: github/codeql-action/analyze@v3
+          build-mode: manual
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restore and build API for CodeQL
+        run: |
+          dotnet restore IRP-V1/src/IRP.Api/IRP.Api.csproj
+          dotnet build IRP-V1/src/IRP.Api/IRP.Api.csproj --configuration Release --no-restore
+      - name: Restore and build Windows projects for CodeQL
+        run: |
+          dotnet restore IRP-V1/src/IRP.Desktop/IRP.Desktop.csproj -p:EnableWindowsTargeting=true
+          dotnet build IRP-V1/src/IRP.Desktop/IRP.Desktop.csproj --configuration Release --no-restore -p:EnableWindowsTargeting=true
+          dotnet restore IRP-V1/src/IRP.Updater/IRP.Updater.csproj -p:EnableWindowsTargeting=true
+          dotnet build IRP-V1/src/IRP.Updater/IRP.Updater.csproj --configuration Release --no-restore -p:EnableWindowsTargeting=true
+          dotnet restore IRP-V1/src/IRP.OnlineSetup/IRP.OnlineSetup.csproj -p:EnableWindowsTargeting=true
+          dotnet build IRP-V1/src/IRP.OnlineSetup/IRP.OnlineSetup.csproj --configuration Release --no-restore -p:EnableWindowsTargeting=true
+      - uses: github/codeql-action/analyze@v4
         with:
           category: "/language:csharp"

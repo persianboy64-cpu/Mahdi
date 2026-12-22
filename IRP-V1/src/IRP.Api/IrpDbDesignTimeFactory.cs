@@ -1,4 +1,4 @@
-// وضعیت: کارخانه طراحی‌زمان EF Core برای تولید Migrationهای PostgreSQL؛ تغییر این فایل نیازمند تأیید است.
+// وضعیت: کارخانه طراحی‌زمان EF Core صرفاً برای تولید Migrationهای PostgreSQL؛ تغییر این فایل نیازمند تأیید است.
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 

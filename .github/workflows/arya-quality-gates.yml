@@ -96,6 +96,16 @@ jobs:
           PGPASSWORD: arya_ci_test_password
         run: |
           psql --host 127.0.0.1 --port 5432 --username postgres --dbname arya_ci --set ON_ERROR_STOP=1 --file scripts/postgresql-relationship-audit.sql
+      - name: Verify SQLite provider is absent and migrations are current
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -R -n -E 'Microsoft.EntityFrameworkCore.Sqlite|SQLitePCLRaw|UseSqlite|SqliteSchemaCompatibility|Data Source=.*arya\\.db' IRP-V1/src/IRP.Api IRP-V1/src/IRP.Desktop scripts/smoke-test-offline.ps1 .github/workflows/arya-windows.yml; then
+            echo "SQLite runtime references remain in an operational path."
+            exit 1
+          fi
+          dotnet tool install --global dotnet-ef --version 10.0.0
+          dotnet ef migrations has-pending-model-changes --project IRP-V1/src/IRP.Api/IRP.Api.csproj --startup-project IRP-V1/src/IRP.Api/IRP.Api.csproj
       - name: Restore and build Desktop
         run: |
           dotnet restore IRP-V1/src/IRP.Desktop/IRP.Desktop.csproj

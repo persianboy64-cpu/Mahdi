@@ -44,16 +44,16 @@ public static class PostgreSqlMigrationBootstrap
                 """, cancellationToken);
 
             var historyExists = await ScalarBooleanAsync(connection,
-                "SELECT to_regclass('public.""__EFMigrationsHistory""') IS NOT NULL;",
+                """SELECT to_regclass('public."__EFMigrationsHistory"') IS NOT NULL;""",
                 cancellationToken);
 
             if (historyExists)
             {
                 var historyCount = await ScalarInt64Async(connection,
-                    "SELECT count(*) FROM ""__EFMigrationsHistory"";",
+                    """SELECT count(*) FROM "__EFMigrationsHistory";""",
                     cancellationToken);
                 var baselineApplied = await ScalarBooleanAsync(connection,
-                    $"SELECT EXISTS (SELECT 1 FROM ""__EFMigrationsHistory"" WHERE ""MigrationId"" = '{InitialMigrationId}');",
+                    $"""SELECT EXISTS (SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '{InitialMigrationId}');""",
                     cancellationToken);
 
                 if (baselineApplied) return false;

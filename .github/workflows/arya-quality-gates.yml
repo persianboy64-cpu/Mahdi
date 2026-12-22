@@ -100,7 +100,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if grep -R -n -E 'Microsoft.EntityFrameworkCore.Sqlite|SQLitePCLRaw|UseSqlite|SqliteSchemaCompatibility|Data Source=.*arya\\.db' IRP-V1/src/IRP.Api IRP-V1/src/IRP.Desktop scripts/smoke-test-offline.ps1 .github/workflows/arya-windows.yml; then
+          if grep -R --exclude-dir=bin --exclude-dir=obj -n -E 'Microsoft.EntityFrameworkCore.Sqlite|SQLitePCLRaw|UseSqlite|SqliteSchemaCompatibility|Data Source=.*arya\\.db' IRP-V1/src/IRP.Api IRP-V1/src/IRP.Desktop scripts/smoke-test-offline.ps1 .github/workflows/arya-windows.yml; then
             echo "SQLite runtime references remain in an operational path."
             exit 1
           fi

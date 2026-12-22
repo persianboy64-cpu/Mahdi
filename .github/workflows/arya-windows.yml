@@ -67,6 +67,11 @@ jobs:
       - name: Download Microsoft Visual C++ runtime
         shell: pwsh
         run: Invoke-WebRequest -Uri "https://aka.ms/vs/17/release/vc_redist.x64.exe" -OutFile "artifacts/vc_redist.x64.exe"
+      - name: Install Microsoft Visual C++ runtime for PostgreSQL smoke test
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "artifacts/vc_redist.x64.exe" -ArgumentList "/install /quiet /norestart" -Wait -PassThru
+          if ($p.ExitCode -notin @(0, 1638, 3010)) { throw "Visual C++ runtime installation failed with exit code $($p.ExitCode)." }
       - name: Smoke test local PostgreSQL API, RBAC and backup
         shell: pwsh
         run: ./scripts/smoke-test-offline.ps1

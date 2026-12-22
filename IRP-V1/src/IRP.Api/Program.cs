@@ -312,7 +312,11 @@ await using (var scope = app.Services.CreateAsyncScope()) {
         """);
     }
     if (legacyPostgresSchema)
+    {
         await PostgreSqlMigrationBootstrap.AdoptInitialMigrationAsync(db);
+        // Apply every migration newer than the adopted legacy baseline.
+        await db.Database.MigrateAsync();
+    }
 
     if (!await db.CompanySettings.AnyAsync())
     {

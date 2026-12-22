@@ -91,6 +91,11 @@ jobs:
             exit 1
           fi
           echo "PostgreSQL API bootstrap and readiness check passed."
+      - name: Audit PostgreSQL relationship integrity (read-only)
+        env:
+          PGPASSWORD: arya_ci_test_password
+        run: |
+          psql --host 127.0.0.1 --port 5432 --username postgres --dbname arya_ci --set ON_ERROR_STOP=1 --file scripts/postgresql-relationship-audit.sql
       - name: Restore and build Desktop
         run: |
           dotnet restore IRP-V1/src/IRP.Desktop/IRP.Desktop.csproj

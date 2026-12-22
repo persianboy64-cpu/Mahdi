@@ -1,0 +1,79 @@
+# وضعیت: آزمون اجرای Migrationهای EF Core روی PostgreSQL تمیز؛ تغییر این گردش‌کار نیازمند تأیید است.
+name: Arya PostgreSQL Migration Integration
+on:
+  push:
+    branches: ["database-postgresql-unification"]
+    paths:
+      - "IRP-V1/src/IRP.Api/Migrations/**"
+      - "IRP-V1/src/IRP.Api/Data.cs"
+      - "IRP-V1/src/IRP.Api/IrpDbDesignTimeFactory.cs"
+      - "scripts/postgresql-relationship-audit.sql"
+      - ".github/workflows/arya-migration-apply.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: arya-postgresql-migration-integration
+  cancel-in-progress: false
+jobs:
+  migrate-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: design_time_only
+          POSTGRES_DB: arya_design_time
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d arya_design_time"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: database-postgresql-unification
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Install EF Core CLI and restore API
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.0.0
+          dotnet restore IRP-V1/src/IRP.Api/IRP.Api.csproj
+      - name: Apply versioned migrations to an empty PostgreSQL database
+        run: |
+          dotnet ef database update \
+            --project IRP-V1/src/IRP.Api/IRP.Api.csproj \
+            --startup-project IRP-V1/src/IRP.Api/IRP.Api.csproj
+      - name: Verify all application tables and migration history
+        env:
+          PGPASSWORD: design_time_only
+        run: |
+          set -euo pipefail
+          table_count=$(psql -h 127.0.0.1 -U postgres -d arya_design_time -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' AND table_name IN ('BaseCategories','BaseMappings','CompanySettings','Contractors','ContractorStatusHistories','Devices','FinancialTransactions','FuelOperations','FuelPurchases','FuelTypes','HourOperations','OperationAuditEntries','Pellas','Rates','RawScaleRecords','Users','WeightOperations');")
+          test "$table_count" = "17"
+          migration_count=$(psql -h 127.0.0.1 -U postgres -d arya_design_time -Atc 'SELECT count(*) FROM "__EFMigrationsHistory";')
+          test "$migration_count" = "1"
+          echo "PostgreSQL schema contains 17 application tables and one applied migration."
+      - name: Verify relationship integrity and cascade behavior
+        env:
+          PGPASSWORD: design_time_only
+        run: |
+          set -euo pipefail
+          psql -h 127.0.0.1 -U postgres -d arya_design_time -v ON_ERROR_STOP=1 -f scripts/postgresql-relationship-audit.sql
+          contractor_id=$(psql -h 127.0.0.1 -U postgres -d arya_design_time -Atc "INSERT INTO \"Contractors\" (\"Name\",\"IsActive\") VALUES ('CI-FK-CASCADE', TRUE) RETURNING \"Id\";")
+          psql -h 127.0.0.1 -U postgres -d arya_design_time -v ON_ERROR_STOP=1 -c "INSERT INTO \"ContractorStatusHistories\" (\"ContractorId\",\"IsActive\",\"EffectiveFrom\",\"CreatedAtUtc\") VALUES ($contractor_id, TRUE, CURRENT_DATE, NOW());"
+          psql -h 127.0.0.1 -U postgres -d arya_design_time -v ON_ERROR_STOP=1 -c "DELETE FROM \"Contractors\" WHERE \"Id\"=$contractor_id;"
+          remaining=$(psql -h 127.0.0.1 -U postgres -d arya_design_time -Atc "SELECT count(*) FROM \"ContractorStatusHistories\" WHERE \"ContractorId\"=$contractor_id;")
+          test "$remaining" = "0"
+          echo "ContractorStatusHistories cascade delete behavior passed."
+      - name: Build API
+        run: dotnet build IRP-V1/src/IRP.Api/IRP.Api.csproj --configuration Release --no-restore

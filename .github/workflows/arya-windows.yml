@@ -264,9 +264,15 @@ jobs:
             begin
               if not FileExists(PgCtlPath) then
                 RaiseException('PostgreSQL control utility is missing; cannot create a safe database backup.');
-              if Exec(PgCtlPath, '-D "' + DataDir + '" status', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0) then
+              if not Exec(PgCtlPath, '-D "' + DataDir + '" status', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+                RaiseException('Cannot inspect PostgreSQL before update backup.');
+              if ResultCode = 0 then
+              begin
                 if (not Exec(PgCtlPath, '-D "' + DataDir + '" -m fast -w stop', '', SW_HIDE, ewWaitUntilTerminated, ResultCode)) or (ResultCode <> 0) then
                   RaiseException('Cannot stop PostgreSQL safely before update backup.');
+              end
+              else if ResultCode <> 3 then
+                RaiseException('PostgreSQL status is unknown; refusing an unsafe database backup.');
               DbBackupDir := AddBackslash(Root) + 'PostgreSQL-' + GetDateTimeString('yyyymmddhhnnss', '-', ':');
               if not ForceDirectories(DbBackupDir) then
                 RaiseException('Cannot create PostgreSQL backup directory.');

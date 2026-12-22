@@ -115,3 +115,30 @@
 **وضعیت اجرا:** برای commit `6d94161183fe1142ea4748837e9be5d82156a6f7` اجرای workflow کنترل کیفیت شماره 20 با شناسه `51098960437` در زمان بررسی در وضعیت queued/pending بود؛ بنابراین نتیجه این تست هنوز موفق یا ناموفق اعلام نمی‌شود. نتیجه باید پس از پایان job از GitHub Actions خوانده شود.
 
 **محدودیت:** CI از دیتابیس تازه و آزمایشی استفاده می‌کند و در این مرحله رکوردهای واقعی نصب‌های SQLite را بررسی نمی‌کند. اسکریپت فعلاً دو رابطه شناخته‌شده را کنترل می‌کند و جایگزین بررسی کامل همه روابط/قیود نیست.
+
+
+## 9. نتیجه نهایی اجرای PostgreSQL Quality Gates روی commit ac7f471
+اجرای PR شماره 23 با شناسه `51100095375` در GitHub Actions با نتیجه **success** پایان یافت. جزئیات job:
+- PostgreSQL 16 service container با موفقیت healthy شد.
+- API با connection string آزمایشی PostgreSQL بالا آمد و endpoint آمادگی پاسخ `{"status":"ready","database":"connected"}` داد.
+- اسکریپت `scripts/postgresql-relationship-audit.sql` اجرا شد و خروجی `relationship-orphan-audit-passed` ثبت شد.
+- API و Desktop build شدند؛ هیچ خطای build وجود نداشت.
+- اعتبارسنجی Web/PWA و Service Worker/offline queue نیز موفق بود.
+
+**تفسیر محدود نتیجه orphan audit:** این CI روی دیتابیس تازه و خالی اجرا شده است. موفقیت آن ثابت می‌کند اسکریپت و ساختار جدول‌های آزمایشی قابل اجرا هستند و در آن دیتابیس orphan شناسایی نشده؛ اما درباره وجود یا نبود orphan در دیتابیس‌های واقعی SQLite کاربران نتیجه‌ای نمی‌دهد و جایگزین انتقال آزمایشی داده نیست.
+
+## 10. نکات تکمیلی از بازخوانی مستقیم Data.cs و لاگ CI
+- در `Data.cs`، کلاس `Device` دارای navigation به `Contractor` است؛ اما `ContractorStatusHistory.ContractorId` فاقد navigation و پیکربندی صریح `HasOne/HasForeignKey` است.
+- همچنین `BaseMapping.BaseCategoryId` فاقد navigation و پیکربندی صریح FK است. بنابراین این دو شناسه در مدل فعلی به‌تنهایی تضمین‌کننده FK در schema EF نیستند؛ تصمیم درباره FK، nullable بودن و رفتار حذف باید قبل از migration ثبت شود.
+- در اجرای موفق CI، هشدار کامپایل API با کد `CS0168` در `Program.cs:428` درباره متغیر استفاده‌نشده `ex` دیده شد.
+- در Build دسکتاپ هشدار `CS8603` در `MainWindow.cs:915` درباره احتمال بازگشت null و هشدارهای تعارض نسخه `WindowsBase` دیده شد. Build با صفر خطا موفق بود، اما این هشدارها برای رسیدگی مستقل باقی می‌مانند.
+- هشدار deprecation مربوط به Node.js 20 برای برخی actionها نیز در لاگ دیده شد؛ این مورد باید در نگهداری workflowها پیگیری شود.
+
+## وضعیت CI امنیت و بسته‌بندی در PR
+در زمان آخرین بازبینی پس از پایان Quality Gates:
+- CodeQL run `51100095048` هنوز در مرحله `analyze` و در وضعیت in_progress بود؛ نتیجه امنیتی نهایی هنوز تأیید نشده است.
+- Windows workflow run `51100095004` در حال ساخت نصاب بود. مراحل publish API، smoke test SQLite/RBAC/backup، publish Desktop و Online Installer موفق شده بودند؛ مراحل نهایی ساخت EXE، Delta و artifact هنوز تکمیل نشده بودند.
+- این اجرا با رویداد `pull_request` شروع شده است. مرحله انتشار Release در workflow فقط برای رویداد `push` تعریف شده؛ بنابراین اجرای PR مجاز به انتشار نسخه جدید نیست. PR شماره 1 همچنان باید draft و ادغام‌نشده باقی بماند.
+
+## نتیجه به‌روزشده
+Quality Gates مربوط به PostgreSQL، orphan audit آزمایشی، Build API/Desktop و اعتبارسنجی Web/PWA موفق شده‌اند. با این حال، CodeQL و بسته‌بندی Windows در آخرین مشاهده هنوز در حال اجرا بودند. هیچ migration نسخه‌بندی‌شده، انتقال SQLite به PostgreSQL، حذف provider SQLite یا تغییر مسیر اجرای Desktop انجام نشده است.

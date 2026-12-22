@@ -1,3 +1,4 @@
+// وضعیت: نشانی دریافت بروزرسانی آریا از مخزن مستقل Mahdi؛ تغییر این بخش نیازمند تأیید است.
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using System.Diagnostics;
@@ -39,7 +40,7 @@ public sealed class MainWindow : Form
     private bool _updateCheckRunning;
     private int _webRecoveryAttempts;
     private const string LocalUrl = "http://127.0.0.1:5187";
-    private const string UpdateManifestUrl = "https://github.com/persianboy64-cpu/IrpDna/releases/latest/download/arya-update.json";
+    private const string UpdateManifestUrl = "https://github.com/persianboy64-cpu/Mahdi/releases/latest/download/arya-update.json";
     private static readonly HttpClient UpdateHttp = new() { Timeout = TimeSpan.FromMinutes(30) };
     private readonly bool _lanMode = Environment.GetCommandLineArgs().Any(x => string.Equals(x, "--lan", StringComparison.OrdinalIgnoreCase));
 

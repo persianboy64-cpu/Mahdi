@@ -29,8 +29,22 @@ jobs:
           node IRP-V1/scripts/validate-offline-queue.js IRP-V1/src/IRP.Api/wwwroot/sw.js
           node -e "JSON.parse(require('fs').readFileSync('IRP-V1/src/IRP.Api/wwwroot/manifest.webmanifest','utf8'))"
   dotnet-build:
-    name: .NET API and Desktop build
+    name: .NET build and PostgreSQL integration bootstrap
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: arya_ci_test_password
+          POSTGRES_DB: arya_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d arya_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -40,6 +54,43 @@ jobs:
         run: |
           dotnet restore IRP-V1/src/IRP.Api/IRP.Api.csproj
           dotnet build IRP-V1/src/IRP.Api/IRP.Api.csproj --configuration Release --no-restore
+      - name: Verify API startup and readiness against PostgreSQL
+        shell: bash
+        env:
+          ASPNETCORE_URLS: http://127.0.0.1:5189
+          ASPNETCORE_ENVIRONMENT: Production
+          ConnectionStrings__Irp: Host=127.0.0.1;Port=5432;Database=arya_ci;Username=postgres;Password=arya_ci_test_password;Pooling=true
+          Jwt__Issuer: Arya.CI
+          Jwt__Audience: Arya.CI.Client
+          Jwt__SigningKey: arya-ci-only-signing-key-with-more-than-thirty-two-characters
+        run: |
+          set -euo pipefail
+          dotnet run --no-build --configuration Release --project IRP-V1/src/IRP.Api/IRP.Api.csproj > /tmp/arya-api-ci.log 2>&1 &
+          api_pid=$!
+          cleanup() {
+            kill "$api_pid" 2>/dev/null || true
+            wait "$api_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          ready=false
+          for attempt in $(seq 1 60); do
+            if ! kill -0 "$api_pid" 2>/dev/null; then
+              cat /tmp/arya-api-ci.log
+              echo "API process exited before PostgreSQL readiness."
+              exit 1
+            fi
+            if curl --fail --silent http://127.0.0.1:5189/health/ready; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" != true ]; then
+            cat /tmp/arya-api-ci.log
+            echo "API did not become ready against PostgreSQL."
+            exit 1
+          fi
+          echo "PostgreSQL API bootstrap and readiness check passed."
       - name: Restore and build Desktop
         run: |
           dotnet restore IRP-V1/src/IRP.Desktop/IRP.Desktop.csproj

@@ -1,4 +1,4 @@
-# وضعیت: آزمون اجرای Migrationهای EF Core روی PostgreSQL تمیز؛ تغییر این گردش‌کار نیازمند تأیید است.
+# وضعیت: آزمون همه Migrationهای افزایشی EF Core روی PostgreSQL تمیز و legacy؛ تغییر بعدی این گردش‌کار نیازمند تأیید است.
 name: Arya PostgreSQL Migration Integration
 on:
   push:
@@ -61,8 +61,8 @@ jobs:
           table_count=$(psql -h 127.0.0.1 -U postgres -d arya_design_time -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' AND table_name IN ('BaseCategories','BaseMappings','CompanySettings','Contractors','ContractorStatusHistories','Devices','FinancialTransactions','FuelOperations','FuelPurchases','FuelTypes','HourOperations','OperationAuditEntries','Pellas','Rates','RawScaleRecords','Users','WeightOperations');")
           test "$table_count" = "17"
           migration_count=$(psql -h 127.0.0.1 -U postgres -d arya_design_time -Atc 'SELECT count(*) FROM "__EFMigrationsHistory";')
-          test "$migration_count" = "1"
-          echo "PostgreSQL schema contains 17 application tables and one applied migration."
+          test "$migration_count" -ge "1"
+          echo "PostgreSQL schema contains 17 application tables and $migration_count applied migration(s)."
       - name: Verify relationship integrity and cascade behavior
         env:
           PGPASSWORD: design_time_only

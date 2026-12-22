@@ -3,7 +3,7 @@ name: Arya Windows Offline Desktop
 # Build and publish the Windows package from the standalone repository.
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "database-postgresql-unification"]
     paths:
       - "IRP-V1/src/IRP.Desktop/**"
       - "IRP-V1/src/IRP.Updater/**"
@@ -477,7 +477,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
   publish-versioned-release:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: publish-windows
     runs-on: ubuntu-latest
     permissions:

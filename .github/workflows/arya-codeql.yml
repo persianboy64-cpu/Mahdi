@@ -1,0 +1,27 @@
+# وضعیت: تحلیل امنیتی ایستا برای آریا؛ تغییر این گردش‌کار نیازمند تأیید است.
+name: Arya CodeQL Security
+on:
+  push:
+    branches: ["database-postgresql-unification"]
+  pull_request:
+    branches: ["main", "database-postgresql-unification"]
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+jobs:
+  analyze:
+    name: CodeQL CSharp
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: csharp
+          build-mode: autobuild
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:csharp"

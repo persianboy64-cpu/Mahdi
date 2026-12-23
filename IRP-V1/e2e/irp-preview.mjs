@@ -686,6 +686,8 @@ try {
     await waitRow('#contractorRows', contractorEdited);
     const edited = page.locator('#contractorRows tr').filter({ hasText: contractorEdited });
     await edited.getByRole('button', { name: 'حذف' }).click();
+    await page.locator('#aryaCustomDialog').waitFor({ state: 'visible' });
+    await page.locator('#aryaCustomDialog .arya-dialog-ok').click();
     await waitRow('#contractorRows', contractorEdited, false);
   });
 

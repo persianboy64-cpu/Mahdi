@@ -161,7 +161,7 @@ function enhanceSelect(sel){
  input.addEventListener("focus",()=>open());
  input.addEventListener("blur",()=>{setTimeout(()=>{if(!popup.contains(document.activeElement)){close();sync()}},0)});
  input.addEventListener("click",()=>{if(!host.classList.contains("open"))open()});
- input.addEventListener("input",()=>{if(sel.value){sel.value="";dispatch(sel,"input");dispatch(sel,"change")}sync();if(!host.classList.contains("open")){open(true);return}render()});
+ input.addEventListener("input",()=>{sync();if(!host.classList.contains("open")){open(true);return}render()});
  input.addEventListener("keydown",event=>{
   if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();if(!host.classList.contains("open"))open();if(!shown.length)return;active=(active+(event.key==="ArrowDown"?1:-1)+shown.length)%shown.length;popup.querySelectorAll(".arya-combo-option").forEach((b,i)=>{b.classList.toggle("active",i===active);if(i===active)b.focus()})}
   else if(event.key==="Enter"&&host.classList.contains("open")){event.preventDefault();if(active<0&&shown.length===1)active=0;if(active>=0)choose(active)}

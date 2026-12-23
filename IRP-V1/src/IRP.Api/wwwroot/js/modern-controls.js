@@ -118,6 +118,7 @@ function enhanceSelect(sel){
   if(document.activeElement!==input)input.value=selectedText();
   input.disabled=sel.disabled;
   input.setAttribute("aria-required",String(sel.required));input.setAttribute("aria-disabled",String(sel.disabled));
+  if(sel.validity.valid)host.classList.remove("arya-invalid");
  };
  const close=()=>{host.classList.remove("open");input.setAttribute("aria-expanded","false");active=-1;};
  const choose=index=>{

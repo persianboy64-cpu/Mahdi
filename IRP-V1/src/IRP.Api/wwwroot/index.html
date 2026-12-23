@@ -288,6 +288,7 @@ button,input,select,textarea{font-family:var(--ui-font)}
 @media(max-width:900px){.layout:has(#page-dashboard.active){display:grid;grid-template-columns:1fr}.layout:has(#page-dashboard.active)>.sidebar{display:flex}.layout:has(#page-dashboard.active)>.main>.topbar{display:flex}}
 
 </style>
+<link rel="stylesheet" href="/css/modern-controls.css?v=1.3.0">
 </head>
 <body>
 <svg aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute;overflow:hidden">
@@ -535,7 +536,7 @@ button,input,select,textarea{font-family:var(--ui-font)}
    <div class="panel" style="margin-bottom:16px"><form id="contractorForm"><div class="form-grid">
     <div class="field"><label>نام پیمانکار / شرکت</label><input name="name" required maxlength="200" placeholder="نام شرکت یا پیمانکار"></div>
     <div class="field"><label>شماره تماس</label><input name="phone" type="tel" maxlength="40" placeholder="شماره تماس"></div>
-    <div class="field"><label>کد ملی</label><input name="nationalId" inputmode="numeric" maxlength="20" placeholder="کد ملی ۱۰ رقمی"></div>
+    <div class="field"><label>کد ملی</label><input name="nationalId" data-arya-mode="nationalCode" inputmode="numeric" maxlength="10" pattern="[0-9۰-۹٠-٩]{10}" placeholder="کد ملی ۱۰ رقمی"></div>
     <div class="field"><label>آدرس</label><input name="address" maxlength="500" placeholder="نشانی کامل"></div>
     <div class="field"><label>نام بانک</label><input name="bankName" maxlength="100" placeholder="نام بانک"></div>
     <div class="field"><label>شماره حساب</label><input name="accountNumber" maxlength="50" placeholder="شماره حساب"></div>
@@ -587,7 +588,7 @@ button,input,select,textarea{font-family:var(--ui-font)}
    <div class="notice">اسناد روزنامه و تراز آزمایشی از تراکنش‌های ثبت‌شده به‌صورت خودکار تولید می‌شوند. کدینگ تفصیلی، دفتر کل اشخاص و ثبت‌های اختصاصی صورت‌وضعیت در مرحله تکمیل جزئیات اضافه خواهند شد.</div>
   </section>
   <section class="page" id="page-reports">
-   <div class="page-title"><div><h1>گزارش‌ها و خروجی اطلاعات</h1><p>گزارش عملکرد، کسورات و دریافت فایل صفحه‌گسترده</p></div><button class="btn" onclick="quickAdd('reports')">＋ نگاشت مبنا</button></div>
+   <div class="page-title"><div><h1>گزارش‌ها و خروجی اطلاعات</h1><p>گزارش عملکرد، کسورات و دریافت فایل صفحه‌گسترده</p></div><div class="arya-row-actions"><button class="btn secondary" type="button" onclick="openAryaChartBuilder()">نمودار گزارش پیمانکاران</button><button class="btn" onclick="quickAdd('reports')">＋ نگاشت مبنا</button></div></div>
    <div class="panel" style="margin-bottom:16px"><h3 style="font-size:14px;margin:0 0 14px">فیلتر بازه گزارش</h3><div class="toolbar"><label class="muted">از تاریخ</label><span class="date-control"><input type="text" id="reportFromDisplay" class="date-display" data-date-key="reportFrom" readonly placeholder="انتخاب تاریخ"><input type="hidden" id="reportFrom" data-date-value="reportFrom"></span><label class="muted">تا تاریخ</label><span class="date-control"><input type="text" id="reportToDisplay" class="date-display" data-date-key="reportTo" readonly placeholder="انتخاب تاریخ"><input type="hidden" id="reportTo" data-date-value="reportTo"></span><button class="btn" onclick="loadSummary();loadContractorMonthlyReport()">محاسبه گزارش</button></div><div class="kpis" style="margin-top:15px">
     <div class="kpi" style="box-shadow:none;background:#f8faff"><div class="kpi-top" id="reportWeightLabel">وزن (تن)</div><div class="kpi-value" id="rWeight">۰</div></div>
     <div class="kpi" style="box-shadow:none;background:#f8faff"><div class="kpi-top">خدمات</div><div class="kpi-value" id="rServices">۰</div></div>
@@ -1749,62 +1750,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 .search-select-wrap>.search-select-native{display:none!important}
 .search-select-wrap .search-select-input:disabled{opacity:.65;cursor:not-allowed}
 </style>
-<script>
-(()=>{
- const normalize=value=>String(value??'').toLocaleLowerCase('fa').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[\u200c\u200f\u200e]/g,' ').replace(/\s+/g,' ').trim();
- const score=(label,query)=>{
-  const a=normalize(label),q=normalize(query);
-  if(!q)return 0;
-  if(a===q)return 0;
-  if(a.startsWith(q))return 1;
-  const words=a.split(' ');
-  if(words.some(w=>w.startsWith(q)))return 2;
-  const at=a.indexOf(q);
-  if(at>=0)return 3+at/1000;
-  return -1;
- };
- const enhance=select=>{
-  if(!(select instanceof HTMLSelectElement)||select.multiple||select.dataset.searchEnhanced==='1'||select.closest('#datePickerPopup'))return;
-  select.dataset.searchEnhanced='1';
-  const wrap=document.createElement('div');wrap.className='search-select-wrap';
-  select.parentNode.insertBefore(wrap,select);wrap.appendChild(select);select.classList.add('search-select-native');
-  const input=document.createElement('input');input.type='text';input.className='search-select-input';input.autocomplete='off';input.spellcheck=false;
-  input.placeholder='برای جستجو حروف یا عدد تایپ کنید…';input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');input.setAttribute('aria-expanded','false');
-  const list=document.createElement('div');list.className='search-select-list';list.setAttribute('role','listbox');
-  wrap.append(input,list);
-  let active=-1,shown=[];
-  const selectedText=()=>{const o=select.options[select.selectedIndex];return o?o.textContent.trim():''};
-  const sync=()=>{if(document.activeElement!==input)input.value=selectedText();input.disabled=select.disabled;input.required=select.required;};
-  const close=()=>{wrap.classList.remove('open');input.setAttribute('aria-expanded','false');active=-1;};
-  const render=()=>{
-   const q=normalize(input.value);
-   const options=Array.from(select.options).map((o,i)=>({o,i,label:o.textContent.trim(),value:o.value})).filter(x=>!x.o.disabled&&x.label);
-   shown=(q?options.map(x=>({...x,rank:score(x.label,q)})).filter(x=>x.rank>=0).sort((a,b)=>a.rank-b.rank||a.i-b.i):options).slice(0,100);
-   list.replaceChildren();active=-1;
-   if(!shown.length){const empty=document.createElement('div');empty.className='search-select-empty';empty.textContent='موردی پیدا نشد';list.append(empty);return}
-   shown.forEach((x,index)=>{const b=document.createElement('button');b.type='button';b.className='search-select-option';b.setAttribute('role','option');b.setAttribute('aria-selected',String(x.value===select.value));b.textContent=x.label;b.addEventListener('mousedown',e=>e.preventDefault());b.addEventListener('click',()=>choose(index));list.append(b)});
-  };
-  const choose=index=>{const x=shown[index];if(!x)return;select.selectedIndex=x.i;select.dispatchEvent(new Event('input',{bubbles:true}));select.dispatchEvent(new Event('change',{bubbles:true}));input.value=selectedText();close();input.focus()};
-  const open=()=>{if(select.disabled)return;wrap.classList.add('open');input.setAttribute('aria-expanded','true');input.value='';render()};
-  input.addEventListener('focus',open);
-  input.addEventListener('click',()=>{if(!wrap.classList.contains('open'))open()});
-  input.addEventListener('input',()=>{if(!wrap.classList.contains('open'))open();render()});
-  input.addEventListener('keydown',e=>{
-   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!wrap.classList.contains('open'))open();if(!shown.length)return;active=(active+(e.key==='ArrowDown'?1:-1)+shown.length)%shown.length;list.querySelectorAll('.search-select-option').forEach((b,i)=>{b.classList.toggle('active',i===active);if(i===active)b.scrollIntoView({block:'nearest'})});}
-   else if(e.key==='Enter'&&wrap.classList.contains('open')){e.preventDefault();if(active<0&&shown.length===1)active=0;if(active>=0)choose(active)}
-   else if(e.key==='Escape'){close();input.value=selectedText()}
-   else if(e.key==='Tab')close();
-  });
-  select.addEventListener('change',sync);select.addEventListener('input',sync);
-  new MutationObserver(()=>{sync();if(wrap.classList.contains('open'))render()}).observe(select,{childList:true,subtree:true,characterData:true});
-  document.addEventListener('pointerdown',e=>{if(!wrap.contains(e.target)){close();sync()}});
-  sync();
- };
- const scan=root=>{if(root.matches?.('select'))enhance(root);root.querySelectorAll?.('select').forEach(enhance)};
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{scan(document);new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1)scan(n)}))).observe(document.body,{childList:true,subtree:true})},{once:true});
- else{scan(document);new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1)scan(n)}))).observe(document.body,{childList:true,subtree:true})}
-})();
-</script>
+<script>/* وضعیت: انتخاب‌گر قدیمی حذف شد؛ رجیستری مرکزی modern-controls.js مسئول کنترل‌های select است. */</script>
 <style id="settings-compact-layout">
 /* Compact settings cards, form controls and quick actions */
 .settings-home-grid{gap:14px;margin-top:10px;margin-bottom:22px}
@@ -1849,4 +1795,20 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
  .content:has(#page-dashboard.active) .arya-hero-scene{opacity:.28}
 }
 </style>
+<script>
+/* وضعیت: پل داده‌ی گزارش به چارت‌ساز؛ فقط داده‌های جدول گزارش ماهانه را منتقل می‌کند. */
+function openAryaChartBuilder(){
+ const table=document.querySelector('#contractorMonthlyRows')?.closest('table');
+ const header=table?.querySelector('thead tr');
+ const body=[...document.querySelectorAll('#contractorMonthlyRows tr')].filter(row=>row.cells.length>1);
+ const columns=[0,1,2,3,7,8,9];
+ const rows=[header,...body].filter(row=>row&&row.cells.length>=10).map(row=>columns.map(index=>{
+  const value=row.cells[index].textContent.trim().replace(/[\r\n\t]/g,' ');
+  return index===0?value:value.replace(/[٬,\s]/g,'');
+ }).join('\t'));
+ try{if(rows.length>1)localStorage.setItem('arya-chart-data',rows.join('\n'));else localStorage.removeItem('arya-chart-data')}catch(error){}
+ window.location.assign('/chart-builder.html');
+}
+</script>
+<script src="/js/modern-controls.js?v=1.7.0" defer></script>
 </body></html>

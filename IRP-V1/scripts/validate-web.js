@@ -20,4 +20,70 @@ assert.ok(loginStart >= 0 && logoutStart > loginStart, 'Could not isolate login(
 const loginCode = clientCode.slice(loginStart, logoutStart);
 assert.doesNotMatch(loginCode, /await\s+boot\s*\(/, 'Login must not wait for dashboard loading.');
 
-console.log('Web client syntax and login regression checks passed.');
+const controlsJsPath = htmlPath.replace('index.html', 'js/modern-controls.js');
+const controlsCssPath = htmlPath.replace('index.html', 'css/modern-controls.css');
+assert.ok(html.includes('/js/modern-controls.js?v='), 'Modern controls script must be loaded by the application.');
+assert.ok(html.includes('/css/modern-controls.css?v='), 'Modern controls stylesheet must be loaded by the application.');
+assert.match(html, /modern-controls\.js\?v=1\.7\.0/, 'The application must load the current central controls module.');
+assert.match(html, /modern-controls\.css\?v=1\.3\.0/, 'The application must load the current central controls stylesheet.');
+const controlsCode = fs.readFileSync(controlsJsPath, 'utf8');
+const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
+new Function(controlsCode);
+assert.ok(controlsCode.includes('function enhanceText('), 'Modern text input control is missing.');
+assert.ok(controlsCode.includes('function enhanceSelect('), 'Modern combo control is missing.');
+assert.ok(controlsCode.includes('function enhanceListBox('), 'Modern listbox control is missing.');
+assert.ok(controlsCode.includes('registerControl("text"'), 'Central text control registration is missing.');
+assert.ok(controlsCode.includes('registerControl("combo"'), 'Central combo control registration is missing.');
+assert.ok(controlsCode.includes('registerControl("listbox"'), 'Central listbox control registration is missing.');
+assert.ok(controlsCode.includes('registerControl("date"'), 'Central date control registration is missing.');
+assert.ok(controlsCode.includes('registerControl("time"'), 'Central time control registration is missing.');
+assert.ok(controlsCode.includes('function enhanceTime('), 'Shared time picker implementation is missing.');
+assert.ok(controlsCode.includes('function enhanceDate('), 'Shared date adapter is missing.');
+assert.ok(controlsCode.includes('input[type=time]'), 'Time inputs are not routed through the shared registry.');
+assert.ok(controlsCode.includes('function validNationalCode('), 'Iranian national code validation is missing.');
+assert.ok(controlsCode.includes('el.setCustomValidity(e)'), 'Custom validation must block invalid form submissions.');
+
+assert.ok(controlsCode.includes('mode==="mobile"') && controlsCode.includes('mode==="decimal"'), 'Mobile and decimal input modes are missing.');
+assert.ok(controlsCode.includes('el.type==="number"?(el.step==="1"?"integer":"decimal")'), 'Integer and decimal modes must be inferred from native number input steps.');
+
+assert.match(html, /name="nationalId"[^>]*data-arya-mode="nationalCode"/, 'Contractor national code field is not connected to the shared validator.');
+
+assert.ok(controlsCode.includes('modules:()=>[...controlModules.keys()]'), 'Shared control registry API is missing.');
+assert.ok(controlsCode.includes('sel.multiple'), 'Modern multi-select behavior is missing.');
+assert.ok(controlsCode.includes('e.key==="ArrowDown"'), 'Modern combo keyboard navigation is missing.');
+assert.ok(controlsCode.includes('new MutationObserver'), 'Dynamically created controls must also be enhanced.');
+assert.ok(controlsCss.includes('arya-modern-field'), 'Modern text input styles are missing.');
+assert.ok(controlsCss.includes('arya-modern-combo'), 'Modern combo styles are missing.');
+assert.ok(controlsCss.includes('arya-modern-listbox'), 'Modern listbox styles are missing.');
+assert.ok(controlsCss.includes('arya-modern-time'), 'Modern time control styles are missing.');
+assert.ok(controlsCss.includes('arya-time-panel'), 'Time picker panel styles are missing.');
+assert.ok(controlsCss.includes(':root[data-theme="dark"]') && controlsCss.includes('--arya-control-bg'), 'Modern controls must follow Arya dark theme tokens.');
+assert.ok(controlsCode.includes('face.disabled=sel.disabled'), 'Combo disabled state must follow the native select.');
+assert.ok(controlsCode.includes('data-arya-internal'), 'Internal picker controls must not be enhanced recursively.');
+assert.ok(controlsCode.includes(':not([data-arya-internal])'), 'Central registry must exclude internal control widgets.');
+
+
+const chartBuilderPath = htmlPath.replace('index.html', 'chart-builder.html');
+const chartBuilder = fs.readFileSync(chartBuilderPath, 'utf8');
+const chartScripts = [...chartBuilder.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+assert.ok(chartScripts.length > 0, 'Chart builder must contain its chart engine.');
+for (const match of chartScripts) new Function(match[1]);
+assert.ok(chartBuilder.includes('arya-chart-data'), 'Chart builder must accept report data from Arya.');
+assert.match(clientCode, /function openAryaChartBuilder\s*\(/, 'Arya report-to-chart bridge is missing.');
+assert.match(clientCode, /const columns=\[0,1,2,3,7,8,9\]/, 'Monthly contractor report chart mapping is missing.');
+assert.ok(chartBuilder.includes("type:'bar'") && chartBuilder.includes("stacked:'ستونی انباشته'"), 'Column chart modes are incomplete.');
+for (const chartType of ['hbar','line','area','scatter','pie','donut','radar','gauge']) {
+ assert.ok(chartBuilder.includes(chartType+':'), 'Missing chart type: '+chartType);
+}
+assert.ok(chartBuilder.includes("png.onclick=") && chartBuilder.includes("svg.onclick="), 'PNG and SVG exports must be available.');
+assert.ok(chartBuilder.includes("localStorage.setItem('chart'"), 'Chart settings persistence is missing.');
+assert.ok(chartBuilder.includes("localStorage.getItem('arya-chart-data')"), 'Report data import is missing.');
+assert.ok(chartBuilder.includes("o.rtl") && chartBuilder.includes("o.persian"), 'Persian and RTL chart options are missing.');
+assert.ok(chartBuilder.includes("function parse()") && chartBuilder.includes("function draw()"), 'Chart data parsing or rendering is missing.');
+assert.ok(html.includes('dir="rtl"') && html.includes('lang="fa"'), 'Arya UI must remain Persian RTL.');
+assert.ok(html.includes('function openAryaChartBuilder()'), 'Report chart launch action is missing.');
+assert.ok(controlsCode.includes('textTypes') && controlsCode.includes('textarea'), 'Text input and textarea coverage is missing.');
+assert.ok(controlsCode.includes('select[multiple]'), 'Multi-select controls are not registered.');
+
+
+console.log('Web client, login, modern controls and chart builder checks passed.');

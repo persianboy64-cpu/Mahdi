@@ -39,7 +39,7 @@ const controlsCode = fs.readFileSync(controlsJsPath, 'utf8');
 const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
 const chartEngineCode = fs.readFileSync(chartEnginePath, 'utf8');
 new Function(chartEngineCode);
-assert.ok(html.includes('/js/arya-chart-engine.js?v=1.0.0'), 'Shared chart engine must be loaded by the application.');
+assert.ok(html.includes('/js/arya-chart-engine.js?v=1.0.1'), 'Shared chart engine must be loaded by the application.');
 assert.ok(chartEngineCode.includes('window.AryaChartEngine') && chartEngineCode.includes("type=='gauge'"), 'Shared chart engine must expose the reference chart types.');
 new Function(controlsCode);
 

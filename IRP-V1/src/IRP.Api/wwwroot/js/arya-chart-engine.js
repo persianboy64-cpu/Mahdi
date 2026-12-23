@@ -121,9 +121,10 @@ function renderChart(target,options={},inputData=''){
   }
   target.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Segoe UI,Tahoma,sans-serif" font-size="${f}" fill="${esc(o.fg)}"><rect width="100%" height="100%" fill="${esc(o.bg)}"/>${s}</svg>`;
  const svg=target.querySelector('svg');
- if(svg&&typeof options.onSelect==='function')svg.querySelectorAll('[data-chart-index]').forEach(node=>{node.style.cursor='pointer';node.addEventListener('click',()=>options.onSelect(Number(node.getAttribute('data-chart-index'))))});
+ const onSelect=options.onSelect||(inputData&&typeof inputData==='object'?inputData.onSelect:null);
+ if(svg&&typeof onSelect==='function')svg.querySelectorAll('[data-chart-index]').forEach(node=>{node.style.cursor='pointer';node.addEventListener('click',()=>onSelect(Number(node.getAttribute('data-chart-index'))))});
  return svg;
 }
 
-window.AryaChartEngine={version:'1.0.0',defaults,render:renderChart};
+window.AryaChartEngine={version:'1.0.1',defaults,render:renderChart};
 })();

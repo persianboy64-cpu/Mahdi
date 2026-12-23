@@ -214,3 +214,15 @@ input.arya-modern-choice:disabled{opacity:.5;cursor:not-allowed}
 .arya-modern-file .arya-file-trigger{flex:none}
 .arya-modern-file .arya-file-name{min-width:0;color:var(--arya-control-muted,#667085);font-size:12px;overflow-wrap:anywhere}
 .arya-modern-file.disabled{opacity:.55}
+
+/* وضعیت: پنجره گفت‌وگوی سفارشی آریا؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-custom-dialog{width:min(440px,calc(100vw - 28px));max-width:calc(100vw - 28px);padding:0;border:1px solid var(--arya-control-border,#d0d5dd);border-radius:14px;background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);box-shadow:0 24px 70px #10182845}
+.arya-custom-dialog::backdrop{background:#10182880;backdrop-filter:blur(2px)}
+.arya-dialog-card{display:grid;gap:16px;padding:20px}
+.arya-dialog-message{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9}
+.arya-dialog-input{width:100%;min-height:42px;padding:8px 11px;border:1px solid var(--arya-control-border,#d0d5dd);border-radius:8px;background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);font:inherit;direction:auto}
+.arya-dialog-input:focus{outline:0;border-color:var(--arya-control-accent,#2563eb);box-shadow:0 0 0 3px color-mix(in srgb,var(--arya-control-accent,#2563eb) 15%,transparent)}
+.arya-dialog-actions{display:flex;justify-content:flex-start;gap:8px}
+.arya-dialog-actions button{min-width:76px;padding:8px 14px;border:1px solid var(--arya-control-border,#d0d5dd);border-radius:8px;background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);font:inherit;cursor:pointer}
+.arya-dialog-actions .arya-dialog-ok{border-color:var(--arya-control-accent,#2563eb);background:var(--arya-control-accent,#2563eb);color:#fff}
+.arya-dialog-actions button:focus-visible{outline:2px solid var(--arya-control-accent,#2563eb);outline-offset:2px}

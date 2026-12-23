@@ -27,7 +27,7 @@ const apiPath = htmlPath.replace('wwwroot/index.html', 'Program.cs');
 const apiCode = fs.readFileSync(apiPath, 'utf8');
 assert.ok(html.includes('/js/modern-controls.js?v='), 'Modern controls script must be loaded by the application.');
 assert.ok(html.includes('/css/modern-controls.css?v='), 'Modern controls stylesheet must be loaded by the application.');
-assert.match(html, /modern-controls\.js\?v=2\.0\.1/, 'The application must load the current central controls module.');
+assert.match(html, /modern-controls\.js\?v=2\.0\.2/, 'The application must load the current central controls module.');
 assert.match(html, /<script src="\/js\/modern-controls\.js\?v=2\.0\.1" defer><\/script>\s*<script>/, 'List manager must be in a separate inline script.');
 const externalControlsTag = html.match(/<script src="\/js\/modern-controls\.js[^>]*><\/script>/);
 assert.ok(externalControlsTag && !externalControlsTag[0].includes('aryaListManager'), 'External controls script must be a closed external tag without inline manager source.');

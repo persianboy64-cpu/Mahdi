@@ -40,6 +40,10 @@ assert.ok(controlsCode.includes('registerControl("time"'), 'Central time control
 assert.ok(controlsCode.includes('function enhanceTime('), 'Shared time picker implementation is missing.');
 assert.ok(controlsCode.includes('function enhanceDate('), 'Shared date adapter is missing.');
 assert.ok(controlsCode.includes('input[type=time]'), 'Time inputs are not routed through the shared registry.');
+assert.ok(controlsCode.includes('function validNationalCode('), 'Iranian national code validation is missing.');
+assert.ok(controlsCode.includes('mode==="mobile"') && controlsCode.includes('mode==="decimal"'), 'Mobile and decimal input modes are missing.');
+assert.match(html, /name="nationalId"[^>]*data-arya-mode="nationalCode"/, 'Contractor national code field is not connected to the shared validator.');
+
 assert.ok(controlsCode.includes('modules:()=>[...controlModules.keys()]'), 'Shared control registry API is missing.');
 assert.ok(controlsCode.includes('sel.multiple'), 'Modern multi-select behavior is missing.');
 assert.ok(controlsCode.includes('e.key==="ArrowDown"'), 'Modern combo keyboard navigation is missing.');

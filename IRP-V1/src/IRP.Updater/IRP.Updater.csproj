@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- وضعیت: میزبان WebView2 برای رابط به‌روزرسانی مبتنی بر Modern Controls 2؛ تغییر این بخش نیازمند تأیید است. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <UseWindowsForms>true</UseWindowsForms>

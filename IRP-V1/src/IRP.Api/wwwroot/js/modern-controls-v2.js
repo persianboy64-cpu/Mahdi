@@ -402,7 +402,7 @@ function enhanceCombo(host){
  const close=()=>{
   host.classList.remove("open");
   input.setAttribute("aria-expanded","false");
-  if(input.value){input.value="";dispatch(input,"input")}
+  if(input.value)input.value="";
   sync();
  };
  const open=()=>{

@@ -49,4 +49,13 @@ assert.ok(controlsCss.includes('arya-modern-combo'), 'Modern combo styles are mi
 assert.ok(controlsCss.includes('arya-modern-listbox'), 'Modern listbox styles are missing.');
 assert.ok(controlsCss.includes('arya-modern-time'), 'Modern time control styles are missing.');
 assert.ok(controlsCss.includes('arya-time-panel'), 'Time picker panel styles are missing.');
-console.log('Web client, login and modern controls checks passed.');
+const chartBuilderPath = htmlPath.replace('index.html', 'chart-builder.html');
+const chartBuilder = fs.readFileSync(chartBuilderPath, 'utf8');
+const chartScripts = [...chartBuilder.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+assert.ok(chartScripts.length > 0, 'Chart builder must contain its chart engine.');
+for (const match of chartScripts) new Function(match[1]);
+assert.ok(chartBuilder.includes('arya-chart-data'), 'Chart builder must accept report data from Arya.');
+assert.match(clientCode, /function openAryaChartBuilder\s*\(/, 'Arya report-to-chart bridge is missing.');
+assert.match(clientCode, /const columns=\[0,1,2,3,7,8,9\]/, 'Monthly contractor report chart mapping is missing.');
+
+console.log('Web client, login, modern controls and chart builder checks passed.');

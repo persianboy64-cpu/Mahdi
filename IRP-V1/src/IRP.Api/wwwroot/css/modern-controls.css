@@ -238,3 +238,74 @@ input.arya-modern-choice:disabled{opacity:.5;cursor:not-allowed}
 .arya-dialog-actions button{min-width:76px;padding:8px 14px;border:1px solid var(--arya-control-border,#d0d5dd);border-radius:8px;background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);font:inherit;cursor:pointer}
 .arya-dialog-actions .arya-dialog-ok{border-color:var(--arya-control-accent,#2563eb);background:var(--arya-control-accent,#2563eb);color:#fff}
 .arya-dialog-actions button:focus-visible{outline:2px solid var(--arya-control-accent,#2563eb);outline-offset:2px}
+
+
+/* وضعیت: پوسته نهایی کنترل‌های آریا بر اساس نمونه تأییدشده ModernControls؛
+   کنترل‌های نمایشی پیش‌فرض مرورگر مجاز نیستند. تغییر این بخش نیازمند تأیید مالک پروژه است. */
+/* Override legacy form rules: the modern control shell owns all visible geometry. */
+.irp-form-base .field .arya-modern-field{
+ display:flex!important;align-items:center!important;position:relative!important;width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;
+ padding:0 4px!important;border:1px solid var(--arya-control-border,#d0d5dd)!important;border-radius:8px!important;
+ background:var(--arya-control-bg,#fff)!important;color:var(--arya-control-ink,#344054)!important;box-shadow:none!important;
+}
+.irp-form-base .field .arya-modern-field:focus-within{border-color:var(--arya-control-accent,#2563eb)!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--arya-control-accent,#2563eb) 18%,transparent)!important}
+.irp-form-base .field .arya-modern-field input:not([type=checkbox]):not([type=radio]),
+.irp-form-base .field .arya-modern-field textarea{
+ box-sizing:border-box!important;flex:1 1 auto!important;width:auto!important;max-width:none!important;min-width:0!important;height:100%!important;min-height:0!important;
+ margin:0!important;padding:0 8px!important;border:0!important;border-radius:0!important;outline:0!important;
+ background:transparent!important;color:inherit!important;box-shadow:none!important;font:inherit!important;line-height:1.5!important;
+}
+.irp-form-base .field .arya-modern-field textarea{height:auto!important;min-height:64px!important;padding:7px 8px!important;resize:vertical!important}
+.irp-form-base .field .arya-modern-field input:focus,
+.irp-form-base .field .arya-modern-field textarea:focus{border:0!important;outline:0!important;box-shadow:none!important}
+.irp-form-base .field .arya-modern-field input.ltr{direction:ltr!important;text-align:left!important}
+.irp-form-base .field .arya-modern-field .arya-clear{
+ position:static!important;inset:auto!important;transform:none!important;display:none;flex:0 0 30px!important;width:30px!important;height:30px!important;min-height:30px!important;
+ margin:0!important;padding:0!important;border:1px solid transparent!important;border-radius:6px!important;background:transparent!important;
+ color:var(--arya-control-ink,#344054)!important;font:inherit!important;font-size:18px!important;line-height:1!important;align-items:center!important;justify-content:center!important;cursor:pointer!important;
+}
+.irp-form-base .field .arya-modern-field.has-value .arya-clear{display:flex!important}
+.irp-form-base .field .arya-modern-field .arya-clear:hover:not(:disabled){border-color:var(--arya-control-muted,#98a2b3)!important;background:var(--arya-control-soft,#f2f4f7)!important}
+.irp-form-base .field .arya-modern-field.arya-invalid{border-color:#d92d20!important}
+.irp-form-base .field .arya-modern-combo{display:block!important;position:relative!important;width:100%!important;min-width:0!important}
+.irp-form-base .field .arya-modern-combo .arya-combo-input{
+ box-sizing:border-box!important;display:block!important;width:100%!important;max-width:100%!important;height:40px!important;min-height:40px!important;margin:0!important;padding:0 38px 0 38px!important;
+ border:1px solid var(--arya-control-border,#d0d5dd)!important;border-radius:8px!important;background:var(--arya-control-bg,#fff)!important;
+ color:var(--arya-control-ink,#344054)!important;font:inherit!important;font-size:13px!important;line-height:1.5!important;text-align:right!important;direction:rtl!important;outline:0!important;box-shadow:none!important;
+}
+.irp-form-base .field .arya-modern-combo .arya-combo-input:focus,
+.irp-form-base .field .arya-modern-combo.open .arya-combo-input{border-color:var(--arya-control-accent,#2563eb)!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--arya-control-accent,#2563eb) 18%,transparent)!important}
+.irp-form-base .field .arya-modern-combo .arya-combo-popup{z-index:10000!important;top:calc(100% + 4px)!important;right:0!important;left:0!important;max-height:250px!important;overflow:auto!important;padding:5px!important;border:1px solid var(--arya-control-border,#d0d5dd)!important;border-radius:8px!important;background:var(--arya-control-bg,#fff)!important;box-shadow:0 12px 30px #15274620!important}
+.irp-form-base .field .arya-modern-listbox{box-sizing:border-box!important;width:100%!important;min-width:0!important;padding:7px!important;border:1px solid var(--arya-control-border,#d0d5dd)!important;border-radius:8px!important;background:var(--arya-control-bg,#fff)!important;color:var(--arya-control-ink,#344054)!important}
+.irp-form-base .field .arya-modern-listbox .arya-listbox-search{box-sizing:border-box!important;width:100%!important;height:40px!important;min-height:40px!important;margin:0 0 6px!important;padding:0 38px!important;border:1px solid var(--arya-control-border,#d0d5dd)!important;border-radius:8px!important;background:var(--arya-control-bg,#fff)!important;color:var(--arya-control-ink,#344054)!important;font:inherit!important;box-shadow:none!important}
+.irp-form-base .field .arya-modern-listbox .arya-listbox-options{max-height:212px!important;overflow:auto!important}
+.irp-form-base .field .arya-modern-time{position:relative!important;display:block!important;width:100%!important;min-width:0!important}
+.irp-form-base .field .arya-modern-time .arya-modern-field{height:40px!important;min-height:40px!important}
+.irp-form-base .field .arya-modern-time .arya-modern-field input{direction:ltr!important;text-align:left!important}
+.arya-modern-time .arya-time-trigger{display:grid!important;place-items:center!important;flex:0 0 30px!important;width:30px!important;height:30px!important;min-height:30px!important;margin:0!important;padding:0!important;border:1px solid transparent!important;border-radius:6px!important;background:transparent!important;color:var(--arya-control-ink,#344054)!important;font-size:19px!important;line-height:1!important;cursor:pointer!important}
+.arya-modern-time .arya-time-trigger:hover:not(:disabled),.arya-modern-time .arya-time-trigger:focus-visible{border-color:var(--arya-control-muted,#98a2b3)!important;background:var(--arya-control-soft,#f2f4f7)!important}
+.arya-modern-time .arya-time-trigger:disabled{opacity:.35!important;cursor:not-allowed!important}
+.arya-time-panel{
+ position:absolute!important;z-index:11000!important;inset-inline-end:0!important;top:calc(100% + 6px)!important;display:flex!important;align-items:center!important;gap:6px!important;
+ width:max-content!important;max-width:min(100%,340px)!important;padding:8px!important;border:1px solid var(--arya-control-border,#d0d5dd)!important;border-radius:8px!important;
+ background:var(--arya-control-bg,#fff)!important;color:var(--arya-control-ink,#344054)!important;box-shadow:0 12px 30px #10182826!important;direction:ltr!important;
+}
+.arya-time-panel[hidden]{display:none!important}
+.arya-time-column{display:grid!important;grid-template-rows:28px 38px 28px!important;gap:3px!important;width:48px!important;text-align:center!important}
+.arya-time-step{display:grid!important;place-items:center!important;width:100%!important;min-width:0!important;min-height:28px!important;padding:0 4px!important;border:1px solid transparent!important;border-radius:6px!important;background:transparent!important;color:inherit!important;font:inherit!important;cursor:pointer!important}
+.arya-time-step:hover,.arya-time-step:focus-visible{border-color:var(--arya-control-muted,#98a2b3)!important;background:var(--arya-control-soft,#f2f4f7)!important;outline:0!important}
+.arya-time-column output{display:grid!important;place-items:center!important;border:1px solid var(--arya-control-border,#d0d5dd)!important;border-radius:6px!important;background:var(--arya-control-bg,#fff)!important;font-variant-numeric:tabular-nums!important;font-size:15px!important}
+.arya-time-panel .arya-time-accept{min-width:62px!important;min-height:38px!important;padding:0 10px!important;border:0!important;border-radius:6px!important;background:var(--arya-control-accent,#2563eb)!important;color:#fff!important;font:inherit!important;cursor:pointer!important}
+.irp-form-base .field .arya-modern-time .arya-time-panel button{min-height:28px!important;padding:0 4px!important;font-size:12px!important}
+.irp-form-base .field .arya-modern-time .arya-time-panel .arya-time-accept{min-height:38px!important;padding:0 10px!important}
+.irp-form-base .field .date-control{height:40px!important;min-height:40px!important;padding:0 4px!important;border:1px solid var(--arya-control-border,#d0d5dd)!important;border-radius:8px!important;background:var(--arya-control-bg,#fff)!important}
+.irp-form-base .field .date-control .date-display{height:38px!important;min-height:38px!important;padding:0 38px!important;background:transparent!important;color:var(--arya-control-ink,#344054)!important;font:inherit!important;font-size:13px!important}
+.arya-modern-listbox .arya-listbox-row,.arya-modern-combo .arya-combo-row{display:flex!important;align-items:center!important;gap:3px!important;min-width:0!important}
+.arya-modern-listbox .arya-listbox-row .arya-listbox-option,.arya-modern-combo .arya-combo-row .arya-combo-option{flex:1!important;min-width:0!important}
+.arya-modern-listbox .arya-list-action,.arya-modern-combo .arya-list-action{display:grid!important;place-items:center!important;flex:0 0 28px!important;width:28px!important;height:28px!important;min-height:28px!important;padding:0!important;border:1px solid transparent!important;border-radius:6px!important;background:transparent!important;color:var(--arya-control-ink,#344054)!important;font:inherit!important;line-height:1!important;cursor:pointer!important;visibility:hidden}
+.arya-modern-listbox .arya-listbox-row:hover .arya-list-action,.arya-modern-listbox .arya-listbox-row:focus-within .arya-list-action,
+.arya-modern-combo .arya-combo-row:hover .arya-list-action,.arya-modern-combo .arya-combo-row:focus-within .arya-list-action{visibility:visible}
+.arya-modern-listbox .arya-list-action:hover,.arya-modern-combo .arya-list-action:hover{border-color:var(--arya-control-muted,#98a2b3)!important;background:var(--arya-control-soft,#f2f4f7)!important}
+.arya-modern-listbox .arya-list-add,.arya-modern-combo .arya-list-add{visibility:visible!important}
+.arya-modern-combo .arya-combo-option,.arya-modern-listbox .arya-listbox-option{font:inherit!important}
+@media(pointer:coarse){.arya-time-column{width:54px!important;grid-template-rows:36px 44px 36px!important}.arya-time-step{min-height:36px!important;font-size:18px!important}}

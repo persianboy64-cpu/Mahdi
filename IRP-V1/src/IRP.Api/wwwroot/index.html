@@ -1826,7 +1826,7 @@ const aryaListManager={
   else if(key==='contractors')rows=await api('/api/contractors');
   const items=rows.map(x=>{
    if(key==='pellas'||key==='base-categories'||key==='fuel-types')return {...x,value:x.name,label:x.name,disabled:!x.isActive,canEdit:true,canDelete:!!x.isActive,canRestore:!x.isActive};
-   if(key==='devices'||key==='devices-all')return {...x,value:x.code,label:x.code+' — '+(x.name||x.code)+(x.isActive===false?' (غیرفعال)':''),disabled:key==='devices'&&x.isActive===false,canEdit:true,canDelete:true,canRestore:x.isActive===false};
+   if(key==='devices'||key==='devices-all')return {...x,value:x.code,label:x.code+' — '+(x.name||x.code)+(x.isActive===false?' (غیرفعال)':''),disabled:key==='devices'&&x.isActive===false,canEdit:true,canDelete:x.canDelete===true,canRestore:x.isActive===false};
    if(key==='contractors')return {...x,value:x.id,label:x.name+(x.isActive===false?' (غیرفعال)':''),disabled:x.isActive===false,canEdit:true,canDelete:true};
    return {...x,value:x.id,label:x.cargoType+' — '+x.pella+' — '+(x.baseCategoryName||x.baseName||'بدون دسته‌بندی'),canEdit:true,canDelete:true};
   });

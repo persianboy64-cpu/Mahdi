@@ -33,6 +33,7 @@ internal static class AryaTestDataSeeder
         const int deviceCount = 50;
         const int dailyWeightCount = 200;
         const int dailyHourCount = 200;
+        var totalDays = end.DayNumber - start.DayNumber + 1;
 
         var strategy = db.Database.CreateExecutionStrategy();
         await strategy.ExecuteAsync(async () =>
@@ -143,7 +144,6 @@ internal static class AryaTestDataSeeder
             new TimeOnly(10, 0), new TimeOnly(13, 0)
         };
 
-        var totalDays = end.DayNumber - start.DayNumber + 1;
         for (var dayIndex = 0; dayIndex < totalDays; dayIndex++)
         {
             var date = start.AddDays(dayIndex);

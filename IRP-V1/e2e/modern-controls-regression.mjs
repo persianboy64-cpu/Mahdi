@@ -76,6 +76,14 @@ try {
   assert.equal(await page.locator('#comboPella').inputValue(), 'پله یک', 'ComboBox Escape/search must preserve selected native value');
   assert.equal(await page.locator('#comboPella option').count(), comboCount, 'ComboBox search must not replace native options');
 
+  const comboHost = page.locator('#comboPella').locator('xpath=..');
+  await combo.fill('پله تازه');
+  await comboHost.locator('.arya-control-add').click();
+  await page.waitForFunction(() => window.__calls.some(x => x.method === 'POST' && x.url === '/api/pellas' && x.body?.name === 'پله تازه'));
+  await comboHost.locator('.arya-control-clear').click();
+  assert.equal(await page.locator('#comboPella').inputValue(), '', 'ComboBox clear action must clear the backing selection');
+
+
   // The actual enhanced ListBox must retain every option and every selected value while filtering.
   const list = page.locator('#listFuel');
   const listHost = list.locator('xpath=..');
@@ -85,6 +93,12 @@ try {
   await listHost.locator('.arya-listbox-search').fill('سوخت یک');
   assert.equal(await list.locator('option').count(), listCount, 'ListBox search must not remove native options');
   assert.deepEqual(await list.evaluate(el => [...el.selectedOptions].map(x => x.value)), ['سوخت دو'], 'ListBox search must preserve multi-selection');
+
+  await listHost.locator('.arya-listbox-search').fill('سوخت تازه');
+  await listHost.locator('.arya-control-add').click();
+  await page.waitForFunction(() => window.__calls.some(x => x.method === 'POST' && x.url === '/api/fuel/types' && x.body?.name === 'سوخت تازه'));
+  await listHost.locator('.arya-control-clear').click();
+  assert.equal(await listHost.locator('.arya-listbox-search').inputValue(), '', 'ListBox clear action must clear its search field');
   assert.equal(await listHost.locator('.arya-listbox-row').count(), 1, 'ListBox must filter rendered rows only');
 
   // Native browser time and number chrome must be replaced by the custom TextBox modules.

@@ -188,18 +188,22 @@ function enhanceListBox(sel){
  sel.setAttribute(mark,"listbox");
  const host=document.createElement("div");host.className="arya-modern-listbox";
  sel.parentNode.insertBefore(host,sel);host.appendChild(sel);sel.tabIndex=-1;
- const search=document.createElement("input");search.type="search";search.className="arya-listbox-search";
- search.placeholder="جستجو در فهرست...";search.setAttribute("aria-label","جستجو در فهرست");search.setAttribute("data-arya-internal","true");
+ const search=document.createElement("input");search.type="text";search.inputMode="search";search.className="arya-listbox-search";
+ search.placeholder="مورد جدید یا جستجو";search.setAttribute("aria-label","جستجو در فهرست");search.setAttribute("data-arya-internal","true");
+ const entry=document.createElement("div");entry.className="arya-control-entry";
+ const add=document.createElement("button");add.type="button";add.className="arya-control-action arya-control-add";add.textContent="+";add.title="افزودن";add.setAttribute("aria-label","افزودن مورد");add.setAttribute("data-arya-internal","true");
+ const clear=document.createElement("button");clear.type="button";clear.className="arya-control-action arya-control-clear";clear.textContent="×";clear.title="خالی کردن";clear.setAttribute("aria-label","خالی کردن جستجو");clear.setAttribute("data-arya-internal","true");
+ entry.append(add,search,clear);
  const list=document.createElement("div");list.className="arya-listbox-options";list.setAttribute("role","listbox");list.setAttribute("aria-multiselectable","true");
- host.append(search,list);
+ host.append(entry,list);
  const managerKey=sel.dataset.aryaList||"";let managerRows=[],version=0;
  const managerButton=(label,title,cls,fn)=>{const b=document.createElement("button");b.type="button";b.className="arya-list-action "+cls;b.textContent=label;b.title=title;b.setAttribute("aria-label",title);b.setAttribute("data-arya-internal","true");b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();fn()});return b};
- const sync=()=>{search.disabled=sel.disabled;search.setAttribute("aria-disabled",String(sel.disabled));list.setAttribute("aria-disabled",String(sel.disabled));list.hidden=sel.disabled;host.classList.toggle("disabled",sel.disabled)};
+ const sync=()=>{search.disabled=sel.disabled;add.hidden=!managerKey||!window.AryaModernControls?.listProvider?.canManage?.();add.disabled=sel.disabled||!search.value.trim();clear.hidden=!search.value;clear.disabled=sel.disabled;search.setAttribute("aria-disabled",String(sel.disabled));list.setAttribute("aria-disabled",String(sel.disabled));list.hidden=sel.disabled;host.classList.toggle("disabled",sel.disabled);entry.classList.toggle("has-value",!!search.value)};
  /* وضعیت: همگام‌سازی ListBox با API؛ انتخاب‌های قبلی با مقدار یا متن گزینه حفظ می‌شوند تا بازخوانی داده‌ها انتخاب چندگانه را پاک نکند. */
  const refreshManager=async()=>{if(!managerKey||!window.AryaModernControls?.listProvider)return;const id=++version;const selected=[...sel.selectedOptions].map(x=>({value:String(x.value),label:normalizeControlText(x.textContent)}));const rows=await window.AryaModernControls.listProvider.load(managerKey);if(id!==version)return;managerRows=rows||[];const placeholder=sel.querySelector("option[value='']")?.textContent||"";sel.innerHTML=placeholder?'<option value="">'+placeholder+'</option>':'';managerRows.forEach(x=>{const o=document.createElement("option");o.value=String(x.value);o.textContent=x.label;o.disabled=x.disabled===true;const label=normalizeControlText(x.label);o.selected=selected.some(s=>s.value===o.value||(s.label&&s.label===label));sel.appendChild(o)});draw()};
  const draw=()=>{
   sync();const query=normalizeControlText(search.value);list.replaceChildren();
-  if(managerKey&&window.AryaModernControls?.listProvider?.canManage?.())list.appendChild(managerButton("+","افزودن مورد جدید","arya-list-add",()=>Promise.resolve(window.AryaModernControls.listProvider.add(managerKey)).then(refreshManager).catch(window.AryaModernControls.listProvider.error||(()=>{}))));
+
   [...sel.options].forEach((option,index)=>{
    if(query&&!normalizeControlText(option.textContent).includes(query))return;
    const row=document.createElement("div");row.className="arya-listbox-row";
@@ -220,8 +224,11 @@ function enhanceListBox(sel){
   if(!list.querySelector(".arya-listbox-row")){const empty=document.createElement("div");empty.className="arya-listbox-empty";empty.textContent="موردی یافت نشد";list.append(empty)}
  };
  search.addEventListener("focus",()=>{if(managerKey)refreshManager()});
+ const addItem=async()=>{const name=search.value.trim();if(!managerKey||!name||!window.AryaModernControls?.listProvider?.canManage?.())return;add.disabled=true;try{await window.AryaModernControls.listProvider.add(managerKey,name);await refreshManager();search.value="";draw()}catch(e){window.AryaModernControls.listProvider.error?.(e)}finally{sync()}};
+ add.addEventListener("mousedown",e=>e.preventDefault());add.addEventListener("click",addItem);
+ clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",()=>{search.value="";draw();search.focus()});
  search.addEventListener("input",draw);
- search.addEventListener("keydown",event=>{if(event.key==="ArrowDown"){event.preventDefault();list.querySelector(".arya-listbox-option:not(:disabled)")?.focus()}else if(event.key==="Escape"){search.value="";draw();search.blur()}else if(event.key==="Enter"){event.preventDefault();list.querySelector(".arya-listbox-option:not(:disabled)")?.click()}});
+ search.addEventListener("keydown",event=>{if(event.key==="ArrowDown"){event.preventDefault();list.querySelector(".arya-listbox-option:not(:disabled)")?.focus()}else if(event.key==="Escape"){search.value="";draw();search.blur()}else if(event.key==="Enter"){event.preventDefault();if(managerKey&&search.value.trim())addItem();else list.querySelector(".arya-listbox-option:not(:disabled)")?.click()}});
  sel.addEventListener("change",draw);sel.addEventListener("input",draw);sel.addEventListener("invalid",()=>{host.classList.add("arya-invalid");search.focus()});
  const observer=new MutationObserver(()=>{if(!managerKey)draw()});observer.observe(sel,{childList:true,subtree:true,attributes:true,characterData:true});
  sel.form?.addEventListener("reset",()=>setTimeout(draw,0));draw();

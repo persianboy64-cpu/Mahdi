@@ -1,0 +1,49 @@
+name: Arya Modern Controls 2 validation
+# وضعیت: اعتبارسنجی مستقل نسخه ۲ کنترل‌ها؛ فقط Build و آزمون است و هیچ انتشار یا استقرار انجام نمی‌دهد.
+on:
+  push:
+    branches: ["feature/modern-controls-v2"]
+    paths:
+      - "IRP-V1/src/IRP.Api/wwwroot/**"
+      - "IRP-V1/src/IRP.Desktop/**"
+      - "IRP-V1/src/IRP.Updater/**"
+      - "IRP-V1/scripts/validate-web.js"
+      - ".github/workflows/arya-modern-controls-v2.yml"
+  pull_request:
+    paths:
+      - "IRP-V1/src/IRP.Api/wwwroot/**"
+      - "IRP-V1/src/IRP.Desktop/**"
+      - "IRP-V1/src/IRP.Updater/**"
+      - "IRP-V1/scripts/validate-web.js"
+      - ".github/workflows/arya-modern-controls-v2.yml"
+jobs:
+  validate:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate web controls and chart builder
+        run: node IRP-V1/scripts/validate-web.js IRP-V1/src/IRP.Api/wwwroot/index.html
+      - name: Validate Modern Controls 2 bundle and PWA worker syntax
+        run: |
+          node --check IRP-V1/src/IRP.Api/wwwroot/js/modern-controls-v2.js
+          node --check IRP-V1/src/IRP.Api/wwwroot/sw.js
+          node IRP-V1/scripts/validate-offline-queue.js IRP-V1/src/IRP.Api/wwwroot/sw.js
+      - name: Restore and build API
+        run: |
+          dotnet restore IRP-V1/src/IRP.Api/IRP.Api.csproj
+          dotnet build IRP-V1/src/IRP.Api/IRP.Api.csproj --configuration Release --no-restore
+      - name: Restore and build Windows desktop
+        run: |
+          dotnet restore IRP-V1/src/IRP.Desktop/IRP.Desktop.csproj
+          dotnet build IRP-V1/src/IRP.Desktop/IRP.Desktop.csproj --configuration Release --no-restore
+      - name: Restore and build standalone updater
+        run: |
+          dotnet restore IRP-V1/src/IRP.Updater/IRP.Updater.csproj
+          dotnet build IRP-V1/src/IRP.Updater/IRP.Updater.csproj --configuration Release --no-restore

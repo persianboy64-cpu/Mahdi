@@ -25,6 +25,7 @@ public sealed class MainWindow : Form
     private readonly UiButton _rollbackUpdate;
     private readonly UiButton _diagnosticsButton;
     private readonly UiProgress _updateProgress;
+    private Action? _cancelDownload;
     private readonly System.Windows.Forms.Timer _updateTimer = new() { Interval = 30000 };
     private UpdatePreferences _updatePreferences = new();
     private DateTime _nextAutomaticCheckAt = DateTime.MinValue;
@@ -339,8 +340,7 @@ public sealed class MainWindow : Form
             _updateDetails.Text = "";
             _cancelUpdate.Visible = false;
             _stopUpdate.Visible = false;
-            _updateDownloadCts?.Dispose();
-            _updateDownloadCts = null;
+            _cancelDownload = null;
             _status.Text = "دانلود به‌روزرسانی لغو شد.";
         }
         catch (Exception ex)
@@ -349,8 +349,7 @@ public sealed class MainWindow : Form
             _updateDetails.Text = "";
             _cancelUpdate.Visible = false;
             _stopUpdate.Visible = false;
-            _updateDownloadCts?.Dispose();
-            _updateDownloadCts = null;
+            _cancelDownload = null;
             _status.Text = "بررسی به‌روزرسانی ناموفق بود.";
             if (showNoUpdate) FormMessageBox.Show(this, "بررسی به‌روزرسانی انجام نشد.\n\n" + ex.Message,
                 "به‌روزرسانی آریا", MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -370,10 +369,9 @@ public sealed class MainWindow : Form
         var installerPath = Path.Combine(updateDirectory, updateFileName);
         var partialPath = installerPath + ".download";
         var metadataPath = installerPath + ".json";
-        _updateDownloadCts?.Dispose();
-        _updateDownloadCts = new CancellationTokenSource();
-        var cancellationToken = _updateDownloadCts.Token;
-        _downloadingVersion = version;
+        using var downloadCancellation = new CancellationTokenSource();
+        _cancelDownload = downloadCancellation.Cancel;
+        var cancellationToken = downloadCancellation.Token;
         _cancelUpdate.Visible = true;
         _stopUpdate.Visible = true;
         _updateProgress.Visible = true;
@@ -553,11 +551,15 @@ public sealed class MainWindow : Form
                 : "";
             throw;
         }
+        finally
+        {
+            _cancelDownload = null;
+        }
     }
 
     private void CancelUpdateDownload()
     {
-        _updateDownloadCts?.Cancel();
+        _cancelDownload?.Invoke();
     }
 
     private string RollbackDirectory => Path.Combine(_dataDirectory, "Updates", "PreviousStable");

@@ -25,8 +25,8 @@ const controlsJsPath = htmlPath.replace('index.html', 'js/modern-controls.js');
 const controlsCssPath = htmlPath.replace('index.html', 'css/modern-controls.css');
 assert.ok(html.includes('/js/modern-controls.js?v='), 'Modern controls script must be loaded by the application.');
 assert.ok(html.includes('/css/modern-controls.css?v='), 'Modern controls stylesheet must be loaded by the application.');
-assert.match(html, /modern-controls\.js\?v=1\.7\.5/, 'The application must load the current central controls module.');
-assert.match(html, /modern-controls\.css\?v=1\.3\.2/, 'The application must load the current central controls stylesheet.');
+assert.match(html, /modern-controls\.js\?v=1\.8\.0/, 'The application must load the current central controls module.');
+assert.match(html, /modern-controls\.css\?v=1\.3\.3/, 'The application must load the current central controls stylesheet.');
 const controlsCode = fs.readFileSync(controlsJsPath, 'utf8');
 const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
 new Function(controlsCode);
@@ -47,6 +47,11 @@ assert.ok(controlsCode.includes('registerControl("listbox"'), 'Central listbox c
 assert.ok(controlsCode.includes('registerControl("date"'), 'Central date control registration is missing.');
 assert.ok(controlsCode.includes('registerControl("time"'), 'Central time control registration is missing.');
 assert.ok(controlsCode.includes('function enhanceTime('), 'Shared time picker implementation is missing.');
+assert.ok(controlsCode.includes('seconds=makeSelect("ثانیه",60)'), 'Time picker must support seconds.');
+assert.ok(controlsCode.includes('configureLists(provider)'), 'Central list management provider is missing.');
+assert.ok(controlsCode.includes('listProvider.remove(managerKey,itemData)'), 'Combo/listbox CRUD actions are missing.');
+assert.ok(clientCode.includes("data-arya-list=\\"pellas\\"") && clientCode.includes("data-arya-list=\\"base-categories\\"") && clientCode.includes("data-arya-list=\\"fuel-types\\""), 'All editable list groups must be connected to the custom controls.');
+
 assert.ok(controlsCode.includes('function enhanceDate('), 'Shared date adapter is missing.');
 assert.ok(controlsCode.includes('input[type=time]'), 'Time inputs are not routed through the shared registry.');
 assert.ok(controlsCode.includes('function validNationalCode('), 'Iranian national code validation is missing.');

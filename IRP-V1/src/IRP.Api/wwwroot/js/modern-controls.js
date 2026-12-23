@@ -1,4 +1,4 @@
-/* وضعیت: پورت وب کنترل‌های ModernCombo، ModernTextBox و ModernListBox بر اساس ModernControls.cs؛ تغییر بعدی در این ماژول نیازمند تأیید مالک پروژه است. */
+/* وضعیت: پورت وب کنترل‌های ModernCombo، ModernTextBox و ModernListBox بر اساس ModernControls.cs؛ اصلاح همسان‌سازی ابعاد و فهرست‌های چهارردیفی انجام شد؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (()=>{
 "use strict";
 const mark="data-arya-modern";

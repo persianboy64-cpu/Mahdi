@@ -43,6 +43,8 @@
 .arya-modern-listbox{display:block;width:100%;min-width:0;padding:7px;border:1px solid var(--arya-v2-line);border-radius:8px;background:var(--arya-v2-bg);color:var(--arya-v2-ink)}
 .arya-modern-listbox .arya-listbox-search{display:block;width:100%;min-height:36px;margin-bottom:6px;padding:6px 9px;border:1px solid var(--arya-v2-line);border-radius:7px;background:var(--arya-v2-bg);color:var(--arya-v2-ink);font:inherit;outline:0}
 .arya-modern-listbox .arya-listbox-search:focus{border-color:var(--arya-v2-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--arya-v2-accent) 12%,transparent)}
+.arya-modern-listbox .arya-v2-list-clear{min-height:30px;margin:0 0 6px;padding:3px 9px;border:1px solid var(--arya-v2-line);border-radius:6px;background:var(--arya-v2-soft);color:var(--arya-v2-muted);font:inherit;font-size:11px;cursor:pointer}
+.arya-modern-listbox .arya-v2-list-clear:hover{color:var(--arya-v2-ink);border-color:var(--arya-v2-accent)}
 .arya-modern-listbox .arya-listbox-options{display:grid;gap:2px;max-height:240px;overflow:auto}
 .arya-modern-listbox .arya-listbox-option{display:flex;align-items:center;gap:9px;width:100%;min-height:36px;padding:6px 9px;border:0;border-radius:6px;background:transparent;color:var(--arya-v2-ink);text-align:right;font:inherit;cursor:pointer}
 .arya-modern-listbox .arya-listbox-option:hover,.arya-modern-listbox .arya-listbox-option[aria-selected=true]{background:var(--arya-v2-soft)}

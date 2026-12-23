@@ -50,7 +50,7 @@ assert.ok(controlsCode.includes('function enhanceTime('), 'Shared time picker im
 assert.ok(controlsCode.includes('seconds=makeSelect("ثانیه",60)'), 'Time picker must support seconds.');
 assert.ok(controlsCode.includes('configureLists(provider)'), 'Central list management provider is missing.');
 assert.ok(controlsCode.includes('listProvider.remove(managerKey,itemData)'), 'Combo/listbox CRUD actions are missing.');
-assert.ok(clientCode.includes('data-arya-list="pellas"') && clientCode.includes('data-arya-list="base-categories"') && clientCode.includes('data-arya-list="fuel-types"'), 'All editable list groups must be connected to the custom controls.');
+assert.ok(html.includes('data-arya-list="pellas"') && html.includes('data-arya-list="base-categories"') && html.includes('data-arya-list="fuel-types"') && html.includes('data-arya-list="devices"') && html.includes('data-arya-list="contractors"') && html.includes('data-arya-list="base-mappings"'), 'All editable list groups must be connected to the custom controls.');
 
 assert.ok(controlsCode.includes('function enhanceDate('), 'Shared date adapter is missing.');
 assert.ok(controlsCode.includes('input[type=time]'), 'Time inputs are not routed through the shared registry.');

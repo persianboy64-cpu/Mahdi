@@ -1,5 +1,7 @@
 // وضعیت: نشانی دریافت بروزرسانی آریا از مخزن مستقل Mahdi؛ تغییر این بخش نیازمند تأیید است.
 using Microsoft.Win32;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
 using System.Diagnostics;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
@@ -12,16 +14,18 @@ internal sealed class UpdateManagerForm : Form
 {
     private const string ManifestUrl = "https://github.com/persianboy64-cpu/Mahdi/releases/latest/download/arya-update.json";
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(30) };
-    private readonly TextBox _installPath = new() { ReadOnly = true, Dock = DockStyle.Fill };
-    private readonly Label _current = new() { AutoSize = true, Text = "نسخه نصب‌شده: در حال شناسایی..." };
-    private readonly Label _latest = new() { AutoSize = true, Text = "نسخه جدید: هنوز بررسی نشده است." };
-    private readonly Label _status = new() { AutoSize = true, Text = "برای دریافت آخرین نسخه، بررسی به‌روزرسانی را انتخاب کنید." };
-    private readonly ProgressBar _progress = new() { Dock = DockStyle.Fill, Height = 22, Minimum = 0, Maximum = 1000 };
-    private readonly Button _check = new() { Text = "بررسی به‌روزرسانی", AutoSize = true, Height = 38 };
-    private readonly Button _download = new() { Text = "دانلود به‌روزرسانی", AutoSize = true, Height = 38, Enabled = false };
-    private readonly Button _install = new() { Text = "اجرای نصب به‌روزرسانی", AutoSize = true, Height = 38, Enabled = false };
-    private readonly Button _browse = new() { Text = "انتخاب پوشه نصب", AutoSize = true, Height = 34 };
-    private readonly Button _close = new() { Text = "بستن", AutoSize = true, Height = 38 };
+    private readonly WebView2 _web = new() { Dock = DockStyle.Fill };
+    private readonly UiText _installPath;
+    private readonly UiText _current;
+    private readonly UiText _latest;
+    private readonly UiText _status;
+    private readonly UiProgress _progress;
+    private readonly UiButton _check;
+    private readonly UiButton _download;
+    private readonly UiButton _install;
+    private readonly UiButton _browse;
+    private readonly UiButton _close;
+    private bool _uiReady;
     private readonly string _cacheDirectory = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "AryaContractorManagement", "Data", "Updates");
@@ -35,60 +39,159 @@ internal sealed class UpdateManagerForm : Form
 
     public UpdateManagerForm()
     {
+        _installPath = new UiText("", UpdateUi);
+        _current = new UiText("نسخه نصب‌شده: در حال شناسایی...", UpdateUi);
+        _latest = new UiText("نسخه جدید: هنوز بررسی نشده است.", UpdateUi);
+        _status = new UiText("برای دریافت آخرین نسخه، بررسی به‌روزرسانی را انتخاب کنید.", UpdateUi);
+        _progress = new UiProgress(UpdateUi);
+        _check = new UiButton(UpdateUi, enabled: true);
+        _download = new UiButton(UpdateUi, enabled: false);
+        _install = new UiButton(UpdateUi, enabled: false);
+        _browse = new UiButton(UpdateUi, enabled: true);
+        _close = new UiButton(UpdateUi, enabled: true);
+
         Text = "مدیریت مستقل به‌روزرسانی آریا";
-        Width = 650;
-        Height = 330;
-        MinimumSize = new Size(590, 300);
+        Width = 760;
+        Height = 470;
+        MinimumSize = new Size(620, 400);
         StartPosition = FormStartPosition.CenterScreen;
-        FormBorderStyle = FormBorderStyle.FixedDialog;
-        MaximizeBox = false;
-        MinimizeBox = false;
+        FormBorderStyle = FormBorderStyle.Sizable;
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
         Font = new Font("Segoe UI", 9.5f);
         Icon = SystemIcons.Application;
+        Controls.Add(_web);
+        Load += async (_, _) => await InitializeUiAsync();
+    }
 
-        var root = new TableLayoutPanel
+    private async Task InitializeUiAsync()
+    {
+        try
         {
-            Dock = DockStyle.Fill, Padding = new Padding(18), ColumnCount = 1, RowCount = 6,
-            RightToLeft = RightToLeft.Yes, AutoSize = false
-        };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
-        root.Controls.Add(_current, 0, 0);
-        root.Controls.Add(_latest, 0, 1);
-
-        var pathPanel = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RightToLeft = RightToLeft.Yes };
-        pathPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        pathPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        pathPanel.Controls.Add(_installPath, 0, 0);
-        pathPanel.Controls.Add(_browse, 1, 0);
-        root.Controls.Add(pathPanel, 0, 2);
-        root.Controls.Add(_status, 0, 3);
-        root.Controls.Add(_progress, 0, 4);
-
-        var buttons = new FlowLayoutPanel
+            var wwwroot = Path.Combine(AppContext.BaseDirectory, "LocalServer", "wwwroot");
+            if (!Directory.Exists(wwwroot))
+                throw new DirectoryNotFoundException("فایل‌های رابط به‌روزرسانی در بسته نصب پیدا نشدند.");
+            var userData = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "AryaContractorManagement", "Data", "UpdaterWebView2");
+            Directory.CreateDirectory(userData);
+            var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: userData);
+            await _web.EnsureCoreWebView2Async(environment);
+            _web.CoreWebView2.Settings.IsStatusBarEnabled = false;
+            _web.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
+            _web.CoreWebView2.Settings.IsZoomControlEnabled = false;
+            _web.CoreWebView2.Settings.AreDevToolsEnabled = false;
+            _web.CoreWebView2.SetVirtualHostNameToFolderMapping(
+                "arya.local", wwwroot, CoreWebView2HostResourceAccessKind.DenyCors);
+            _web.CoreWebView2.WebMessageReceived += (_, e) => HandleWebMessage(e.WebMessageAsJson);
+            _web.CoreWebView2.NavigationCompleted += (_, e) =>
+            {
+                if (!e.IsSuccess)
+                {
+                    _status.Text = "بارگذاری رابط به‌روزرسانی ناموفق بود.";
+                    return;
+                }
+                _uiReady = true;
+                UpdateUi();
+                DetectInstallDirectory();
+            };
+            _web.CoreWebView2.Navigate("https://arya.local/update-manager.html");
+        }
+        catch (Exception ex)
         {
-            Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft,
-            WrapContents = false, RightToLeft = RightToLeft.Yes
-        };
-        buttons.Controls.Add(_check);
-        buttons.Controls.Add(_download);
-        buttons.Controls.Add(_install);
-        buttons.Controls.Add(_close);
-        root.Controls.Add(buttons, 0, 5);
-        Controls.Add(root);
+            PersianFormMessageBox.Show("راه‌اندازی رابط به‌روزرسانی انجام نشد.\\n\\n" + ex.Message,
+                Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            Close();
+        }
+    }
 
-        _check.Click += async (_, _) => await CheckUpdatesAsync();
-        _download.Click += async (_, _) => await DownloadAsync();
-        _install.Click += async (_, _) => await StartInstallationAsync();
-        _browse.Click += (_, _) => BrowseInstallDirectory();
-        _close.Click += (_, _) => Close();
-        Shown += (_, _) => DetectInstallDirectory();
+    private void HandleWebMessage(string json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            if (!root.TryGetProperty("action", out var actionElement)) return;
+            switch (actionElement.GetString())
+            {
+                case "ready":
+                    UpdateUi();
+                    break;
+                case "check":
+                    _ = CheckUpdatesAsync();
+                    break;
+                case "download":
+                    _ = DownloadAsync();
+                    break;
+                case "install":
+                    _ = StartInstallationAsync();
+                    break;
+                case "browse":
+                    BrowseInstallDirectory();
+                    break;
+                case "close":
+                    Close();
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            _status.Text = "دریافت فرمان رابط به‌روزرسانی ناموفق بود: " + ex.Message;
+        }
+    }
+
+    private void UpdateUi()
+    {
+        if (!_uiReady || _web.IsDisposed || _web.CoreWebView2 is null) return;
+        var payload = JsonSerializer.Serialize(new
+        {
+            type = "arya-updater-state",
+            installPath = _installPath.Text,
+            current = _current.Text,
+            latest = _latest.Text,
+            status = _status.Text,
+            details = _progress.Visible ? (_progress.Value >= 1000 ? "۱۰۰٪" : "") : "",
+            progress = _progress.Value,
+            progressVisible = _progress.Visible,
+            checkEnabled = _check.Enabled,
+            downloadEnabled = _download.Enabled,
+            installEnabled = _install.Enabled,
+            browseEnabled = _browse.Enabled,
+            closeDisabled = !_close.Enabled
+        });
+        _web.CoreWebView2.PostWebMessageAsJson(payload);
+    }
+
+    private sealed class UiText
+    {
+        private readonly Action _changed;
+        private string _text;
+        public UiText(string value, Action changed) { _text = value; _changed = changed; }
+        public string Text { get => _text; set { if (_text == value) return; _text = value ?? ""; _changed(); } }
+    }
+
+    private sealed class UiButton
+    {
+        private readonly Action _changed;
+        private bool _enabled;
+        private bool _visible = true;
+        private string _text = "";
+        public UiButton(Action changed, bool enabled) { _changed = changed; _enabled = enabled; }
+        public bool Enabled { get => _enabled; set { if (_enabled == value) return; _enabled = value; _changed(); } }
+        public bool Visible { get => _visible; set { if (_visible == value) return; _visible = value; _changed(); } }
+        public string Text { get => _text; set { if (_text == value) return; _text = value ?? ""; _changed(); } }
+    }
+
+    private sealed class UiProgress
+    {
+        private readonly Action _changed;
+        private int _value;
+        private bool _visible;
+        private ProgressBarStyle _style;
+        public UiProgress(Action changed) { _changed = changed; }
+        public int Value { get => _value; set { var next = Math.Clamp(value, 0, 1000); if (_value == next) return; _value = next; _changed(); } }
+        public bool Visible { get => _visible; set { if (_visible == value) return; _visible = value; _changed(); } }
+        public ProgressBarStyle Style { get => _style; set { if (_style == value) return; _style = value; _changed(); } }
     }
 
     private Version CurrentVersion

@@ -1380,7 +1380,7 @@ function aryaDialog(kind,message,options={}){
   let dialog=document.getElementById('aryaCustomDialog');
   if(!dialog){
    dialog=document.createElement('dialog');dialog.id='aryaCustomDialog';dialog.className='arya-custom-dialog';
-   dialog.innerHTML='<form method="dialog" class="arya-dialog-card"><p class="arya-dialog-message"></p><input class="arya-dialog-input" autocomplete="off"><div class="arya-dialog-actions"><button type="button" class="arya-dialog-cancel">انصراف</button><button type="submit" value="ok" class="arya-dialog-ok">تأیید</button></div></form>';
+   dialog.innerHTML='<form class="arya-dialog-card"><p class="arya-dialog-message"></p><input class="arya-dialog-input" autocomplete="off"><div class="arya-dialog-actions"><button type="button" class="arya-dialog-cancel">انصراف</button><button type="submit" value="ok" class="arya-dialog-ok">تأیید</button></div></form>';
    document.body.appendChild(dialog);
   }
   const form=dialog.querySelector('form'),input=dialog.querySelector('input'),messageNode=dialog.querySelector('p');
@@ -1392,7 +1392,9 @@ function aryaDialog(kind,message,options={}){
   const finish=value=>{if(settled)return;settled=true;dialog.removeEventListener('cancel',onCancel);resolve(value)};
   const onCancel=e=>{e.preventDefault();dialog.close();finish(kind==='confirm'?false:null)};
   dialog.addEventListener('cancel',onCancel);
-  form.onsubmit=e=>{e.preventDefault();if(kind==='prompt'&&input.value.length<(options.minLength||0)){input.setCustomValidity('حداقل '+options.minLength+' نویسه وارد کنید.');input.reportValidity();return}input.setCustomValidity('');dialog.close();finish(kind==='prompt'?input.value:kind==='confirm'?true:undefined)};
+  const submit=()=>{if(kind==='prompt'&&input.value.length<(options.minLength||0)){input.setCustomValidity('حداقل '+options.minLength+' نویسه وارد کنید.');input.reportValidity();return}input.setCustomValidity('');dialog.close();finish(kind==='prompt'?input.value:kind==='confirm'?true:undefined)};
+  form.onsubmit=e=>{e.preventDefault();submit()};
+  ok.onclick=e=>{e.preventDefault();submit()};
   cancel.onclick=()=>{dialog.close();finish(kind==='confirm'?false:null)};
   dialog.onclose=()=>finish(kind==='confirm'?false:null);
   dialog.showModal();

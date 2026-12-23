@@ -118,6 +118,8 @@ const chartBuilder = fs.readFileSync(chartBuilderPath, 'utf8');
 const chartScripts = [...chartBuilder.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 assert.ok(chartScripts.length > 0, 'Chart builder must contain its chart engine.');
 for (const match of chartScripts) new Function(match[1]);
+assert.ok(chartBuilder.includes('/js/modern-controls-v2.js?v=2.0.0'), 'Chart builder must load Modern Controls 2.');
+assert.doesNotMatch(chartBuilder, /\/js\/modern-controls\.js\?v=/, 'Chart builder must not load legacy controls.');
 assert.ok(chartBuilder.includes('arya-chart-data'), 'Chart builder must accept report data from Arya.');
 assert.match(clientCode, /function openAryaChartBuilder\s*\(/, 'Arya report-to-chart bridge is missing.');
 assert.match(clientCode, /const columns=\[0,1,2,3,7,8,9\]/, 'Monthly contractor report chart mapping is missing.');

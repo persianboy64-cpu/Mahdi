@@ -74,7 +74,7 @@ if(web)web.addEventListener("message",event=>{
  el("download").disabled=!s.downloadEnabled;
  el("install").disabled=!s.installEnabled;
  el("browse").disabled=!s.browseEnabled;
- el("close").disabled===!!s.closeDisabled;
+ el("close").disabled=!!s.closeDisabled;
  el("progressTrack").hidden=!s.progressVisible;
  const value=Math.max(0,Math.min(1000,Number(s.progress)||0));
  el("progressBar").style.width=(value/10)+"%";

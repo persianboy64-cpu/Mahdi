@@ -1,4 +1,4 @@
-/* وضعیت: پوسته کنترل‌های مدرن آریا؛ هر تغییر ظاهری/رفتاری این بخش نیازمند تأیید است. */
+/* وضعیت: پوسته اصلاحی کنترل‌های مدرن آریا مطابق مرجع controls.html؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 :root{--arya-control-bg:#fff;--arya-control-ink:#344054;--arya-control-border:#d0d5dd;--arya-control-soft:#f2f4f7;--arya-control-muted:#667085;--arya-control-accent:#2563eb}
 :root[data-theme="dark"]{--arya-control-bg:var(--input-bg,#152235);--arya-control-ink:var(--ink,#e6edf7);--arya-control-border:var(--line,#344256);--arya-control-soft:var(--surface-soft,#202e42);--arya-control-muted:#9aa9bd;--arya-control-accent:var(--blue,#5b8cff)}
 .arya-modern-field{display:block;position:relative;min-width:0;width:100%;font:inherit}

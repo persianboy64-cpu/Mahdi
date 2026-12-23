@@ -21,7 +21,7 @@
 .arya-modern-combo .arya-combo-option:hover,.arya-modern-combo .arya-combo-option[aria-selected=true]{background:var(--arya-control-soft,#f2f4f7)}
 .arya-modern-combo .arya-combo-option:disabled{opacity:.45;cursor:not-allowed}
 .arya-modern-combo .arya-combo-empty{padding:10px;color:var(--arya-control-muted,#667085);text-align:center}
-.arya-modern-combo select:disabled+.arya-combo-face{opacity:.55;cursor:not-allowed}
+.arya-modern-combo .arya-combo-face:disabled{opacity:.55;cursor:not-allowed}
 .arya-modern-field textarea{min-height:76px;padding:9px 12px;resize:vertical}
 .arya-modern-field input[type=checkbox],.arya-modern-field input[type=radio],input[type=checkbox],input[type=radio]{appearance:none;-webkit-appearance:none;display:inline-grid;place-content:center;width:18px;height:18px;min-width:18px;min-height:18px;margin:0;border:1.5px solid #98a2b3;border-radius:4px;background:var(--arya-control-bg,#fff);accent-color:#2563eb;vertical-align:middle;cursor:pointer}
 input[type=radio]{border-radius:50%}

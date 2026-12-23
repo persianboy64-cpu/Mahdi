@@ -56,11 +56,52 @@ function enhanceSelect(sel){
  const observer=new MutationObserver(draw);observer.observe(sel,{childList:true,subtree:true,attributes:true,characterData:true});
  draw();
 }
+/* وضعیت: هسته مرکزی کنترل‌های آریا؛ تمام فرم‌ها فقط از این رجیستری استفاده می‌کنند.
+   تغییر پیاده‌سازی هر کنترل باید فقط در ماژول متناظر همین فایل انجام شود. */
+const controlModules=new Map();
+function registerControl(name,selector,enhance){
+ if(!name||typeof selector!=="string"||typeof enhance!=="function")throw new TypeError("تعریف ماژول کنترل نامعتبر است");
+ controlModules.set(name,{selector,enhance});
+}
+function enhanceListBox(sel){
+ if(sel.hasAttribute(mark))return;
+ sel.setAttribute(mark,"listbox");
+ const host=document.createElement("div");host.className="arya-modern-listbox";
+ sel.parentNode.insertBefore(host,sel);host.appendChild(sel);
+ sel.tabIndex=-1;
+ const search=document.createElement("input");search.type="search";search.className="arya-listbox-search";search.placeholder="جستجو در فهرست...";search.setAttribute("aria-label","جستجو در فهرست");
+ const list=document.createElement("div");list.className="arya-listbox-options";list.setAttribute("role","listbox");list.setAttribute("aria-multiselectable","true");
+ host.append(search,list);
+ const draw=()=>{
+  const q=search.value.trim().toLocaleLowerCase("fa");
+  list.replaceChildren();
+  [...sel.options].forEach((o,i)=>{
+   if(q&&!o.text.toLocaleLowerCase("fa").includes(q))return;
+   const item=document.createElement("button");item.type="button";item.className="arya-listbox-option";
+   item.disabled=o.disabled;item.setAttribute("role","option");item.setAttribute("aria-selected",String(o.selected));
+   const markBox=document.createElement("span");markBox.className="arya-listbox-check";markBox.setAttribute("aria-hidden","true");
+   const label=document.createElement("span");label.className="arya-listbox-label";label.textContent=o.text;
+   item.append(markBox,label);
+   item.addEventListener("click",()=>{o.selected=!o.selected;dispatch(sel,"input");dispatch(sel,"change");draw()});
+   list.append(item);
+  });
+  if(!list.children.length){const empty=document.createElement("div");empty.className="arya-listbox-empty";empty.textContent="موردی یافت نشد";list.append(empty)}
+ };
+ search.addEventListener("input",draw);
+ sel.addEventListener("change",draw);
+ const observer=new MutationObserver(draw);observer.observe(sel,{childList:true,subtree:true,attributes:true,characterData:true});
+ draw();
+}
+registerControl("text",'input:not([data-arya-modern]),textarea:not([data-arya-modern])',enhanceText);
+registerControl("combo",'select:not([multiple]):not([data-arya-modern])',enhanceSelect);
+registerControl("listbox",'select[multiple]:not([data-arya-modern])',enhanceListBox);
 function scan(root=document){
- root.querySelectorAll('input:not([data-arya-modern]),textarea:not([data-arya-modern])').forEach(enhanceText);
- root.querySelectorAll('select:not([data-arya-modern])').forEach(enhanceSelect);
+ for(const module of controlModules.values())root.querySelectorAll(module.selector).forEach(module.enhance);
+ if(root.matches?.("input,textarea,select")&&!root.hasAttribute(mark)){
+  for(const module of controlModules.values())if(root.matches(module.selector)){module.enhance(root);break}
+ }
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(),{once:true});else scan();
 new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.("input,textarea,select"))scan(n.parentNode||document);else scan(n)}}))).observe(document.documentElement,{childList:true,subtree:true});
-window.AryaModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),version:"1.5.0"};
+window.AryaModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),version:"1.6.0"};
 })();

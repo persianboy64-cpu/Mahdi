@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مدیریت به‌روزرسانی آریا</title>
+<link rel="stylesheet" href="/css/modern-controls-v2.css?v=2.0.0">
+<script src="/js/modern-controls-v2.js?v=2.0.0" defer></script>
+<style>
+:root{color-scheme:light;--bg:#f4f6fa;--card:#fff;--ink:#17243a;--muted:#758198;--line:#e4e9f1;--accent:#4778f5}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:24px;background:var(--bg);color:var(--ink);font:14px Tahoma,Arial,sans-serif}
+main{width:min(760px,100%);margin:0 auto}
+header{margin-bottom:20px}
+h1{font-size:20px;margin:0 0 7px}
+header p{margin:0;color:var(--muted);font-size:12px}
+.card{padding:20px;margin-bottom:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 10px 30px #1527460c}
+.meta{display:grid;gap:12px}
+.meta strong{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+.meta span{display:block;font-size:13px;overflow-wrap:anywhere}
+.path-row{display:flex;align-items:end;gap:9px}
+.path-field{flex:1;min-width:0}
+.path-field label{display:block;margin-bottom:7px;font-size:12px;color:var(--muted)}
+.path-field input{width:100%;height:40px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#f8f9fc;color:var(--ink);font:inherit;direction:ltr;text-align:left}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
+.arya-v2-action{min-height:40px;padding:8px 15px;border:1px solid var(--line);border-radius:8px;background:#f5f7fb;color:#33415a;font:inherit;cursor:pointer}
+.arya-v2-action.primary{border-color:var(--accent);background:var(--accent);color:white}
+.arya-v2-action:disabled{opacity:.45;cursor:not-allowed}
+.progress-track{height:10px;margin:16px 0 10px;overflow:hidden;border-radius:20px;background:#e8edf5}
+.progress-track[hidden]{display:none}
+.progress-track span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#4778f5,#27b8b2);transition:width .15s}
+.status{min-height:24px;color:var(--muted);font-size:12px;line-height:1.8}
+.details{margin-top:5px;color:var(--accent);font-size:11px;line-height:1.8}
+@media(max-width:560px){body{padding:14px}.card{padding:15px}.path-row{align-items:stretch;flex-direction:column}.actions>*{flex:1}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>مدیریت مستقل به‌روزرسانی آریا</h1><p>بررسی نسخه، دریافت امن بسته و اجرای نصب‌کننده</p></header>
+<section class="card meta">
+<div><strong>نسخه نصب‌شده</strong><span id="current">در حال شناسایی...</span></div>
+<div><strong>آخرین نسخه منتشرشده</strong><span id="latest">هنوز بررسی نشده است.</span></div>
+<div class="path-row">
+<div class="path-field"><label for="installPath">مسیر نصب آریا</label><input id="installPath" type="text" readonly data-arya-internal="true" dir="ltr"></div>
+<button class="arya-v2-action" id="browse" type="button">انتخاب پوشه نصب</button>
+</div>
+</section>
+<section class="card">
+<div class="status" id="status" aria-live="polite">برای دریافت آخرین نسخه، بررسی به‌روزرسانی را انتخاب کنید.</div>
+<div class="details" id="details"></div>
+<div class="progress-track" id="progressTrack" hidden role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progressBar"></span></div>
+<div class="actions">
+<button class="arya-v2-action primary" id="check" type="button">بررسی به‌روزرسانی</button>
+<button class="arya-v2-action" id="download" type="button" disabled>دانلود به‌روزرسانی</button>
+<button class="arya-v2-action primary" id="install" type="button" disabled>اجرای نصب به‌روزرسانی</button>
+<button class="arya-v2-action" id="close" type="button">بستن</button>
+</div>
+</section>
+</main>
+<script>
+(()=>{"use strict";
+const web=window.chrome&&window.chrome.webview;
+const post=action=>web&&web.postMessage({type:"arya-updater-action",action});
+const el=id=>document.getElementById(id);
+for(const [id,action] of [["check","check"],["download","download"],["install","install"],["browse","browse"],["close","close"]])el(id).addEventListener("click",()=>post(action));
+if(web)web.addEventListener("message",event=>{
+ const s=event.data;if(!s||s.type!=="arya-updater-state")return;
+ el("installPath").value=s.installPath||"";
+ el("current").textContent=s.current||"";
+ el("latest").textContent=s.latest||"";
+ el("status").textContent=s.status||"";
+ el("details").textContent=s.details||"";
+ el("check").disabled=!s.checkEnabled;
+ el("download").disabled=!s.downloadEnabled;
+ el("install").disabled=!s.installEnabled;
+ el("browse").disabled=!s.browseEnabled;
+ el("close").disabled===!!s.closeDisabled;
+ el("progressTrack").hidden=!s.progressVisible;
+ const value=Math.max(0,Math.min(1000,Number(s.progress)||0));
+ el("progressBar").style.width=(value/10)+"%";
+ el("progressTrack").setAttribute("aria-valuenow",String(Math.round(value/10)));
+});
+post("ready");
+})();
+</script>
+</body>
+</html>

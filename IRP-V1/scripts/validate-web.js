@@ -124,4 +124,9 @@ assert.ok(controlsCode.includes('textTypes') && controlsCode.includes('textarea'
 assert.ok(controlsCode.includes('select[multiple]'), 'Multi-select controls are not registered.');
 
 
+const e2ePath = htmlPath.replace('src/IRP.Api/wwwroot/index.html', 'e2e/irp-preview.mjs');
+const e2eCode = fs.readFileSync(e2ePath, 'utf8').replace(/^import\\s+.*?;\\s*$/gm, '');
+new Function('return (async () => {\\n' + e2eCode + '\\n})');
+assert.ok(e2eCode.includes("'.arya-list-add'") && e2eCode.includes("'.arya-list-edit'") && e2eCode.includes("'.arya-list-delete'"), 'Browser E2E must exercise actual list manager CRUD buttons.');
+assert.ok(e2eCode.includes("'.arya-listbox-search'"), 'Browser E2E must exercise ListBox search behavior.');
 console.log('Web client, login, modern controls and chart builder checks passed.');

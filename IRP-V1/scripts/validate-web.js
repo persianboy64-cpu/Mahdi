@@ -54,7 +54,8 @@ assert.ok(controlsCode.includes('registerControl("listbox"'), 'Central listbox c
 assert.ok(controlsCode.includes('registerControl("date"'), 'Central date control registration is missing.');
 assert.ok(controlsCode.includes('registerControl("time"'), 'Central time control registration is missing.');
 assert.ok(controlsCode.includes('function enhanceTime('), 'Shared time picker implementation is missing.');
-assert.ok(controlsCode.includes('seconds=makeSelect("ثانیه",60)'), 'Time picker must support seconds.');
+assert.ok(controlsCode.includes('["ساعت","دقیقه","ثانیه"]'), 'Custom time picker must support hours, minutes and seconds.');
+assert.ok(controlsCode.includes('arya-time-column'), 'Time picker must use the custom button-based spinner.');
 assert.ok(html.includes('data-arya-list="pellas"') && html.includes('data-arya-list="base-categories-id"') && html.includes('data-arya-list="fuel-types"') && html.includes('data-arya-list="devices"') && html.includes('data-arya-list="contractors"') && html.includes('data-arya-list="base-mappings"'), 'All editable list groups must be connected to the custom controls.');
 assert.ok(apiCode.includes('/fuel/types/manage') && apiCode.includes('/fuel/types/{id:int}/status'), 'Fuel type management API is incomplete.');
 assert.ok(apiCode.includes('AddPolicy("ManagerOrAdmin"') && apiCode.includes('RequireAuthorization("ManagerOrAdmin")'), 'Fuel type management endpoints must require Admin or Manager role.');

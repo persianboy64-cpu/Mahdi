@@ -543,7 +543,7 @@ try {
         trend:document.querySelectorAll('#dashTrend svg').length,bases:!!document.querySelector('#dashBaseChart svg'),
         devices:!!document.querySelector('#dashDeviceChart svg'),daily:!!document.querySelector('#dashDaily svg')};
     });
-    assert.equal(charts.engine,'1.0.1,'Dashboard must load the shared C# reference chart engine');
+    assert.equal(charts.engine,'1.0.1','Dashboard must load the shared C# reference chart engine');
     assert.ok(charts.fuel&&charts.fuelPaths>=5&&charts.fuelNeedle,'Fuel gauge must use the shared reference gauge chart');
     assert.ok(charts.fuelLabels.includes('E')&&charts.fuelLabels.includes('F'),'Fuel gauge must show E/F marks');
     assert.equal(charts.trend,2,'Monthly trend must render both weight and services charts');

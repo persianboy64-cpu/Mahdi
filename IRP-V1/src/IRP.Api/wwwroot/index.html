@@ -289,7 +289,7 @@ button,input,select,textarea{font-family:var(--ui-font)}
 
 </style>
 <!-- وضعیت: اتصال پوسته و منطق کنترل‌های مرکزی آریا؛ تغییر نسخه‌ها باید هماهنگ انجام شود. -->
-<link rel="stylesheet" href="/css/modern-controls.css?v=1.3.1">
+<link rel="stylesheet" href="/css/modern-controls.css?v=1.3.2">
 </head>
 <body>
 <svg aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute;overflow:hidden">
@@ -1294,7 +1294,7 @@ async function toggleUserStatus(id,isActive){
  try{await api('/api/users/'+id+'/status',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({isActive})});await loadUsers();toast('وضعیت حساب به‌روزرسانی شد.')}catch(e){toast(e.message)}
 }
 async function resetUserPassword(id){
- const value=prompt('رمز عبور جدید را وارد کنید (حداقل ۱۰ نویسه):');if(value===null)return;
+ const value=await aryaDialog('prompt','رمز عبور جدید را وارد کنید (حداقل ۱۰ نویسه):',{password:true,minLength:10});if(value===null)return;
  try{await post('/api/users/'+id+'/password',{newPassword:value});toast('رمز عبور تغییر کرد.')}catch(e){toast(e.message)}
 }
 async function downloadAdminBackup(){
@@ -1373,13 +1373,40 @@ async function loadSummary(){try{let q=new URLSearchParams();const from=$('repor
 async function drawChart(){const box=$('weightChart');try{const q=await api('/api/reports/daily');if(!q.length){box.innerHTML='<div class="empty">هنوز داده‌ای برای نمایش وجود ندارد.</div>';return}const data=q.slice(-7),max=Math.max(...data.map(x=>Number(x.weight)),1);box.innerHTML=data.map(x=>'<div class="bar-col"><span class="bar-val">'+fmtWeight(x.weight)+'</span><div class="bar" title="'+fmt(x.weight)+' تن" style="height:'+Math.max(3,Number(x.weight)/max*72)+'%"></div><span class="bar-label">'+new Date(x.date+'T00:00:00').toLocaleDateString('fa-IR-u-nu-arabext',{day:'numeric',month:'short'})+'</span></div>').join('')}catch(e){box.innerHTML='<div class="empty">نمودار پس از آماده‌سازی گزارش روزانه نمایش داده می‌شود.</div>'}}
 async function loadDevices(){try{devices=await api('/api/devices');const activeDevices=devices.filter(d=>d.isActive!==false);setDataOptions('importLoader','انتخاب دستگاه بارکننده',activeDevices.filter(d=>(d.workRole||'').trim()==='بارکننده'),d=>d.code,d=>d.code+' — '+d.name);for(const id of ['weightDevice','hoursDevice','fuelDevice'])setDataOptions(id,'انتخاب دستگاه',activeDevices,d=>d.code,d=>d.code+' — '+d.name);setDataOptions('rateDevice','تعرفه عمومی',devices,d=>d.code,d=>(d.code+' — '+d.name+(d.isActive===false?' (غیرفعال)':'')));setDataOptions('dashDevice','همه دستگاه‌ها',activeDevices,d=>d.code,d=>d.name||d.code);$('kDevices').textContent=fmt(activeDevices.length);$('deviceRows').innerHTML=devices.map(d=>'<tr><td>'+esc(d.code)+'</td><td>'+(d.identityMode==='plate'?'شماره پلاک':'نام / مدل')+'</td><td>'+esc(d.identityMode==='plate'?(d.licensePlate||'—'):d.name)+'</td><td>'+esc(d.type)+'</td><td>'+esc(d.workRole)+'</td><td>'+esc(d.contractor?.name||'—')+'</td><td>'+esc(d.ownerName||'—')+'</td><td><span class="pill">'+(d.isActive===false?'غیرفعال':'فعال')+'</span></td><td><button class="btn ghost" onclick="editDevice('+d.id+')">ویرایش</button> <button class="btn secondary" onclick="setDeviceStatus('+d.id+','+(!d.isActive)+')">'+(d.isActive?'غیرفعال‌سازی':'فعال‌سازی')+'</button> <button class="btn ghost" onclick="deleteItem(\'/api/devices/'+d.id+'\',\'دستگاه\',loadDevices)">حذف</button></td></tr>').join('')||emptyRow(9)}catch(e){toast(e.message)}}
 let editingContractorId=null;
+
+/* وضعیت: گفت‌وگوی سفارشی async آریا جایگزین alert/confirm/prompt مرورگر؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+function aryaDialog(kind,message,options={}){
+ return new Promise(resolve=>{
+  let dialog=document.getElementById('aryaCustomDialog');
+  if(!dialog){
+   dialog=document.createElement('dialog');dialog.id='aryaCustomDialog';dialog.className='arya-custom-dialog';
+   dialog.innerHTML='<form method="dialog" class="arya-dialog-card"><p class="arya-dialog-message"></p><input class="arya-dialog-input" autocomplete="off"><div class="arya-dialog-actions"><button type="button" class="arya-dialog-cancel">انصراف</button><button type="submit" value="ok" class="arya-dialog-ok">تأیید</button></div></form>';
+   document.body.appendChild(dialog);
+  }
+  const form=dialog.querySelector('form'),input=dialog.querySelector('input'),messageNode=dialog.querySelector('p');
+  const cancel=dialog.querySelector('.arya-dialog-cancel'),ok=dialog.querySelector('.arya-dialog-ok');
+  messageNode.textContent=String(message??'');input.hidden=kind!=='prompt';input.type=options.password?'password':'text';
+  input.value='';input.minLength=options.minLength||0;input.placeholder=options.placeholder||'';
+  cancel.hidden=kind==='alert';ok.textContent=kind==='alert'?'بستن':kind==='confirm'?'بله':'تأیید';
+  let settled=false;
+  const finish=value=>{if(settled)return;settled=true;dialog.removeEventListener('cancel',onCancel);resolve(value)};
+  const onCancel=e=>{e.preventDefault();dialog.close();finish(kind==='confirm'?false:null)};
+  dialog.addEventListener('cancel',onCancel);
+  form.onsubmit=e=>{e.preventDefault();if(kind==='prompt'&&input.value.length<(options.minLength||0)){input.setCustomValidity('حداقل '+options.minLength+' نویسه وارد کنید.');input.reportValidity();return}input.setCustomValidity('');dialog.close();finish(kind==='prompt'?input.value:kind==='confirm'?true:undefined)};
+  cancel.onclick=()=>{dialog.close();finish(kind==='confirm'?false:null)};
+  dialog.onclose=()=>finish(kind==='confirm'?false:null);
+  dialog.showModal();
+  if(kind==='prompt')setTimeout(()=>input.focus(),0);else ok.focus();
+ });
+}
+
 function resetContractorForm(){editingContractorId=null;$('contractorForm').reset();$('saveContractorBtn').textContent='ثبت پیمانکار';$('cancelContractorEdit').style.display='none';$('contractorForm').scrollIntoView({behavior:'smooth',block:'center'});refreshDateControls()}
 function editContractor(id){const c=contractors.find(x=>x.id===id);if(!c)return;editingContractorId=id;const f=$('contractorForm');for(const key of ['name','phone','nationalId','address','bankName','accountNumber','iban'])f.elements[key].value=c[key]||'';$('contractStartDate').value=c.contractStartDate||'';$('contractEndDate').value=c.contractEndDate||'';refreshDateControls();$('saveContractorBtn').textContent='ذخیره تغییرات';$('cancelContractorEdit').style.display='';f.scrollIntoView({behavior:'smooth',block:'center'})}
 async function setContractorStatus(id,isActive){const effectiveFrom=$('contractorStatusDate').value;if(!effectiveFrom){toast('ابتدا تاریخ اثر تغییر وضعیت را انتخاب کنید.');return}try{await api('/api/contractors/'+id+'/status',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({isActive,effectiveFrom})});await loadContractors();await loadDevices();toast(isActive?'پیمانکار از تاریخ انتخاب‌شده فعال شد.':'پیمانکار از تاریخ انتخاب‌شده غیرفعال شد.')}catch(e){toast(e.message)}}
 async function loadContractors(){try{contractors=await api('/api/contractors');setDataOptions('deviceContractor','بدون پیمانکار',contractors.filter(c=>c.isActive),c=>c.id,c=>c.name);$('contractorRows').innerHTML=contractors.map(c=>{const period=(c.contractStartDate?dateFmt(c.contractStartDate):'—')+' تا '+(c.contractEndDate?dateFmt(c.contractEndDate):'—');return '<tr><td>'+c.id+'</td><td>'+esc(c.name)+'</td><td>'+esc(c.phone||'—')+'</td><td>'+esc(c.nationalId||'—')+'</td><td>'+esc(period)+'</td><td><span class="pill">'+(c.isActive?'فعال':'غیرفعال')+'</span></td><td><button class="btn ghost" onclick="editContractor('+c.id+')">ویرایش</button> <button class="btn '+(c.isActive?'danger':'')+'" onclick="setContractorStatus('+c.id+','+(!c.isActive)+')">'+(c.isActive?'غیرفعال‌سازی':'فعال‌سازی')+'</button> <button class="btn ghost" onclick="deleteItem(\'/api/contractors/'+c.id+'\',\'پیمانکار\',loadContractors)">حذف</button></td></tr>'}).join('')||emptyRow(7)}catch(e){toast(e.message)}}
 let cachedRates=[];
 async function loadRates(){try{cachedRates=await api('/api/rates');$('rateRows').innerHTML=cachedRates.map(x=>'<tr><td>'+esc(dateFmt(x.effectiveDate))+'</td><td>'+(x.deviceCode?esc(x.deviceCode):'<span class="pill blue">عمومی</span>')+'</td><td>'+esc(x.rateType)+'</td><td>'+fmtMoney(x.amount)+'</td><td><button class="btn ghost" onclick="editRate('+x.id+')">ویرایش</button> <button class="btn ghost" onclick="deleteItem(\'/api/rates/'+x.id+'\',\'تعرفه\',loadRates)">حذف</button></td></tr>').join('')||emptyRow(5)}catch(e){toast(e.message)}}
-async function deleteItem(path,label,refresh){if(!confirm('حذف دائمی '+label+' انجام شود؟'))return;try{await api(path,{method:'DELETE'});await refresh();await loadSummary();toast(label+' حذف شد و فهرست به‌روزرسانی شد.')}catch(e){toast('حذف '+label+' انجام نشد: '+e.message)}}
+async function deleteItem(path,label,refresh){if(!await aryaDialog('confirm','حذف دائمی '+label+' انجام شود؟'))return;try{await api(path,{method:'DELETE'});await refresh();await loadSummary();toast(label+' حذف شد و فهرست به‌روزرسانی شد.')}catch(e){toast('حذف '+label+' انجام نشد: '+e.message)}}
 function editDevice(id){const d=devices.find(x=>x.id===id);if(!d)return;editingDeviceId=id;const f=$('deviceForm');for(const k of ['code','name','identityMode','licensePlate','type','workRole','ownerName'])f.elements[k].value=d[k]||'';f.elements.contractorId.value=d.contractorId||'';$('deviceIdentityMode').dispatchEvent(new Event('change'));f.scrollIntoView({behavior:'smooth',block:'center'});f.querySelector('button[type=submit]').textContent='ذخیره تغییرات'}
 async function setDeviceStatus(id,isActive){try{await api('/api/devices/'+id+'/status',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({isActive})});await loadDevices();toast(isActive?'دستگاه فعال شد.':'دستگاه غیرفعال شد.')}catch(e){toast(e.message)}}
 function editRate(id){const x=cachedRates.find(r=>r.id===id);if(!x)return;editingRateId=id;const f=$('rateForm');f.elements.effectiveDate.value=x.effectiveDate;refreshDateControls();f.elements.deviceCode.value=x.deviceCode;f.elements.rateType.value=x.rateType;f.elements.amount.value=companySettings?.currencyUnit==='toman'?x.amount/10:x.amount;f.querySelector('button[type=submit]').textContent='ذخیره تغییرات';f.scrollIntoView({behavior:'smooth',block:'center'})}
@@ -1473,13 +1500,13 @@ function filterUnifiedHistory(){
 function sortUnifiedHistory(key){if(historySortKey===key)historySortDesc=!historySortDesc;else{historySortKey=key;historySortDesc=true}filterUnifiedHistory()}
 function changeUnifiedHistoryPage(delta){historyPage=Math.max(0,Math.min(Math.ceil(filteredHistoryRows.length/historyPageSize)-1,historyPage+delta));renderUnifiedHistory()}
 function resetUnifiedHistoryFilters(){['historySearch','historyType','historyAction','historyFrom','historyTo'].forEach(id=>{const el=$(id);if(el)el.value=''});refreshDateControls();filterUnifiedHistory()}
-function showHistoryDiff(id){
+async function showHistoryDiff(id){
  const row=unifiedHistoryRows.find(x=>Number(x.id)===Number(id));if(!row)return;
  const before=historySnapshot({...row,afterJson:null}),after=historySnapshot(row);
  const keys=[...new Set([...Object.keys(before),...Object.keys(after)])];
  const labels={operationDate:'تاریخ عملیات',deviceCode:'دستگاه',baseName:'مبنا',baseCategoryName:'دسته‌بندی',workGroup:'گروه کاری',weight:'وزن',services:'خدمات',regularHours:'موظفی',overtimeHours:'اضافه‌کاری',purchase:'خرید سوخت',consumption:'مصرف سوخت',amount:'مبلغ'};
  const lines=keys.filter(k=>String(before[k]??'')!==String(after[k]??'')).map(k=>(labels[k]||k)+': '+String(before[k]??'—')+' ← '+String(after[k]??'—'));
- alert(lines.join('\n')||'تغییری ثبت نشده است.');
+ await aryaDialog('alert',lines.join('\n')||'تغییری ثبت نشده است.');
 }
 function editHistoryRecord(id){
  const row=unifiedHistoryRows.find(x=>Number(x.id)===Number(id));if(!row||row.action==='delete')return;
@@ -1622,7 +1649,7 @@ async function exportContractorMonthlyXlsx(){
  }catch(e){toast(e.message)}
 }
 async function loadBaseCategoryReport(){try{const q=new URLSearchParams();if($('reportFrom')?.value)q.set('from',$('reportFrom').value);if($('reportTo')?.value)q.set('to',$('reportTo').value);const rows=await api('/api/reports/base-categories'+(q.size?'?'+q:''));$('baseCategoryReportRows').innerHTML=rows.map(x=>'<tr><td>'+esc(x.category||'بدون دسته‌بندی')+'</td><td>'+fmtWeight(x.weight)+'</td><td>'+fmt(x.services)+'</td><td>'+fmtMoney(x.amount)+'</td><td>'+fmt(x.rows)+'</td></tr>').join('')||emptyRow(5)}catch(e){toast(e.message)}}
-async function deleteBaseMapping(id){if(!confirm('نگاشت انتخاب‌شده حذف شود؟'))return;try{await api('/api/base-mappings/'+id,{method:'DELETE'});await loadBaseMappings()}catch(e){toast(e.message)}}
+async function deleteBaseMapping(id){if(!await aryaDialog('confirm','نگاشت انتخاب‌شده حذف شود؟'))return;try{await api('/api/base-mappings/'+id,{method:'DELETE'});await loadBaseMappings()}catch(e){toast(e.message)}}
 async function previewScaleXlsx(){
  const f=$('xlsxFile').files[0];if(!f)return toast('ابتدا فایل صفحه‌گسترده را انتخاب کنید.');
  try{const fd=new FormData();fd.append('file',f);const r=await fetchWithTimeout('/api/import/scale-preview-xlsx',{method:'POST',headers:{Authorization:'Bearer '+token},body:fd},60000);const x=await r.json();if(!r.ok)throw new Error(x.message||'اعتبارسنجی فایل ناموفق بود.');scaleImportDevices=x.devices||[];pellas=(x.pellas||[]).map(name=>({name}));baseMappings=await api('/api/base-mappings');renderScalePreview(x);toast('اطلاعات بارگذاری شد؛ ردیف‌های معتبر: '+fmt(x.ready)+' از '+fmt(x.total))}
@@ -1811,5 +1838,5 @@ function openAryaChartBuilder(){
  window.location.assign('/chart-builder.html');
 }
 </script>
-<script src="/js/modern-controls.js?v=1.7.4" defer></script>
+<script src="/js/modern-controls.js?v=1.7.5" defer></script>
 </body></html>

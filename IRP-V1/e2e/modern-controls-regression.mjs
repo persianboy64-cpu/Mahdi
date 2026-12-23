@@ -95,6 +95,7 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('.arya-listbox-row').length === 1);
   assert.equal(await list.locator('option').count(), listCount, 'ListBox search must not remove native options');
   assert.deepEqual(await list.evaluate(el => [...el.selectedOptions].map(x => x.value)), ['سوخت دو'], 'ListBox search must preserve multi-selection');
+  assert.equal(await listHost.locator('.arya-listbox-row').count(), 1, 'ListBox must filter rendered rows only');
 
   await listHost.locator('.arya-listbox-search').fill('سوخت تازه');
   await listHost.locator('.arya-control-add').click();
@@ -102,7 +103,6 @@ try {
   await listHost.locator('.arya-listbox-search').fill('سوخت تازه');
   await listHost.locator('.arya-control-clear').click();
   assert.equal(await listHost.locator('.arya-listbox-search').inputValue(), '', 'ListBox clear action must clear its search field');
-  assert.equal(await listHost.locator('.arya-listbox-row').count(), 1, 'ListBox must filter rendered rows only');
 
   // Native browser time and number chrome must be replaced by the custom TextBox modules.
   const time = page.locator('#modernTime');

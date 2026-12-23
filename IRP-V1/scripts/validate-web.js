@@ -23,6 +23,8 @@ assert.doesNotMatch(loginCode, /await\s+boot\s*\(/, 'Login must not wait for das
 
 const controlsJsPath = htmlPath.replace('index.html', 'js/modern-controls.js');
 const controlsCssPath = htmlPath.replace('index.html', 'css/modern-controls.css');
+const apiPath = htmlPath.replace('wwwroot/index.html', 'Program.cs');
+const apiCode = fs.readFileSync(apiPath, 'utf8');
 assert.ok(html.includes('/js/modern-controls.js?v='), 'Modern controls script must be loaded by the application.');
 assert.ok(html.includes('/css/modern-controls.css?v='), 'Modern controls stylesheet must be loaded by the application.');
 assert.match(html, /modern-controls\.js\?v=1\.8\.0/, 'The application must load the current central controls module.');
@@ -49,6 +51,9 @@ assert.ok(controlsCode.includes('registerControl("time"'), 'Central time control
 assert.ok(controlsCode.includes('function enhanceTime('), 'Shared time picker implementation is missing.');
 assert.ok(controlsCode.includes('seconds=makeSelect("ثانیه",60)'), 'Time picker must support seconds.');
 assert.ok(controlsCode.includes('configureLists(provider)'), 'Central list management provider is missing.');
+assert.ok(apiCode.includes('/fuel/types/manage') && apiCode.includes('/fuel/types/{id:int}/status'), 'Fuel type management API is incomplete.');
+assert.ok(apiCode.includes('startSeconds=input.StartTime.Value.Hour*3600') && apiCode.includes('endSeconds=input.EndTime.Value.Hour*3600'), 'Hour duration calculations must preserve seconds precision.');
+
 assert.ok(controlsCode.includes('listProvider.remove(managerKey,itemData)'), 'Combo/listbox CRUD actions are missing.');
 assert.ok(html.includes('data-arya-list="pellas"') && html.includes('data-arya-list="base-categories"') && html.includes('data-arya-list="fuel-types"') && html.includes('data-arya-list="devices"') && html.includes('data-arya-list="contractors"') && html.includes('data-arya-list="base-mappings"'), 'All editable list groups must be connected to the custom controls.');
 

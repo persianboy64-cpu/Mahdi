@@ -756,9 +756,11 @@ try {
     const updateResponse = await updateResponsePromise;
     assert.equal(updateResponse.status(), 200, 'Weight operation update failed');
     const updated = page.locator('#recordRows tr').filter({ hasText: deviceCode });
+    const deleteResponsePromise = page.waitForResponse(r => r.url().includes('/api/operations/weight/') && r.request().method() === 'DELETE');
     await updated.getByRole('button', { name: 'حذف' }).click();
     await confirmDialogIfOpen(page);
-    await waitRow('#recordRows', deviceCode, false);
+    const deleteResponse = await deleteResponsePromise;
+    assert.equal(deleteResponse.status(), 204, 'Weight operation delete request failed');
     await page.evaluate(async id => {
       const r = await fetch('/api/base-mappings/' + id, { method: 'DELETE' });
       if (!r.ok && r.status !== 404) throw new Error('mapping cleanup ' + r.status);

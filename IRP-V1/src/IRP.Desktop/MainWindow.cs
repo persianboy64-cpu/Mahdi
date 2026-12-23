@@ -17,15 +17,15 @@ namespace AryaContractorManagement;
 public sealed class MainWindow : Form
 {
     private readonly WebView2 _web = new() { Dock = DockStyle.Fill };
-    private readonly ToolStripStatusLabel _status = new("در حال راه‌اندازی نسخه آفلاین آریا...") { Spring = true };
-    private readonly ToolStripStatusLabel _updateDetails = new("") { AutoSize = true };
-    private readonly ToolStripButton _cancelUpdate = new("✕") { ToolTipText = "لغو دانلود به‌روزرسانی", Visible = false };
-    private readonly ToolStripButton _stopUpdate = new("■") { ToolTipText = "توقف دریافت به‌روزرسانی", Visible = false };
-    private readonly ToolStripButton _rollbackUpdate = new("بازگشت به نسخه پایدار قبلی") { ToolTipText = "بازگردانی نسخه قبلی آریا به‌صورت آفلاین", Visible = false };
-    private readonly ToolStripButton _diagnosticsButton = new("خطایابی آنلاین") { ToolTipText = "مشاهده و خروجی گزارش خطایابی" };
-    private CancellationTokenSource? _updateDownloadCts;
-    private string _downloadingVersion = "";
-    private readonly ToolStripProgressBar _updateProgress = new() { AutoSize = false, Width = 125, Minimum = 0, Maximum = 1000, Height = 7, Visible = false };
+    // وضعیت: وضعیت و فرمان‌های پوسته ویندوز فقط از نوار HTML مبتنی بر Modern Controls 2 عبور می‌کنند؛ تغییر این بخش نیازمند تأیید است.
+    private readonly UiText _status;
+    private readonly UiText _updateDetails;
+    private readonly UiButton _cancelUpdate;
+    private readonly UiButton _stopUpdate;
+    private readonly UiButton _rollbackUpdate;
+    private readonly UiButton _diagnosticsButton;
+    private readonly UiProgress _updateProgress;
+    private Action? _cancelDownload;
     private readonly System.Windows.Forms.Timer _updateTimer = new() { Interval = 30000 };
     private UpdatePreferences _updatePreferences = new();
     private DateTime _nextAutomaticCheckAt = DateTime.MinValue;
@@ -47,6 +47,14 @@ public sealed class MainWindow : Form
 
     public MainWindow()
     {
+        _status = new UiText("در حال راه‌اندازی نسخه آفلاین آریا...", UpdateDesktopStatusBar);
+        _updateDetails = new UiText("", UpdateDesktopStatusBar);
+        _cancelUpdate = new UiButton(UpdateDesktopStatusBar, visible: false);
+        _stopUpdate = new UiButton(UpdateDesktopStatusBar, visible: false);
+        _rollbackUpdate = new UiButton(UpdateDesktopStatusBar, visible: false);
+        _diagnosticsButton = new UiButton(UpdateDesktopStatusBar, visible: true);
+        _updateProgress = new UiProgress(UpdateDesktopStatusBar);
+
         Text = "سامانه هوشمند مدیریت پیمانکار آریا";
         WindowState = FormWindowState.Maximized;
         MinimumSize = new Size(1024, 700);
@@ -55,23 +63,7 @@ public sealed class MainWindow : Form
         BackColor = Color.FromArgb(16, 28, 51);
         Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Application;
 
-        var strip = new StatusStrip { SizingGrip = false, BackColor = Color.FromArgb(16, 28, 51), ForeColor = Color.White, RightToLeft = RightToLeft.Yes };
-        _status.ForeColor = Color.White;
-        strip.Items.Add(_status);
-        strip.Items.Add(_updateProgress);
-        strip.Items.Add(_updateDetails);
-        strip.Items.Add(_rollbackUpdate);
-        strip.Items.Add(_diagnosticsButton);
-        _diagnosticsButton.Click += (_, _) => ShowDiagnostics();
-        strip.Items.Add(_stopUpdate);
-        strip.Items.Add(_cancelUpdate);
-        _cancelUpdate.Click += (_, _) => CancelUpdateDownload();
-        _stopUpdate.Click += (_, _) => CancelUpdateDownload();
-        _rollbackUpdate.Click += (_, _) => RollbackToPreviousVersion();
         Controls.Add(_web);
-        Controls.Add(strip);
-        strip.Dock = DockStyle.Bottom;
-
         _updateTimer.Tick += async (_, _) => await RunScheduledUpdateCheckAsync();
         Load += async (_, _) => { DiagnosticService.Record("window.load"); await InitializeOfflineAsync(); };
         FormClosed += async (_, _) => { _updateTimer.Stop(); await StopLocalServerAsync(); };
@@ -188,6 +180,7 @@ public sealed class MainWindow : Form
                 _status.Text = e.IsSuccess
                     ? (_lanMode ? "میزبان شبکه آریا فعال است | PostgreSQL محلی" : "نسخه آفلاین فعال است | PostgreSQL محلی")
                     : "بارگذاری رابط آریا ناموفق بود.";
+                if (e.IsSuccess) UpdateDesktopStatusBar();
                 if (e.IsSuccess) SendUpdatePreferencesToWebView();
             };
             _web.Source = new Uri(LocalUrl);
@@ -347,8 +340,7 @@ public sealed class MainWindow : Form
             _updateDetails.Text = "";
             _cancelUpdate.Visible = false;
             _stopUpdate.Visible = false;
-            _updateDownloadCts?.Dispose();
-            _updateDownloadCts = null;
+            _cancelDownload = null;
             _status.Text = "دانلود به‌روزرسانی لغو شد.";
         }
         catch (Exception ex)
@@ -357,8 +349,7 @@ public sealed class MainWindow : Form
             _updateDetails.Text = "";
             _cancelUpdate.Visible = false;
             _stopUpdate.Visible = false;
-            _updateDownloadCts?.Dispose();
-            _updateDownloadCts = null;
+            _cancelDownload = null;
             _status.Text = "بررسی به‌روزرسانی ناموفق بود.";
             if (showNoUpdate) FormMessageBox.Show(this, "بررسی به‌روزرسانی انجام نشد.\n\n" + ex.Message,
                 "به‌روزرسانی آریا", MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -378,10 +369,9 @@ public sealed class MainWindow : Form
         var installerPath = Path.Combine(updateDirectory, updateFileName);
         var partialPath = installerPath + ".download";
         var metadataPath = installerPath + ".json";
-        _updateDownloadCts?.Dispose();
-        _updateDownloadCts = new CancellationTokenSource();
-        var cancellationToken = _updateDownloadCts.Token;
-        _downloadingVersion = version;
+        using var downloadCancellation = new CancellationTokenSource();
+        _cancelDownload = downloadCancellation.Cancel;
+        var cancellationToken = downloadCancellation.Token;
         _cancelUpdate.Visible = true;
         _stopUpdate.Visible = true;
         _updateProgress.Visible = true;
@@ -561,11 +551,15 @@ public sealed class MainWindow : Form
                 : "";
             throw;
         }
+        finally
+        {
+            _cancelDownload = null;
+        }
     }
 
     private void CancelUpdateDownload()
     {
-        _updateDownloadCts?.Cancel();
+        _cancelDownload?.Invoke();
     }
 
     private string RollbackDirectory => Path.Combine(_dataDirectory, "Updates", "PreviousStable");
@@ -825,7 +819,14 @@ if ($LASTEXITCODE -le 7) {
             var root = document.RootElement;
             if (!root.TryGetProperty("type", out var typeElement)) return;
             var type = typeElement.GetString();
-            if (type == "arya-diagnostic")
+            if (type == "arya-desktop-action")
+            {
+                var action = root.TryGetProperty("action", out var actionElement) ? actionElement.GetString() : "";
+                if (action == "cancelUpdate" || action == "stopUpdate") CancelUpdateDownload();
+                else if (action == "rollback") RollbackToPreviousVersion();
+                else if (action == "diagnostics") ShowDiagnostics();
+            }
+            else if (type == "arya-diagnostic")
             {
                 var name = root.TryGetProperty("name", out var eventName) ? eventName.GetString() : "unknown";
                 var details = root.TryGetProperty("details", out var eventDetails) ? eventDetails.Clone() : default;
@@ -1176,66 +1177,53 @@ if ($LASTEXITCODE -le 7) {
         public long FullSizeBytes { get; set; }
     }
 
-    private sealed class UpdateProgressDialog : Form
+    private void UpdateDesktopStatusBar()
     {
-        private readonly ProgressBar _bar = new() { Dock = DockStyle.Top, Height = 24, Style = ProgressBarStyle.Marquee };
-        private readonly Label _label = new() { Dock = DockStyle.Top, Height = 36, Text = "در حال دریافت فایل به‌روزرسانی...", TextAlign = ContentAlignment.MiddleCenter };
-        private readonly Button _cancel = new() { Text = "لغو دانلود", Dock = DockStyle.Bottom, Height = 34 };
-        private readonly CancellationTokenSource _cts = new();
-        private bool _allowClose;
-        public CancellationToken CancellationToken => _cts.Token;
-
-        public UpdateProgressDialog()
+        if (_web.IsDisposed || _web.CoreWebView2 is null) return;
+        var payload = JsonSerializer.Serialize(new
         {
-            Text = "دریافت به‌روزرسانی آریا";
-            Width = 430;
-            Height = 155;
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            StartPosition = FormStartPosition.CenterParent;
-            MaximizeBox = false;
-            MinimizeBox = false;
-            RightToLeft = RightToLeft.Yes;
-            Controls.Add(_bar);
-            Controls.Add(_label);
-            Controls.Add(_cancel);
-            _cancel.Click += (_, _) => _cts.Cancel();
-            FormClosing += (_, e) =>
-            {                if (!_allowClose && !_cts.IsCancellationRequested)
-                {
-                    _cts.Cancel();
-                    e.Cancel = true;
-                }
-            };
-        }
-
-        public void Complete()
-        {
-            _allowClose = true;
-            if (!IsDisposed) Close();
-        }
-
-        public void Report(long received, long? total)
-        {
-            if (IsDisposed) return;
-            if (InvokeRequired) { BeginInvoke(new Action(() => Report(received, total))); return; }
-            if (total is > 0)
-            {
-                _bar.Style = ProgressBarStyle.Continuous;
-                _bar.Maximum = 1000;
-                _bar.Value = (int)Math.Clamp(received * 1000 / total.Value, 0, 1000);
-                _label.Text = $"دریافت {FormatBytes(received)} از {FormatBytes(total.Value)}";
-            }
-            else
-            {
-                _bar.Style = ProgressBarStyle.Marquee;
-                _label.Text = "دریافت‌شده: " + FormatBytes(received);
-            }
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing) _cts.Dispose();
-            base.Dispose(disposing);
-        }
+            type = "arya-desktop-status",
+            status = _status.Text,
+            details = _updateDetails.Text,
+            progress = _updateProgress.Value,
+            progressVisible = _updateProgress.Visible,
+            cancelVisible = _cancelUpdate.Visible,
+            stopVisible = _stopUpdate.Visible,
+            rollbackVisible = _rollbackUpdate.Visible,
+            rollbackText = string.IsNullOrWhiteSpace(_rollbackUpdate.Text) ? "بازگشت به نسخه پایدار قبلی" : _rollbackUpdate.Text,
+            diagnosticsVisible = _diagnosticsButton.Visible
+        });
+        _web.CoreWebView2.PostWebMessageAsJson(payload);
     }
+
+    private sealed class UiText
+    {
+        private readonly Action _changed;
+        private string _text;
+        public UiText(string value, Action changed) { _text = value; _changed = changed; }
+        public string Text { get => _text; set { if (_text == value) return; _text = value ?? ""; _changed(); } }
+    }
+
+    private sealed class UiButton
+    {
+        private readonly Action _changed;
+        private bool _visible;
+        private string _text = "";
+        public UiButton(Action changed, bool visible) { _changed = changed; _visible = visible; }
+        public bool Visible { get => _visible; set { if (_visible == value) return; _visible = value; _changed(); } }
+        public string Text { get => _text; set { if (_text == value) return; _text = value ?? ""; _changed(); } }
+    }
+
+    private sealed class UiProgress
+    {
+        private readonly Action _changed;
+        private int _value;
+        private bool _visible;
+        private ProgressBarStyle _style;
+        public UiProgress(Action changed) { _changed = changed; }
+        public int Value { get => _value; set { var next = Math.Clamp(value, 0, 1000); if (_value == next) return; _value = next; _changed(); } }
+        public bool Visible { get => _visible; set { if (_visible == value) return; _visible = value; _changed(); } }
+        public ProgressBarStyle Style { get => _style; set { if (_style == value) return; _style = value; _changed(); } }
+    }
+
 }

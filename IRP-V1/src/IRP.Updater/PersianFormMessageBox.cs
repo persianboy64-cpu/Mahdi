@@ -91,8 +91,9 @@ internal sealed class UpdaterWebDialog : Form
                 + "&noText=" + Uri.EscapeDataString(_noText ?? "");
             _web.CoreWebView2.Navigate("https://arya.local/desktop-dialog.html" + query);
         }
-        catch
+        catch (Exception ex)
         {
+            try { MessageBox.Show(this, "نمایش پیام در رابط به‌روزرسانی انجام نشد.\\n\\n" + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error); } catch { }
             DialogResult = DialogResult.Cancel;
             Close();
         }

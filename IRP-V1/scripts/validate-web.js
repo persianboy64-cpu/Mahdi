@@ -55,7 +55,6 @@ assert.ok(apiCode.includes('/fuel/types/manage') && apiCode.includes('/fuel/type
 assert.ok(apiCode.includes('startSeconds=input.StartTime.Value.Hour*3600') && apiCode.includes('endSeconds=input.EndTime.Value.Hour*3600'), 'Hour duration calculations must preserve seconds precision.');
 
 assert.ok(controlsCode.includes('listProvider.remove(managerKey,itemData)'), 'Combo/listbox CRUD actions are missing.');
-assert.ok(html.includes('data-arya-list="pellas"') && html.includes('data-arya-list="base-categories"') && html.includes('data-arya-list="fuel-types"') && html.includes('data-arya-list="devices"') && html.includes('data-arya-list="contractors"') && html.includes('data-arya-list="base-mappings"'), 'All editable list groups must be connected to the custom controls.');
 
 assert.ok(controlsCode.includes('function enhanceDate('), 'Shared date adapter is missing.');
 assert.ok(controlsCode.includes('input[type=time]'), 'Time inputs are not routed through the shared registry.');

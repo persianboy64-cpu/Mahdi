@@ -73,6 +73,7 @@ internal sealed class UpdaterWebDialog : Form
             _web.CoreWebView2.SetVirtualHostNameToFolderMapping(
                 "arya.local", wwwroot, CoreWebView2HostResourceAccessKind.DenyCors);
             _web.CoreWebView2.WebMessageReceived += (_, e) => HandleWebMessage(e.WebMessageAsJson);
+            _web.CoreWebView2.NavigationCompleted += (_, e) => { if (!e.IsSuccess) { DialogResult = DialogResult.Cancel; Close(); } };
             var results = GetResults(_buttons);
             var primary = _buttons is MessageBoxButtons.YesNo or MessageBoxButtons.YesNoCancel ? "Yes"
                 : _buttons is MessageBoxButtons.RetryCancel or MessageBoxButtons.AbortRetryIgnore ? "Retry" : "OK";

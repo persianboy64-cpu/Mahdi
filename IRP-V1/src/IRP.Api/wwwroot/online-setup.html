@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- وضعیت: رابط نصب آنلاین با Modern Controls 2؛ تغییر این بخش نیازمند تأیید است. -->
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نصب آنلاین آریا</title>
+<link rel="stylesheet" href="/css/modern-controls-v2.css?v=2.0.0">
+<script src="/js/modern-controls-v2.js?v=2.0.0" defer></script>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#17243a;--muted:#758198;--line:#e4e9f1;--accent:#4778f5}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:var(--bg);color:var(--ink);font:14px Tahoma,Arial,sans-serif}
+main{min-height:100%;display:flex;flex-direction:column;justify-content:center;padding:22px;gap:14px}
+.card{padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 10px 30px #1527460c}
+h1{font-size:19px;margin:0 0 16px}
+.status{min-height:58px;line-height:2;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.progress-track{height:10px;margin:12px 0 17px;overflow:hidden;border-radius:20px;background:#e8edf5}
+.progress-track[hidden]{display:none}
+.progress-track span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#4778f5,#27b8b2);transition:width .15s}
+button{min-height:40px;padding:8px 18px;border:1px solid var(--line);border-radius:8px;background:#f5f7fb;color:#33415a;font:inherit;cursor:pointer}
+button.primary{border-color:var(--accent);background:var(--accent);color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;justify-content:flex-start}
+</style>
+</head>
+<body>
+<main><section class="card">
+<h1>نصب آنلاین سامانه آریا</h1>
+<div id="status" class="status" role="status" aria-live="polite">در حال بررسی آخرین نسخه آریا...</div>
+<div id="progressTrack" class="progress-track" hidden role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progressFill"></span></div>
+<div class="actions"><button id="action" class="primary" type="button">لغو</button></div>
+</section></main>
+<script>
+(()=>{"use strict";
+const web=window.chrome&&window.chrome.webview,el=id=>document.getElementById(id);
+const post=action=>web&&web.postMessage({type:"arya-online-setup-action",action});
+el("action").addEventListener("click",()=>post(el("action").dataset.finished==="1"?"close":"cancel"));
+if(web)web.addEventListener("message",event=>{
+ const s=event.data;if(!s||s.type!=="arya-online-setup-state")return;
+ el("status").textContent=s.status||"";
+ el("action").textContent=s.buttonText||"لغو";
+ el("action").dataset.finished=s.finished?"1":"0";
+ el("progressTrack").hidden=!s.progressVisible;
+ const value=Math.max(0,Math.min(1000,Number(s.progress)||0));
+ el("progressFill").style.width=(value/10)+"%";
+ el("progressTrack").setAttribute("aria-valuenow",String(Math.round(value/10)));
+});
+post("ready");
+})();
+</script>
+</body>
+</html>

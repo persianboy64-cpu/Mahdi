@@ -57,6 +57,9 @@ function enhanceText(el){
  el.dataset.aryaResolvedMode=mode;
  if(mode==="integer"||mode==="nationalcode"||mode==="mobile")el.setAttribute("inputmode","numeric");
  else if(mode==="decimal"||mode==="money")el.setAttribute("inputmode","decimal");
+ else if(nativeType==="tel"||mode==="tel")el.setAttribute("inputmode","tel");
+ else if(nativeType==="search"||mode==="search")el.setAttribute("inputmode","search");
+ else if(nativeType==="email"||mode==="email")el.setAttribute("inputmode","email");
  if(mode!=="text"&&!el.classList.contains("ltr"))el.classList.add("ltr");
  const host=document.createElement("span");host.className="arya-modern-field";
  el.parentNode.insertBefore(host,el);host.appendChild(el);

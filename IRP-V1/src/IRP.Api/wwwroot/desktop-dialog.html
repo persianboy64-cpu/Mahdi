@@ -44,7 +44,7 @@ if(mode==="prompt"){prompt.hidden=false;input.value=q.get("value")||""}
 const values=(q.get("buttons")||"OK").split(",").filter(Boolean);
 const primary=q.get("default")||values[0];
 function finish(result){const web=window.chrome&&window.chrome.webview;if(web)web.postMessage({type:"arya-dialog-result",result,value:input.value});}
-for(const value of values){const b=document.createElement("button");b.type="button";b.textContent=defaults[value]||"تأیید";if(value===primary)b.className="primary";b.addEventListener("click",()=>finish(value));root.append(b)}
+for(const value of values){const b=document.createElement("button");b.type="button";b.textContent=value==="Yes"?(q.get("yesText")||defaults[value]):value==="No"?(q.get("noText")||defaults[value]):(defaults[value]||"تأیید");if(value===primary)b.className="primary";b.addEventListener("click",()=>finish(value));root.append(b)}
 document.addEventListener("keydown",e=>{
  if(e.key==="Escape"){e.preventDefault();finish(values.includes("Cancel")?"Cancel":values.includes("No")?"No":values[0]||"OK")}
  else if(e.key==="Enter"&&mode==="prompt"){e.preventDefault();finish(values.includes("OK")?"OK":values[0]||"OK")}

@@ -1,3 +1,4 @@
+/* وضعیت: پوستهٔ آفلاین PWA برای بسته یکپارچه Modern Controls 2؛ تغییر این بخش نیازمند تأیید است. */
 const CACHE_NAME = 'arya-shell-v15';
 const API_CACHE = 'arya-api-v11';
 const DB_NAME = 'arya-offline-queue';

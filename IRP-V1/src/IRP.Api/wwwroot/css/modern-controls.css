@@ -1,4 +1,4 @@
-/* وضعیت: پوسته وب کنترل‌های ModernControls.cs؛ تغییر بعدی در این ماژول نیازمند تأیید مالک پروژه است. */
+/* وضعیت: پوسته وب کنترل‌های ModernControls.cs؛ اصلاح هم‌ترازی و اندازه‌ها با تأیید مالک پروژه در ۱۴۰۵/۱۰/۰۲ انجام شد. تغییر بعدی نیازمند تأیید جداگانه است. */
 :root{--arya-control-bg:#fff;--arya-control-ink:#344054;--arya-control-border:#d0d5dd;--arya-control-soft:#f2f4f7;--arya-control-muted:#667085;--arya-control-accent:#2563eb}
 :root[data-theme="dark"]{--arya-control-bg:var(--input-bg,#152235);--arya-control-ink:var(--ink,#e6edf7);--arya-control-border:var(--line,#344256);--arya-control-soft:var(--surface-soft,#202e42);--arya-control-muted:#9aa9bd;--arya-control-accent:var(--blue,#5b8cff)}
 .arya-modern-field{display:block;position:relative;min-width:0;width:100%;font:inherit}
@@ -378,3 +378,52 @@ input.arya-modern-choice:disabled{opacity:.5;cursor:not-allowed}
 .arya-modern-field .arya-text-add{flex:0 0 30px;width:30px;height:30px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--arya-control-ink);font:inherit;font-size:18px;cursor:pointer}
 .arya-modern-field .arya-text-add:hover:not(:disabled),.arya-modern-field .arya-text-add:focus-visible{border-color:var(--arya-control-muted);background:var(--arya-control-soft)}
 .arya-modern-field .arya-text-add:disabled{opacity:.35;cursor:default}
+
+
+/* وضعیت: تثبیت نهایی چیدمان کنترل‌ها در فرم‌ها؛ تأیید اصلاحات ۱۴۰۵/۱۰/۰۲. */
+.field>.arya-modern-field{
+ display:flex!important;align-items:center!important;box-sizing:border-box!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;
+ height:40px!important;min-height:40px!important;
+}
+.field>.arya-modern-field input:not([type=checkbox]):not([type=radio]){
+ flex:1 1 0!important;width:0!important;min-width:0!important;max-width:none!important;
+ height:100%!important;box-sizing:border-box!important;
+}
+.field>.arya-modern-field textarea{
+ flex:1 1 auto!important;width:auto!important;min-width:0!important;max-width:100%!important;
+ min-height:64px!important;height:auto!important;box-sizing:border-box!important;
+}
+.field>.arya-modern-field:has(textarea){
+ display:flex!important;align-items:stretch!important;height:auto!important;min-height:64px!important;
+}
+.field>.arya-modern-time{
+ display:flex!important;align-items:center!important;box-sizing:border-box!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;height:40px!important;min-height:40px!important;
+}
+.field>.arya-modern-time>.arya-modern-field{
+ display:flex!important;align-items:center!important;flex:1 1 auto!important;
+ width:auto!important;min-width:0!important;height:40px!important;min-height:40px!important;
+}
+.field>.arya-modern-time>.arya-modern-field input:not([type=checkbox]):not([type=radio]){
+ flex:1 1 0!important;width:0!important;min-width:0!important;max-width:none!important;
+}
+.field>.arya-modern-combo,.field>.arya-modern-listbox,.field>.arya-modern-file{
+ display:block!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;
+}
+.field>.arya-modern-combo .arya-control-entry,.field>.arya-modern-listbox .arya-control-entry{
+ display:flex!important;align-items:center!important;box-sizing:border-box!important;
+ width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;
+}
+.field>.arya-modern-combo .arya-combo-input,.field>.arya-modern-listbox .arya-listbox-search{
+ flex:1 1 0!important;width:0!important;min-width:0!important;max-width:none!important;height:100%!important;
+}
+.field>.arya-modern-listbox .arya-listbox-options{max-height:212px!important}
+.field>.arya-modern-field input:disabled,.field>.arya-modern-field input[readonly],
+.field>.arya-modern-field textarea:disabled{opacity:.8!important}
+@media(max-width:620px){
+ .field>.arya-modern-field,.field>.arya-modern-time,
+ .field>.arya-modern-combo .arya-control-entry,.field>.arya-modern-listbox .arya-control-entry{
+  min-height:40px!important;
+ }
+}

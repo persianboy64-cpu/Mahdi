@@ -7,6 +7,7 @@ on:
       - "IRP-V1/src/IRP.Api/wwwroot/**"
       - "IRP-V1/src/IRP.Desktop/**"
       - "IRP-V1/src/IRP.Updater/**"
+      - "IRP-V1/src/IRP.OnlineSetup/**"
       - "IRP-V1/scripts/validate-web.js"
       - ".github/workflows/arya-modern-controls-v2.yml"
   pull_request:
@@ -47,3 +48,7 @@ jobs:
         run: |
           dotnet restore IRP-V1/src/IRP.Updater/IRP.Updater.csproj
           dotnet build IRP-V1/src/IRP.Updater/IRP.Updater.csproj --configuration Release --no-restore
+      - name: Restore and build online setup
+        run: |
+          dotnet restore IRP-V1/src/IRP.OnlineSetup/IRP.OnlineSetup.csproj
+          dotnet build IRP-V1/src/IRP.OnlineSetup/IRP.OnlineSetup.csproj --configuration Release --no-restore

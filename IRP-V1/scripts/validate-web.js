@@ -1,3 +1,4 @@
+// وضعیت: آزمون‌های رگرسیون رابط و کنترل‌های مرکزی آریا؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 
@@ -24,8 +25,8 @@ const controlsJsPath = htmlPath.replace('index.html', 'js/modern-controls.js');
 const controlsCssPath = htmlPath.replace('index.html', 'css/modern-controls.css');
 assert.ok(html.includes('/js/modern-controls.js?v='), 'Modern controls script must be loaded by the application.');
 assert.ok(html.includes('/css/modern-controls.css?v='), 'Modern controls stylesheet must be loaded by the application.');
-assert.match(html, /modern-controls\.js\?v=1\.7\.0/, 'The application must load the current central controls module.');
-assert.match(html, /modern-controls\.css\?v=1\.3\.0/, 'The application must load the current central controls stylesheet.');
+assert.match(html, /modern-controls\.js\?v=1\.7\.4/, 'The application must load the current central controls module.');
+assert.match(html, /modern-controls\.css\?v=1\.3\.1/, 'The application must load the current central controls stylesheet.');
 const controlsCode = fs.readFileSync(controlsJsPath, 'utf8');
 const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
 new Function(controlsCode);
@@ -41,7 +42,7 @@ assert.ok(controlsCode.includes('function enhanceTime('), 'Shared time picker im
 assert.ok(controlsCode.includes('function enhanceDate('), 'Shared date adapter is missing.');
 assert.ok(controlsCode.includes('input[type=time]'), 'Time inputs are not routed through the shared registry.');
 assert.ok(controlsCode.includes('function validNationalCode('), 'Iranian national code validation is missing.');
-assert.ok(controlsCode.includes('el.setCustomValidity(e)'), 'Custom validation must block invalid form submissions.');
+assert.ok(controlsCode.includes('el.setCustomValidity(error)'), 'Custom validation must block invalid form submissions.');
 
 assert.ok(controlsCode.includes('mode==="mobile"') && controlsCode.includes('mode==="decimal"'), 'Mobile and decimal input modes are missing.');
 assert.ok(controlsCode.includes('el.type==="number"?(el.step==="1"?"integer":"decimal")'), 'Integer and decimal modes must be inferred from native number input steps.');
@@ -49,8 +50,8 @@ assert.ok(controlsCode.includes('el.type==="number"?(el.step==="1"?"integer":"de
 assert.match(html, /name="nationalId"[^>]*data-arya-mode="nationalCode"/, 'Contractor national code field is not connected to the shared validator.');
 
 assert.ok(controlsCode.includes('modules:()=>[...controlModules.keys()]'), 'Shared control registry API is missing.');
-assert.ok(controlsCode.includes('sel.multiple'), 'Modern multi-select behavior is missing.');
-assert.ok(controlsCode.includes('e.key==="ArrowDown"'), 'Modern combo keyboard navigation is missing.');
+assert.ok(controlsCode.includes('select[multiple]'), 'Modern multi-select controls are not registered.');
+assert.ok(controlsCode.includes('event.key==="ArrowDown"'), 'Modern combo keyboard navigation is missing.');
 assert.ok(controlsCode.includes('new MutationObserver'), 'Dynamically created controls must also be enhanced.');
 assert.ok(controlsCss.includes('arya-modern-field'), 'Modern text input styles are missing.');
 assert.ok(controlsCss.includes('arya-modern-combo'), 'Modern combo styles are missing.');
@@ -58,8 +59,19 @@ assert.ok(controlsCss.includes('arya-modern-listbox'), 'Modern listbox styles ar
 assert.ok(controlsCss.includes('arya-modern-time'), 'Modern time control styles are missing.');
 assert.ok(controlsCss.includes('arya-time-panel'), 'Time picker panel styles are missing.');
 assert.ok(controlsCss.includes(':root[data-theme="dark"]') && controlsCss.includes('--arya-control-bg'), 'Modern controls must follow Arya dark theme tokens.');
-assert.ok(controlsCode.includes('face.disabled=sel.disabled'), 'Combo disabled state must follow the native select.');
+assert.ok(controlsCode.includes('input.disabled=sel.disabled'), 'Combo disabled state must follow the native select.');
 assert.ok(controlsCode.includes('data-arya-internal'), 'Internal picker controls must not be enhanced recursively.');
+assert.ok(controlsCode.includes('function normalizeControlText(') && controlsCode.includes('function scoreControlOption('), 'Persian-aware combo search and ranking are missing.');
+assert.ok(controlsCode.includes('c.charCodeAt(0)>=0x660&&c.charCodeAt(0)<=0x669'), 'Arabic zero digit normalization is missing.');
+assert.ok(controlsCode.includes('mode==="money"') && controlsCode.includes('mode==="mobile"') && controlsCode.includes('mode==="nationalcode"'), 'Reference text modes are incomplete.');
+assert.ok(controlsCode.includes('function jalaliDateIsValid('), 'Shamsi date validation adapter is missing.');
+assert.ok(controlsCss.includes('height:40px') && controlsCss.includes('align-items:center'), 'Reference-sized text controls are missing.');
+assert.ok(controlsCss.includes('.arya-modern-field .arya-clear{') && controlsCss.includes('position:static'), 'Clear button must stay in the field layout.');
+assert.ok(controlsCss.includes('.arya-modern-listbox .arya-listbox-option'), 'ListBox reference styles are incomplete.');
+assert.ok(controlsCode.includes('search.disabled=sel.disabled') && controlsCode.includes('item.disabled=sel.disabled||option.disabled'), 'ListBox disabled state must follow the native select and its options.');
+assert.ok(controlsCode.includes('normalizeControlText(search.value)'), 'ListBox search must normalize Persian and Arabic characters.');
+assert.ok(controlsCss.includes('.arya-modern-listbox.disabled') && controlsCss.includes('.arya-modern-listbox.arya-invalid'), 'ListBox disabled and invalid styles are missing.');
+assert.ok(controlsCss.includes('.arya-modern-combo .arya-combo-input') && controlsCode.includes('input.setAttribute("role","combobox")'), 'Direct-search ComboBox presentation is missing.');
 assert.ok(controlsCode.includes(':not([data-arya-internal])'), 'Central registry must exclude internal control widgets.');
 
 

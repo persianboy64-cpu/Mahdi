@@ -197,6 +197,7 @@ reset.onclick=()=>{o={...defaults};buildOptions();draw()};
 data.oninput=draw;
 
 // وضعیت: اتصال دیتابیس آزمایشی WPF حذف شده است؛ چارت‌ساز به SQL Server یا دیتابیس دوم وابسته نیست.
+try{const reportData=localStorage.getItem('arya-chart-data');if(reportData){data.value=reportData;localStorage.removeItem('arya-chart-data')}}catch(error){}
 buildOptions();draw();
 </script>
 </body>

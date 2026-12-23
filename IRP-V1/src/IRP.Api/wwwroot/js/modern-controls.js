@@ -148,3 +148,6 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.("input,textarea,select"))scan(n.parentNode||document);else scan(n)}}))).observe(document.documentElement,{childList:true,subtree:true});
 window.AryaModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),register:registerControl,modules:()=>[...controlModules.keys()],version:"1.7.0"};
 })();
+
+/* بارگذاری افزونه‌ی کنترل‌ها */
+{const s=document.createElement("script");s.src="/js/modern-controls-ext.js";document.head.appendChild(s);}

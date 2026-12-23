@@ -365,7 +365,7 @@ new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.n
 window.AryaModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),register:registerControl,modules:()=>[...controlModules.keys()],listProvider:null,configureLists(provider){this.listProvider=provider;return this.listProvider},version:"2.3.0"};
 })();
 
-/* وضعیت: لایه‌ی یکپارچه‌سازی Modern Controls 2؛ با ساختار واقعی تولیدشده توسط enhanceSelect و enhanceListBox هماهنگ شده است. منطق مرجع ModernControls.cs و هسته کنترل‌ها تغییر نکرده‌اند. تغییر بعدی این بخش نیازمند تأیید مالک پروژه است. */
+/* وضعیت: لایه‌ی یکپارچه‌سازی Modern Controls 2 نسخه ۲.۰.۲؛ هماهنگ با ساختار واقعی enhanceSelect و enhanceListBox و اصلاح همگام‌سازی متن انتخاب‌شده. منطق مرجع ModernControls.cs و هسته کنترل‌ها تغییر نکرده‌اند. تغییر بعدی این بخش نیازمند تأیید مالک پروژه است. */
 (()=>{
 "use strict";
 const internal="data-arya-internal";
@@ -391,7 +391,7 @@ function enhanceCombo(host){
  input.setAttribute(internal,"true");
 
  const sync=()=>{
-  const text=selectedText(),empty=!select.value;
+  const text=selectedText(select),empty=!select.value;
   if(document.activeElement!==input&&!host.classList.contains("open"))input.value=text;
   input.placeholder=empty?(text||"انتخاب کنید"):"";
   input.disabled=select.disabled;
@@ -481,5 +481,5 @@ else apply();
 new MutationObserver(records=>{
  for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1)apply(node);
 }).observe(document.documentElement,{childList:true,subtree:true});
-window.AryaModernControlsV2={refresh:apply,version:"2.0.1"};
+window.AryaModernControlsV2={refresh:apply,version:"2.0.2"};
 })();;

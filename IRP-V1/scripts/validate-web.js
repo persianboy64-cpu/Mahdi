@@ -29,7 +29,8 @@ assert.ok(html.includes('/js/modern-controls.js?v='), 'Modern controls script mu
 assert.ok(html.includes('/css/modern-controls.css?v='), 'Modern controls stylesheet must be loaded by the application.');
 assert.match(html, /modern-controls\.js\?v=1\.8\.1/, 'The application must load the current central controls module.');
 assert.match(html, /<script src="\/js\/modern-controls\.js\?v=1\.8\.1" defer><\/script>\s*<script>/, 'List manager must be in a separate inline script.');
-assert.doesNotMatch(html, /<script src="\/js\/modern-controls\.js[^>]*>[\s\S]*?const aryaListManager/, 'External controls script must not contain list manager source.');
+const externalControlsTag = html.match(/<script src="\/js\/modern-controls\.js[^>]*><\/script>/);
+assert.ok(externalControlsTag && !externalControlsTag[0].includes('aryaListManager'), 'External controls script must be a closed external tag without inline manager source.');
 assert.ok(!html.includes('id="scaleCodeSlicer" data-arya-list="devices"'), 'Scale slicer must not be a managed CRUD list.');
 assert.ok(html.includes("key.startsWith('base-categories')||key==='fuel-types'"), 'Remove must cover both base category aliases.');
 assert.match(html, /modern-controls\.css\?v=1\.3\.3/, 'The application must load the current central controls stylesheet.');

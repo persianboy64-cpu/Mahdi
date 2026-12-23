@@ -57,5 +57,19 @@ for (const match of chartScripts) new Function(match[1]);
 assert.ok(chartBuilder.includes('arya-chart-data'), 'Chart builder must accept report data from Arya.');
 assert.match(clientCode, /function openAryaChartBuilder\s*\(/, 'Arya report-to-chart bridge is missing.');
 assert.match(clientCode, /const columns=\[0,1,2,3,7,8,9\]/, 'Monthly contractor report chart mapping is missing.');
+assert.ok(chartBuilder.includes("type:'bar'") && chartBuilder.includes("stacked:'ستونی انباشته'"), 'Column chart modes are incomplete.');
+for (const chartType of ['hbar','line','area','scatter','pie','donut','radar','gauge']) {
+ assert.ok(chartBuilder.includes(chartType+':'), 'Missing chart type: '+chartType);
+}
+assert.ok(chartBuilder.includes("png.onclick=") && chartBuilder.includes("svg.onclick="), 'PNG and SVG exports must be available.');
+assert.ok(chartBuilder.includes("localStorage.setItem('chart'"), 'Chart settings persistence is missing.');
+assert.ok(chartBuilder.includes("localStorage.getItem('arya-chart-data')"), 'Report data import is missing.');
+assert.ok(chartBuilder.includes("o.rtl") && chartBuilder.includes("o.persian"), 'Persian and RTL chart options are missing.');
+assert.ok(chartBuilder.includes("function parse()") && chartBuilder.includes("function draw()"), 'Chart data parsing or rendering is missing.');
+assert.ok(html.includes('dir="rtl"') && html.includes('lang="fa"'), 'Arya UI must remain Persian RTL.');
+assert.ok(html.includes('function openAryaChartBuilder()'), 'Report chart launch action is missing.');
+assert.ok(controlsCode.includes('textTypes') && controlsCode.includes('textarea'), 'Text input and textarea coverage is missing.');
+assert.ok(controlsCode.includes('select[multiple]'), 'Multi-select controls are not registered.');
+
 
 console.log('Web client, login, modern controls and chart builder checks passed.');

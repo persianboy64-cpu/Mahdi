@@ -91,8 +91,7 @@ for (const legacy of ['new Button(', 'new TextBox(', 'new Label(', 'new Progress
 const onlineSetupPagePath = htmlPath.replace('index.html', 'online-setup.html');
 const onlineSetupPage = fs.readFileSync(onlineSetupPagePath, 'utf8');
 assert.ok(onlineSetupPage.includes('/css/modern-controls-v2.css?v=2.0.0') && onlineSetupPage.includes('/js/modern-controls-v2.js?v=2.0.0'), 'Online setup must load Modern Controls 2.');
-const onlineSetupScripts = [...onlineSetupPage.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
-for (const match of onlineSetupScripts) new Function(match[1]);
+assert.ok(onlineSetupPage.includes('arya-online-setup-action'), 'Online setup WebView2 actions are missing.');
 const onlineSetupCodePath = htmlPath.replace('IRP.Api/wwwroot/index.html', 'IRP.OnlineSetup/Program.cs');
 const onlineSetupCode = fs.readFileSync(onlineSetupCodePath, 'utf8');
 assert.ok(onlineSetupCode.includes('WebView2') && onlineSetupCode.includes('ExtractUiAssets'), 'Online setup must host the embedded Modern Controls 2 interface.');

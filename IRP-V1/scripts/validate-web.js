@@ -24,7 +24,7 @@ const controlsJsPath = htmlPath.replace('index.html', 'js/modern-controls.js');
 const controlsCssPath = htmlPath.replace('index.html', 'css/modern-controls.css');
 assert.ok(html.includes('/js/modern-controls.js?v='), 'Modern controls script must be loaded by the application.');
 assert.ok(html.includes('/css/modern-controls.css?v='), 'Modern controls stylesheet must be loaded by the application.');
-assert.match(html, /modern-controls\.js\?v=1\.7\.1/, 'The application must load the current central controls module.');
+assert.match(html, /modern-controls\.js\?v=1\.7\.2/, 'The application must load the current central controls module.');
 assert.match(html, /modern-controls\.css\?v=1\.3\.1/, 'The application must load the current central controls stylesheet.');
 const controlsCode = fs.readFileSync(controlsJsPath, 'utf8');
 const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
@@ -58,7 +58,7 @@ assert.ok(controlsCss.includes('arya-modern-listbox'), 'Modern listbox styles ar
 assert.ok(controlsCss.includes('arya-modern-time'), 'Modern time control styles are missing.');
 assert.ok(controlsCss.includes('arya-time-panel'), 'Time picker panel styles are missing.');
 assert.ok(controlsCss.includes(':root[data-theme="dark"]') && controlsCss.includes('--arya-control-bg'), 'Modern controls must follow Arya dark theme tokens.');
-assert.ok(controlsCode.includes('face.disabled=sel.disabled'), 'Combo disabled state must follow the native select.');
+assert.ok(controlsCode.includes('input.disabled=sel.disabled'), 'Combo disabled state must follow the native select.');
 assert.ok(controlsCode.includes('data-arya-internal'), 'Internal picker controls must not be enhanced recursively.');
 assert.ok(controlsCode.includes('function normalizeControlText(') && controlsCode.includes('function scoreControlOption('), 'Persian-aware combo search and ranking are missing.');
 assert.ok(controlsCode.includes('c.charCodeAt(0)>=0x660&&c.charCodeAt(0)<=0x669'), 'Arabic zero digit normalization is missing.');
@@ -66,7 +66,8 @@ assert.ok(controlsCode.includes('mode==="money"') && controlsCode.includes('mode
 assert.ok(controlsCode.includes('function jalaliDateIsValid('), 'Shamsi date validation adapter is missing.');
 assert.ok(controlsCss.includes('height:40px') && controlsCss.includes('align-items:center'), 'Reference-sized text controls are missing.');
 assert.ok(controlsCss.includes('.arya-modern-field .arya-clear{') && controlsCss.includes('position:static'), 'Clear button must stay in the field layout.');
-assert.ok(controlsCss.includes('.arya-modern-combo .arya-combo-face') && controlsCss.includes('.arya-modern-listbox .arya-listbox-option'), 'Combo and ListBox reference styles are incomplete.');
+assert.ok(controlsCss.includes('.arya-modern-listbox .arya-listbox-option'), 'ListBox reference styles are incomplete.');
+assert.ok(controlsCss.includes('.arya-modern-combo .arya-combo-input') && controlsCode.includes('input.setAttribute("role","combobox")'), 'Direct-search ComboBox presentation is missing.');
 assert.ok(controlsCode.includes(':not([data-arya-internal])'), 'Central registry must exclude internal control widgets.');
 
 

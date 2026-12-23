@@ -30,3 +30,19 @@ input[type=checkbox]:checked::before,input[type=radio]:checked::before{transform
 input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.5;cursor:not-allowed}
 .arya-modern-field.arya-invalid input{border-color:#d92d20}
 @media(prefers-reduced-motion:reduce){.arya-modern-field input,.arya-modern-combo .arya-combo-face{transition:none}}
+
+/* وضعیت: ماژول ListBox مرکزی؛ ظاهر و رفتار تمام فهرست‌های چندانتخابی از اینجا کنترل می‌شود. */
+.arya-modern-listbox{display:block;width:100%;min-width:0;padding:7px;border:1px solid #d0d5dd;border-radius:8px;background:#fff}
+.arya-modern-listbox>select{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+.arya-modern-listbox .arya-listbox-search{display:block;width:100%;min-height:36px;margin-bottom:6px;padding:7px 10px;border:1px solid #e4e7ec;border-radius:7px;background:#fff;color:#344054;outline:0}
+.arya-modern-listbox .arya-listbox-search:focus{border-color:#2563eb;box-shadow:0 0 0 2px #2563eb18}
+.arya-modern-listbox .arya-listbox-options{display:grid;gap:2px;max-height:240px;overflow:auto}
+.arya-modern-listbox .arya-listbox-option{display:flex;align-items:center;gap:9px;width:100%;min-height:36px;padding:6px 9px;border:0;border-radius:6px;background:transparent;color:#344054;text-align:right;cursor:pointer}
+.arya-modern-listbox .arya-listbox-option:hover{background:#f2f4f7}
+.arya-modern-listbox .arya-listbox-option[aria-selected=true]{background:#eff4ff;color:#1d4ed8}
+.arya-modern-listbox .arya-listbox-option:disabled{opacity:.45;cursor:not-allowed}
+.arya-modern-listbox .arya-listbox-check{display:inline-grid;place-items:center;flex:none;width:17px;height:17px;border:1px solid #98a2b3;border-radius:4px;background:#fff}
+.arya-modern-listbox .arya-listbox-option[aria-selected=true] .arya-listbox-check{border-color:#2563eb;background:#2563eb}
+.arya-modern-listbox .arya-listbox-option[aria-selected=true] .arya-listbox-check:after{content:"";width:8px;height:4px;border:solid #fff;border-width:0 0 2px 2px;transform:rotate(-45deg);margin-top:-2px}
+.arya-modern-listbox .arya-listbox-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arya-modern-listbox .arya-listbox-empty{padding:12px;text-align:center;color:#667085;font-size:12px}

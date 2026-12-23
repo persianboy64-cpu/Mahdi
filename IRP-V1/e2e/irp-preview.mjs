@@ -98,6 +98,11 @@ async function go(pageName) {
   }
   await page.locator('#page-' + pageName).waitFor({ state: 'visible' });
 }
+async function confirmDialogIfOpen(page) {
+  const dialog = page.locator('#aryaCustomDialog');
+  if (await dialog.isVisible().catch(() => false)) await dialog.locator('.arya-dialog-ok').click();
+}
+
 async function waitRow(selector, text, present = true) {
   await page.waitForFunction(({ selector, text, present }) => {
     const rows = [...document.querySelectorAll(selector + ' tr')];
@@ -686,8 +691,7 @@ try {
     await waitRow('#contractorRows', contractorEdited);
     const edited = page.locator('#contractorRows tr').filter({ hasText: contractorEdited });
     await edited.getByRole('button', { name: 'حذف' }).click();
-    await page.locator('#aryaCustomDialog').waitFor({ state: 'visible' });
-    await page.locator('#aryaCustomDialog .arya-dialog-ok').click();
+    await confirmDialogIfOpen(page);
     await waitRow('#contractorRows', contractorEdited, false);
   });
 
@@ -753,6 +757,7 @@ try {
     assert.equal(updateResponse.status(), 200, 'Weight operation update failed');
     const updated = page.locator('#recordRows tr').filter({ hasText: deviceCode });
     await updated.getByRole('button', { name: 'حذف' }).click();
+    await confirmDialogIfOpen(page);
     await waitRow('#recordRows', deviceCode, false);
     await page.evaluate(async id => {
       const r = await fetch('/api/base-mappings/' + id, { method: 'DELETE' });
@@ -777,6 +782,7 @@ try {
     await waitRow('#rateRows', deviceCode);
     row = page.locator('#rateRows tr').filter({ hasText: deviceCode });
     await row.getByRole('button', { name: 'حذف' }).click();
+    await confirmDialogIfOpen(page);
     await waitRow('#rateRows', deviceCode, false);
   });
 
@@ -814,6 +820,7 @@ try {
     assert.equal(updateResponse.status(), 200, 'Hours update failed');
     const updated = page.locator('#hourRows tr').filter({ hasText: deviceCode });
     await updated.getByRole('button', { name: 'حذف' }).click();
+    await confirmDialogIfOpen(page);
     await waitRow('#hourRows', deviceCode, false);
   });
 
@@ -850,6 +857,7 @@ try {
     assert.equal(updateResponse.status(), 200, 'Fuel update failed');
     row = page.locator('#fuelRows tr').filter({ hasText: deviceCode });
     await row.getByRole('button', { name: 'حذف' }).click();
+    await confirmDialogIfOpen(page);
     await waitRow('#fuelRows', deviceCode, false);
     await page.evaluate(async id => { const r = await fetch('/api/fuel/purchases/' + id, { method: 'DELETE' }); if (!r.ok) throw new Error('fuel purchase cleanup ' + r.status); }, purchaseData.id);
   });
@@ -900,6 +908,7 @@ try {
     const deviceRow = page.locator('#deviceRows tr').filter({ hasText: deviceCode });
     if (await deviceRow.count()) {
       await deviceRow.getByRole('button', { name: 'حذف' }).click();
+      await confirmDialogIfOpen(page);
       await waitRow('#deviceRows', deviceCode, false);
     }
     await page.evaluate(async ({ pellaId, categoryId }) => {

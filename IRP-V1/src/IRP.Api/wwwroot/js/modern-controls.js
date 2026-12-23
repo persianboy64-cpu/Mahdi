@@ -168,7 +168,22 @@ function enhanceSelect(sel){
   render();sync();
  };
  const open=async(preserveQuery=false)=>{if(sel.disabled)return;host.classList.add("open");input.setAttribute("aria-expanded","true");if(!preserveQuery)input.value="";if(managerKey&&window.AryaModernControls?.listProvider)await refreshManager();else render();sync();};
- const addItem=async()=>{const name=input.value.trim();if(!managerKey||!name||!window.AryaModernControls?.listProvider?.canManage?.())return;add.disabled=true;try{await window.AryaModernControls.listProvider.add(managerKey,name);await refreshManager();const found=managerRows.find(x=>normalizeControlText(x.label)===normalizeControlText(name));if(found){sel.value=String(found.value);dispatch(sel,"input");dispatch(sel,"change");input.value=selectedText();close()}else{input.value="";render()}}catch(e){window.AryaModernControls.listProvider.error?.(e)}finally{sync()}};
+ /* وضعیت: افزودن در ModernCombo پس از ثبت، فهرست را باز نگه می‌دارد و جستجوی هم‌زمان کاربر را حفظ می‌کند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+ const addItem=async()=>{
+  const name=input.value.trim();if(!managerKey||!name||!window.AryaModernControls?.listProvider?.canManage?.())return;
+  add.disabled=true;
+  try{
+   await window.AryaModernControls.listProvider.add(managerKey,name);
+   await refreshManager();
+   const found=managerRows.find(x=>normalizeControlText(x.label)===normalizeControlText(name));
+   if(found){
+    sel.value=String(found.value);dispatch(sel,"input");dispatch(sel,"change");
+    if(normalizeControlText(input.value)===normalizeControlText(name))input.value=selectedText();
+   }else if(normalizeControlText(input.value)===normalizeControlText(name))input.value="";
+   host.classList.add("open");input.setAttribute("aria-expanded","true");render();input.focus();
+  }catch(e){window.AryaModernControls.listProvider.error?.(e)}
+  finally{sync()}
+ };
  add.addEventListener("mousedown",e=>e.preventDefault());add.addEventListener("click",addItem);
  clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",()=>{sel.value="";dispatch(sel,"input");dispatch(sel,"change");input.value="";sync();open(true);input.focus()});
  input.addEventListener("focus",()=>open());
@@ -346,5 +361,5 @@ function scan(root=document){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(),{once:true});else scan();
 new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.("input,textarea,select,button,.date-display"))scan(n.parentNode||document);else scan(n)}}))).observe(document.documentElement,{childList:true,subtree:true});
-window.AryaModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),register:registerControl,modules:()=>[...controlModules.keys()],listProvider:null,configureLists(provider){this.listProvider=provider;return this.listProvider},version:"2.2.0"};
+window.AryaModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),register:registerControl,modules:()=>[...controlModules.keys()],listProvider:null,configureLists(provider){this.listProvider=provider;return this.listProvider},version:"2.2.1"};
 })();

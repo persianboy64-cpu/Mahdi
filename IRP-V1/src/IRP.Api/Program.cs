@@ -588,7 +588,7 @@ api.MapPut("/settings", async (CompanySettingsInput input, IrpDb db) =>
     return Results.Ok(settings);
 }).RequireAuthorization("Admin");
 
-api.MapGet("/contractors", async (IrpDb db) => await db.Contractors.AsNoTracking().OrderBy(x => x.Name).ToListAsync());
+api.MapGet("/contractors", async (IrpDb db) => await db.Contractors.AsNoTracking().OrderBy(x => x.Name).Select(x => new { x.Id, x.Name, x.Address, x.Phone, x.NationalId, x.BankName, x.AccountNumber, x.Iban, x.ContractStartDate, x.ContractEndDate, x.IsActive, CanDelete = !db.Devices.Where(d => d.ContractorId == x.Id).Any(d => db.WeightOperations.Any(op => op.DeviceCode == d.Code) || db.HourOperations.Any(op => op.DeviceCode == d.Code)) }).ToListAsync());
 api.MapPost("/contractors", async (ContractorInput input, IrpDb db) => {
     var error = ValidateContractor(input);
     if (error is not null) return Results.BadRequest(error);
@@ -641,7 +641,7 @@ api.MapDelete("/contractors/{id:int}", async (int id, IrpDb db) => {
     if(await db.ContractorStatusHistories.AnyAsync(x=>x.ContractorId==id))db.ContractorStatusHistories.RemoveRange(db.ContractorStatusHistories.Where(x=>x.ContractorId==id));
     db.Contractors.Remove(entity);await db.SaveChangesAsync();return Results.NoContent();
 });
-api.MapGet("/devices", async (IrpDb db) => await db.Devices.AsNoTracking().OrderBy(x => x.Code).Select(x => new { x.Id, x.Code, x.Name, x.Type, x.WorkRole, x.ContractorId, x.OwnerName, x.IdentityMode, x.LicensePlate, x.LicensePlateNormalized, x.IsActive, contractor = x.Contractor == null ? null : new { x.Contractor.Name } }).ToListAsync());
+api.MapGet("/devices", async (IrpDb db) => await db.Devices.AsNoTracking().OrderBy(x => x.Code).Select(x => new { x.Id, x.Code, x.Name, x.Type, x.WorkRole, x.ContractorId, x.OwnerName, x.IdentityMode, x.LicensePlate, x.LicensePlateNormalized, x.IsActive, CanDelete = !db.WeightOperations.Any(op => op.DeviceCode == x.Code) && !db.HourOperations.Any(op => op.DeviceCode == x.Code), contractor = x.Contractor == null ? null : new { x.Contractor.Name } }).ToListAsync());
 api.MapPost("/devices", async (DeviceInput input, IrpDb db) => {
     var code = input.Code?.Trim();
     var mode = (input.IdentityMode ?? "name").Trim().ToLowerInvariant();

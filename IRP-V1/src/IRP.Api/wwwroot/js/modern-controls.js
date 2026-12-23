@@ -254,7 +254,7 @@ function enhanceDate(el){
  if(el.hasAttribute(mark))return;
  el.setAttribute(mark,"date");el.setAttribute("autocomplete","off");
  const wrap=el.parentElement;if(!wrap)return;const message=attachMessage(wrap);
- const validate=()=>{const error=el.required&&!el.value?"تاریخ الزامی است":el.value&&!jalaliDateIsValid(el.value)?"تاریخ شمسی نادرست است":"";el.setCustomValidity(error);el.setAttribute("aria-invalid",String(!!error));wrap.classList.toggle("arya-invalid",!!error);message.textContent=error;return !error};
+ const validate=()=>{const valid=typeof parseManualDate==="function"?!!parseManualDate(el.value):/^\d{4}[\/-]\d{1,2}[\/-]\d{1,2}$/.test(latinDigits(el.value));const error=el.required&&!el.value?"تاریخ الزامی است":el.value&&!valid?"تاریخ شمسی نادرست است":"";el.setCustomValidity(error);el.setAttribute("aria-invalid",String(!!error));wrap.classList.toggle("arya-invalid",!!error);message.textContent=error;return !error};
  let clear=wrap.querySelector(".arya-date-clear");
  if(!clear){clear=document.createElement("button");clear.type="button";clear.className="arya-date-clear";clear.textContent="×";clear.title="خالی کردن تاریخ";clear.setAttribute("aria-label","خالی کردن تاریخ");clear.setAttribute("data-arya-internal","true");wrap.appendChild(clear)}
  const hidden=()=>[...document.querySelectorAll("[data-date-value]")].find(x=>x.dataset.dateValue===el.dataset.dateKey);

@@ -536,7 +536,7 @@ button,input,select,textarea{font-family:var(--ui-font)}
    <div class="panel" style="margin-bottom:16px"><form id="contractorForm"><div class="form-grid">
     <div class="field"><label>نام پیمانکار / شرکت</label><input name="name" required maxlength="200" placeholder="نام شرکت یا پیمانکار"></div>
     <div class="field"><label>شماره تماس</label><input name="phone" type="tel" maxlength="40" placeholder="شماره تماس"></div>
-    <div class="field"><label>کد ملی</label><input name="nationalId" inputmode="numeric" maxlength="20" placeholder="کد ملی ۱۰ رقمی"></div>
+    <div class="field"><label>کد ملی</label><input name="nationalId" data-arya-mode="nationalCode" inputmode="numeric" maxlength="10" pattern="[0-9۰-۹٠-٩]{10}" placeholder="کد ملی ۱۰ رقمی"></div>
     <div class="field"><label>آدرس</label><input name="address" maxlength="500" placeholder="نشانی کامل"></div>
     <div class="field"><label>نام بانک</label><input name="bankName" maxlength="100" placeholder="نام بانک"></div>
     <div class="field"><label>شماره حساب</label><input name="accountNumber" maxlength="50" placeholder="شماره حساب"></div>

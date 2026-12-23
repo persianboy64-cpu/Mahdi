@@ -97,6 +97,7 @@ try {
   await listHost.locator('.arya-listbox-search').fill('سوخت تازه');
   await listHost.locator('.arya-control-add').click();
   await page.waitForFunction(() => window.__calls.some(x => x.method === 'POST' && x.url === '/api/fuel/types' && x.body?.name === 'سوخت تازه'));
+  await listHost.locator('.arya-listbox-search').fill('سوخت تازه');
   await listHost.locator('.arya-control-clear').click();
   assert.equal(await listHost.locator('.arya-listbox-search').inputValue(), '', 'ListBox clear action must clear its search field');
   assert.equal(await listHost.locator('.arya-listbox-row').count(), 1, 'ListBox must filter rendered rows only');

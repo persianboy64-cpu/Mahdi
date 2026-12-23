@@ -88,6 +88,18 @@ const updaterCodePath = htmlPath.replace('IRP.Api/wwwroot/index.html', 'IRP.Upda
 const updaterCode = fs.readFileSync(updaterCodePath, 'utf8');
 assert.ok(updaterCode.includes('WebView2') && updaterCode.includes('update-manager.html'), 'Standalone updater must use the Modern Controls 2 WebView2 surface.');
 for (const legacy of ['new Button(', 'new TextBox(', 'new Label(', 'new ProgressBar(']) assert.ok(!updaterCode.includes(legacy), 'Legacy updater control remains: ' + legacy);
+const onlineSetupPagePath = htmlPath.replace('index.html', 'online-setup.html');
+const onlineSetupPage = fs.readFileSync(onlineSetupPagePath, 'utf8');
+assert.ok(onlineSetupPage.includes('/css/modern-controls-v2.css?v=2.0.0') && onlineSetupPage.includes('/js/modern-controls-v2.js?v=2.0.0'), 'Online setup must load Modern Controls 2.');
+const onlineSetupScripts = [...onlineSetupPage.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+for (const match of onlineSetupScripts) new Function(match[1]);
+const onlineSetupCodePath = htmlPath.replace('IRP.Api/wwwroot/index.html', 'IRP.OnlineSetup/Program.cs');
+const onlineSetupCode = fs.readFileSync(onlineSetupCodePath, 'utf8');
+assert.ok(onlineSetupCode.includes('WebView2') && onlineSetupCode.includes('ExtractUiAssets'), 'Online setup must host the embedded Modern Controls 2 interface.');
+for (const legacy of ['new Label(', 'new ProgressBar(', 'new Button(']) assert.ok(!onlineSetupCode.includes(legacy), 'Legacy online setup control remains: ' + legacy);
+const onlineSetupProjectPath = htmlPath.replace('IRP.Api/wwwroot/index.html', 'IRP.OnlineSetup/IRP.OnlineSetup.csproj');
+const onlineSetupProject = fs.readFileSync(onlineSetupProjectPath, 'utf8');
+assert.ok(onlineSetupProject.includes('Microsoft.Web.WebView2') && onlineSetupProject.includes('EmbeddedResource'), 'Online setup must embed the Modern Controls 2 assets.');
 const messageCodePath = htmlPath.replace('IRP.Api/wwwroot/index.html', 'IRP.Desktop/FormMessageBox.cs');
 const messageCode = fs.readFileSync(messageCodePath, 'utf8');
 assert.ok(messageCode.includes('WebDialogForm') && messageCode.includes('WebView2'), 'Desktop message and prompt dialogs must use Modern Controls 2.');

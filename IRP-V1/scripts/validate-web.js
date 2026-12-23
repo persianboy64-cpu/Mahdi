@@ -1,3 +1,4 @@
+// وضعیت: آزمون‌های رگرسیون رابط و کنترل‌های مرکزی آریا؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 

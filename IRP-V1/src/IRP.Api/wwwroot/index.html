@@ -588,7 +588,7 @@ button,input,select,textarea{font-family:var(--ui-font)}
    <div class="notice">اسناد روزنامه و تراز آزمایشی از تراکنش‌های ثبت‌شده به‌صورت خودکار تولید می‌شوند. کدینگ تفصیلی، دفتر کل اشخاص و ثبت‌های اختصاصی صورت‌وضعیت در مرحله تکمیل جزئیات اضافه خواهند شد.</div>
   </section>
   <section class="page" id="page-reports">
-   <div class="page-title"><div><h1>گزارش‌ها و خروجی اطلاعات</h1><p>گزارش عملکرد، کسورات و دریافت فایل صفحه‌گسترده</p></div><div class="arya-row-actions"><button class="btn secondary" type="button" onclick="window.location.assign('/chart-builder.html')">چارت‌ساز</button><button class="btn" onclick="quickAdd('reports')">＋ نگاشت مبنا</button></div></div>
+   <div class="page-title"><div><h1>گزارش‌ها و خروجی اطلاعات</h1><p>گزارش عملکرد، کسورات و دریافت فایل صفحه‌گسترده</p></div><div class="arya-row-actions"><button class="btn secondary" type="button" onclick="openAryaChartBuilder()">نمودار گزارش پیمانکاران</button><button class="btn" onclick="quickAdd('reports')">＋ نگاشت مبنا</button></div></div>
    <div class="panel" style="margin-bottom:16px"><h3 style="font-size:14px;margin:0 0 14px">فیلتر بازه گزارش</h3><div class="toolbar"><label class="muted">از تاریخ</label><span class="date-control"><input type="text" id="reportFromDisplay" class="date-display" data-date-key="reportFrom" readonly placeholder="انتخاب تاریخ"><input type="hidden" id="reportFrom" data-date-value="reportFrom"></span><label class="muted">تا تاریخ</label><span class="date-control"><input type="text" id="reportToDisplay" class="date-display" data-date-key="reportTo" readonly placeholder="انتخاب تاریخ"><input type="hidden" id="reportTo" data-date-value="reportTo"></span><button class="btn" onclick="loadSummary();loadContractorMonthlyReport()">محاسبه گزارش</button></div><div class="kpis" style="margin-top:15px">
     <div class="kpi" style="box-shadow:none;background:#f8faff"><div class="kpi-top" id="reportWeightLabel">وزن (تن)</div><div class="kpi-value" id="rWeight">۰</div></div>
     <div class="kpi" style="box-shadow:none;background:#f8faff"><div class="kpi-top">خدمات</div><div class="kpi-value" id="rServices">۰</div></div>
@@ -1795,5 +1795,19 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
  .content:has(#page-dashboard.active) .arya-hero-scene{opacity:.28}
 }
 </style>
+<script>
+/* وضعیت: پل داده‌ی گزارش به چارت‌ساز؛ فقط داده‌های جدول گزارش ماهانه را منتقل می‌کند. */
+function openAryaChartBuilder(){
+ const table=document.querySelector('#contractorMonthlyRows')?.closest('table');
+ const header=table?.querySelector('thead tr');
+ const body=[...document.querySelectorAll('#contractorMonthlyRows tr')].filter(row=>row.cells.length>1);
+ const rows=[header,...body].filter(Boolean).map(row=>[...row.cells].map((cell,index)=>{
+  const value=cell.textContent.trim().replace(/[\r\n\t]/g,' ');
+  return index===0?value:value.replace(/[٬,\s]/g,'');
+ }).join('\t'));
+ if(rows.length>1)try{localStorage.setItem('arya-chart-data',rows.join('\n'))}catch(error){}
+ window.location.assign('/chart-builder.html');
+}
+</script>
 <script src="/js/modern-controls.js?v=1.7.0" defer></script>
 </body></html>

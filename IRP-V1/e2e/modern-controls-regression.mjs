@@ -122,7 +122,7 @@ try {
   assert.equal(await list.evaluate(el => el.parentElement.nextElementSibling.textContent), '', 'ListBox inline required message must clear after selection');
   const listCount = await list.locator('option').count();
   await listHost.locator('.arya-listbox-search').fill('سوخت یک');
-  await page.waitForFunction(() => document.querySelectorAll('.arya-listbox-row').length === 1);
+  await page.waitForFunction(() => document.querySelector('#listFuel')?.parentElement?.querySelectorAll('.arya-listbox-row').length === 1);
   assert.equal(await list.locator('option').count(), listCount, 'ListBox search must not remove native options');
   assert.deepEqual(await list.evaluate(el => [...el.selectedOptions].map(x => x.value)), ['سوخت دو'], 'ListBox search must preserve multi-selection');
   assert.equal(await listHost.locator('.arya-listbox-row').count(), 1, 'ListBox must filter rendered rows only');

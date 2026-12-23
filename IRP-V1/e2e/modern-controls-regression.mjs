@@ -56,7 +56,7 @@ try {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ isActive: active })
     });
     const manager = (new Function('return (' + source + ')'))();
-    window.AryaModernControls.configureLists(manager);
+    window.AryaModernControls.configureLists(manager);\n    window.__runManager = (method, ...args) => manager[method](...args);
   }, managerSource);
 
   // The actual enhanced ComboBox must filter only its visible rows and preserve selection.
@@ -81,7 +81,7 @@ try {
   assert.deepEqual(await list.evaluate(el => [...el.selectedOptions].map(x => x.value)), ['F2'], 'ListBox search must preserve multi-selection');
   assert.equal(await listHost.locator('.arya-listbox-row').count(), 1, 'ListBox must filter rendered rows only');
 
-  const manager = await page.evaluate(() => window.AryaModernControls.listProvider);
+  const runManager = (method, ...args) => page.evaluate(({ method, args }) => window.__runManager(method, ...args), { method, args });
   const keys = [
     ['pellas', { id: 11, name: 'پله یک', value: 'پله یک' }, '/api/pellas'],
     ['base-categories-id', { id: 22, name: 'دسته یک', value: 22 }, '/api/base-categories'],
@@ -95,12 +95,12 @@ try {
 
   for (const [key, item, getUrl] of keys) {
     const before = await page.evaluate(() => window.__calls.length);
-    await manager.load(key);
+    await runManager('load', key);
     const loaded = await page.evaluate(index => window.__calls[index], before);
     assert.deepEqual([loaded.method, loaded.url], ['GET', getUrl], key + ' must load the complete list from its API');
 
     const start = await page.evaluate(() => window.__calls.length);
-    await manager.add(key);
+    await runManager('add', key);
     if (['pellas','base-categories-id','base-categories-name','fuel-types'].includes(key)) {
       const call = await page.evaluate(index => window.__calls[index], start);
       const route = key === 'pellas' ? '/api/pellas' : key.startsWith('base-categories') ? '/api/base-categories' : '/api/fuel/types';
@@ -111,7 +111,7 @@ try {
     }
 
     const editStart = await page.evaluate(() => window.__calls.length);
-    await manager.edit(key, item);
+    await runManager('edit', key, item);
     if (['pellas','base-categories-id','base-categories-name','fuel-types'].includes(key)) {
       const call = await page.evaluate(index => window.__calls[index], editStart);
       const route = key === 'pellas' ? '/api/pellas/11' : key.startsWith('base-categories') ? '/api/base-categories/22' : '/api/fuel/types/44';
@@ -124,7 +124,7 @@ try {
     }
 
     const removeStart = await page.evaluate(() => window.__calls.length);
-    await manager.remove(key, item);
+    await runManager('remove', key, item);
     const removeCall = await page.evaluate(index => window.__calls[index], removeStart);
     if (['pellas','base-categories-id','base-categories-name','fuel-types'].includes(key)) {
       const route = key === 'pellas' ? '/api/pellas/11/status' : key.startsWith('base-categories') ? '/api/base-categories/22/status' : '/api/fuel/types/44/status';
@@ -136,7 +136,7 @@ try {
 
     if (key !== 'base-mappings') {
       const restoreStart = await page.evaluate(() => window.__calls.length);
-      await manager.restore(key, item);
+      await runManager('restore', key, item);
       const restoreCall = await page.evaluate(index => window.__calls[index], restoreStart);
       if (key === 'contractors') {
         assert.deepEqual([restoreCall.method, restoreCall.url, restoreCall.body], ['PUT', '/api/contractors/66/status', { isActive: true }], 'contractor restore request mismatch');

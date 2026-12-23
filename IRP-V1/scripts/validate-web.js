@@ -59,6 +59,9 @@ assert.ok(controlsCss.includes('arya-modern-time'), 'Modern time control styles 
 assert.ok(controlsCss.includes('arya-time-panel'), 'Time picker panel styles are missing.');
 assert.ok(controlsCss.includes(':root[data-theme="dark"]') && controlsCss.includes('--arya-control-bg'), 'Modern controls must follow Arya dark theme tokens.');
 assert.ok(controlsCode.includes('face.disabled=sel.disabled'), 'Combo disabled state must follow the native select.');
+assert.ok(controlsCode.includes('data-arya-internal'), 'Internal picker controls must not be enhanced recursively.');
+assert.ok(controlsCode.includes(':not([data-arya-internal])'), 'Central registry must exclude internal control widgets.');
+
 
 const chartBuilderPath = htmlPath.replace('index.html', 'chart-builder.html');
 const chartBuilder = fs.readFileSync(chartBuilderPath, 'utf8');

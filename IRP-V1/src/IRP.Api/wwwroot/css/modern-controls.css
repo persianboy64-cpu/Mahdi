@@ -309,3 +309,37 @@ input.arya-modern-choice:disabled{opacity:.5;cursor:not-allowed}
 .arya-modern-listbox .arya-list-add,.arya-modern-combo .arya-list-add{visibility:visible!important}
 .arya-modern-combo .arya-combo-option,.arya-modern-listbox .arya-listbox-option{font:inherit!important}
 @media(pointer:coarse){.arya-time-column{width:54px!important;grid-template-rows:36px 44px 36px!important}.arya-time-step{min-height:36px!important;font-size:18px!important}}
+
+
+/* وضعیت: نوار ورودی ComboBox و ListBox مطابق نمونه تأییدشده؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-control-entry{
+ display:flex!important;align-items:center!important;gap:2px!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;
+ padding:0 4px!important;border:1px solid var(--arya-control-border,#d0d5dd)!important;border-radius:8px!important;background:var(--arya-control-bg,#fff)!important;color:var(--arya-control-ink,#344054)!important;
+}
+.arya-control-entry:focus-within{border-color:var(--arya-control-accent,#2563eb)!important}
+.arya-control-entry input.arya-combo-input,.arya-control-entry input.arya-listbox-search{
+ display:block!important;flex:1 1 auto!important;box-sizing:border-box!important;width:auto!important;min-width:0!important;max-width:none!important;height:100%!important;min-height:0!important;
+ margin:0!important;padding:0 8px!important;border:0!important;border-radius:0!important;outline:0!important;background:transparent!important;color:inherit!important;
+ font:inherit!important;font-size:13px!important;line-height:1.5!important;box-shadow:none!important;
+}
+.arya-control-entry input.arya-combo-input{text-align:right!important;direction:rtl!important}
+.arya-control-entry input.arya-listbox-search{text-align:right!important;direction:rtl!important}
+.arya-control-entry .arya-control-action{
+ display:grid!important;place-items:center!important;flex:0 0 30px!important;width:30px!important;height:30px!important;min-height:30px!important;min-width:30px!important;
+ margin:0!important;padding:0!important;border:1px solid transparent!important;border-radius:6px!important;background:transparent!important;color:var(--arya-control-ink,#344054)!important;
+ font:inherit!important;font-size:18px!important;line-height:1!important;cursor:pointer!important;
+}
+.arya-control-entry .arya-control-action:hover:not(:disabled),.arya-control-entry .arya-control-action:focus-visible{border-color:var(--arya-control-muted,#98a2b3)!important;background:var(--arya-control-soft,#f2f4f7)!important;outline:0!important}
+.arya-control-entry .arya-control-action:disabled{opacity:.35!important;cursor:default!important}
+.arya-control-entry .arya-control-add{color:var(--arya-control-accent,#2563eb)!important}
+.arya-control-entry .arya-control-action[hidden]{display:none!important}
+.arya-modern-combo select,.arya-modern-listbox>select{position:absolute!important;width:1px!important;height:1px!important;min-width:1px!important;min-height:1px!important;opacity:0!important;overflow:hidden!important;pointer-events:none!important;clip-path:inset(50%)!important}
+.arya-modern-combo .arya-combo-popup{padding:4px!important}
+.arya-modern-combo .arya-combo-row{min-height:34px!important}
+.arya-modern-combo .arya-combo-option{min-height:34px!important;padding:5px 8px!important;border:0!important;border-radius:6px!important;background:transparent!important;color:var(--arya-control-ink,#344054)!important;font:inherit!important;text-align:right!important}
+.arya-modern-combo .arya-combo-option:hover,.arya-modern-combo .arya-combo-option.active,.arya-modern-combo .arya-combo-option[aria-selected=true]{background:var(--arya-control-soft,#f2f4f7)!important}
+.arya-modern-listbox .arya-listbox-options{display:grid!important;gap:2px!important;max-height:212px!important;overflow:auto!important}
+.arya-modern-listbox .arya-listbox-row{min-height:34px!important}
+.arya-modern-listbox .arya-listbox-option{min-height:34px!important;padding:0 8px!important;border:0!important;border-radius:6px!important;background:transparent!important;color:var(--arya-control-ink,#344054)!important;font:inherit!important;text-align:right!important}
+.arya-modern-listbox .arya-listbox-option:hover,.arya-modern-listbox .arya-listbox-option:focus-visible{background:var(--arya-control-soft,#f2f4f7)!important;outline:0!important}
+.arya-modern-listbox .arya-listbox-option[aria-selected=true]{background:color-mix(in srgb,var(--arya-control-accent,#2563eb) 10%,var(--arya-control-bg,#fff))!important;color:var(--arya-control-accent,#2563eb)!important}

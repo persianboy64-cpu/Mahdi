@@ -87,7 +87,7 @@ assert.doesNotMatch(desktopCode, /ToolStrip|StatusStrip|UpdateProgressDialog/, '
 const updaterCodePath = htmlPath.replace('IRP.Api/wwwroot/index.html', 'IRP.Updater/UpdateManagerForm.cs');
 const updaterCode = fs.readFileSync(updaterCodePath, 'utf8');
 assert.ok(updaterCode.includes('WebView2') && updaterCode.includes('update-manager.html'), 'Standalone updater must use the Modern Controls 2 WebView2 surface.');
-assert.doesNotMatch(updaterCode, /new (?:Button|TextBox|Label|ProgressBar)\\s*\\(/, 'Legacy updater controls must be removed.');
+assert.doesNotMatch(updaterCode, /new (?:Button|TextBox|Label|ProgressBar)\s*\\(/, 'Legacy updater controls must be removed.');
 const messageCodePath = htmlPath.replace('IRP.Api/wwwroot/index.html', 'IRP.Desktop/FormMessageBox.cs');
 const messageCode = fs.readFileSync(messageCodePath, 'utf8');
 assert.ok(messageCode.includes('WebDialogForm') && messageCode.includes('WebView2'), 'Desktop message and prompt dialogs must use Modern Controls 2.');

@@ -625,6 +625,7 @@ try {
     assert.deepEqual(await listbox.evaluate(el => [...el.selectedOptions].map(x => x.value)), ['two'], 'ListBox search must preserve native selection');
     assert.equal(await listboxHost.locator('.arya-listbox-row').count(), 1, 'ListBox search must filter only the rendered rows');
     await page.evaluate(() => document.querySelector('#aryaE2EListbox')?.parentElement.remove());
+    await combo.click();
     await page.locator('.arya-combo-popup .arya-combo-option').filter({ hasText: managedPellaName }).waitFor({ state: 'visible' });
     const managedRow = page.locator('.arya-combo-popup .arya-combo-row').filter({ hasText: managedPellaName });
     await managedRow.hover();

@@ -1,0 +1,66 @@
+/* وضعیت: پوسته‌ی یکپارچه‌ی کنترل‌های مدرن نسخه ۲؛ هم‌تراز با ModernControls.cs و controls.html. تغییر این بخش نیازمند تأیید است. */
+:root{
+ --arya-v2-bg:var(--arya-control-bg,#fff);
+ --arya-v2-ink:var(--arya-control-ink,#344054);
+ --arya-v2-line:var(--arya-control-border,#d0d5dd);
+ --arya-v2-soft:var(--arya-control-soft,#f2f4f7);
+ --arya-v2-muted:var(--arya-control-muted,#667085);
+ --arya-v2-accent:var(--arya-control-accent,#2563eb);
+ --arya-v2-error:#d92d20;
+}
+.arya-modern-field{display:block;position:relative;width:100%;min-width:0;font:inherit}
+.arya-modern-field input:not([type=checkbox]):not([type=radio]),.arya-modern-field textarea{
+ box-sizing:border-box;width:100%;min-width:0;min-height:40px;padding:7px 38px 7px 36px;
+ border:1px solid var(--arya-v2-line);border-radius:8px;background:var(--arya-v2-bg);
+ color:var(--arya-v2-ink);font:inherit;outline:0;transition:border-color .15s,box-shadow .15s;
+}
+.arya-modern-field textarea{min-height:76px;padding:9px 12px;resize:vertical}
+.arya-modern-field input:focus,.arya-modern-field textarea:focus{border-color:var(--arya-v2-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--arya-v2-accent) 12%,transparent)}
+.arya-modern-field input:disabled,.arya-modern-field input[readonly],.arya-modern-field textarea:disabled{background:var(--arya-v2-soft);color:var(--arya-v2-muted)}
+.arya-modern-field .arya-clear{position:absolute;left:5px;top:50%;transform:translateY(-50%);display:none;place-items:center;width:30px;height:30px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--arya-v2-ink);font:inherit;font-size:19px;line-height:1;cursor:pointer}
+.arya-modern-field.has-value .arya-clear{display:grid}
+.arya-modern-field .arya-clear:hover{border-color:var(--arya-v2-line);background:var(--arya-v2-soft)}
+.arya-modern-field.arya-invalid input{border-color:var(--arya-v2-error)}
+.arya-modern-combo.arya-v2-combo{position:relative;display:block;width:100%;min-width:0}
+.arya-v2-combo-field{display:flex;align-items:center;gap:2px;width:100%;height:40px;min-height:40px;padding:0 4px;border:1px solid var(--arya-v2-line);border-radius:8px;background:var(--arya-v2-bg);color:var(--arya-v2-ink);transition:border-color .15s,box-shadow .15s}
+.arya-v2-combo.open .arya-v2-combo-field,.arya-v2-combo:focus-within .arya-v2-combo-field{border-color:var(--arya-v2-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--arya-v2-accent) 12%,transparent)}
+.arya-v2-combo-input{flex:1;min-width:0;width:100%;height:36px;padding:0 8px;border:0!important;border-radius:0!important;outline:0!important;background:transparent!important;color:inherit!important;box-shadow:none!important;font:inherit;direction:rtl;text-align:right}
+.arya-v2-combo-input:disabled{opacity:.55}
+.arya-v2-combo-action{display:grid;place-items:center;flex:none;width:30px;height:30px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--arya-v2-ink);font:inherit;font-size:19px;line-height:1;cursor:pointer}
+.arya-v2-combo-action:hover:not(:disabled){border-color:var(--arya-v2-line);background:var(--arya-v2-soft)}
+.arya-v2-combo-action:disabled{opacity:.35;cursor:default}
+.arya-v2-combo .arya-combo-face,.arya-v2-combo .arya-combo-search{display:none!important}
+.arya-v2-combo .arya-combo-popup{display:none;position:absolute;z-index:10000;top:calc(100% + 4px);right:0;left:0;max-height:280px;overflow:auto;padding:5px;border:1px solid var(--arya-v2-line);border-radius:8px;background:var(--arya-v2-bg);color:var(--arya-v2-ink);box-shadow:0 12px 30px #15274620}
+.arya-v2-combo.open .arya-combo-popup{display:block}
+.arya-v2-combo .arya-combo-option{display:flex;align-items:center;gap:7px;width:100%;min-height:34px;padding:5px 8px;border:0;border-radius:6px;background:transparent;color:var(--arya-v2-ink);text-align:right;font:inherit;cursor:pointer}
+.arya-v2-combo .arya-combo-option:hover,.arya-v2-combo .arya-combo-option[aria-selected=true]{background:var(--arya-v2-soft)}
+.arya-v2-combo .arya-combo-option:disabled{opacity:.45;cursor:not-allowed}
+.arya-v2-combo .arya-combo-empty{padding:10px;color:var(--arya-v2-muted);text-align:center}
+.arya-v2-combo .arya-item-btn{display:inline-grid;place-items:center;float:none;min-width:26px;height:26px;margin:0 2px;padding:0 5px;border:1px solid transparent;border-radius:6px;color:var(--arya-v2-muted)}
+.arya-v2-combo .arya-item-btn:hover{border-color:var(--arya-v2-line);background:var(--arya-v2-soft);color:var(--arya-v2-ink)}
+.arya-v2-combo .arya-item-add{width:100%;min-height:34px;margin:0 0 5px;padding:5px 8px;border:1px solid var(--arya-v2-line);border-radius:6px;background:var(--arya-v2-soft);color:var(--arya-v2-ink);font:inherit;text-align:right;cursor:pointer}
+.arya-v2-combo .arya-item-edit{width:100%;min-height:34px;padding:5px 8px;border:1px solid var(--arya-v2-accent);border-radius:6px;background:var(--arya-v2-bg);color:var(--arya-v2-ink);font:inherit}
+.arya-modern-listbox{display:block;width:100%;min-width:0;padding:7px;border:1px solid var(--arya-v2-line);border-radius:8px;background:var(--arya-v2-bg);color:var(--arya-v2-ink)}
+.arya-modern-listbox .arya-listbox-search{display:block;width:100%;min-height:36px;margin-bottom:6px;padding:6px 9px;border:1px solid var(--arya-v2-line);border-radius:7px;background:var(--arya-v2-bg);color:var(--arya-v2-ink);font:inherit;outline:0}
+.arya-modern-listbox .arya-listbox-search:focus{border-color:var(--arya-v2-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--arya-v2-accent) 12%,transparent)}
+.arya-modern-listbox .arya-listbox-options{display:grid;gap:2px;max-height:240px;overflow:auto}
+.arya-modern-listbox .arya-listbox-option{display:flex;align-items:center;gap:9px;width:100%;min-height:36px;padding:6px 9px;border:0;border-radius:6px;background:transparent;color:var(--arya-v2-ink);text-align:right;font:inherit;cursor:pointer}
+.arya-modern-listbox .arya-listbox-option:hover,.arya-modern-listbox .arya-listbox-option[aria-selected=true]{background:var(--arya-v2-soft)}
+.arya-modern-listbox .arya-listbox-check{display:inline-grid;place-items:center;flex:none;width:17px;height:17px;border:1px solid var(--arya-v2-muted);border-radius:4px;background:var(--arya-v2-bg)}
+.arya-modern-listbox .arya-listbox-option[aria-selected=true] .arya-listbox-check{border-color:var(--arya-v2-accent);background:var(--arya-v2-accent)}
+.arya-modern-listbox .arya-listbox-option[aria-selected=true] .arya-listbox-check:after{content:"";width:8px;height:4px;border:solid #fff;border-width:0 0 2px 2px;transform:rotate(-45deg);margin-top:-2px}
+.arya-modern-listbox .arya-listbox-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arya-modern-listbox .arya-listbox-empty{padding:12px;text-align:center;color:var(--arya-v2-muted);font-size:12px}
+.arya-modern-time{position:relative;display:flex;align-items:center;gap:5px;width:100%;min-width:0}
+.arya-modern-time>input[type=time],.arya-modern-time>input.arya-time-text{flex:1;min-width:0;min-height:40px;padding:7px 10px;border:1px solid var(--arya-v2-line);border-radius:8px;background:var(--arya-v2-bg);color:var(--arya-v2-ink);font:inherit;direction:ltr}
+.arya-modern-time>input:focus{outline:0;border-color:var(--arya-v2-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--arya-v2-accent) 12%,transparent)}
+.arya-time-trigger,.date-open-btn{display:grid;place-items:center;flex:none;width:34px;height:34px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--arya-v2-ink);font-size:18px;cursor:pointer}
+.arya-time-trigger:hover,.date-open-btn:hover{border-color:var(--arya-v2-line);background:var(--arya-v2-soft)}
+.arya-time-panel{border:1px solid var(--arya-v2-line);border-radius:8px;background:var(--arya-v2-bg);color:var(--arya-v2-ink);box-shadow:0 12px 30px #10182826}
+.arya-time-panel select{min-height:36px;border:1px solid var(--arya-v2-line);border-radius:6px;background:var(--arya-v2-bg);color:inherit;font:inherit}
+.arya-time-panel .arya-time-accept{min-height:36px;border:0;border-radius:6px;background:var(--arya-v2-accent);color:#fff;font:inherit}
+.date-picker-popup{border-color:var(--arya-v2-line);border-radius:8px;background:var(--arya-v2-bg);color:var(--arya-v2-ink)}
+.date-picker-head button,.date-picker-day{border-radius:6px;background:var(--arya-v2-soft);color:var(--arya-v2-ink)}
+.date-picker-day.selected{background:var(--arya-v2-accent);color:#fff}
+.date-picker-foot button{color:var(--arya-v2-accent)}
+@media(prefers-reduced-motion:reduce){.arya-v2-combo-field,.arya-modern-field input{transition:none}}

@@ -5,30 +5,49 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>چارت‌ساز</title>
+<script>
+// تم، پوسته و قلم همان تنظیمات برنامه
+(()=>{const root=document.documentElement;let p={},mode='',skin='';
+try{mode=localStorage.getItem('irp_theme_mode')||'';skin=localStorage.getItem('irp_theme_skin')||'';p=JSON.parse(localStorage.getItem('irp_ui_preferences')||'{}')}catch(e){}
+root.dataset.theme=mode==='dark'||((mode==='system'||mode==='auto')&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
+root.dataset.skin=skin||'ocean';
+if(p.font)root.style.setProperty('--ui-font',p.font);
+if(p.fontSize)root.style.setProperty('--ui-font-size',p.fontSize+'px')})();
+</script>
+<link rel="stylesheet" href="/fonts/vazirmatn.css">
+<link rel="stylesheet" href="/fonts/sahel.css">
+<link rel="stylesheet" href="/fonts/shabnam.css">
+<link rel="stylesheet" href="/fonts/samim.css">
+<link rel="stylesheet" href="/fonts/gandom.css">
 <style>
-:root{--bg:#f9fafb;--card:#fff;--ink:#344054;--line:#d0d5dd;--acc:#2563eb}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101318;--card:#191d24;--ink:#e4e7ec;--line:#3a414d;--acc:#5b8cff}}
-*{box-sizing:border-box}body{margin:0;padding:12px;background:var(--bg);color:var(--ink);font:14px "Segoe UI",Tahoma,sans-serif}
+:root{--blue:#4778f5;--ink:#17243a;--line:#e8edf4;--bg:#f4f6fa;--surface:#fff;--surface-soft:#f8f9fc;--input-bg:#fff;--shadow:0 12px 35px rgba(21,39,70,.06);--ui-font:Tahoma,Arial,sans-serif;--ui-font-size:14px}
+:root[data-theme="dark"]{color-scheme:dark;--ink:#e6edf7;--line:#344256;--bg:#111a28;--surface:#1b2738;--surface-soft:#202e42;--input-bg:#152235;--shadow:0 12px 35px rgba(0,0,0,.2)}
+[data-skin="emerald"]{--blue:#159b75}[data-skin="violet"]{--blue:#7955d9}[data-skin="amber"]{--blue:#c18422}[data-skin="rose"]{--blue:#d05279}[data-skin="graphite"]{--blue:#64748b}
+:root{--arya-control-accent:var(--blue)!important}
+*{box-sizing:border-box}body{margin:0;padding:12px;background:var(--bg);color:var(--ink);font:var(--ui-font-size) var(--ui-font)}
 .app{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:12px}
 aside{flex:1 1 260px;max-width:100%}.main{flex:3 1 340px;min-width:0}
 label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
-input,select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 8px;max-width:100%}
-input[type=number],input[type=text],select{width:140px}input[type=color]{width:44px;height:30px;padding:2px}
+label>.arya-modern-field,label>.arya-modern-combo{width:170px;flex:none}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--input-bg);border:1px solid var(--line);border-radius:8px;padding:4px 8px;max-width:100%}
+input[type=color]{width:44px;height:32px;padding:2px}
 textarea{width:100%;height:130px;direction:rtl}button{cursor:pointer}
+.actions button{background:var(--blue);border-color:var(--blue);color:#fff;padding:8px 14px}
 details{margin:6px 0}summary{cursor:pointer;font-weight:600}
-svg{width:100%;height:auto;display:block}
+svg{max-width:100%}#view svg{width:100%;height:auto;display:block}
 </style>
+<link rel="stylesheet" href="/css/modern-controls.css?v=1.3.0">
+<script src="/js/modern-controls.js?v=1.7.0" defer></script>
 </head>
 <body>
-<p><a href="/" style="color:var(--acc)">بازگشت به سامانه آریا</a></p>
+<p><a href="/" style="color:var(--blue)">بازگشت به سامانه آریا</a></p>
 <div class="app">
 <aside class="panel" id="opts"></aside>
 <div class="main">
   <div class="panel" id="view"></div>
-  <p><button id="png">خروجی PNG</button> <button id="svg">خروجی SVG</button> <button id="save">ذخیره‌ی تنظیمات</button> <button id="reset">پیش‌فرض</button></p>
+  <p class="actions"><button id="png">خروجی PNG</button> <button id="svg">خروجی SVG</button> <button id="save">ذخیره‌ی تنظیمات</button> <button id="reset">پیش‌فرض</button></p>
   <div class="panel">
-    <label id="dbrow" hidden>از دیتابیس <select id="query"><option value="">انتخاب کنید</option></select></label>
     <div>داده‌ها (سطر اول: عنوان‌ها، ستون اول: دسته‌ها)</div>
     <textarea id="data" aria-label="داده‌ها">ماه,برنامه,عملکرد
 فروردین,120,95
@@ -49,6 +68,8 @@ const schema=[
  ['محورها و راهنما',[['xTitle','عنوان محور افقی'],['yTitle','عنوان محور عمودی'],['min','کمینه'],['max','بیشینه'],['showGrid','خطوط راهنما'],['legend','راهنمای رنگ',{bottom:'پایین',top:'بالا',none:'بدون'}],['values','نمایش مقدارها'],['persian','ارقام فارسی'],['rtl','چیدمان راست به چپ']]],
  ['ظاهر',[['radius','گردی ستون'],['gap','فاصله‌ی ستون‌ها ٪'],['line','ضخامت خط'],['dot','اندازه‌ی نقطه'],['smooth','خط منحنی'],['fill','پررنگی مساحت ٪'],['hole','سوراخ حلقه ٪'],['low','گیج: مرز قرمز ٪'],['mid','گیج: مرز زرد ٪']]]
 ];
+const theme=getComputedStyle(document.documentElement),cssVar=(n,d)=>theme.getPropertyValue(n).trim()||d;
+Object.assign(defaults,{c0:cssVar('--blue',defaults.c0),bg:cssVar('--surface','#fff').replace(/^#fff$/,'#ffffff'),fg:cssVar('--ink',defaults.fg),grid:cssVar('--line',defaults.grid)});
 let o={...defaults};
 try{Object.assign(o,JSON.parse(localStorage.getItem('chart')||'{}'))}catch(e){}
 
@@ -183,7 +204,7 @@ function draw(){
       if(o.yTitle)s+=text(f,(T+B)/2,o.yTitle,'middle',`transform="rotate(-90 ${f} ${(T+B)/2})"`);
     }
   }
-  view.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Segoe UI,Tahoma,sans-serif" font-size="${f}" fill="${esc(o.fg)}"><rect width="100%" height="100%" fill="${esc(o.bg)}"/>${s}</svg>`;
+  view.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="${esc(cssVar('--ui-font','Tahoma,sans-serif'))}" font-size="${f}" fill="${esc(o.fg)}"><rect width="100%" height="100%" fill="${esc(o.bg)}"/>${s}</svg>`;
 }
 
 function download(url,name){const a=document.createElement('a');a.href=url;a.download=name;a.click()}
@@ -192,7 +213,7 @@ svg.onclick=()=>view.querySelector('svg')&&download(URL.createObjectURL(new Blob
 png.onclick=()=>{if(!view.querySelector('svg'))return;const img=new Image();
   img.onload=()=>{const c=document.createElement('canvas');c.width=img.width*2;c.height=img.height*2;c.getContext('2d').drawImage(img,0,0,c.width,c.height);download(c.toDataURL('image/png'),'chart.png')};
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgText())};
-save.onclick=()=>{try{localStorage.setItem('chart',JSON.stringify(o));save.textContent='ذخیره شد'}catch(e){save.textContent='ذخیره نشد'}};
+save.onclick=()=>{try{localStorage.setItem('chart',JSON.stringify(Object.fromEntries(Object.entries(o).filter(([k,v])=>v!==defaults[k]))));save.textContent='ذخیره شد'}catch(e){save.textContent='ذخیره نشد'}};
 reset.onclick=()=>{o={...defaults};buildOptions();draw()};
 data.oninput=draw;
 

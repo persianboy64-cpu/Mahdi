@@ -36,7 +36,7 @@ assert.ok(controlsCode.includes('registerControl("checkbox"'), 'Modern checkbox 
 assert.ok(controlsCode.includes('registerControl("radio"'), 'Modern radio registration is missing.');
 assert.ok(controlsCode.includes('registerControl("file"'), 'Modern file picker registration is missing.');
 assert.ok(controlsCss.includes('arya-modern-button') && controlsCss.includes('arya-modern-choice') && controlsCss.includes('arya-modern-file'), 'Remaining modern control styles are missing.');
-assert.doesNotMatch(clientCode, /(?<![\\w$.])(?:alert|confirm|prompt)\\s*\\(/, 'Native browser dialogs must not be used by the application.');
+assert.doesNotMatch(clientCode, /(?<![\w$.])(?:alert|confirm|prompt)\s*\(/, 'Native browser dialogs must not be used by the application.');
 
 assert.ok(controlsCode.includes('function enhanceText('), 'Modern text input control is missing.');
 assert.ok(controlsCode.includes('function enhanceSelect('), 'Modern combo control is missing.');

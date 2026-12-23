@@ -16,8 +16,8 @@ function enhanceText(el){
  if(el.hasAttribute(mark)||el.matches(".date-display")||el.type==="time"||el.type==="hidden"||el.type==="file"||el.type==="checkbox"||el.type==="radio"||el.type==="submit"||el.type==="button"||el.type==="range"||el.type==="color")return;
  if(!textTypes.has((el.type||"text").toLowerCase())&&!el.matches("textarea"))return;
  el.setAttribute(mark,"text");
- const mode=(el.dataset.aryaMode||el.type||"text").toLowerCase();el.dataset.aryaResolvedMode=mode;
- if(mode==="number")el.setAttribute("inputmode",el.step==="1"?"numeric":"decimal");
+ const inferred=el.type==="number"?(el.step==="1"?"integer":"decimal"):(el.type||"text");const mode=(el.dataset.aryaMode||inferred).toLowerCase();el.dataset.aryaResolvedMode=mode;
+ if(mode==="integer"||mode==="nationalcode")el.setAttribute("inputmode","numeric");else if(mode==="decimal"||mode==="money")el.setAttribute("inputmode","decimal");
  const host=document.createElement("span");host.className="arya-modern-field";
  el.parentNode.insertBefore(host,el);host.appendChild(el);
  const clear=document.createElement("button");clear.type="button";clear.className="arya-clear";clear.setAttribute("aria-label","پاک کردن");clear.textContent="×";host.appendChild(clear);

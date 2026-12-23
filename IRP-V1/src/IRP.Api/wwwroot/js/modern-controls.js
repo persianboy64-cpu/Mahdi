@@ -1,4 +1,4 @@
-/* وضعیت: منطق کنترل‌های مدرن آریا؛ تغییر این بخش نیازمند تأیید است. */
+/* وضعیت: نسخه اصلاحی کنترل‌های مدرن آریا مطابق مرجع controls.html؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (()=>{
 "use strict";
 const mark="data-arya-modern";
@@ -90,7 +90,7 @@ function enhanceText(el){
   else if(mode==="time"&&v&&!/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(v))error="ساعت نادرست است";
   else if((mode==="email"||el.type==="email")&&v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))error="ایمیل نادرست است";
   host.classList.toggle("arya-invalid",!!error);el.setAttribute("aria-invalid",String(!!error));el.setCustomValidity(error);
-  if(error)el.title=error;else if(el.title===error||el.title)el.removeAttribute("title");
+  if(error)el.title=error;else el.removeAttribute("title");
   return !error;
  };
  el.addEventListener("input",()=>{formatInput();refresh();if(el.getAttribute("aria-invalid")==="true")validate()});
@@ -234,5 +234,5 @@ function scan(root=document){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(),{once:true});else scan();
 new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.("input,textarea,select"))scan(n.parentNode||document);else scan(n)}}))).observe(document.documentElement,{childList:true,subtree:true});
-window.AryaModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),register:registerControl,modules:()=>[...controlModules.keys()],version:"1.7.0"};
+window.AryaModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),register:registerControl,modules:()=>[...controlModules.keys()],version:"1.7.1"};
 })();

@@ -535,6 +535,14 @@ try {
       amount: document.querySelector('#dkAmount')?.textContent
     }));
     assert.ok(Object.values(values).every(value => value && value !== '۰' && value !== '0'), 'One or more dashboard KPIs are empty: ' + JSON.stringify(values));
+    const gauge = await page.evaluate(() => {
+      const svg = document.querySelector('#dashFuelGaugeSvg');
+      return { present: !!svg, paths: svg?.querySelectorAll('path').length || 0,
+        needle: [...(svg?.querySelectorAll('path') || [])].some(path => (path.getAttribute('stroke') || '').toLowerCase() === '#d93632'),
+        labels: [...(svg?.querySelectorAll('text') || [])].map(x => x.textContent) };
+    });
+    assert.ok(gauge.present && gauge.paths >= 5 && gauge.needle, 'Modern fuel gauge SVG did not render correctly: ' + JSON.stringify(gauge));
+    assert.ok(gauge.labels.includes('E') && gauge.labels.includes('F'), 'Fuel gauge must show empty/full reference labels');
     await page.evaluate(() => {
       const root = document.querySelector('#page-dashboard');
       root.removeAttribute('id');

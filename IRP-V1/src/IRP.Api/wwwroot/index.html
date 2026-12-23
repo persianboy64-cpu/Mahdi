@@ -287,9 +287,18 @@ button,input,select,textarea{font-family:var(--ui-font)}
 @media(max-width:1000px){.arya-dashboard-footer{font-size:9px;padding:10px 12px}}
 @media(max-width:900px){.layout:has(#page-dashboard.active){display:grid;grid-template-columns:1fr}.layout:has(#page-dashboard.active)>.sidebar{display:flex}.layout:has(#page-dashboard.active)>.main>.topbar{display:flex}}
 
+
+/* وضعیت: اندازه و چیدمان گیج بنزین داشبورد از موتور chart-builder؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-fuel{min-height:180px;display:flex;align-items:center;justify-content:center;gap:12px;min-width:0}
+.arya-gauge{width:170px;max-width:58%;flex:0 1 170px;display:grid;justify-items:center;position:relative;min-width:0}
+.arya-gauge svg{width:100%;height:auto;display:block;overflow:visible}
+.arya-gauge svg text{fill:var(--ink);font:12px Tahoma,Arial,sans-serif}
+.arya-gauge strong{margin-top:-17px;font-size:19px;font-weight:900;line-height:1.3}
+.arya-gauge small{font-size:9px;color:var(--muted)}
+@media(max-width:390px){.arya-fuel{gap:5px}.arya-gauge{width:145px;flex-basis:145px}.arya-fuel-stats{min-width:65px}}
 </style>
 <!-- وضعیت: اتصال پوسته و منطق کنترل‌های مرکزی آریا؛ تغییر نسخه‌ها باید هماهنگ انجام شود. -->
-<link rel="stylesheet" href="/css/modern-controls.css?v=2.0.2">
+<link rel="stylesheet" href="/css/modern-controls.css?v=2.1.0">
 </head>
 <body>
 <svg aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute;overflow:hidden">
@@ -396,7 +405,7 @@ button,input,select,textarea{font-family:var(--ui-font)}
  <div class="arya-grid">
   <article class="arya-panel s4"><header><b>خلاصه عملکرد پیمانکاران</b><button onclick="go('reports')">گزارش کامل ←</button></header><div class="table-wrap"><table class="arya-table"><thead><tr><th>پیمانکار</th><th>تعداد کار</th><th>وزن (تن)</th><th>مبلغ کار (میلیون ریال)</th></tr></thead><tbody id="dashContractors"><tr><td colspan="3">در حال دریافت…</td></tr></tbody></table></div></article>
   <article class="arya-panel s5"><header><b>عملکرد روزانه بارگیری</b><span>۳۰ روز اخیر · انتخاب روز برای جزئیات</span></header><div id="dashDaily" class="arya-daily"></div></article>
-  <article class="arya-panel s3"><header><b>مصرف سوخت</b><span>لیتر</span></header><div class="arya-fuel"><div class="arya-gauge"><svg viewBox="0 0 180 110" aria-label="نشانگر مصرف سوخت"><path d="M15 95A75 75 0 0 1 34 52" fill="none" stroke="#16a765" stroke-width="17"/><path d="M34 52A75 75 0 0 1 72 24" fill="none" stroke="#8dc63f" stroke-width="17"/><path d="M72 24A75 75 0 0 1 111 24" fill="none" stroke="#f2c52e" stroke-width="17"/><path d="M111 24A75 75 0 0 1 146 52" fill="none" stroke="#ef8a24" stroke-width="17"/><path d="M146 52A75 75 0 0 1 165 95" fill="none" stroke="#d93632" stroke-width="17"/><path class="gauge-fill" id="dashGaugeFill" d="M15 95A75 75 0 0 1 165 95"/><path class="gauge-needle" id="dashGaugeNeedle" d="M90 95 15 95"/></svg><strong id="dashFuelValue">۰</strong><small>لیتر مصرف</small></div><div class="arya-fuel-stats"><p>خرید <b id="dashFuelPurchase">۰</b></p><p>مصرف <b id="dashFuelConsumption">۰</b></p><p>مانده <b id="dashFuelBalance">۰</b></p></div></div></article>
+  <article class="arya-panel s3"><header><b>مصرف سوخت</b><span>لیتر</span></header><div class="arya-fuel"><div class="arya-gauge" id="dashFuelGauge" role="img" aria-label="نشانگر گیج بنزین و مصرف سوخت"><svg id="dashFuelGaugeSvg" viewBox="0 0 280 190" aria-hidden="true"></svg><strong id="dashFuelValue">۰</strong><small>لیتر مصرف</small></div><div class="arya-fuel-stats"><p>خرید <b id="dashFuelPurchase">۰</b></p><p>مصرف <b id="dashFuelConsumption">۰</b></p><p>مانده <b id="dashFuelBalance">۰</b></p></div></div></article>
  </div>
  <div class="arya-grid">
   <article class="arya-panel s4"><header><b>شاخص‌های کلیدی</b><span>وضعیت ثبت‌شده</span></header><div class="arya-health"><button type="button" onclick="go('devices')"><strong id="dashActiveDevices">۰</strong><span>دستگاه فعال</span></button><button type="button" onclick="go('contractors')"><strong id="dashActiveContractors">۰</strong><span>پیمانکار فعال</span></button><button type="button" onclick="go('records')"><strong id="dashOperationRows">۰</strong><span>ردیف عملیات</span></button></div></article>
@@ -1365,7 +1374,23 @@ function selectDashboardMonth(date){const p=aryaJalaliParts(new Date(date+'T00:0
 function selectDashboardDay(date){const p=aryaJalaliParts(new Date(date+'T00:00:00'));$('dashMonth').value=String(p.month);loadExecutiveDashboard(true)}
 function selectDashboardCategory(name){const el=$('dashBase');const option=[...el.options].find(x=>x.value===name);if(option){el.value=name;loadExecutiveDashboard(true)}}
 function selectDashboardDevice(code){const el=$('dashDevice');const option=[...el.options].find(x=>x.value===code);if(option){el.value=code;loadExecutiveDashboard(true)}}
-function updateDashboardGauge(value,purchase){const ratio=Math.max(0,Math.min(1,(Number(value)||0)/Math.max(Number(purchase)||Number(value)||1,1)));const fill=$('dashGaugeFill'),needle=$('dashGaugeNeedle');if(fill)fill.style.strokeDashoffset=String(236*(1-ratio));if(needle)needle.style.transform='rotate('+(-90+180*ratio)+'deg)'}
+/* وضعیت: گیج مصرف سوخت داشبورد بر اساس موتور SVG گیج بنزین در chart-builder.html؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+function updateDashboardGauge(value,purchase){
+ const consumed=Math.max(0,Number(value)||0),bought=Math.max(0,Number(purchase)||0),limit=Math.max(bought,consumed,1),ratio=Math.max(0,Math.min(1,consumed/limit));
+ const svg=$('dashFuelGaugeSvg'),label=$('dashFuelGauge');if(!svg)return;
+ const cx=140,cy=124,R=88,point=(t,r)=>{const a=(t*240-120)*Math.PI/180;return[cx+r*Math.sin(a),cy-r*Math.cos(a)]};
+ const arc=(a,b,color)=>{if(b<=a)return '';const [sx,sy]=point(a,R),[ex,ey]=point(b,R);return '<path fill="none" stroke="'+color+'" stroke-width="'+(R*.13)+'" stroke-linecap="round" d="M'+sx.toFixed(2)+' '+sy.toFixed(2)+'A'+R+' '+R+' 0 '+((b-a)*240>180?1:0)+' 1 '+ex.toFixed(2)+' '+ey.toFixed(2)+'"/>'};
+ let out='<title>مصرف '+fmt(consumed)+' لیتر از '+fmt(bought)+' لیتر خرید</title>';
+ out+=arc(0,.25,'#ef4444')+arc(.25,.5,'#f59e0b')+arc(.5,1,'#10b981');
+ for(let t=0;t<=8;t++){const [x1,y1]=point(t/8,R*.86),[x2,y2]=point(t/8,R*(t%4?.77:.72));out+='<path stroke="#344054" stroke-width="'+(t%4?1:2.5)+'" d="M'+x1.toFixed(2)+' '+y1.toFixed(2)+'L'+x2.toFixed(2)+' '+y2.toFixed(2)+'"/>'}
+ const [ex,ey]=point(0,R*.55),[fx,fy]=point(1,R*.55),[nx,ny]=point(ratio,R*.78);
+ out+='<text x="'+ex.toFixed(2)+'" y="'+ey.toFixed(2)+'" text-anchor="middle" font-weight="bold">E</text><text x="'+fx.toFixed(2)+'" y="'+fy.toFixed(2)+'" text-anchor="middle" font-weight="bold">F</text>';
+ out+='<path fill="none" stroke="#344054" stroke-width="1.8" stroke-linejoin="round" d="M'+(cx-7)+' '+(cy-R*.3)+'v-15h10v15M'+(cx-9)+' '+(cy-R*.3)+'h14M'+(cx-5)+' '+(cy-R*.3-11)+'h6M'+(cx+3)+' '+(cy-R*.3-9)+'h4v7h3v-10l-4,-4"/>';
+ out+='<path stroke="#d93632" stroke-width="3" stroke-linecap="round" d="M'+cx+' '+cy+'L'+nx.toFixed(2)+' '+ny.toFixed(2)+'"/><circle cx="'+cx+'" cy="'+cy+'" r="7" fill="#344054"/>';
+ svg.innerHTML=out;
+ if(label)label.setAttribute('aria-label','مصرف سوخت '+fmt(consumed)+' لیتر از '+fmt(bought)+' لیتر خرید؛ '+fmt(Math.round(ratio*100))+' درصد');
+ const fuelValue=$('dashFuelValue');if(fuelValue)fuelValue.textContent=fmt(consumed);
+}
 async function loadExecutiveDashboard(showToast=false,silent=false){const button=document.querySelector('.arya-refresh');if(button)button.classList.add('is-loading');try{const y=Number($('dashYear').value),m=$('dashMonth').value,first=aryaJalaliRange(y,m?Number(m):1),last=m?first:aryaJalaliRange(y,12),q=new URLSearchParams();if(first)q.set('from',first.from);if(last)q.set('to',last.to);for(const [id,key] of [['dashDevice','deviceCode'],['dashBase','baseCategoryName'],['dashContractor','contractorId']])if($(id).value)q.set(key,$(id).value);const x=await api('/api/reports/dashboard?'+q);animateDashboardNumber('dkServices',x.services,fmt);animateDashboardNumber('dkWeight',x.weight,fmtWeight);animateDashboardNumber('dkHours',+x.regularHours + +x.overtimeHours,fmt);animateDashboardNumber('dkFuel',x.fuelConsumption,fmt);animateDashboardNumber('dkAmount',x.grossAmount,fmtMoney);setDashboardChange('dkServicesChange',x.servicesChangePercent);setDashboardChange('dkWeightChange',x.weightChangePercent);setDashboardChange('dkFuelChange',x.fuelChangePercent);setDashboardChange('dkHoursChange',x.hoursChangePercent);setDashboardChange('dkAmountChange',x.amountChangePercent);const dashMoneyUnit=$('dashMoneyUnit');if(dashMoneyUnit)dashMoneyUnit.textContent=moneyUnit()+' · مبلغ ناخالص';$('dashWeightLabel').textContent='تناژ حمل‌شده ('+weightUnit()+')';$('dashFuelValue').textContent=fmt(x.fuelConsumption);$('dashFuelPurchase').textContent=fmt(x.fuelPurchase);$('dashFuelConsumption').textContent=fmt(x.fuelConsumption);$('dashFuelBalance').textContent=fmt(+x.fuelPurchase- +x.fuelConsumption);updateDashboardGauge(x.fuelConsumption,x.fuelPurchase);$('dashActiveDevices').textContent=fmt(x.activeDevices);$('dashActiveContractors').textContent=fmt(x.activeContractors);$('dashOperationRows').textContent=fmt(x.operationRows);renderAryaTrend(x.daily);renderAryaBases(x.bases,x.weight);renderAryaDevices(x.devices);renderAryaDaily(x.daily);renderAryaContractors(x.contractors);$('dashLastRefresh').textContent='آخرین بروزرسانی: '+new Date().toLocaleTimeString('fa-IR-u-nu-arabext',{hour:'2-digit',minute:'2-digit'});$('dashDataNote').textContent='داده‌ها از پایگاه داده سامانه و بر اساس فیلترهای انتخابی دریافت شدند.';if(showToast)toast('داشبورد با فیلترهای انتخابی به‌روزرسانی شد.')}catch(e){if(!silent)toast('بارگذاری داشبورد انجام نشد: '+e.message)}finally{if(button)button.classList.remove('is-loading')}}
 
 
@@ -1840,7 +1865,7 @@ function openAryaChartBuilder(){
  window.location.assign('/chart-builder.html');
 }
 </script>
-<script src="/js/modern-controls.js?v=2.0.4" defer></script>
+<script src="/js/modern-controls.js?v=2.1.0" defer></script>
 <script>
 /* وضعیت: مدیر فهرست‌های آریا برای پله، دسته‌بندی، نگاشت مبنا، سوخت، دستگاه و پیمانکار؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 const aryaListManager={

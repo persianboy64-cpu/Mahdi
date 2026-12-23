@@ -81,6 +81,7 @@ function enhanceText(el){
  };
  const refresh=()=>{host.classList.toggle("has-value",!!el.value&&!el.readOnly&&!el.disabled);clear.disabled=el.disabled||el.readOnly;};
  const originalTitle=el.getAttribute("title");
+ const stepMismatch=()=>{if(!["integer","decimal"].includes(mode))return false;const raw=el.getAttribute("step");const step=raw==="any"?0:Number(raw||(el.dataset.aryaOriginalType==="number"?"1":"0"));if(!(step>0))return false;const base=el.hasAttribute("min")?Number(el.getAttribute("min")):0;const value=Number(latinDigits(el.value||"").replace(/,/g,""));const ratio=(value-base)/step;return Number.isFinite(ratio)&&Math.abs(ratio-Math.round(ratio))>1e-7};
  const validate=()=>{
   const v=latin(el.value||"").trim();let error="";
   if(el.required&&!v)error="این فیلد الزامی است";
@@ -91,6 +92,7 @@ function enhanceText(el){
   else if(mode==="money"&&v&&!/^[\d,]+$/.test(v))error="مبلغ نادرست است";
   else if(["integer","decimal","money"].includes(mode)&&v&&Number(latinDigits(v).replace(/,/g,""))<Number(el.min||"-Infinity"))error="مقدار کمتر از حداقل مجاز است";
   else if(["integer","decimal","money"].includes(mode)&&v&&el.max!==""&&Number(latinDigits(v).replace(/,/g,""))>Number(el.max))error="مقدار بیشتر از حداکثر مجاز است";
+  else if(v&&stepMismatch())error="مقدار با گام مجاز مطابقت ندارد";
   else if(mode==="date"&&v&&!jalaliDateIsValid(v))error="تاریخ شمسی نادرست است";
   else if(mode==="time"&&v&&!/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(v))error="ساعت نادرست است";
   else if((mode==="email"||el.type==="email")&&v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))error="ایمیل نادرست است";

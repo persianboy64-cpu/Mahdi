@@ -625,6 +625,7 @@ try {
     assert.deepEqual(await listbox.evaluate(el => [...el.selectedOptions].map(x => x.value)), ['two'], 'ListBox search must preserve native selection');
     assert.equal(await listboxHost.locator('.arya-listbox-row').count(), 1, 'ListBox search must filter only the rendered rows');
     await page.evaluate(() => document.querySelector('#aryaE2EListbox')?.parentElement.remove());
+    await page.locator('.arya-combo-popup .arya-combo-option').filter({ hasText: managedPellaName }).waitFor({ state: 'visible' });
     const managedRow = page.locator('.arya-combo-popup .arya-combo-row').filter({ hasText: managedPellaName });
     await managedRow.hover();
     await managedRow.locator('.arya-list-edit').click();
@@ -634,6 +635,7 @@ try {
     await page.locator('#aryaCustomDialog .arya-dialog-ok').click();
     assert.equal((await editResponse).status(), 200, 'ComboBox edit must update the pella through the API');
     await combo.fill(managedPellaEdited);
+    await page.locator('.arya-combo-popup .arya-combo-option').filter({ hasText: managedPellaEdited }).waitFor({ state: 'visible' });
     const editedRow = page.locator('.arya-combo-popup .arya-combo-row').filter({ hasText: managedPellaEdited });
     await editedRow.hover();
     await editedRow.locator('.arya-list-delete').click();

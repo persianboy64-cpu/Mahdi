@@ -154,11 +154,11 @@ function enhanceSelect(sel){
   if([...sel.options].some(o=>o.value===current))sel.value=current;
   render();sync();
  };
- const open=async()=>{if(sel.disabled)return;host.classList.add("open");input.setAttribute("aria-expanded","true");input.value="";if(managerKey&&window.AryaModernControls?.listProvider)await refreshManager();else render();};
- input.addEventListener("focus",open);
+ const open=async(preserveQuery=false)=>{if(sel.disabled)return;host.classList.add("open");input.setAttribute("aria-expanded","true");if(!preserveQuery)input.value="";if(managerKey&&window.AryaModernControls?.listProvider)await refreshManager();else render();};
+ input.addEventListener("focus",()=>open());
  input.addEventListener("blur",()=>{setTimeout(()=>{if(!popup.contains(document.activeElement)){close();sync()}},0)});
  input.addEventListener("click",()=>{if(!host.classList.contains("open"))open()});
- input.addEventListener("input",()=>{if(!host.classList.contains("open")){open();return}render()});
+ input.addEventListener("input",()=>{if(!host.classList.contains("open")){open(true);return}render()});
  input.addEventListener("keydown",event=>{
   if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();if(!host.classList.contains("open"))open();if(!shown.length)return;active=(active+(event.key==="ArrowDown"?1:-1)+shown.length)%shown.length;popup.querySelectorAll(".arya-combo-option").forEach((b,i)=>{b.classList.toggle("active",i===active);if(i===active)b.focus()})}
   else if(event.key==="Enter"&&host.classList.contains("open")){event.preventDefault();if(active<0&&shown.length===1)active=0;if(active>=0)choose(active)}

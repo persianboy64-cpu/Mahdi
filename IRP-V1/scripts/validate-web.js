@@ -43,7 +43,7 @@ const serviceWorkerCode = fs.readFileSync(serviceWorkerPath, 'utf8');
 new Function(chartEngineCode);
 assert.ok(html.includes('/js/arya-chart-engine.js?v=1.0.1'), 'Shared chart engine must be loaded by the application.');
 assert.ok(chartEngineCode.includes('window.AryaChartEngine') && chartEngineCode.includes("type=='gauge'"), 'Shared chart engine must expose the reference chart types.');
-assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v27'/, 'PWA shell cache must be refreshed for the new controls and chart engine.');
+assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v28'/, 'PWA shell cache must be refreshed for the new controls and chart engine.');
 for (const asset of ['/chart-builder.html', '/css/modern-controls.css?v=2.2.0', '/js/modern-controls.js?v=2.2.1', '/js/arya-chart-engine.js?v=1.0.1']) assert.ok(serviceWorkerCode.includes(asset), `PWA shell must cache ${asset} for offline use.`);
 new Function(controlsCode);
 

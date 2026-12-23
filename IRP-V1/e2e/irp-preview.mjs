@@ -632,8 +632,16 @@ try {
     await managedRow.locator('.arya-list-edit').click();
     await page.locator('#aryaCustomDialog').waitFor({ state: 'visible' });
     await page.locator('#aryaCustomDialog .arya-dialog-input').fill(managedPellaEdited);
+    const editMetricStart = await page.evaluate(() => window.irpClientDiagnostics?.length || 0);
     const editResponse = page.waitForResponse(r => r.url().includes('/api/pellas/') && r.request().method() === 'PUT');
     await page.locator('#aryaCustomDialog .arya-dialog-ok').click();
+    await page.waitForTimeout(500);
+    const editDiagnostics = await page.evaluate(start => ({
+      requests: (window.irpClientDiagnostics || []).slice(start),
+      dialogOpen: !!document.querySelector('#aryaCustomDialog')?.open,
+      toast: document.querySelector('.toast')?.textContent || ''
+    }), editMetricStart);
+    console.log('MANAGED_PELLA_EDIT_DIAGNOSTICS ' + JSON.stringify(editDiagnostics));
     assert.equal((await editResponse).status(), 200, 'ComboBox edit must update the pella through the API');
     await combo.fill(managedPellaEdited);
     await page.locator('.arya-combo-popup .arya-combo-option').filter({ hasText: managedPellaEdited }).waitFor({ state: 'visible' });

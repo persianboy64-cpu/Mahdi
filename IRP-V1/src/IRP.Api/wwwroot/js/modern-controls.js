@@ -3,6 +3,7 @@
 "use strict";
 const mark="data-arya-modern";
 const dispatch=(el,type)=>el.dispatchEvent(new Event(type,{bubbles:true}));
+const attachMessage=host=>{const message=document.createElement("small");message.className="arya-field-message";message.setAttribute("aria-live","polite");host.after(message);return message};
 const textTypes=new Set(["text","number","email","tel","search","date","url","password"]);
 const latinDigits=value=>String(value??"").replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)>=0x660&&c.charCodeAt(0)<=0x669?c.charCodeAt(0)-0x660:c.charCodeAt(0)-0x6f0));
 function validNationalCode(value){
@@ -62,7 +63,7 @@ function enhanceText(el){
  else if(nativeType==="email"||mode==="email")el.setAttribute("inputmode","email");
  if(mode!=="text"&&!el.classList.contains("ltr"))el.classList.add("ltr");
  const host=document.createElement("span");host.className="arya-modern-field";
- el.parentNode.insertBefore(host,el);host.appendChild(el);
+ el.parentNode.insertBefore(host,el);host.appendChild(el);const message=attachMessage(host);
  const clear=document.createElement("button");clear.type="button";clear.className="arya-clear";clear.setAttribute("aria-label","پاک کردن");clear.textContent="×";clear.setAttribute("data-arya-internal","true");host.appendChild(clear);
  const latin=value=>latinDigits(value);
  const digits=value=>latin(value).replace(/\D/g,"");
@@ -99,7 +100,7 @@ function enhanceText(el){
   else if(mode==="date"&&v&&!jalaliDateIsValid(v))error="تاریخ شمسی نادرست است";
   else if(mode==="time"&&v&&!/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(v))error="ساعت نادرست است";
   else if((mode==="email"||el.type==="email")&&v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))error="ایمیل نادرست است";
-  host.classList.toggle("arya-invalid",!!error);el.setAttribute("aria-invalid",String(!!error));el.setCustomValidity(error);
+  host.classList.toggle("arya-invalid",!!error);message.textContent=error;el.setAttribute("aria-invalid",String(!!error));el.setCustomValidity(error);
   if(error)el.title=error;else if(originalTitle!==null)el.title=originalTitle;else el.removeAttribute("title");
   return !error;
  };
@@ -250,20 +251,21 @@ registerControl("listbox",'select[multiple]:not([data-arya-modern]):not([data-ar
 function enhanceDate(el){
  if(el.hasAttribute(mark))return;
  el.setAttribute(mark,"date");el.setAttribute("autocomplete","off");
- const wrap=el.parentElement;if(!wrap)return;
+ const wrap=el.parentElement;if(!wrap)return;const message=attachMessage(wrap);
+ const validate=()=>{const error=el.required&&!el.value?"تاریخ الزامی است":el.value&&!jalaliDateIsValid(el.value)?"تاریخ شمسی نادرست است":"";el.setCustomValidity(error);el.setAttribute("aria-invalid",String(!!error));wrap.classList.toggle("arya-invalid",!!error);message.textContent=error;return !error};
  let clear=wrap.querySelector(".arya-date-clear");
  if(!clear){clear=document.createElement("button");clear.type="button";clear.className="arya-date-clear";clear.textContent="×";clear.title="خالی کردن تاریخ";clear.setAttribute("aria-label","خالی کردن تاریخ");clear.setAttribute("data-arya-internal","true");wrap.appendChild(clear)}
  const hidden=()=>[...document.querySelectorAll("[data-date-value]")].find(x=>x.dataset.dateValue===el.dataset.dateKey);
  const sync=()=>{clear.hidden=!el.value||el.disabled;clear.disabled=el.disabled};
  clear.addEventListener("mousedown",e=>e.preventDefault());
  clear.addEventListener("click",()=>{const value=hidden();if(value){value.value="";dispatch(value,"change")}el.value="";el.setCustomValidity("");el.setAttribute("aria-invalid","false");dispatch(el,"input");dispatch(el,"change");sync();el.focus()});
- el.addEventListener("input",sync);el.addEventListener("change",sync);
- el.form?.addEventListener("reset",()=>setTimeout(sync,0));sync();
+ el.addEventListener("input",()=>{sync();validate()});el.addEventListener("change",()=>{sync();validate()});el.addEventListener("blur",validate);
+ el.form?.addEventListener("reset",()=>setTimeout(()=>{sync();validate()},0));sync();validate();
 }
 function enhanceTime(el){
  if(el.hasAttribute(mark))return;
  el.setAttribute(mark,"time");el.dataset.aryaOriginalType="time";el.type="text";el.inputMode="numeric";el.autocomplete="off";el.spellcheck=false;el.placeholder=el.placeholder||"ساعت:دقیقه";el.classList.add("ltr");
- const host=document.createElement("span");host.className="arya-modern-time";el.parentNode.insertBefore(host,el);host.appendChild(el);
+ const host=document.createElement("span");host.className="arya-modern-time";el.parentNode.insertBefore(host,el);host.appendChild(el);const message=attachMessage(host);
  const field=document.createElement("span");field.className="arya-modern-field";host.insertBefore(field,el);field.appendChild(el);
  const clear=document.createElement("button");clear.type="button";clear.className="arya-clear";clear.textContent="×";clear.title="خالی کردن";clear.setAttribute("aria-label","خالی کردن");clear.setAttribute("data-arya-internal","true");field.appendChild(clear);
  const trigger=document.createElement("button");trigger.type="button";trigger.className="arya-time-trigger";trigger.textContent="◷";trigger.title="انتخاب ساعت";trigger.setAttribute("aria-label","انتخاب ساعت");trigger.setAttribute("aria-expanded","false");trigger.setAttribute("data-arya-internal","true");field.appendChild(trigger);
@@ -287,7 +289,7 @@ function enhanceTime(el){
   ["ساعت","دقیقه","ثانیه"].forEach((label,i)=>{const col=document.createElement("div");col.className="arya-time-column";col.appendChild(makeButton("▲",label+" بیشتر",()=>change(i,1)));const out=document.createElement("output");out.textContent=two(parts[i]);out.setAttribute("aria-live","polite");col.appendChild(out);col.appendChild(makeButton("▼",label+" کمتر",()=>change(i,-1)));panel.appendChild(col)});
   panel.appendChild(makeButton("تأیید","تأیید ساعت",()=>{write();close();el.focus()},"arya-time-accept"));
  }
- const validate=()=>{const v=el.value.trim(),p=v?parse(v):null,error=el.required&&!v?"این فیلد الزامی است":v&&!p?"ساعت نادرست است":"";el.setCustomValidity(error);el.setAttribute("aria-invalid",String(!!error));host.classList.toggle("arya-invalid",!!error);if(v&&p&&document.activeElement!==el)el.value=formatted(p);refresh();return !error};
+ const validate=()=>{const v=el.value.trim(),p=v?parse(v):null,error=el.required&&!v?"این فیلد الزامی است":v&&!p?"ساعت نادرست است":"";el.setCustomValidity(error);el.setAttribute("aria-invalid",String(!!error));host.classList.toggle("arya-invalid",!!error);message.textContent=error;if(v&&p&&document.activeElement!==el)el.value=formatted(p);refresh();return !error};
  trigger.addEventListener("click",()=>{if(panel.hidden){read();draw();panel.hidden=false;trigger.setAttribute("aria-expanded","true")}else close()});
  clear.addEventListener("click",()=>{el.value="";el.setCustomValidity("");host.classList.remove("arya-invalid");refresh();dispatch(el,"input");dispatch(el,"change");el.focus()});
  el.addEventListener("input",()=>{el.value=latinDigits(el.value).replace(/[^\d:٫.]/g,"").slice(0,8);refresh();if(el.getAttribute("aria-invalid")==="true")validate()});

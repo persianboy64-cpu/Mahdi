@@ -1,12 +1,12 @@
+// وضعیت: پنجره‌های پیام آریا فقط با سطح WebView2 و کنترل‌های Modern Controls 2 نمایش داده می‌شوند؛ تغییر این بخش نیازمند تأیید است.
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
 using System.Drawing;
+using System.Text.Json;
 using System.Windows.Forms;
 
 namespace AryaContractorManagement;
 
-/// <summary>
-/// A reusable Persian, right-to-left replacement for the native Windows message box.
-/// All desktop confirmation and notification dialogs should use this component.
-/// </summary>
 public static partial class FormMessageBox
 {
     public static string PersianDigits(string? value)
@@ -31,26 +31,37 @@ public static partial class FormMessageBox
         MessageBoxButtons buttons = MessageBoxButtons.OK,
         MessageBoxIcon icon = MessageBoxIcon.Information)
     {
-        using var dialog = new PersianMessageDialog(PersianDigits(text), PersianDigits(caption ?? "آریا"), buttons, icon);
+        using var dialog = new WebDialogForm(
+            PersianDigits(text), PersianDigits(caption ?? "آریا"), buttons, icon);
         return owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
     }
 }
 
-internal sealed class PersianMessageDialog : Form
+internal sealed class WebDialogForm : Form
 {
-    private readonly FlowLayoutPanel _buttonPanel = new()
-    {
-        AutoSize = true,
-        AutoSizeMode = AutoSizeMode.GrowAndShrink,
-        FlowDirection = FlowDirection.RightToLeft,
-        WrapContents = false,
-        Dock = DockStyle.Fill,
-        Padding = new Padding(0, 12, 0, 0),
-        RightToLeft = RightToLeft.Yes
-    };
+    private readonly WebView2 _web = new() { Dock = DockStyle.Fill };
+    private readonly string _message;
+    private readonly MessageBoxButtons _buttons;
+    private readonly MessageBoxIcon _icon;
+    private readonly bool _prompt;
+    private readonly string _defaultValue;
+    private bool _initialized;
+    public string InputValue { get; private set; } = "";
 
-    public PersianMessageDialog(string message, string caption, MessageBoxButtons buttons, MessageBoxIcon icon)
+    public WebDialogForm(
+        string message,
+        string caption,
+        MessageBoxButtons buttons,
+        MessageBoxIcon icon,
+        bool prompt = false,
+        string defaultValue = "")
     {
+        _message = message;
+        _buttons = buttons;
+        _icon = icon;
+        _prompt = prompt;
+        _defaultValue = defaultValue;
+
         Text = caption;
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
@@ -59,182 +70,96 @@ internal sealed class PersianMessageDialog : Form
         ShowInTaskbar = false;
         MinimizeBox = false;
         MaximizeBox = false;
-        HelpButton = false;
-        AutoScaleMode = AutoScaleMode.Font;
-        AutoSize = true;
-        AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        MinimumSize = new Size(440, 0);
-        MaximumSize = new Size(700, 0);
-        Font = new Font("Segoe UI", 9.5f, FontStyle.Regular, GraphicsUnit.Point);
-        BackColor = SystemColors.Window;
-        ForeColor = SystemColors.WindowText;
-        KeyPreview = true;
-
-        var layout = new TableLayoutPanel
-        {
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
-            Padding = new Padding(22, 18, 22, 16),
-            BackColor = SystemColors.Window,
-            RightToLeft = RightToLeft.Yes
-        };
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-
-        var content = new TableLayoutPanel
-        {
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            ColumnCount = 2,
-            RowCount = 1,
-            Dock = DockStyle.Fill,
-            RightToLeft = RightToLeft.Yes,
-            BackColor = SystemColors.Window,
-            Margin = Padding.Empty
-        };
-        content.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-
-        var iconLabel = new Label
-        {
-            AutoSize = true,
-            Text = IconGlyph(icon),
-            Font = new Font("Segoe UI Symbol", 28f, FontStyle.Regular, GraphicsUnit.Point),
-            ForeColor = IconColor(icon),
-            TextAlign = ContentAlignment.MiddleCenter,
-            Anchor = AnchorStyles.Top,
-            Margin = new Padding(0, 0, 18, 0),
-            MinimumSize = new Size(48, 48)
-        };
-        var messageLabel = new Label
-        {
-            AutoSize = true,
-            Text = message,
-            Font = Font,
-            ForeColor = SystemColors.WindowText,
-            MaximumSize = new Size(560, 0),
-            MinimumSize = new Size(300, 0),
-            TextAlign = ContentAlignment.MiddleRight,
-            Anchor = AnchorStyles.Top | AnchorStyles.Right,
-            Margin = new Padding(0, 5, 0, 5),
-            UseMnemonic = false
-        };
-        content.Controls.Add(iconLabel, 0, 0);
-        content.Controls.Add(messageLabel, 1, 0);
-
-        layout.Controls.Add(content, 0, 0);
-        layout.Controls.Add(_buttonPanel, 0, 1);
-        Controls.Add(layout);
-
-        BuildButtons(buttons);
-        AcceptButton = FindAcceptButton(buttons);
-        CancelButton = FindCancelButton(buttons);
-        if (AcceptButton is null && _buttonPanel.Controls.Count > 0)
-            AcceptButton = _buttonPanel.Controls[0] as IButtonControl;
-
-        Shown += (_, _) =>
-        {
-            if (AcceptButton is Control accept) accept.Focus();
-        };
-        KeyDown += (_, e) =>
-        {
-            if (e.KeyCode == Keys.Escape && CancelButton is not null)
-            {
-                DialogResult = DialogResult.Cancel;
-                Close();
-            }
-        };
+        Width = prompt ? 520 : 540;
+        Height = prompt ? 285 : 245;
+        MinimumSize = new Size(420, prompt ? 250 : 210);
+        MaximumSize = new Size(760, 520);
+        Font = new Font("Segoe UI", 9.5f);
+        Controls.Add(_web);
+        Load += async (_, _) => await InitializeAsync();
     }
 
-    private void BuildButtons(MessageBoxButtons buttons)
+    private async Task InitializeAsync()
     {
-        var results = buttons switch
+        try
         {
-            MessageBoxButtons.OK => new[] { DialogResult.OK },
-            MessageBoxButtons.OKCancel => new[] { DialogResult.OK, DialogResult.Cancel },
-            MessageBoxButtons.YesNo => new[] { DialogResult.Yes, DialogResult.No },
-            MessageBoxButtons.YesNoCancel => new[] { DialogResult.Yes, DialogResult.No, DialogResult.Cancel },
-            MessageBoxButtons.RetryCancel => new[] { DialogResult.Retry, DialogResult.Cancel },
-            MessageBoxButtons.AbortRetryIgnore => new[] { DialogResult.Abort, DialogResult.Retry, DialogResult.Ignore },
-            _ => new[] { DialogResult.OK }
-        };
-
-        foreach (var result in results)
-        {
-            var button = new Button
+            var wwwroot = Path.Combine(AppContext.BaseDirectory, "LocalServer", "wwwroot");
+            if (!Directory.Exists(wwwroot))
+                throw new DirectoryNotFoundException("فایل‌های رابط آریا پیدا نشدند.");
+            var userData = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "AryaContractorManagement", "Data", "DialogWebView2");
+            Directory.CreateDirectory(userData);
+            var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: userData);
+            await _web.EnsureCoreWebView2Async(environment);
+            _web.CoreWebView2.Settings.IsStatusBarEnabled = false;
+            _web.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
+            _web.CoreWebView2.Settings.IsZoomControlEnabled = false;
+            _web.CoreWebView2.Settings.AreDevToolsEnabled = false;
+            _web.CoreWebView2.SetVirtualHostNameToFolderMapping(
+                "arya.local", wwwroot, CoreWebView2HostResourceAccessKind.DenyCors);
+            _web.CoreWebView2.WebMessageReceived += (_, e) => HandleWebMessage(e.WebMessageAsJson);
+            var results = GetResults(_buttons);
+            var primary = GetPrimary(_buttons);
+            var icon = _icon switch
             {
-                Text = ButtonText(result),
-                DialogResult = result,
-                AutoSize = false,
-                Size = new Size(104, 36),
-                Margin = new Padding(0, 0, 9, 0),
-                Font = new Font(Font, FontStyle.Regular),
-                FlatStyle = FlatStyle.Flat,
-                BackColor = result is DialogResult.Yes or DialogResult.OK or DialogResult.Retry
-                    ? SystemColors.Highlight
-                    : SystemColors.Control,
-                ForeColor = result is DialogResult.Yes or DialogResult.OK or DialogResult.Retry
-                    ? SystemColors.HighlightText
-                    : SystemColors.ControlText,
-                UseVisualStyleBackColor = false
+                MessageBoxIcon.Error or MessageBoxIcon.Hand or MessageBoxIcon.Stop => "error",
+                MessageBoxIcon.Warning or MessageBoxIcon.Exclamation => "warning",
+                MessageBoxIcon.Question => "question",
+                _ => "info"
             };
-            button.FlatAppearance.BorderColor = SystemColors.ControlDark;
-            button.Click += (_, _) => { DialogResult = result; Close(); };
-            _buttonPanel.Controls.Add(button);
+            var query = "?mode=" + (_prompt ? "prompt" : "message")
+                + "&message=" + Uri.EscapeDataString(_message)
+                + "&buttons=" + Uri.EscapeDataString(string.Join(",", results))
+                + "&default=" + Uri.EscapeDataString(primary)
+                + "&icon=" + Uri.EscapeDataString(icon)
+                + "&value=" + Uri.EscapeDataString(_defaultValue);
+            _web.CoreWebView2.Navigate("https://arya.local/desktop-dialog.html" + query);
+            _initialized = true;
+        }
+        catch
+        {
+            DialogResult = DialogResult.Cancel;
+            Close();
         }
     }
 
-    private IButtonControl? FindAcceptButton(MessageBoxButtons buttons)
+    private void HandleWebMessage(string json)
     {
-        var preferred = buttons is MessageBoxButtons.YesNo or MessageBoxButtons.YesNoCancel
-            ? DialogResult.Yes
-            : buttons is MessageBoxButtons.RetryCancel ? DialogResult.Retry
-            : buttons is MessageBoxButtons.AbortRetryIgnore ? DialogResult.Retry
-            : DialogResult.OK;
-        return _buttonPanel.Controls.OfType<Button>().FirstOrDefault(b => b.DialogResult == preferred);
-    }
-
-    private IButtonControl? FindCancelButton(MessageBoxButtons buttons)
-    {
-        var preferred = buttons switch
+        try
         {
-            MessageBoxButtons.OKCancel or MessageBoxButtons.YesNoCancel or MessageBoxButtons.RetryCancel => DialogResult.Cancel,
-            MessageBoxButtons.YesNo => DialogResult.No,
-            MessageBoxButtons.AbortRetryIgnore => DialogResult.Ignore,
-            _ => DialogResult.None
-        };
-        return _buttonPanel.Controls.OfType<Button>().FirstOrDefault(b => b.DialogResult == preferred);
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            if (!root.TryGetProperty("type", out var type) || type.GetString() != "arya-dialog-result")
+                return;
+            InputValue = root.TryGetProperty("value", out var value) ? value.GetString() ?? "" : "";
+            var resultText = root.TryGetProperty("result", out var result) ? result.GetString() : null;
+            DialogResult = Enum.TryParse<DialogResult>(resultText, true, out var parsed)
+                ? parsed : DialogResult.OK;
+            Close();
+        }
+        catch
+        {
+            DialogResult = DialogResult.Cancel;
+            Close();
+        }
     }
 
-    private static string ButtonText(DialogResult result) => result switch
+    private static string[] GetResults(MessageBoxButtons buttons) => buttons switch
     {
-        DialogResult.OK => "تأیید",
-        DialogResult.Cancel => "انصراف",
-        DialogResult.Yes => "بله",
-        DialogResult.No => "خیر",
-        DialogResult.Retry => "تلاش مجدد",
-        DialogResult.Abort => "توقف",
-        DialogResult.Ignore => "نادیده گرفتن",
-        _ => "تأیید"
+        MessageBoxButtons.OK => ["OK"],
+        MessageBoxButtons.OKCancel => ["OK", "Cancel"],
+        MessageBoxButtons.YesNo => ["Yes", "No"],
+        MessageBoxButtons.YesNoCancel => ["Yes", "No", "Cancel"],
+        MessageBoxButtons.RetryCancel => ["Retry", "Cancel"],
+        MessageBoxButtons.AbortRetryIgnore => ["Abort", "Retry", "Ignore"],
+        _ => ["OK"]
     };
 
-    private static string IconGlyph(MessageBoxIcon icon) => icon switch
+    private static string GetPrimary(MessageBoxButtons buttons) => buttons switch
     {
-        MessageBoxIcon.Error or MessageBoxIcon.Hand or MessageBoxIcon.Stop => "✖",
-        MessageBoxIcon.Warning or MessageBoxIcon.Exclamation => "⚠",
-        MessageBoxIcon.Question => "؟",
-        _ => "ⓘ"
-    };
-
-    private static Color IconColor(MessageBoxIcon icon) => icon switch
-    {
-        MessageBoxIcon.Error or MessageBoxIcon.Hand or MessageBoxIcon.Stop => Color.Firebrick,
-        MessageBoxIcon.Warning or MessageBoxIcon.Exclamation => Color.DarkOrange,
-        MessageBoxIcon.Question => Color.SteelBlue,
-        _ => Color.RoyalBlue
+        MessageBoxButtons.YesNo or MessageBoxButtons.YesNoCancel => "Yes",
+        MessageBoxButtons.RetryCancel or MessageBoxButtons.AbortRetryIgnore => "Retry",
+        _ => "OK"
     };
 }

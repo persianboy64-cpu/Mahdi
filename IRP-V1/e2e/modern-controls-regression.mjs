@@ -16,8 +16,8 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.setContent(`
     <!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"></head><body>
-      <select id="comboPella" data-arya-list="pellas"><option value="">انتخاب</option><option value="پله یک">پله یک</option></select>
-      <select id="listFuel" multiple data-arya-list="fuel-types"><option value="F1">سوخت یک</option><option value="F2">سوخت دو</option></select>
+      <select id="comboPella" data-arya-list="pellas" required><option value="">انتخاب</option><option value="پله یک">پله یک</option></select>
+      <select id="listFuel" multiple data-arya-list="fuel-types" required><option value="F1">سوخت یک</option><option value="F2">سوخت دو</option></select>
       <select id="categoryId" data-arya-list="base-categories-id"></select>
       <select id="categoryName" data-arya-list="base-categories-name"></select>
       <select id="mapping" data-arya-list="base-mappings"></select>
@@ -26,7 +26,7 @@ try {
       <select id="contractor" data-arya-list="contractors"></select>
       <input id="modernTime" type="time" value="08:30" required>
       <input id="modernAmount" type="number" min="0" max="100" step="0.01" value="12.5">
-      <span class="date-control"><input id="modernDate" class="date-display" data-date-key="modernDate" value="1405/01/01"><input type="hidden" data-date-value="modernDate" value="2026-03-21"></span>
+      <span class="date-control"><input id="modernDate" class="date-display" data-date-key="modernDate" value="1405/01/01" required><input type="hidden" data-date-value="modernDate" value="2026-03-21"></span>
     </body></html>`);
   await page.addScriptTag({ content: controls });
   await page.evaluate(source => {
@@ -82,6 +82,7 @@ try {
   await page.waitForFunction(() => window.__calls.some(x => x.method === 'POST' && x.url === '/api/pellas' && x.body?.name === 'پله تازه'));
   await comboHost.locator('.arya-control-clear').click();
   assert.equal(await page.locator('#comboPella').inputValue(), '', 'ComboBox clear action must clear the backing selection');
+  assert.equal(await page.locator('#comboPella').evaluate(el => el.parentElement.nextElementSibling.textContent), 'انتخاب این مورد الزامی است', 'ComboBox must show its inline required message');
 
 
   // The actual enhanced ListBox must retain every option and every selected value while filtering.
@@ -112,6 +113,8 @@ try {
   await page.locator('.arya-time-panel .arya-time-column:first-child .arya-time-step').first().click();
   await page.locator('.arya-time-panel .arya-time-accept').click();
   assert.equal(await time.inputValue(), '09:30:00', 'Time spinner must update the bound field');
+  await time.locator('xpath=..').locator('.arya-clear').click();
+  assert.equal(await time.evaluate(el => el.parentElement.parentElement.nextElementSibling.textContent), 'این فیلد الزامی است', 'Time TextBox must show its inline required message');
 
   const amount = page.locator('#modernAmount');
   assert.equal(await amount.getAttribute('type'), 'text', 'Number input must not expose native number spinners');
@@ -119,6 +122,7 @@ try {
   await amount.fill('-1');
   await amount.evaluate(el => el.blur());
   assert.equal(await amount.getAttribute('aria-invalid'), 'true', 'Modern numeric TextBox must enforce its minimum');
+  assert.equal(await amount.evaluate(el => el.parentElement.nextElementSibling.textContent), 'مقدار کمتر از حداقل مجاز است', 'Numeric TextBox must show its inline minimum message');
   await amount.fill('101');
   await amount.evaluate(el => el.blur());
   assert.equal(await amount.getAttribute('aria-invalid'), 'true', 'Modern numeric TextBox must enforce its maximum');
@@ -133,6 +137,7 @@ try {
   assert.equal(await date.locator('xpath=..').locator('.arya-date-clear').count(), 1, 'Jalali date TextBox must expose the custom clear action');
   await date.locator('xpath=..').locator('.arya-date-clear').click();
   assert.equal(await date.inputValue(), '', 'Date clear action must clear the visible Jalali date');
+  assert.equal(await date.evaluate(el => el.parentElement.nextElementSibling.textContent), 'تاریخ الزامی است', 'Jalali date TextBox must show its inline required message');
   assert.equal(await page.locator('[data-date-value="modernDate"]').inputValue(), '', 'Date clear action must clear the submitted ISO value');
 
   const runManager = (method, ...args) => page.evaluate(({ method, args }) => window.__runManager(method, ...args), { method, args });

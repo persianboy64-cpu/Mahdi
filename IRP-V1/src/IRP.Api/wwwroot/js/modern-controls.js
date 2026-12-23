@@ -119,7 +119,7 @@ function enhanceSelect(sel){
  const close=()=>{host.classList.remove("open");input.setAttribute("aria-expanded","false");active=-1;};
  const choose=index=>{const item=shown[index];if(!item)return;sel.selectedIndex=item.index;dispatch(sel,"input");dispatch(sel,"change");input.value=selectedText();close();input.focus();};
  const render=()=>{
-  const query=input.value,options=Array.from(sel.options).map((o,index)=>({o,index,label:o.textContent.trim(),managed:managerRows.find(x=>String(x.value)===String(o.value))})).filter(x=>!x.o.disabled&&x.label);
+  const query=input.value,options=Array.from(sel.options).map((o,index)=>({o,index,label:o.textContent.trim(),managed:managerRows.find(x=>String(x.value)===String(o.value))})).filter(x=>(managerKey||!x.o.disabled)&&x.label);
   shown=(query?options.map(x=>({...x,rank:scoreControlOption(x.label,query)})).filter(x=>x.rank>=0).sort((a,b)=>a.rank-b.rank||a.index-b.index):options).slice(0,100);
   popup.replaceChildren();active=-1;
   if(managerKey&&window.AryaModernControls?.listProvider?.canManage?.()){

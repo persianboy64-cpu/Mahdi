@@ -28,7 +28,8 @@ try {
   await page.addScriptTag({ content: controls });
   await page.evaluate(source => {
     window.currentUserRole = 'Admin';
-    window.$ = () => ({ value: '' });\n    window.refreshDateControls = () => {};
+    window.$ = () => ({ value: '' });
+    window.refreshDateControls = () => {};
     window.__calls = [];
     window.__delegations = [];
     const rowsByPath = {

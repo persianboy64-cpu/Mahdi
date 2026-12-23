@@ -106,52 +106,72 @@ function enhanceSelect(sel){
  sel.setAttribute(mark,"combo");sel.tabIndex=-1;
  const host=document.createElement("span");host.className="arya-modern-combo";
  sel.parentNode.insertBefore(host,sel);host.appendChild(sel);
- const face=document.createElement("button");face.type="button";face.className="arya-combo-face";face.setAttribute("aria-haspopup","listbox");face.setAttribute("aria-expanded","false");face.setAttribute("role","combobox");face.setAttribute("aria-label",sel.getAttribute("aria-label")||sel.getAttribute("name")||"انتخاب");
- const value=document.createElement("span");value.className="arya-combo-value";
- const arrow=document.createElement("span");arrow.className="arya-combo-arrow";arrow.textContent="⌄";face.append(value,arrow);
+ const input=document.createElement("input");input.type="text";input.className="arya-combo-input";
+ input.autocomplete="off";input.spellcheck=false;input.placeholder="برای جستجو حروف یا عدد تایپ کنید…";
+ input.setAttribute("role","combobox");input.setAttribute("aria-autocomplete","list");input.setAttribute("aria-expanded","false");
+ input.setAttribute("aria-label",sel.getAttribute("aria-label")||sel.getAttribute("name")||"جستجو و انتخاب");
  const popup=document.createElement("div");popup.className="arya-combo-popup";popup.setAttribute("role","listbox");
- const search=document.createElement("input");search.type="search";search.className="arya-combo-search";search.placeholder="جستجو...";search.setAttribute("aria-label","جستجو در فهرست");search.setAttribute("data-arya-internal","true");
- popup.appendChild(search);host.append(face,popup);
+ host.append(input,popup);
  let shown=[],active=-1;
  const selectedText=()=>((sel.options[sel.selectedIndex]||{}).text||"").trim();
- const sync=()=>{value.textContent=selectedText()||"انتخاب کنید";face.disabled=sel.disabled;face.setAttribute("aria-disabled",String(sel.disabled));search.disabled=sel.disabled;};
- const close=()=>{host.classList.remove("open");face.setAttribute("aria-expanded","false");search.value="";active=-1;};
- const choose=index=>{const item=shown[index];if(!item)return;sel.selectedIndex=item.index;dispatch(sel,"input");dispatch(sel,"change");sync();close();face.focus();};
- const draw=()=>{
-  sync();popup.querySelectorAll(".arya-combo-option,.arya-combo-empty").forEach(x=>x.remove());
+ const sync=()=>{
+  if(document.activeElement!==input)input.value=selectedText();
+  input.disabled=sel.disabled;input.required=sel.required;
+  input.setAttribute("aria-required",String(sel.required));input.setAttribute("aria-disabled",String(sel.disabled));
+ };
+ const close=()=>{host.classList.remove("open");input.setAttribute("aria-expanded","false");active=-1;};
+ const choose=index=>{
+  const item=shown[index];if(!item)return;
+  sel.selectedIndex=item.index;dispatch(sel,"input");dispatch(sel,"change");
+  input.value=selectedText();close();input.focus();
+ };
+ const render=()=>{
+  const query=input.value;
   const options=Array.from(sel.options).map((o,index)=>({o,index,label:o.textContent.trim()})).filter(x=>!x.o.disabled&&x.label);
-  const query=search.value;
   shown=(query?options.map(x=>({...x,rank:scoreControlOption(x.label,query)})).filter(x=>x.rank>=0).sort((a,b)=>a.rank-b.rank||a.index-b.index):options).slice(0,100);
-  active=-1;
-  if(!shown.length){const empty=document.createElement("div");empty.className="arya-combo-empty";empty.textContent="موردی یافت نشد";popup.appendChild(empty);return;}
+  popup.replaceChildren();active=-1;
+  if(!shown.length){const empty=document.createElement("div");empty.className="arya-combo-empty";empty.textContent="موردی پیدا نشد";popup.appendChild(empty);return;}
   shown.forEach((item,index)=>{
-   const button=document.createElement("button");button.type="button";button.className="arya-combo-option";button.textContent=item.label;button.disabled=item.o.disabled;button.setAttribute("role","option");button.setAttribute("aria-selected",String(item.o.selected));
+   const button=document.createElement("button");button.type="button";button.className="arya-combo-option";
+   button.textContent=item.label;button.setAttribute("role","option");button.setAttribute("aria-selected",String(item.o.selected));
+   button.addEventListener("mousedown",event=>event.preventDefault());
    button.addEventListener("click",()=>choose(index));
    button.addEventListener("keydown",event=>{
     if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();const next=Math.max(0,Math.min(shown.length-1,index+(event.key==="ArrowDown"?1:-1)));popup.querySelectorAll(".arya-combo-option")[next]?.focus();}
-    else if(event.key==="Escape"){event.preventDefault();close();face.focus();}
+    else if(event.key==="Escape"){event.preventDefault();close();sync();input.focus();}
    });
    popup.appendChild(button);
   });
  };
- const open=()=>{if(sel.disabled)return;search.value="";draw();host.classList.add("open");face.setAttribute("aria-expanded","true");search.focus();};
- face.addEventListener("click",()=>host.classList.contains("open")?close():open());
- face.addEventListener("keydown",event=>{
-  if(event.key==="ArrowDown"||event.key==="Enter"||event.key===" "){event.preventDefault();open();}
-  else if(event.key==="Escape")close();
+ const open=()=>{
+  if(sel.disabled)return;
+  host.classList.add("open");input.setAttribute("aria-expanded","true");
+  input.value="";render();
+ };
+ input.addEventListener("focus",open);
+ input.addEventListener("click",()=>{if(!host.classList.contains("open"))open();});
+ input.addEventListener("input",()=>{if(!host.classList.contains("open"))open();render();});
+ input.addEventListener("keydown",event=>{
+  if(event.key==="ArrowDown"||event.key==="ArrowUp"){
+   event.preventDefault();if(!host.classList.contains("open"))open();
+   if(!shown.length)return;
+   active=(active+(event.key==="ArrowDown"?1:-1)+shown.length)%shown.length;
+   popup.querySelectorAll(".arya-combo-option").forEach((button,index)=>{button.classList.toggle("active",index===active);if(index===active)button.focus();});
+  }else if(event.key==="Enter"&&host.classList.contains("open")){
+   event.preventDefault();if(active<0&&shown.length===1)active=0;if(active>=0)choose(active);
+  }else if(event.key==="Escape"){close();sync();}
+  else if(event.key==="Tab")close();
  });
- search.addEventListener("input",draw);
- search.addEventListener("keydown",event=>{
-  if(event.key==="Escape"){close();face.focus();}
-  else if(event.key==="ArrowDown"){event.preventDefault();popup.querySelector(".arya-combo-option:not(:disabled)")?.focus();}
-  else if(event.key==="Enter"){event.preventDefault();const first=popup.querySelector(".arya-combo-option:not(:disabled)");if(first)first.click();}
- });
- sel.addEventListener("change",sync);sel.addEventListener("input",sync);
- sel.addEventListener("focus",()=>face.focus());
+ sel.addEventListener("change",()=>{sync();if(host.classList.contains("open"))render();});
+ sel.addEventListener("input",sync);
+ sel.addEventListener("focus",()=>input.focus());
+ sel.addEventListener("invalid",()=>{input.focus();host.classList.add("arya-invalid");});
  sel.addEventListener("keydown",event=>{if(event.key==="Escape")close();if(event.key==="ArrowDown"&&!host.classList.contains("open")){event.preventDefault();open();}});
- document.addEventListener("pointerdown",event=>{if(!host.contains(event.target))close();});
- const observer=new MutationObserver(draw);observer.observe(sel,{childList:true,subtree:true,attributes:true,characterData:true});
- draw();
+ document.addEventListener("pointerdown",event=>{if(!host.contains(event.target)){close();sync();}});
+ const observer=new MutationObserver(()=>{sync();if(host.classList.contains("open"))render();});
+ observer.observe(sel,{childList:true,subtree:true,attributes:true,characterData:true});
+ sel.form?.addEventListener("reset",()=>setTimeout(()=>{sync();if(host.classList.contains("open"))render();},0));
+ sync();
 }
 /* وضعیت: هسته مرکزی کنترل‌های آریا؛ تمام فرم‌ها فقط از این رجیستری استفاده می‌کنند.
    تغییر پیاده‌سازی هر کنترل باید فقط در ماژول متناظر همین فایل انجام شود. */

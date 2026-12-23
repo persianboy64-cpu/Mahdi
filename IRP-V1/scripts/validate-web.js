@@ -42,6 +42,8 @@ assert.ok(controlsCode.includes('function enhanceDate('), 'Shared date adapter i
 assert.ok(controlsCode.includes('input[type=time]'), 'Time inputs are not routed through the shared registry.');
 assert.ok(controlsCode.includes('function validNationalCode('), 'Iranian national code validation is missing.');
 assert.ok(controlsCode.includes('mode==="mobile"') && controlsCode.includes('mode==="decimal"'), 'Mobile and decimal input modes are missing.');
+assert.ok(controlsCode.includes('el.type==="number"?(el.step==="1"?"integer":"decimal")'), 'Integer and decimal modes must be inferred from native number input steps.');
+
 assert.match(html, /name="nationalId"[^>]*data-arya-mode="nationalCode"/, 'Contractor national code field is not connected to the shared validator.');
 
 assert.ok(controlsCode.includes('modules:()=>[...controlModules.keys()]'), 'Shared control registry API is missing.');

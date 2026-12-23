@@ -41,7 +41,7 @@ function enhanceSelect(sel){
  popup.appendChild(search);host.append(face,popup);
  const selectedText=()=>sel.multiple?[...sel.selectedOptions].map(o=>o.text).join("، "):((sel.options[sel.selectedIndex]||{}).text||"");
  const draw=()=>{
-  value.textContent=selectedText()||"انتخاب کنید";popup.querySelectorAll(".arya-combo-option,.arya-combo-empty").forEach(x=>x.remove());
+  value.textContent=selectedText()||"انتخاب کنید";face.disabled=sel.disabled;face.setAttribute("aria-disabled",String(sel.disabled));search.disabled=sel.disabled;popup.querySelectorAll(".arya-combo-option,.arya-combo-empty").forEach(x=>x.remove());
   const q=search.value.trim().toLocaleLowerCase("fa");let count=0;
   [...sel.options].forEach((o,i)=>{
    if(i===0&&(!o.value||o.disabled)&&!q)return;

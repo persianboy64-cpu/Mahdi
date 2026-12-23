@@ -592,11 +592,9 @@ try {
     const nativeSelect = page.locator('#weightPella');
     const combo = nativeSelect.locator('xpath=..').locator('.arya-combo-input');
     await combo.click();
-    await page.locator('.arya-combo-popup .arya-list-add').click();
-    await page.locator('#aryaCustomDialog').waitFor({ state: 'visible' });
-    await page.locator('#aryaCustomDialog .arya-dialog-input').fill(managedPellaName);
+    await combo.fill(managedPellaName);
     const createResponse = page.waitForResponse(r => r.url().includes('/api/pellas') && r.request().method() === 'POST');
-    await page.locator('#aryaCustomDialog .arya-dialog-ok').click();
+    await combo.locator('xpath=..').locator('.arya-control-add').click();
     assert.equal((await createResponse).status(), 201, 'ComboBox add must create a pella through the API');
     await page.waitForFunction(name => [...document.querySelectorAll('#weightPella option')].some(x => x.textContent === name), managedPellaName);
     await combo.fill(pellaEdited);

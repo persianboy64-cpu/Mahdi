@@ -50,7 +50,7 @@ assert.match(html, /name="nationalId"[^>]*data-arya-mode="nationalCode"/, 'Contr
 
 assert.ok(controlsCode.includes('modules:()=>[...controlModules.keys()]'), 'Shared control registry API is missing.');
 assert.ok(controlsCode.includes('select[multiple]'), 'Modern multi-select controls are not registered.');
-assert.ok(controlsCode.includes('e.key==="ArrowDown"'), 'Modern combo keyboard navigation is missing.');
+assert.ok(controlsCode.includes('event.key==="ArrowDown"'), 'Modern combo keyboard navigation is missing.');
 assert.ok(controlsCode.includes('new MutationObserver'), 'Dynamically created controls must also be enhanced.');
 assert.ok(controlsCss.includes('arya-modern-field'), 'Modern text input styles are missing.');
 assert.ok(controlsCss.includes('arya-modern-combo'), 'Modern combo styles are missing.');

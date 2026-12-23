@@ -112,67 +112,65 @@ function enhanceSelect(sel){
  input.setAttribute("aria-label",sel.getAttribute("aria-label")||sel.getAttribute("name")||"جستجو و انتخاب");
  const popup=document.createElement("div");popup.className="arya-combo-popup";popup.setAttribute("role","listbox");
  host.append(input,popup);
- let shown=[],active=-1;
+ const managerKey=sel.dataset.aryaList||"";let managerRows=[],shown=[],active=-1,request=0;
+ const managerButton=(label,title,cls,fn)=>{const b=document.createElement("button");b.type="button";b.className="arya-list-action "+cls;b.textContent=label;b.title=title;b.setAttribute("aria-label",title);b.setAttribute("data-arya-internal","true");b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();fn()});return b};
  const selectedText=()=>((sel.options[sel.selectedIndex]||{}).text||"").trim();
- const sync=()=>{
-  if(document.activeElement!==input)input.value=selectedText();
-  input.disabled=sel.disabled;
-  input.setAttribute("aria-required",String(sel.required));input.setAttribute("aria-disabled",String(sel.disabled));
-  if(sel.validity.valid)host.classList.remove("arya-invalid");
- };
+ const sync=()=>{if(document.activeElement!==input)input.value=selectedText();input.disabled=sel.disabled;input.setAttribute("aria-required",String(sel.required));input.setAttribute("aria-disabled",String(sel.disabled));};
  const close=()=>{host.classList.remove("open");input.setAttribute("aria-expanded","false");active=-1;};
- const choose=index=>{
-  const item=shown[index];if(!item)return;
-  sel.selectedIndex=item.index;dispatch(sel,"input");dispatch(sel,"change");
-  input.value=selectedText();close();input.focus();
- };
+ const choose=index=>{const item=shown[index];if(!item)return;sel.selectedIndex=item.index;dispatch(sel,"input");dispatch(sel,"change");input.value=selectedText();close();input.focus();};
  const render=()=>{
-  const query=input.value;
-  const options=Array.from(sel.options).map((o,index)=>({o,index,label:o.textContent.trim()})).filter(x=>!x.o.disabled&&x.label);
+  const query=input.value,options=Array.from(sel.options).map((o,index)=>({o,index,label:o.textContent.trim(),managed:managerRows.find(x=>String(x.value)===String(o.value))})).filter(x=>!x.o.disabled&&x.label);
   shown=(query?options.map(x=>({...x,rank:scoreControlOption(x.label,query)})).filter(x=>x.rank>=0).sort((a,b)=>a.rank-b.rank||a.index-b.index):options).slice(0,100);
   popup.replaceChildren();active=-1;
+  if(managerKey&&window.AryaModernControls?.listProvider?.canManage?.()){
+   const add=managerButton("+","افزودن مورد جدید","arya-list-add",()=>Promise.resolve(window.AryaModernControls.listProvider.add(managerKey)).then(refreshManager).catch(window.AryaModernControls.listProvider.error||(()=>{})));
+   popup.append(add);
+  }
   if(!shown.length){const empty=document.createElement("div");empty.className="arya-combo-empty";empty.textContent="موردی پیدا نشد";popup.appendChild(empty);return;}
   shown.forEach((item,index)=>{
-   const button=document.createElement("button");button.type="button";button.className="arya-combo-option";
-   button.textContent=item.label;button.setAttribute("role","option");button.setAttribute("aria-selected",String(item.o.selected));
-   button.addEventListener("mousedown",event=>event.preventDefault());
-   button.addEventListener("click",()=>choose(index));
-   button.addEventListener("keydown",event=>{
-    if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();const next=Math.max(0,Math.min(shown.length-1,index+(event.key==="ArrowDown"?1:-1)));popup.querySelectorAll(".arya-combo-option")[next]?.focus();}
-    else if(event.key==="Escape"){event.preventDefault();close();sync();input.focus();}
-   });
-   popup.appendChild(button);
+   const row=document.createElement("div");row.className="arya-combo-row";
+   const button=document.createElement("button");button.type="button";button.className="arya-combo-option";button.textContent=item.label;button.setAttribute("role","option");button.setAttribute("aria-selected",String(item.o.selected));
+   button.addEventListener("mousedown",event=>event.preventDefault());button.addEventListener("click",()=>choose(index));
+   button.addEventListener("keydown",event=>{if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();const next=Math.max(0,Math.min(shown.length-1,index+(event.key==="ArrowDown"?1:-1)));popup.querySelectorAll(".arya-combo-option")[next]?.focus()}else if(event.key==="Escape"){event.preventDefault();close();sync();input.focus()}});
+   row.appendChild(button);
+   const itemData=item.managed;
+   if(managerKey&&itemData&&window.AryaModernControls?.listProvider?.canManage?.()){
+    if(itemData.canEdit)row.appendChild(managerButton("✎","ویرایش","arya-list-edit",()=>Promise.resolve(window.AryaModernControls.listProvider.edit(managerKey,itemData)).then(refreshManager).catch(window.AryaModernControls.listProvider.error||(()=>{}))));
+    if(itemData.canDelete)row.appendChild(managerButton("×","حذف","arya-list-delete",()=>Promise.resolve(window.AryaModernControls.listProvider.remove(managerKey,itemData)).then(refreshManager).catch(window.AryaModernControls.listProvider.error||(()=>{}))));
+    if(itemData.canRestore)row.appendChild(managerButton("↶","فعال‌سازی","arya-list-restore",()=>Promise.resolve(window.AryaModernControls.listProvider.restore(managerKey,itemData)).then(refreshManager).catch(window.AryaModernControls.listProvider.error||(()=>{}))));
+   }
+   popup.appendChild(row);
   });
  };
- const open=()=>{
-  if(sel.disabled)return;
-  host.classList.add("open");input.setAttribute("aria-expanded","true");
-  input.value="";render();
+ const refreshManager=async()=>{
+  if(!managerKey||!window.AryaModernControls?.listProvider)return;
+  const version=++request;
+  const rows=await window.AryaModernControls.listProvider.load(managerKey,input.value.trim());
+  if(version!==request)return;
+  managerRows=rows||[];
+  const current=sel.value,placeholder=sel.querySelector("option[value='']")?.textContent||"انتخاب کنید";
+  sel.innerHTML='<option value="">'+placeholder.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</option>';
+  managerRows.forEach(x=>{const o=document.createElement("option");o.value=String(x.value);o.textContent=x.label;o.disabled=x.disabled===true;sel.appendChild(o)});
+  if([...sel.options].some(o=>o.value===current))sel.value=current;
+  render();sync();
  };
+ const open=async()=>{if(sel.disabled)return;host.classList.add("open");input.setAttribute("aria-expanded","true");input.value="";if(managerKey&&window.AryaModernControls?.listProvider)await refreshManager();else render();};
  input.addEventListener("focus",open);
- input.addEventListener("blur",()=>{close();sync();});
- input.addEventListener("click",()=>{if(!host.classList.contains("open"))open();});
- input.addEventListener("input",()=>{if(!host.classList.contains("open"))open();render();});
+ input.addEventListener("blur",()=>{setTimeout(()=>{if(!popup.contains(document.activeElement)){close();sync()}},0)});
+ input.addEventListener("click",()=>{if(!host.classList.contains("open"))open()});
+ input.addEventListener("input",()=>{if(!host.classList.contains("open")){open();return}if(managerKey&&window.AryaModernControls?.listProvider)refreshManager();else render()});
  input.addEventListener("keydown",event=>{
-  if(event.key==="ArrowDown"||event.key==="ArrowUp"){
-   event.preventDefault();if(!host.classList.contains("open"))open();
-   if(!shown.length)return;
-   active=(active+(event.key==="ArrowDown"?1:-1)+shown.length)%shown.length;
-   popup.querySelectorAll(".arya-combo-option").forEach((button,index)=>{button.classList.toggle("active",index===active);if(index===active)button.focus();});
-  }else if(event.key==="Enter"&&host.classList.contains("open")){
-   event.preventDefault();if(active<0&&shown.length===1)active=0;if(active>=0)choose(active);
-  }else if(event.key==="Escape"){close();input.value=selectedText();sync();}
+  if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();if(!host.classList.contains("open"))open();if(!shown.length)return;active=(active+(event.key==="ArrowDown"?1:-1)+shown.length)%shown.length;popup.querySelectorAll(".arya-combo-option").forEach((b,i)=>{b.classList.toggle("active",i===active);if(i===active)b.focus()})}
+  else if(event.key==="Enter"&&host.classList.contains("open")){event.preventDefault();if(active<0&&shown.length===1)active=0;if(active>=0)choose(active)}
+  else if(event.key==="Escape"){close();input.value=selectedText();sync()}
   else if(event.key==="Tab")close();
  });
- sel.addEventListener("change",()=>{sync();if(host.classList.contains("open"))render();});
- sel.addEventListener("input",sync);
- sel.addEventListener("focus",()=>input.focus());
- sel.addEventListener("invalid",()=>{input.focus();host.classList.add("arya-invalid");});
- sel.addEventListener("keydown",event=>{if(event.key==="Escape")close();if(event.key==="ArrowDown"&&!host.classList.contains("open")){event.preventDefault();open();}});
- document.addEventListener("pointerdown",event=>{if(!host.contains(event.target)){close();sync();}});
- const observer=new MutationObserver(()=>{sync();if(host.classList.contains("open"))render();});
- observer.observe(sel,{childList:true,subtree:true,attributes:true,characterData:true});
- sel.form?.addEventListener("reset",()=>setTimeout(()=>{sync();if(host.classList.contains("open"))render();},0));
+ sel.addEventListener("change",()=>{sync();if(host.classList.contains("open"))render()});sel.addEventListener("input",sync);
+ sel.addEventListener("focus",()=>input.focus());sel.addEventListener("invalid",()=>{input.focus();host.classList.add("arya-invalid")});
+ sel.addEventListener("keydown",event=>{if(event.key==="Escape")close();if(event.key==="ArrowDown"&&!host.classList.contains("open")){event.preventDefault();open()}});
+ document.addEventListener("pointerdown",event=>{if(!host.contains(event.target)){close();sync()}});
+ const observer=new MutationObserver(()=>{sync();if(host.classList.contains("open")&&!managerKey)render()});observer.observe(sel,{childList:true,subtree:true,attributes:true,characterData:true});
+ sel.form?.addEventListener("reset",()=>setTimeout(()=>{sync();if(host.classList.contains("open"))render()},0));
  sync();
 }
 /* وضعیت: هسته مرکزی کنترل‌های آریا؛ تمام فرم‌ها فقط از این رجیستری استفاده می‌کنند.
@@ -247,74 +245,36 @@ function enhanceDate(el){
 }
 function enhanceTime(el){
  if(el.hasAttribute(mark))return;
- el.setAttribute(mark,"time");
+ el.setAttribute(mark,"time");el.step=1;
  const host=document.createElement("span");host.className="arya-modern-time";
  el.parentNode.insertBefore(host,el);host.appendChild(el);
  const trigger=document.createElement("button");trigger.type="button";trigger.className="arya-time-trigger";
  trigger.setAttribute("aria-label","انتخاب ساعت");trigger.textContent="◷";host.appendChild(trigger);
  const panel=document.createElement("div");panel.className="arya-time-panel";panel.hidden=true;panel.setAttribute("role","dialog");panel.setAttribute("aria-label","انتخاب ساعت");host.appendChild(panel);
- const hours=document.createElement("select"),minutes=document.createElement("select");hours.setAttribute("data-arya-internal","true");minutes.setAttribute("data-arya-internal","true");
- hours.setAttribute("aria-label","ساعت");minutes.setAttribute("aria-label","دقیقه");
- for(let i=0;i<24;i++){const o=document.createElement("option");o.value=String(i).padStart(2,"0");o.textContent=o.value;hours.append(o)}
- for(let i=0;i<60;i++){const o=document.createElement("option");o.value=String(i).padStart(2,"0");o.textContent=o.value;minutes.append(o)}
- const sep=document.createElement("span");sep.textContent=":";
+ const makeSelect=(label,max)=>{const s=document.createElement("select");s.setAttribute("data-arya-internal","true");s.setAttribute("aria-label",label);for(let i=0;i<max;i++){const o=document.createElement("option");o.value=String(i).padStart(2,"0");o.textContent=o.value;s.append(o)}return s};
+ const hours=makeSelect("ساعت",24),minutes=makeSelect("دقیقه",60),seconds=makeSelect("ثانیه",60);
+ const sep1=document.createElement("span"),sep2=document.createElement("span");sep1.textContent=":";sep2.textContent=":";
  const ok=document.createElement("button");ok.type="button";ok.className="arya-time-accept";ok.textContent="تأیید";
- panel.append(hours,sep,minutes,ok);
- const read=()=>{const p=(el.value||"").split(":");if(p.length>=2){hours.value=p[0];minutes.value=p[1]}else{const n=new Date();hours.value=String(n.getHours()).padStart(2,"0");minutes.value=String(n.getMinutes()).padStart(2,"0")}};
- const write=()=>{el.value=hours.value+":"+minutes.value;dispatch(el,"input");dispatch(el,"change")};
+ panel.append(hours,sep1,minutes,sep2,seconds,ok);
+ const read=()=>{const p=(el.value||"").split(":");if(p.length>=2){hours.value=p[0];minutes.value=p[1];seconds.value=p[2]||"00"}else{const n=new Date();hours.value=String(n.getHours()).padStart(2,"0");minutes.value=String(n.getMinutes()).padStart(2,"0");seconds.value="00"}};
+ const write=()=>{el.value=hours.value+":"+minutes.value+":"+seconds.value;dispatch(el,"input");dispatch(el,"change")};
  const close=()=>{panel.hidden=true;trigger.setAttribute("aria-expanded","false")};
  trigger.setAttribute("aria-expanded","false");
  trigger.addEventListener("click",()=>{if(panel.hidden){read();panel.hidden=false;trigger.setAttribute("aria-expanded","true")}else close()});
  ok.addEventListener("click",()=>{write();close();el.focus()});
- [hours,minutes].forEach(x=>x.addEventListener("change",write));
- el.addEventListener("change",read);
- el.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
+ [hours,minutes,seconds].forEach(x=>x.addEventListener("change",write));
+ el.addEventListener("change",read);el.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
  document.addEventListener("pointerdown",e=>{if(!host.contains(e.target))close()});
 }
 registerControl("date",".date-display:not([data-arya-modern]):not([data-arya-internal])",enhanceDate);
 registerControl("time","input[type=time]:not([data-arya-modern]):not([data-arya-internal])",enhanceTime);
-
-/* وضعیت: ماژول‌های دکمه، انتخاب‌گرها و بارگذاری فایل به رجیستری مرکزی آریا اضافه شدند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
-function enhanceButton(el){
- if(el.hasAttribute(mark))return;
- el.setAttribute(mark,"button");
- el.classList.add("arya-modern-button");
-}
-function enhanceChoice(el){
- if(el.hasAttribute(mark))return;
- el.setAttribute(mark,el.type==="radio"?"radio":"checkbox");
- el.classList.add("arya-modern-choice");
- el.setAttribute("aria-checked",String(!!el.checked));
- const sync=()=>el.setAttribute("aria-checked",String(!!el.checked));
- el.addEventListener("change",sync);
- el.addEventListener("input",sync);
-}
-function enhanceFile(el){
- if(el.hasAttribute(mark))return;
- el.setAttribute(mark,"file");
- const host=document.createElement("span");host.className="arya-modern-file";
- el.parentNode.insertBefore(host,el);host.appendChild(el);
- const button=document.createElement("button");button.type="button";button.className="arya-file-trigger arya-modern-button";button.textContent="انتخاب فایل";
- const name=document.createElement("span");name.className="arya-file-name";name.textContent="فایلی انتخاب نشده است";
- host.append(button,name);
- const sync=()=>{button.disabled=el.disabled;host.classList.toggle("disabled",el.disabled);name.textContent=el.files?.length?[...el.files].map(f=>f.name).join("، "):"فایلی انتخاب نشده است";};
- button.addEventListener("click",()=>{if(!el.disabled)el.click()});
- el.addEventListener("change",sync);
- el.form?.addEventListener("reset",()=>setTimeout(sync,0));
- sync();
-}
-registerControl("button",'button:not([data-arya-modern]):not([data-arya-internal])',enhanceButton);
-registerControl("checkbox",'input[type="checkbox"]:not([data-arya-modern]):not([data-arya-internal])',enhanceChoice);
-registerControl("radio",'input[type="radio"]:not([data-arya-modern]):not([data-arya-internal])',enhanceChoice);
-registerControl("file",'input[type="file"]:not([data-arya-modern]):not([data-arya-internal])',enhanceFile);
-
 function scan(root=document){
  for(const module of controlModules.values())root.querySelectorAll(module.selector).forEach(module.enhance);
- if(root.matches?.("input,textarea,select,button,.date-display")&&!root.hasAttribute(mark)){
+ if(root.matches?.("input,textarea,select,.date-display")&&!root.hasAttribute(mark)){
   for(const module of controlModules.values())if(root.matches(module.selector)){module.enhance(root);break}
  }
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(),{once:true});else scan();
-new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.("input,textarea,select,button,.date-display"))scan(n.parentNode||document);else scan(n)}}))).observe(document.documentElement,{childList:true,subtree:true});
-window.AryaModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),register:registerControl,modules:()=>[...controlModules.keys()],version:"1.7.5"};
+new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.("input,textarea,select"))scan(n.parentNode||document);else scan(n)}}))).observe(document.documentElement,{childList:true,subtree:true});
+window.AryaModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),register:registerControl,modules:()=>[...controlModules.keys()],version:"1.7.4"};
 })();

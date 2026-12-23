@@ -91,7 +91,6 @@ try {
   await list.evaluate(el => { el.options[1].selected = true; el.dispatchEvent(new Event('change', { bubbles: true })); });
   const listCount = await list.locator('option').count();
   await listHost.locator('.arya-listbox-search').fill('سوخت یک');
-  console.log('LISTBOX_FILTER_DIAGNOSTICS ' + JSON.stringify(await page.evaluate(() => { const select = document.querySelector('#listFuel'); return { query: document.querySelector('.arya-listbox-search')?.value, parentClass: select?.parentElement?.className, parentRows: select?.parentElement?.querySelectorAll('.arya-listbox-row').length, options: [...(select?.options || [])].map(x => x.textContent), rows: [...document.querySelectorAll('.arya-listbox-row')].map(x => x.textContent) }; })));
   await page.waitForFunction(() => document.querySelectorAll('.arya-listbox-row').length === 1);
   assert.equal(await list.locator('option').count(), listCount, 'ListBox search must not remove native options');
   assert.deepEqual(await list.evaluate(el => [...el.selectedOptions].map(x => x.value)), ['سوخت دو'], 'ListBox search must preserve multi-selection');

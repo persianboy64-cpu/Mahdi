@@ -50,7 +50,7 @@ assert.ok(controlsCode.includes('registerControl("date"'), 'Central date control
 assert.ok(controlsCode.includes('registerControl("time"'), 'Central time control registration is missing.');
 assert.ok(controlsCode.includes('function enhanceTime('), 'Shared time picker implementation is missing.');
 assert.ok(controlsCode.includes('seconds=makeSelect("ثانیه",60)'), 'Time picker must support seconds.');
-assert.ok(controlsCode.includes('configureLists(provider)'), 'Central list management provider is missing.');
+assert.ok(html.includes('data-arya-list="pellas"') && html.includes('data-arya-list="base-categories-id"') && html.includes('data-arya-list="fuel-types"') && html.includes('data-arya-list="devices"') && html.includes('data-arya-list="contractors"') && html.includes('data-arya-list="base-mappings"'), 'All editable list groups must be connected to the custom controls.');
 assert.ok(apiCode.includes('/fuel/types/manage') && apiCode.includes('/fuel/types/{id:int}/status'), 'Fuel type management API is incomplete.');
 assert.ok(apiCode.includes('startSeconds=input.StartTime.Value.Hour*3600') && apiCode.includes('endSeconds=input.EndTime.Value.Hour*3600'), 'Hour duration calculations must preserve seconds precision.');
 

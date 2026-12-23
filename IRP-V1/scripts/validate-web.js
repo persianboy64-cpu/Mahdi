@@ -27,13 +27,13 @@ const apiPath = htmlPath.replace('wwwroot/index.html', 'Program.cs');
 const apiCode = fs.readFileSync(apiPath, 'utf8');
 assert.ok(html.includes('/js/modern-controls.js?v='), 'Modern controls script must be loaded by the application.');
 assert.ok(html.includes('/css/modern-controls.css?v='), 'Modern controls stylesheet must be loaded by the application.');
-assert.match(html, /modern-controls\.js\?v=2\.0\.2/, 'The application must load the current central controls module.');
-assert.match(html, /<script src="\/js\/modern-controls\.js\?v=2\.0\.2" defer><\/script>\s*<script>/, 'List manager must be in a separate inline script.');
+assert.match(html, /modern-controls\.js\?v=2\.0\.3/, 'The application must load the current central controls module.');
+assert.match(html, /<script src="\/js\/modern-controls\.js\?v=2\.0\.3" defer><\/script>\s*<script>/, 'List manager must be in a separate inline script.');
 const externalControlsTag = html.match(/<script src="\/js\/modern-controls\.js[^>]*><\/script>/);
 assert.ok(externalControlsTag && !externalControlsTag[0].includes('aryaListManager'), 'External controls script must be a closed external tag without inline manager source.');
 assert.ok(!html.includes('id="scaleCodeSlicer" data-arya-list="devices"'), 'Scale slicer must not be a managed CRUD list.');
 assert.ok(html.includes("key.startsWith('base-categories')||key==='fuel-types'"), 'Remove must cover both base category aliases.');
-assert.match(html, /modern-controls\.css\?v=2\.0\.1/, 'The application must load the current central controls stylesheet.');
+assert.match(html, /modern-controls\.css\?v=2\.0\.2/, 'The application must load the current central controls stylesheet.');
 const controlsCode = fs.readFileSync(controlsJsPath, 'utf8');
 const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
 new Function(controlsCode);
@@ -43,6 +43,7 @@ assert.ok(controlsCode.includes('registerControl("checkbox"'), 'Modern checkbox 
 assert.ok(controlsCode.includes('registerControl("radio"'), 'Modern radio registration is missing.');
 assert.ok(controlsCode.includes('registerControl("file"'), 'Modern file picker registration is missing.');
 assert.ok(controlsCss.includes('arya-modern-button') && controlsCss.includes('arya-modern-choice') && controlsCss.includes('arya-modern-file'), 'Remaining modern control styles are missing.');
+assert.ok(controlsCode.includes('attachMessage=host=>') && controlsCode.includes('message.textContent=error') && controlsCss.includes('.arya-field-message'), 'Inline validation messages are missing from modern controls.');
 assert.doesNotMatch(clientCode, /(?<![\w$.])(?:alert|confirm|prompt)\s*\(/, 'Native browser dialogs must not be used by the application.');
 
 assert.ok(controlsCode.includes('function enhanceText('), 'Modern text input control is missing.');

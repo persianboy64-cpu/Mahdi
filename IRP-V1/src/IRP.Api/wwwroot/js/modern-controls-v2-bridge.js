@@ -66,6 +66,7 @@ function enhanceCombo(host){
  add.addEventListener("click",()=>{open();input.focus()});
  clear.addEventListener("click",clearValue);
  select.addEventListener("change",()=>{sync();if(!select.multiple)close()});
+ new MutationObserver(sync).observe(select,{childList:true,subtree:true,attributes:true,characterData:true});
  document.addEventListener("pointerdown",e=>{if(!host.contains(e.target))close()});
  input.addEventListener("blur",()=>{queueMicrotask(()=>{if(!host.contains(document.activeElement))close()})});
  sync();
@@ -87,7 +88,7 @@ function enhanceListBox(host){
 function formatMoney(input){
  if(input.dataset.aryaV2Money==="1")return;
  input.dataset.aryaV2Money="1";
- const normalize=s=>String(s||"").replace(/[۰-۹٠-٩]/g,c=>c.charCodeAt(0)>0x660&&c.charCodeAt(0)<0x66a?c.charCodeAt(0)-0x660:c.charCodeAt(0)-0x6f0);
+ const normalize=s=>String(s||"").replace(/[۰-۹٠-٩]/g,c=>c.charCodeAt(0)>=0x660&&c.charCodeAt(0)<=0x669?c.charCodeAt(0)-0x660:c.charCodeAt(0)-0x6f0);
  input.addEventListener("input",()=>{
   const raw=normalize(input.value).replace(/[^0-9]/g,"");
   const formatted=raw.replace(/\B(?=(\d{3})+(?!\d))/g,",");
@@ -95,8 +96,10 @@ function formatMoney(input){
  });
 }
 function apply(root=document){
- root.querySelectorAll(".arya-modern-combo").forEach(enhanceCombo);
- root.querySelectorAll(".arya-modern-listbox").forEach(enhanceListBox);
+ const combos=[...(root.matches?.(".arya-modern-combo")?[root]:[]),...root.querySelectorAll(".arya-modern-combo")];
+ const lists=[...(root.matches?.(".arya-modern-listbox")?[root]:[]),...root.querySelectorAll(".arya-modern-listbox")];
+ combos.forEach(enhanceCombo);
+ lists.forEach(enhanceListBox);
  root.querySelectorAll('[data-arya-mode="money"]:not([data-arya-internal])').forEach(formatMoney);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>apply(),{once:true});

@@ -26,6 +26,7 @@ try {
       <select id="contractor" data-arya-list="contractors"></select>
       <input id="modernTime" type="time" value="08:30" required>
       <input id="modernAmount" type="number" min="0" max="100" step="0.01" value="12.5">
+      <span class="date-control"><input id="modernDate" class="date-display" data-date-key="modernDate" value="1405/01/01"><input type="hidden" data-date-value="modernDate" value="2026-03-21"></span>
     </body></html>`);
   await page.addScriptTag({ content: controls });
   await page.evaluate(source => {
@@ -108,6 +109,12 @@ try {
   await amount.fill('50.25');
   await amount.evaluate(el => el.blur());
   assert.equal(await amount.getAttribute('aria-invalid'), 'false', 'Modern numeric TextBox must accept valid decimals');
+
+  const date = page.locator('#modernDate');
+  assert.equal(await date.locator('xpath=..').locator('.arya-date-clear').count(), 1, 'Jalali date TextBox must expose the custom clear action');
+  await date.locator('xpath=..').locator('.arya-date-clear').click();
+  assert.equal(await date.inputValue(), '', 'Date clear action must clear the visible Jalali date');
+  assert.equal(await page.locator('[data-date-value="modernDate"]').inputValue(), '', 'Date clear action must clear the submitted ISO value');
 
   const runManager = (method, ...args) => page.evaluate(({ method, args }) => window.__runManager(method, ...args), { method, args });
   const keys = [

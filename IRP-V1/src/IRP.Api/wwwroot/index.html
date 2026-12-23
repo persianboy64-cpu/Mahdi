@@ -1869,14 +1869,14 @@ const aryaListManager={
   else if(key==='devices'||key==='devices-all')await loadDevices();
   else if(key==='contractors')await loadContractors();
  },
- async add(key){
+ async add(key,initialName=''){
   if(!this.canManage())throw new Error('سطح دسترسی برای افزودن کافی نیست.');
   if(key==='devices'||key==='devices-all'){quickAdd('devices');return}
   if(key==='contractors'){quickAdd('contractors');return}
   if(key==='base-mappings'){await this.refresh('pellas');await this.refresh('base-categories-name');quickAdd('reports');return}
   const normalizedKey=key.startsWith('base-categories')?'base-categories':key;
   const labels={'pellas':'نام پله جدید','base-categories':'نام دسته‌بندی جدید','fuel-types':'نام نوع سوخت جدید'};
-  const name=await aryaDialog('prompt',labels[normalizedKey]||'نام مورد جدید را وارد کنید:');
+  const name=String(initialName||'').trim()||await aryaDialog('prompt',labels[normalizedKey]||'نام مورد جدید را وارد کنید:');
   if(name===null)return;
   if(!name.trim())throw new Error('نام نمی‌تواند خالی باشد.');
   const routes={'pellas':'/api/pellas','base-categories':'/api/base-categories','fuel-types':'/api/fuel/types'};

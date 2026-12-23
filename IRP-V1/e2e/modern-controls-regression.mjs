@@ -1,3 +1,4 @@
+// وضعیت: آزمون مستقل رگرسیون ModernControls و موتور نمودار مشترک؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'arya-shell-v14';
+const CACHE_NAME = 'arya-shell-v15';
 const API_CACHE = 'arya-api-v11';
 const DB_NAME = 'arya-offline-queue';
 const DB_VERSION = 2;
@@ -12,7 +12,7 @@ function userIdFromToken(token) {
   } catch { return ''; }
 }
 
-const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/arya-192.svg', '/icons/arya-512.svg'];
+const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/arya-192.svg', '/icons/arya-512.svg', '/css/modern-controls-v2.css?v=2.0.0', '/js/modern-controls-v2-bridge.js?v=2.0.0'];
 
 async function cacheApplicationShell() {
   const cache = await caches.open(CACHE_NAME);

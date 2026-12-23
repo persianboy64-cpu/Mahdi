@@ -46,3 +46,15 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.5;cursor:not-a
 .arya-modern-listbox .arya-listbox-option[aria-selected=true] .arya-listbox-check:after{content:"";width:8px;height:4px;border:solid #fff;border-width:0 0 2px 2px;transform:rotate(-45deg);margin-top:-2px}
 .arya-modern-listbox .arya-listbox-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .arya-modern-listbox .arya-listbox-empty{padding:12px;text-align:center;color:#667085;font-size:12px}
+
+/* وضعیت: ماژول مشترک انتخاب ساعت؛ ظاهر و رفتار تمام فیلدهای زمان از این بخش کنترل می‌شود. */
+.arya-modern-time{position:relative;display:flex;align-items:center;gap:5px;width:100%;min-width:0}
+.arya-modern-time>input[type=time]{flex:1;min-width:0;min-height:38px;padding:7px 10px;border:1px solid #d0d5dd;border-radius:8px;background:var(--input-bg,#fff);color:var(--ink,#344054);font:inherit;direction:ltr}
+.arya-modern-time>input[type=time]:focus{outline:0;border-color:#2563eb;box-shadow:0 0 0 2px #2563eb18}
+.arya-time-trigger{display:grid;place-items:center;flex:none;width:36px;height:36px;border:1px solid var(--line,#d0d5dd);border-radius:8px;background:var(--surface-soft,#f2f4f7);color:var(--primary,#2563eb);font-size:20px;cursor:pointer}
+.arya-time-panel{position:absolute;z-index:1100;inset-inline-end:0;top:calc(100% + 6px);display:flex;align-items:center;gap:6px;padding:9px;border:1px solid var(--line,#d0d5dd);border-radius:9px;background:var(--surface,#fff);color:var(--ink,#344054);box-shadow:0 12px 30px #10182826;direction:ltr}
+.arya-time-panel[hidden]{display:none}
+.arya-time-panel select{width:62px;min-height:36px;padding:5px;border:1px solid var(--line,#d0d5dd);border-radius:6px;background:var(--input-bg,#fff);color:inherit;font:inherit;text-align:center}
+.arya-time-panel>span{font-weight:700}
+.arya-time-panel .arya-time-accept{min-height:36px;padding:0 12px;border:0;border-radius:6px;background:var(--primary,#2563eb);color:#fff;font:inherit;cursor:pointer}
+.arya-modern-time:has(input:disabled) .arya-time-trigger{opacity:.45;cursor:not-allowed}

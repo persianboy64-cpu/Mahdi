@@ -13,7 +13,7 @@ function validNationalCode(value){
  return Number(code[9])===(remainder<2?remainder:11-remainder);
 }
 function enhanceText(el){
- if(el.hasAttribute(mark)||el.matches(".date-display")||el.type==="time"||el.type==="hidden"||el.type==="file"||el.type==="checkbox"||el.type==="radio"||el.type==="submit"||el.type==="button"||el.type==="range"||el.type==="color")return;
+ if(el.hasAttribute(mark)||el.hasAttribute("data-arya-internal")||el.matches(".date-display")||el.type==="time"||el.type==="hidden"||el.type==="file"||el.type==="checkbox"||el.type==="radio"||el.type==="submit"||el.type==="button"||el.type==="range"||el.type==="color")return;
  if(!textTypes.has((el.type||"text").toLowerCase())&&!el.matches("textarea"))return;
  el.setAttribute(mark,"text");
  const inferred=el.type==="number"?(el.step==="1"?"integer":"decimal"):(el.type||"text");const mode=(el.dataset.aryaMode||inferred).toLowerCase();el.dataset.aryaResolvedMode=mode;
@@ -37,7 +37,7 @@ function enhanceSelect(sel){
  const value=document.createElement("span");value.className="arya-combo-value";
  const arrow=document.createElement("span");arrow.className="arya-combo-arrow";arrow.textContent="⌄";face.append(value,arrow);
  const popup=document.createElement("div");popup.className="arya-combo-popup";popup.setAttribute("role","listbox");
- const search=document.createElement("input");search.type="search";search.className="arya-combo-search";search.placeholder="جستجو...";search.setAttribute("aria-label","جستجو در فهرست");
+ const search=document.createElement("input");search.type="search";search.className="arya-combo-search";search.placeholder="جستجو...";search.setAttribute("aria-label","جستجو در فهرست");search.setAttribute("data-arya-internal","true");
  popup.appendChild(search);host.append(face,popup);
  const selectedText=()=>sel.multiple?[...sel.selectedOptions].map(o=>o.text).join("، "):((sel.options[sel.selectedIndex]||{}).text||"");
  const draw=()=>{
@@ -77,7 +77,7 @@ function enhanceListBox(sel){
  const host=document.createElement("div");host.className="arya-modern-listbox";
  sel.parentNode.insertBefore(host,sel);host.appendChild(sel);
  sel.tabIndex=-1;
- const search=document.createElement("input");search.type="search";search.className="arya-listbox-search";search.placeholder="جستجو در فهرست...";search.setAttribute("aria-label","جستجو در فهرست");
+ const search=document.createElement("input");search.type="search";search.className="arya-listbox-search";search.placeholder="جستجو در فهرست...";search.setAttribute("aria-label","جستجو در فهرست");search.setAttribute("data-arya-internal","true");
  const list=document.createElement("div");list.className="arya-listbox-options";list.setAttribute("role","listbox");list.setAttribute("aria-multiselectable","true");
  host.append(search,list);
  const draw=()=>{
@@ -100,9 +100,9 @@ function enhanceListBox(sel){
  const observer=new MutationObserver(draw);observer.observe(sel,{childList:true,subtree:true,attributes:true,characterData:true});
  draw();
 }
-registerControl("text",'input:not([data-arya-modern]),textarea:not([data-arya-modern])',enhanceText);
-registerControl("combo",'select:not([multiple]):not([data-arya-modern])',enhanceSelect);
-registerControl("listbox",'select[multiple]:not([data-arya-modern])',enhanceListBox);
+registerControl("text",'input:not([data-arya-modern]):not([data-arya-internal]),textarea:not([data-arya-modern]):not([data-arya-internal])',enhanceText);
+registerControl("combo",'select:not([multiple]):not([data-arya-modern]):not([data-arya-internal])',enhanceSelect);
+registerControl("listbox",'select[multiple]:not([data-arya-modern]):not([data-arya-internal])',enhanceListBox);
 /* وضعیت: ماژول‌های زمان و تاریخ در هسته مرکزی کنترل‌ها ثبت شده‌اند.
    تاریخ از موتور تقویم تنظیمات فعلی آریا استفاده می‌کند؛ ساعت از کنترل ساعت مشترک همین ماژول. */
 function enhanceDate(el){
@@ -118,7 +118,7 @@ function enhanceTime(el){
  const trigger=document.createElement("button");trigger.type="button";trigger.className="arya-time-trigger";
  trigger.setAttribute("aria-label","انتخاب ساعت");trigger.textContent="◷";host.appendChild(trigger);
  const panel=document.createElement("div");panel.className="arya-time-panel";panel.hidden=true;panel.setAttribute("role","dialog");panel.setAttribute("aria-label","انتخاب ساعت");host.appendChild(panel);
- const hours=document.createElement("select"),minutes=document.createElement("select");
+ const hours=document.createElement("select"),minutes=document.createElement("select");hours.setAttribute("data-arya-internal","true");minutes.setAttribute("data-arya-internal","true");
  hours.setAttribute("aria-label","ساعت");minutes.setAttribute("aria-label","دقیقه");
  for(let i=0;i<24;i++){const o=document.createElement("option");o.value=String(i).padStart(2,"0");o.textContent=o.value;hours.append(o)}
  for(let i=0;i<60;i++){const o=document.createElement("option");o.value=String(i).padStart(2,"0");o.textContent=o.value;minutes.append(o)}
@@ -136,8 +136,8 @@ function enhanceTime(el){
  el.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
  document.addEventListener("pointerdown",e=>{if(!host.contains(e.target))close()});
 }
-registerControl("date",".date-display:not([data-arya-modern])",enhanceDate);
-registerControl("time","input[type=time]:not([data-arya-modern])",enhanceTime);
+registerControl("date",".date-display:not([data-arya-modern]):not([data-arya-internal])",enhanceDate);
+registerControl("time","input[type=time]:not([data-arya-modern]):not([data-arya-internal])",enhanceTime);
 function scan(root=document){
  for(const module of controlModules.values())root.querySelectorAll(module.selector).forEach(module.enhance);
  if(root.matches?.("input,textarea,select,.date-display")&&!root.hasAttribute(mark)){

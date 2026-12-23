@@ -1,3 +1,4 @@
+/* وضعیت: انتخابگرهای تنظیمات در آزمون مرورگر، هم کنترل جست‌وجویی و هم select استاندارد را پشتیبانی می‌کنند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
@@ -55,9 +56,19 @@ async function check(name, fn) {
   console.log('PASS ' + name);
 }
 async function chooseEnhancedSelect(id, optionText) {
-  const wrapper = page.locator('#' + id).locator('xpath=..');
-  await wrapper.locator('.search-select-input').click();
-  await wrapper.locator('.search-select-option').filter({ hasText: optionText }).click();
+  const control = page.locator('#' + id);
+  const wrapper = control.locator('xpath=..');
+  const search = wrapper.locator('.search-select-input');
+  if (await search.count()) {
+    await search.click();
+    await wrapper.locator('.search-select-option').filter({ hasText: optionText }).first().click();
+    return;
+  }
+  // Native settings selects are valid controls too; choose their option by its visible label.
+  const option = control.locator('option').filter({ hasText: optionText }).first();
+  const value = await option.getAttribute('value');
+  if (value === null) throw new Error('Option not found for #' + id + ': ' + optionText);
+  await control.selectOption(value);
 }
 
 async function canClickInViewport(locator) {

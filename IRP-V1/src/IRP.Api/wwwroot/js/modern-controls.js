@@ -145,7 +145,7 @@ function enhanceSelect(sel){
  const refreshManager=async()=>{
   if(!managerKey||!window.AryaModernControls?.listProvider)return;
   const version=++request;
-  const rows=await window.AryaModernControls.listProvider.load(managerKey,input.value.trim());
+  const rows=await window.AryaModernControls.listProvider.load(managerKey);
   if(version!==request)return;
   managerRows=rows||[];
   const current=sel.value,placeholder=sel.querySelector("option[value='']")?.textContent||"انتخاب کنید";
@@ -158,7 +158,7 @@ function enhanceSelect(sel){
  input.addEventListener("focus",open);
  input.addEventListener("blur",()=>{setTimeout(()=>{if(!popup.contains(document.activeElement)){close();sync()}},0)});
  input.addEventListener("click",()=>{if(!host.classList.contains("open"))open()});
- input.addEventListener("input",()=>{if(!host.classList.contains("open")){open();return}if(managerKey&&window.AryaModernControls?.listProvider)refreshManager();else render()});
+ input.addEventListener("input",()=>{if(!host.classList.contains("open")){open();return}render()});
  input.addEventListener("keydown",event=>{
   if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();if(!host.classList.contains("open"))open();if(!shown.length)return;active=(active+(event.key==="ArrowDown"?1:-1)+shown.length)%shown.length;popup.querySelectorAll(".arya-combo-option").forEach((b,i)=>{b.classList.toggle("active",i===active);if(i===active)b.focus()})}
   else if(event.key==="Enter"&&host.classList.contains("open")){event.preventDefault();if(active<0&&shown.length===1)active=0;if(active>=0)choose(active)}
@@ -192,7 +192,7 @@ function enhanceListBox(sel){
  const managerKey=sel.dataset.aryaList||"";let managerRows=[],version=0;
  const managerButton=(label,title,cls,fn)=>{const b=document.createElement("button");b.type="button";b.className="arya-list-action "+cls;b.textContent=label;b.title=title;b.setAttribute("aria-label",title);b.setAttribute("data-arya-internal","true");b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();fn()});return b};
  const sync=()=>{search.disabled=sel.disabled;search.setAttribute("aria-disabled",String(sel.disabled));list.setAttribute("aria-disabled",String(sel.disabled));list.hidden=sel.disabled;host.classList.toggle("disabled",sel.disabled)};
- const refreshManager=async()=>{if(!managerKey||!window.AryaModernControls?.listProvider)return;const id=++version;const rows=await window.AryaModernControls.listProvider.load(managerKey,search.value.trim());if(id!==version)return;managerRows=rows||[];const selected=[...sel.selectedOptions].map(x=>x.value),placeholder=sel.querySelector("option[value='']")?.textContent||"";sel.innerHTML=placeholder?'<option value="">'+placeholder+'</option>':'';managerRows.forEach(x=>{const o=document.createElement("option");o.value=String(x.value);o.textContent=x.label;o.disabled=x.disabled===true;o.selected=selected.includes(o.value);sel.appendChild(o)});draw()};
+ const refreshManager=async()=>{if(!managerKey||!window.AryaModernControls?.listProvider)return;const id=++version;const rows=await window.AryaModernControls.listProvider.load(managerKey);if(id!==version)return;managerRows=rows||[];const selected=[...sel.selectedOptions].map(x=>x.value),placeholder=sel.querySelector("option[value='']")?.textContent||"";sel.innerHTML=placeholder?'<option value="">'+placeholder+'</option>':'';managerRows.forEach(x=>{const o=document.createElement("option");o.value=String(x.value);o.textContent=x.label;o.disabled=x.disabled===true;o.selected=selected.includes(o.value);sel.appendChild(o)});draw()};
  const draw=()=>{
   sync();const query=normalizeControlText(search.value);list.replaceChildren();
   if(managerKey&&window.AryaModernControls?.listProvider?.canManage?.())list.appendChild(managerButton("+","افزودن مورد جدید","arya-list-add",()=>Promise.resolve(window.AryaModernControls.listProvider.add(managerKey)).then(refreshManager).catch(window.AryaModernControls.listProvider.error||(()=>{}))));
@@ -216,7 +216,7 @@ function enhanceListBox(sel){
   if(!list.querySelector(".arya-listbox-row")){const empty=document.createElement("div");empty.className="arya-listbox-empty";empty.textContent="موردی یافت نشد";list.append(empty)}
  };
  search.addEventListener("focus",()=>{if(managerKey)refreshManager()});
- search.addEventListener("input",()=>managerKey?refreshManager():draw());
+ search.addEventListener("input",draw);
  search.addEventListener("keydown",event=>{if(event.key==="ArrowDown"){event.preventDefault();list.querySelector(".arya-listbox-option:not(:disabled)")?.focus()}else if(event.key==="Escape"){search.value="";draw();search.blur()}else if(event.key==="Enter"){event.preventDefault();list.querySelector(".arya-listbox-option:not(:disabled)")?.click()}});
  sel.addEventListener("change",draw);sel.addEventListener("input",draw);sel.addEventListener("invalid",()=>{host.classList.add("arya-invalid");search.focus()});
  const observer=new MutationObserver(()=>{if(!managerKey)draw()});observer.observe(sel,{childList:true,subtree:true,attributes:true,characterData:true});

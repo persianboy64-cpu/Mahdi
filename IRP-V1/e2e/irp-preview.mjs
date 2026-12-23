@@ -574,6 +574,43 @@ try {
     assert.deepEqual(raceStatuses, [201,409], 'Concurrent duplicate pella creation must produce one success and one conflict');
   });
 
+  const managedPellaName = runTag + '_ComboPella';
+  const managedPellaEdited = managedPellaName + '_EDIT';
+  await check('Custom ComboBox manager performs real add, edit and deactivate operations without mutating search options', async () => {
+    await go('weight');
+    const nativeSelect = page.locator('#weightPella');
+    const combo = nativeSelect.locator('xpath=..').locator('.arya-combo-input');
+    await combo.click();
+    await page.locator('.arya-combo-popup .arya-list-add').click();
+    await page.locator('#aryaCustomDialog').waitFor({ state: 'visible' });
+    await page.locator('#aryaCustomDialog .arya-dialog-input').fill(managedPellaName);
+    const createResponse = page.waitForResponse(r => r.url().includes('/api/pellas') && r.request().method() === 'POST');
+    await page.locator('#aryaCustomDialog .arya-dialog-ok').click();
+    assert.equal((await createResponse).status(), 201, 'ComboBox add must create a pella through the API');
+    await page.waitForFunction(name => [...document.querySelectorAll('#weightPella option')].some(x => x.textContent === name), managedPellaName);
+    await combo.fill(pellaEdited);
+    await page.locator('.arya-combo-popup .arya-combo-option').filter({ hasText: pellaEdited }).first().click();
+    const selectedBeforeSearch = await nativeSelect.inputValue();
+    const optionCountBeforeSearch = await nativeSelect.locator('option').count();
+    await combo.fill(managedPellaName);
+    assert.equal(await nativeSelect.inputValue(), selectedBeforeSearch, 'Typing a search must not clear the selected native option');
+    assert.equal(await nativeSelect.locator('option').count(), optionCountBeforeSearch, 'Typing a search must not remove options from the native select');
+    await page.locator('.arya-combo-popup .arya-list-edit').click();
+    await page.locator('#aryaCustomDialog').waitFor({ state: 'visible' });
+    await page.locator('#aryaCustomDialog .arya-dialog-input').fill(managedPellaEdited);
+    const editResponse = page.waitForResponse(r => r.url().includes('/api/pellas/') && r.request().method() === 'PUT');
+    await page.locator('#aryaCustomDialog .arya-dialog-ok').click();
+    assert.equal((await editResponse).status(), 200, 'ComboBox edit must update the pella through the API');
+    await combo.fill(managedPellaEdited);
+    await page.locator('.arya-combo-popup .arya-list-delete').click();
+    await page.locator('#aryaCustomDialog').waitFor({ state: 'visible' });
+    const deleteResponse = page.waitForResponse(r => r.url().includes('/api/pellas/') && r.url().endsWith('/status') && r.request().method() === 'PUT');
+    await page.locator('#aryaCustomDialog .arya-dialog-ok').click();
+    assert.equal((await deleteResponse).status(), 200, 'ComboBox delete must deactivate the pella through the API');
+    const allPellas = await (await context.request.get(baseURL + '/api/pellas')).json();
+    const deleted = allPellas.find(x => x.name === managedPellaEdited);
+    assert.ok(deleted && deleted.isActive === false, 'The removed pella must remain stored as inactive history');
+  });
   const categoryName = runTag + '_Category';
   const categoryEdited = categoryName + '_EDIT';
   await check('Base category create and edit; cleanup deactivates', async () => {

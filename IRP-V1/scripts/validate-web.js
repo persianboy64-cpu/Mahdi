@@ -27,7 +27,11 @@ const apiPath = htmlPath.replace('wwwroot/index.html', 'Program.cs');
 const apiCode = fs.readFileSync(apiPath, 'utf8');
 assert.ok(html.includes('/js/modern-controls.js?v='), 'Modern controls script must be loaded by the application.');
 assert.ok(html.includes('/css/modern-controls.css?v='), 'Modern controls stylesheet must be loaded by the application.');
-assert.match(html, /modern-controls\.js\?v=1\.8\.0/, 'The application must load the current central controls module.');
+assert.match(html, /modern-controls\.js\?v=1\.8\.1/, 'The application must load the current central controls module.');
+assert.match(html, /<script src="\/js\/modern-controls\.js\?v=1\.8\.1" defer><\/script>\s*<script>/, 'List manager must be in a separate inline script.');
+assert.doesNotMatch(html, /<script src="\/js\/modern-controls\.js[^>]*>[\s\S]*?const aryaListManager/, 'External controls script must not contain list manager source.');
+assert.ok(!html.includes('id="scaleCodeSlicer" data-arya-list="devices"'), 'Scale slicer must not be a managed CRUD list.');
+assert.ok(html.includes("key.startsWith('base-categories')||key==='fuel-types'"), 'Remove must cover both base category aliases.');
 assert.match(html, /modern-controls\.css\?v=1\.3\.3/, 'The application must load the current central controls stylesheet.');
 const controlsCode = fs.readFileSync(controlsJsPath, 'utf8');
 const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
@@ -52,6 +56,10 @@ assert.ok(controlsCode.includes('function enhanceTime('), 'Shared time picker im
 assert.ok(controlsCode.includes('seconds=makeSelect("ثانیه",60)'), 'Time picker must support seconds.');
 assert.ok(html.includes('data-arya-list="pellas"') && html.includes('data-arya-list="base-categories-id"') && html.includes('data-arya-list="fuel-types"') && html.includes('data-arya-list="devices"') && html.includes('data-arya-list="contractors"') && html.includes('data-arya-list="base-mappings"'), 'All editable list groups must be connected to the custom controls.');
 assert.ok(apiCode.includes('/fuel/types/manage') && apiCode.includes('/fuel/types/{id:int}/status'), 'Fuel type management API is incomplete.');
+assert.ok(apiCode.includes('AddPolicy("ManagerOrAdmin"') && apiCode.includes('RequireAuthorization("ManagerOrAdmin")'), 'Fuel type management endpoints must require Admin or Manager role.');
+assert.ok(controlsCode.includes('listProvider.load(managerKey);'), 'Managed controls must load the full option set.');
+assert.ok(controlsCode.includes('input.addEventListener("input",()=>{if(!host.classList.contains("open")){open();return}render()});'), 'Combo search must filter rendered rows only.');
+assert.ok(controlsCode.includes('search.addEventListener("input",draw);'), 'ListBox search must filter rendered rows only.');
 assert.ok(apiCode.includes('startSeconds=input.StartTime.Value.Hour*3600') && apiCode.includes('endSeconds=input.EndTime.Value.Hour*3600'), 'Hour duration calculations must preserve seconds precision.');
 
 assert.ok(controlsCode.includes('listProvider.remove(managerKey,itemData)'), 'Combo/listbox CRUD actions are missing.');

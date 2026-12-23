@@ -1692,7 +1692,7 @@ async function updateScaleRow(index,field,value){
 function renderScalePreview(result){
  window.irpScalePreviewRows=result.rows||[];
  const codes=[...new Set(window.irpScalePreviewRows.map(x=>x.carrierDeviceCode).filter(Boolean))];
- $('scalePreviewArea').innerHTML='<div class="notice">کل ردیف‌ها: <b>'+fmt(result.total)+'</b> | معتبر: <b id="scaleReadyCount">'+fmt(window.irpScalePreviewRows.filter(x=>x.canImport).length)+'</b> | نمایش: <b id="scaleVisibleCount">'+fmt(result.total)+'</b></div><div class="scale-slicer"><label>فیلتر سریع کد ماشین (اسلایسر)</label><select id="scaleCodeSlicer" data-arya-list="devices" multiple size="3" onchange="filterScaleRows()">'+codes.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'</select><small>برای انتخاب چند کد، در رایانه Ctrl و در موبایل لمس چندگانه را استفاده کنید.</small></div><div class="table-wrap scale-table-wrap"><table class="scale-table"><thead><tr><th>نوع بار</th><th>وزن</th><th>ساعت</th><th>تاریخ</th><th>پلاک</th><th>پله</th><th>بارگیری</th><th>سرویس</th><th>کد</th><th>اعتبار</th></tr><tr class="scale-filters">'+['cargoType','weight','operationTime','operationDate','vehiclePlate','pella','loadingDeviceCode','service','carrierDeviceCode'].map(f=>'<th><input id="scaleFilter_'+f+'" placeholder="فیلتر" oninput="filterScaleRows()"></th>').join('')+'<th></th></tr></thead><tbody id="scalePreviewRows"></tbody></table></div><div class="form-actions"><button class="btn" id="rebuildScaleBtn" onclick="finalizeScaleImport()">بازسازی دیتابیس و ثبت خلاصه</button><span class="muted">ردیف‌های فاقد اطلاعات اجباری یا دارای پلاک ناشناخته ثبت نمی‌شوند.</span></div>';
+ $('scalePreviewArea').innerHTML='<div class="notice">کل ردیف‌ها: <b>'+fmt(result.total)+'</b> | معتبر: <b id="scaleReadyCount">'+fmt(window.irpScalePreviewRows.filter(x=>x.canImport).length)+'</b> | نمایش: <b id="scaleVisibleCount">'+fmt(result.total)+'</b></div><div class="scale-slicer"><label>فیلتر سریع کد ماشین (اسلایسر)</label><select id="scaleCodeSlicer" multiple size="3" onchange="filterScaleRows()">'+codes.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'</select><small>برای انتخاب چند کد، در رایانه Ctrl و در موبایل لمس چندگانه را استفاده کنید.</small></div><div class="table-wrap scale-table-wrap"><table class="scale-table"><thead><tr><th>نوع بار</th><th>وزن</th><th>ساعت</th><th>تاریخ</th><th>پلاک</th><th>پله</th><th>بارگیری</th><th>سرویس</th><th>کد</th><th>اعتبار</th></tr><tr class="scale-filters">'+['cargoType','weight','operationTime','operationDate','vehiclePlate','pella','loadingDeviceCode','service','carrierDeviceCode'].map(f=>'<th><input id="scaleFilter_'+f+'" placeholder="فیلتر" oninput="filterScaleRows()"></th>').join('')+'<th></th></tr></thead><tbody id="scalePreviewRows"></tbody></table></div><div class="form-actions"><button class="btn" id="rebuildScaleBtn" onclick="finalizeScaleImport()">بازسازی دیتابیس و ثبت خلاصه</button><span class="muted">ردیف‌های فاقد اطلاعات اجباری یا دارای پلاک ناشناخته ثبت نمی‌شوند.</span></div>';
  filterScaleRows();
 }
 function registerUnknownPlate(value){const plate=decodeURIComponent(value);go('devices');$('deviceIdentityMode').value='plate';$('deviceIdentityMode').dispatchEvent(new Event('change'));$('devicePlate').value=plate;$('deviceName').value='';toast('پلاک به فرم دستگاه منتقل شد؛ کد، نوع و سایر مشخصات را کامل و ثبت کنید.')}
@@ -1838,7 +1838,8 @@ function openAryaChartBuilder(){
  window.location.assign('/chart-builder.html');
 }
 </script>
-<script src="/js/modern-controls.js?v=1.8.0" defer>
+<script src="/js/modern-controls.js?v=1.8.1" defer></script>
+<script>
 /* وضعیت: مدیر فهرست‌های آریا برای پله، دسته‌بندی، نگاشت مبنا، سوخت، دستگاه و پیمانکار؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 const aryaListManager={
  canManage:()=>['Admin','Manager'].includes(currentUserRole),
@@ -1857,8 +1858,8 @@ const aryaListManager={
    if(key==='contractors')return {...x,value:x.id,label:x.name+(x.isActive===false?' (غیرفعال)':''),disabled:x.isActive===false,canEdit:true,canDelete:x.canDelete===true,canRestore:x.isActive===false};
    return {...x,value:x.id,label:x.cargoType+' — '+x.pella+' — '+(x.baseCategoryName||x.baseName||'بدون دسته‌بندی'),canEdit:true,canDelete:true};
   });
-  const q=String(filter||'').trim().toLocaleLowerCase('fa');
-  return q?items.filter(x=>x.label.toLocaleLowerCase('fa').includes(q)):items;
+  // جستجو فقط در لایه نمایش کنترل انجام می‌شود؛ مجموعه گزینه‌های native همیشه کامل می‌ماند.
+  return items;
  },
  async refresh(key){
   if(key==='pellas')await loadPellas();
@@ -1898,7 +1899,7 @@ const aryaListManager={
   if(!this.canManage())throw new Error('سطح دسترسی برای حذف کافی نیست.');
   const label=item.label||item.name||'مورد انتخاب‌شده';
   if(!await aryaDialog('confirm','«'+label+'» حذف یا غیرفعال شود؟'))return;
-  if(key==='pellas'||key==='base-categories'||key==='fuel-types'){
+  if(key==='pellas'||key.startsWith('base-categories')||key==='fuel-types'){
    const routes={'pellas':'/api/pellas/','base-categories':'/api/base-categories/','base-categories-id':'/api/base-categories/','base-categories-name':'/api/base-categories/','fuel-types':'/api/fuel/types/'};
    await api(routes[key]+item.id+'/status',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({isActive:false})});
   }else if(key==='base-mappings')await api('/api/base-mappings/'+item.id,{method:'DELETE'});

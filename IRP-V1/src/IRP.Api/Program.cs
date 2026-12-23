@@ -59,7 +59,10 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(builder.Conf
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o => {
     o.TokenValidationParameters = new TokenValidationParameters { ValidateIssuer = true, ValidIssuer = builder.Configuration["Jwt:Issuer"], ValidateAudience = true, ValidAudience = builder.Configuration["Jwt:Audience"], ValidateIssuerSigningKey = true, IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)), ValidateLifetime = true, ClockSkew = TimeSpan.FromSeconds(30) };
 });
-builder.Services.AddAuthorization(o => o.AddPolicy("Admin", p => p.RequireRole("Admin")));
+builder.Services.AddAuthorization(o => {
+    o.AddPolicy("Admin", p => p.RequireRole("Admin"));
+    o.AddPolicy("ManagerOrAdmin", p => p.RequireRole("Admin", "Manager"));
+});
 builder.Services.AddEndpointsApiExplorer();
 var app = builder.Build();
 app.UseResponseCompression();
@@ -885,16 +888,16 @@ api.MapPost("/fuel/types", async (FuelTypeInput input, IrpDb db) =>
     var name=input.Name?.Trim()??"";if(string.IsNullOrWhiteSpace(name)||name.Length>100)return Results.BadRequest("نام نوع سوخت معتبر نیست.");
     if(await db.FuelTypes.AnyAsync(x=>x.Name.ToUpper()==name.ToUpper()))return Results.Conflict("این نوع سوخت قبلاً تعریف شده است.");
     var entity=new FuelTypeDefinition{Name=name};db.FuelTypes.Add(entity);await db.SaveChangesAsync();return Results.Created($"/api/fuel/types/{entity.Id}",entity);
-});
+}).RequireAuthorization("ManagerOrAdmin");
 api.MapPut("/fuel/types/{id:int}", async (int id, FuelTypeInput input, IrpDb db) =>
 {
     var entity=await db.FuelTypes.FindAsync(id);if(entity is null)return Results.NotFound();var name=input.Name?.Trim()??"";
     if(string.IsNullOrWhiteSpace(name)||name.Length>100)return Results.BadRequest("نام نوع سوخت معتبر نیست.");
     if(await db.FuelTypes.AnyAsync(x=>x.Id!=id&&x.Name.ToUpper()==name.ToUpper()))return Results.Conflict("این نوع سوخت قبلاً تعریف شده است.");
     entity.Name=name;await db.SaveChangesAsync();return Results.Ok(entity);
-});
+}).RequireAuthorization("ManagerOrAdmin");
 /* وضعیت: API مدیریت کامل انواع سوخت؛ حذف در UI به‌صورت غیرفعال‌سازی امن انجام می‌شود. */
-api.MapGet("/fuel/types/manage", async (IrpDb db) => await db.FuelTypes.AsNoTracking().OrderBy(x=>x.Name).ToListAsync());
+api.MapGet("/fuel/types/manage", async (IrpDb db) => await db.FuelTypes.AsNoTracking().OrderBy(x=>x.Name).ToListAsync()).RequireAuthorization("ManagerOrAdmin");
 api.MapPut("/fuel/types/{id:int}/status", async (int id, DeviceStatusInput input, IrpDb db) =>
 {
     var entity=await db.FuelTypes.FindAsync(id);
@@ -902,7 +905,7 @@ api.MapPut("/fuel/types/{id:int}/status", async (int id, DeviceStatusInput input
     entity.IsActive=input.IsActive;
     await db.SaveChangesAsync();
     return Results.Ok(entity);
-});
+}).RequireAuthorization("ManagerOrAdmin");
 api.MapGet("/fuel/purchases", async (DateOnly? from, DateOnly? to, IrpDb db) =>
 {
     var q=db.FuelPurchases.AsNoTracking();if(from is not null)q=q.Where(x=>x.OperationDate>=from);if(to is not null)q=q.Where(x=>x.OperationDate<=to);

@@ -443,3 +443,7 @@ input.arya-modern-choice:disabled{opacity:.5;cursor:not-allowed}
 .arya-modern-time{height:38px!important;min-height:38px!important}
 .arya-modern-time>.arya-modern-field{height:38px!important;min-height:38px!important}
 .arya-modern-time>input[type=time]{min-height:38px!important}
+
+/* وضعیت: ارتفاع کنترل تاریخ نیز با ModernTextBox مرجع یکسان شد؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.field>.date-control{height:38px!important;min-height:38px!important;padding:0 4px!important}
+.field>.date-control .date-display{height:36px!important;min-height:36px!important}

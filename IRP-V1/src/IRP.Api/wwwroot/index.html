@@ -300,16 +300,16 @@ button,input,select,textarea{font-family:var(--ui-font)}
 .arya-trend-series{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
 .arya-trend-series>div{min-width:0;overflow:hidden}
 .arya-trend-series svg,.arya-donut-area svg,.arya-device-bars svg,.arya-daily svg{display:block;width:100%;height:auto;max-width:100%}
-.arya-gauge{width:100%;max-width:100%;min-width:0;display:grid;justify-items:center;align-content:start}
-.arya-gauge-chart{width:100%;min-width:0;max-width:300px}
+.arya-gauge{width:100%;max-width:300px;min-width:0;min-height:0;height:auto;flex:1 1 0;display:grid;justify-items:center;align-content:start;place-content:initial;text-align:center;position:relative;border-radius:0;background:transparent}
+.arya-gauge:after{display:none!important}.arya-gauge-chart{width:100%;min-width:0;max-width:300px;overflow:visible}
 .arya-gauge-chart svg{display:block;width:100%;height:auto;max-height:190px}
-.arya-gauge strong{font-size:19px;font-weight:900;line-height:1.3;margin-top:-8px}
+.arya-gauge strong{position:relative;z-index:1;font-size:19px;font-weight:900;line-height:1.3;margin-top:-8px}
 .arya-gauge small{font-size:9px;color:var(--muted)}
 @media(max-width:760px){.arya-trend-series{grid-template-columns:1fr}}
 </style>
 <!-- وضعیت: اتصال پوسته و منطق کنترل‌های مرکزی آریا؛ تغییر نسخه‌ها باید هماهنگ انجام شود. -->
-<link rel="stylesheet" href="/css/modern-controls.css?v=2.2.0">
-<script src="/js/arya-chart-engine.js?v=1.0.1"></script>
+<link rel="stylesheet" href="/css/modern-controls.css?v=2.2.1">
+<script src="/js/arya-chart-engine.js?v=1.0.2"></script>
 </head>
 <body>
 <svg aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute;overflow:hidden">
@@ -1397,11 +1397,15 @@ function selectDashboardMonth(date){const p=aryaJalaliParts(new Date(date+'T00:0
 function selectDashboardDay(date){const p=aryaJalaliParts(new Date(date+'T00:00:00'));$('dashMonth').value=String(p.month);loadExecutiveDashboard(true)}
 function selectDashboardCategory(name){const el=$('dashBase');const option=[...el.options].find(x=>x.value===name);if(option){el.value=name;loadExecutiveDashboard(true)}}
 function selectDashboardDevice(code){const el=$('dashDevice');const option=[...el.options].find(x=>x.value===code);if(option){el.value=code;loadExecutiveDashboard(true)}}
-/* وضعیت: گیج مصرف سوخت با همان موتور گیج بنزین chart.html؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: گیج مصرف سوخت با موتور مشترک؛ اصلاح نمایش و مقیاس با تأیید مالک پروژه در ۱۴۰۵/۱۰/۰۲. تغییر بعدی نیازمند تأیید جداگانه است. */
 function updateDashboardGauge(value,purchase){
  const consumed=Math.max(0,Number(value)||0),bought=Math.max(0,Number(purchase)||0),limit=Math.max(bought,consumed,1);
  const host=$('dashFuelGaugeChart');
- if(host)window.AryaChartEngine?.render(host,{type:'gauge',title:'',width:300,height:190,font:12,legend:'none',values:true,min:0,max:limit,low:25,mid:50,rtl:true,persian:true,c1:'#f59e0b',c2:'#10b981',c3:'#ef4444'},{names:['مصرف'],labels:['بنزین'],series:[[consumed]]});
+ if(host&&window.AryaChartEngine?.render){
+  host.style.width='100%';host.style.minWidth='0';
+  const svg=window.AryaChartEngine.render(host,{type:'gauge',title:'',width:300,height:190,font:12,legend:'none',values:true,min:0,max:limit,low:25,mid:65,rtl:true,persian:true,c1:'#f59e0b',c2:'#10b981',c3:'#ef4444'},{names:['مصرف'],labels:['مصرف سوخت'],series:[[consumed]]});
+  if(svg){svg.setAttribute('role','img');svg.setAttribute('aria-label','گیج مصرف سوخت: '+fmt(consumed)+' لیتر از '+fmt(bought)+' لیتر خرید');}
+ }
  const label=$('dashFuelGauge');if(label)label.setAttribute('aria-label','مصرف سوخت '+fmt(consumed)+' لیتر از '+fmt(bought)+' لیتر خرید');
  const fuelValue=$('dashFuelValue');if(fuelValue)fuelValue.textContent=fmt(consumed);
 }

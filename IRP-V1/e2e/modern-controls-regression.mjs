@@ -121,6 +121,9 @@ try {
   await amount.fill('101');
   await amount.evaluate(el => el.blur());
   assert.equal(await amount.getAttribute('aria-invalid'), 'true', 'Modern numeric TextBox must enforce its maximum');
+  await amount.fill('50.251');
+  await amount.evaluate(el => el.blur());
+  assert.equal(await amount.getAttribute('aria-invalid'), 'true', 'Modern numeric TextBox must enforce its step');
   await amount.fill('50.25');
   await amount.evaluate(el => el.blur());
   assert.equal(await amount.getAttribute('aria-invalid'), 'false', 'Modern numeric TextBox must accept valid decimals');

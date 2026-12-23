@@ -16,6 +16,7 @@ function renderChart(target,options={},inputData=''){
   const css=getComputedStyle(document.documentElement),read=(name,fallback)=>css.getPropertyValue(name).trim()||fallback;
   const palette=[read('--blue','#4778f5'),read('--cyan','#2bb6bd'),read('--green','#149b72'),read('--amber','#c58a27'),read('--red','#d85c65'),read('--muted','#758198')];
   palette.forEach((value,i)=>o['c'+i]=value);
+  if(o.type==='gauge'){o.c1=read('--amber','#c58a27');o.c2=read('--green','#149b72');o.c3=read('--red','#d85c65')}
   o.bg=read('--surface','#ffffff');o.fg=read('--ink','#17243a');o.grid=read('--line','#e8edf4');
  }
  const {names,labels,series}=parseChartData(inputData);

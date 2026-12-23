@@ -12,7 +12,7 @@ function userIdFromToken(token) {
   } catch { return ''; }
 }
 
-const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/arya-192.svg', '/icons/arya-512.svg', '/css/modern-controls-v2.css?v=2.0.0', '/js/modern-controls-v2-bridge.js?v=2.0.0'];
+const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/arya-192.svg', '/icons/arya-512.svg', '/css/modern-controls-v2.css?v=2.0.0', '/js/modern-controls-v2.js?v=2.0.0'];
 
 async function cacheApplicationShell() {
   const cache = await caches.open(CACHE_NAME);

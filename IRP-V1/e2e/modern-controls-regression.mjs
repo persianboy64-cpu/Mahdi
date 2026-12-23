@@ -88,8 +88,10 @@ try {
   // The actual enhanced ListBox must retain every option and every selected value while filtering.
   const list = page.locator('#listFuel');
   const listHost = list.locator('xpath=..');
+  assert.equal(await list.evaluate(el => el.parentElement.nextElementSibling.textContent), 'حداقل یک مورد انتخاب کنید', 'ListBox must show its inline required message');
   await listHost.locator('.arya-listbox-search').waitFor();
   await list.evaluate(el => { el.options[1].selected = true; el.dispatchEvent(new Event('change', { bubbles: true })); });
+  assert.equal(await list.evaluate(el => el.parentElement.nextElementSibling.textContent), '', 'ListBox inline required message must clear after selection');
   const listCount = await list.locator('option').count();
   await listHost.locator('.arya-listbox-search').fill('سوخت یک');
   await page.waitForFunction(() => document.querySelectorAll('.arya-listbox-row').length === 1);

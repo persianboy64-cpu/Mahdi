@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 const html = readFileSync(new URL('../src/IRP.Api/wwwroot/index.html', import.meta.url), 'utf8');
-const controls = readFileSync(new URL('../src/IRP.Api/wwwroot/js/modern-controls.js', import.meta.url), 'utf8');
+const controls = readFileSync(new URL('../src/IRP.Api/wwwroot/js/modern-controls-v2.js', import.meta.url), 'utf8');
 const chartEngine = readFileSync(new URL('../src/IRP.Api/wwwroot/js/arya-chart-engine.js', import.meta.url), 'utf8');
 const managerMatch = html.match(/const aryaListManager=(\{[\s\S]*?\n\});/);
 assert.ok(managerMatch, 'Could not extract the actual Arya list manager from index.html');

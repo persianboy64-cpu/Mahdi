@@ -1806,7 +1806,7 @@ function openAryaChartBuilder(){
   const value=row.cells[index].textContent.trim().replace(/[\r\n\t]/g,' ');
   return index===0?value:value.replace(/[٬,\s]/g,'');
  }).join('\t'));
- if(rows.length>1)try{localStorage.setItem('arya-chart-data',rows.join('\n'))}catch(error){}
+ try{if(rows.length>1)localStorage.setItem('arya-chart-data',rows.join('\n'));else localStorage.removeItem('arya-chart-data')}catch(error){}
  window.location.assign('/chart-builder.html');
 }
 </script>

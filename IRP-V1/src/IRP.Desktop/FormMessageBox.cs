@@ -45,7 +45,6 @@ internal sealed class WebDialogForm : Form
     private readonly MessageBoxIcon _icon;
     private readonly bool _prompt;
     private readonly string _defaultValue;
-    private bool _initialized;
     public string InputValue { get; private set; } = "";
 
     public WebDialogForm(
@@ -99,6 +98,7 @@ internal sealed class WebDialogForm : Form
             _web.CoreWebView2.SetVirtualHostNameToFolderMapping(
                 "arya.local", wwwroot, CoreWebView2HostResourceAccessKind.DenyCors);
             _web.CoreWebView2.WebMessageReceived += (_, e) => HandleWebMessage(e.WebMessageAsJson);
+            _web.CoreWebView2.NavigationCompleted += (_, e) => { if (!e.IsSuccess) { DialogResult = DialogResult.Cancel; Close(); } };
             var results = GetResults(_buttons);
             var primary = GetPrimary(_buttons);
             var icon = _icon switch
@@ -115,7 +115,6 @@ internal sealed class WebDialogForm : Form
                 + "&icon=" + Uri.EscapeDataString(icon)
                 + "&value=" + Uri.EscapeDataString(_defaultValue);
             _web.CoreWebView2.Navigate("https://arya.local/desktop-dialog.html" + query);
-            _initialized = true;
         }
         catch (Exception ex)
         {

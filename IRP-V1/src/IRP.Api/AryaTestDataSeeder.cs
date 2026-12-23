@@ -34,6 +34,9 @@ internal static class AryaTestDataSeeder
         const int dailyWeightCount = 200;
         const int dailyHourCount = 200;
 
+        var strategy = db.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async () =>
+        {
         await using var transaction = await db.Database.BeginTransactionAsync();
 
         // فقط داده‌های عملیاتی و فهرست‌های آزمایشی پاک می‌شوند؛ کاربران و تنظیمات برنامه حفظ می‌شوند.
@@ -256,6 +259,7 @@ internal static class AryaTestDataSeeder
         });
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
+        });
 
         logger.LogInformation(
             "ARYA_TEST_DATA_SEED_COMPLETED Days={Days} Devices={Devices} WeightRows={WeightRows} HourRows={HourRows} FuelRows={FuelRows}",

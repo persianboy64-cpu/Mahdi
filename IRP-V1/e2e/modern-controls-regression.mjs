@@ -1,0 +1,157 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const root = new URL('../', import.meta.url);
+const html = readFileSync(new URL('../src/IRP.Api/wwwroot/index.html', import.meta.url), 'utf8');
+const controls = readFileSync(new URL('../src/IRP.Api/wwwroot/js/modern-controls.js', import.meta.url), 'utf8');
+const managerMatch = html.match(/const aryaListManager=(\\{[\\s\\S]*?\\n\\});/);
+assert.ok(managerMatch, 'Could not extract the actual Arya list manager from index.html');
+const managerSource = managerMatch[1];
+
+const browser = await chromium.launch({ headless: true });
+const errors = [];
+try {
+  const page = await browser.newPage();
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setContent(`
+    <!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"></head><body>
+      <select id="comboPella" data-arya-list="pellas"><option value="">انتخاب</option><option value="P1">پله یک</option></select>
+      <select id="listFuel" multiple data-arya-list="fuel-types"><option value="F1">سوخت یک</option><option value="F2">سوخت دو</option></select>
+      <select id="categoryId" data-arya-list="base-categories-id"></select>
+      <select id="categoryName" data-arya-list="base-categories-name"></select>
+      <select id="mapping" data-arya-list="base-mappings"></select>
+      <select id="device" data-arya-list="devices"></select>
+      <select id="deviceAll" data-arya-list="devices-all"></select>
+      <select id="contractor" data-arya-list="contractors"></select>
+    </body></html>`);
+  await page.addScriptTag({ content: controls });
+  await page.evaluate(source => {
+    window.currentUserRole = 'Admin';
+    window.__calls = [];
+    window.__delegations = [];
+    const rowsByPath = {
+      '/api/pellas': [{ id: 11, name: 'پله یک', isActive: true }],
+      '/api/base-categories': [{ id: 22, name: 'دسته یک', isActive: true }],
+      '/api/base-mappings': [{ id: 33, cargoType: 'کلینکر', pella: 'پله یک', baseName: 'مبنا', baseCategoryName: 'دسته' }],
+      '/api/fuel/types/manage': [{ id: 44, name: 'سوخت یک', isActive: true }],
+      '/api/devices': [{ id: 55, code: 'D-55', name: 'لودر', isActive: false, canDelete: true }],
+      '/api/contractors': [{ id: 66, name: 'پیمانکار', isActive: false, canDelete: true }]
+    };
+    window.api = async (url, options = {}) => {
+      const method = (options.method || 'GET').toUpperCase();
+      let body = null;
+      if (options.body) { try { body = JSON.parse(options.body); } catch { body = options.body; } }
+      window.__calls.push({ method, url, body });
+      return method === 'GET' ? (rowsByPath[url] || []) : { ok: true };
+    };
+    window.aryaDialog = async type => type === 'confirm' ? true : 'نام جدید';
+    for (const name of ['loadPellas','loadBaseCategories','loadBaseMappings','loadFuelTypes','loadDevices','loadContractors']) window[name] = async () => {};
+    window.quickAdd = page => window.__delegations.push(['quickAdd', page]);
+    window.go = page => window.__delegations.push(['go', page]);
+    window.editDevice = id => window.__delegations.push(['editDevice', id]);
+    window.editContractor = id => window.__delegations.push(['editContractor', id]);
+    window.assignBaseMapping = id => window.__delegations.push(['assignBaseMapping', id]);
+    window.setContractorStatus = async (id, active) => window.api('/api/contractors/' + id + '/status', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ isActive: active })
+    });
+    const manager = (new Function('return (' + source + ')'))();
+    window.AryaModernControls.configureLists(manager);
+  }, managerSource);
+
+  // The actual enhanced ComboBox must filter only its visible rows and preserve selection.
+  const combo = page.locator('#comboPella').locator('xpath=..').locator('.arya-combo-input');
+  await combo.click();
+  await page.waitForFunction(() => document.querySelectorAll('#comboPella option').length === 2);
+  await page.locator('#comboPella').evaluate(el => { el.value = 'P1'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+  const comboCount = await page.locator('#comboPella option').count();
+  await combo.fill('متن-بدون-نتیجه');
+  await combo.press('Escape');
+  assert.equal(await page.locator('#comboPella').inputValue(), 'P1', 'ComboBox Escape/search must preserve selected native value');
+  assert.equal(await page.locator('#comboPella option').count(), comboCount, 'ComboBox search must not replace native options');
+
+  // The actual enhanced ListBox must retain every option and every selected value while filtering.
+  const list = page.locator('#listFuel');
+  const listHost = list.locator('xpath=..');
+  await listHost.locator('.arya-listbox-search').waitFor();
+  await list.evaluate(el => { el.options[1].selected = true; el.dispatchEvent(new Event('change', { bubbles: true })); });
+  const listCount = await list.locator('option').count();
+  await listHost.locator('.arya-listbox-search').fill('سوخت یک');
+  assert.equal(await list.locator('option').count(), listCount, 'ListBox search must not remove native options');
+  assert.deepEqual(await list.evaluate(el => [...el.selectedOptions].map(x => x.value)), ['F2'], 'ListBox search must preserve multi-selection');
+  assert.equal(await listHost.locator('.arya-listbox-row').count(), 1, 'ListBox must filter rendered rows only');
+
+  const manager = await page.evaluate(() => window.AryaModernControls.listProvider);
+  const keys = [
+    ['pellas', { id: 11, name: 'پله یک', value: 'پله یک' }, '/api/pellas'],
+    ['base-categories-id', { id: 22, name: 'دسته یک', value: 22 }, '/api/base-categories'],
+    ['base-categories-name', { id: 22, name: 'دسته یک', value: 'دسته یک' }, '/api/base-categories'],
+    ['base-mappings', { id: 33, cargoType: 'کلینکر', pella: 'پله یک', value: 33 }, '/api/base-mappings'],
+    ['fuel-types', { id: 44, name: 'سوخت یک', value: 'سوخت یک' }, '/api/fuel/types/manage'],
+    ['devices', { id: 55, code: 'D-55', name: 'لودر', isActive: false, canDelete: true, value: 'D-55' }, '/api/devices'],
+    ['devices-all', { id: 55, code: 'D-55', name: 'لودر', isActive: false, canDelete: true, value: 'D-55' }, '/api/devices'],
+    ['contractors', { id: 66, name: 'پیمانکار', isActive: false, canDelete: true, value: 66 }, '/api/contractors']
+  ];
+
+  for (const [key, item, getUrl] of keys) {
+    const before = await page.evaluate(() => window.__calls.length);
+    await manager.load(key);
+    const loaded = await page.evaluate(index => window.__calls[index], before);
+    assert.deepEqual([loaded.method, loaded.url], ['GET', getUrl], key + ' must load the complete list from its API');
+
+    const start = await page.evaluate(() => window.__calls.length);
+    await manager.add(key);
+    if (['pellas','base-categories-id','base-categories-name','fuel-types'].includes(key)) {
+      const call = await page.evaluate(index => window.__calls[index], start);
+      const route = key === 'pellas' ? '/api/pellas' : key.startsWith('base-categories') ? '/api/base-categories' : '/api/fuel/types';
+      assert.deepEqual([call.method, call.url, call.body], ['POST', route, { name: 'نام جدید' }], key + ' add request mismatch');
+    } else {
+      const delegated = await page.evaluate(() => window.__delegations.at(-1));
+      assert.equal(delegated[0], 'quickAdd', key + ' add must delegate to the existing form');
+    }
+
+    const editStart = await page.evaluate(() => window.__calls.length);
+    await manager.edit(key, item);
+    if (['pellas','base-categories-id','base-categories-name','fuel-types'].includes(key)) {
+      const call = await page.evaluate(index => window.__calls[index], editStart);
+      const route = key === 'pellas' ? '/api/pellas/11' : key.startsWith('base-categories') ? '/api/base-categories/22' : '/api/fuel/types/44';
+      assert.deepEqual([call.method, call.url, call.body], ['PUT', route, { name: 'نام جدید' }], key + ' edit request mismatch');
+    } else if (key === 'base-mappings') {
+      assert.deepEqual(await page.evaluate(() => window.__delegations.at(-1)), ['assignBaseMapping', 33]);
+    } else {
+      const expected = key === 'contractors' ? ['editContractor', 66] : ['editDevice', 55];
+      assert.deepEqual(await page.evaluate(() => window.__delegations.slice(-2)), key === 'contractors' ? [['go','contractors'], expected] : [['go','devices'], expected]);
+    }
+
+    const removeStart = await page.evaluate(() => window.__calls.length);
+    await manager.remove(key, item);
+    const removeCall = await page.evaluate(index => window.__calls[index], removeStart);
+    if (['pellas','base-categories-id','base-categories-name','fuel-types'].includes(key)) {
+      const route = key === 'pellas' ? '/api/pellas/11/status' : key.startsWith('base-categories') ? '/api/base-categories/22/status' : '/api/fuel/types/44/status';
+      assert.deepEqual([removeCall.method, removeCall.url, removeCall.body], ['PUT', route, { isActive: false }], key + ' deactivate request mismatch');
+    } else {
+      const route = key === 'base-mappings' ? '/api/base-mappings/33' : key === 'contractors' ? '/api/contractors/66' : '/api/devices/55';
+      assert.deepEqual([removeCall.method, removeCall.url], ['DELETE', route], key + ' delete request mismatch');
+    }
+
+    if (key !== 'base-mappings') {
+      const restoreStart = await page.evaluate(() => window.__calls.length);
+      await manager.restore(key, item);
+      const restoreCall = await page.evaluate(index => window.__calls[index], restoreStart);
+      if (key === 'contractors') {
+        assert.deepEqual([restoreCall.method, restoreCall.url, restoreCall.body], ['PUT', '/api/contractors/66/status', { isActive: true }], 'contractor restore request mismatch');
+      } else {
+        const route = key === 'pellas' ? '/api/pellas/11/status'
+          : key.startsWith('base-categories') ? '/api/base-categories/22/status'
+          : key === 'fuel-types' ? '/api/fuel/types/44/status'
+          : '/api/devices/55/status';
+        assert.deepEqual([restoreCall.method, restoreCall.url, restoreCall.body], ['PUT', route, { isActive: true }], key + ' restore request mismatch');
+      }
+    }
+  }
+
+  assert.deepEqual(errors, [], 'Browser page must have zero pageerror events');
+  console.log('PASS modern controls regression: combo/listbox selection, full-list loading, and CRUD/restore HTTP contracts for every managed key.');
+} finally {
+  await browser.close();
+}

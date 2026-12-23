@@ -1,5 +1,5 @@
 /* وضعیت: کش پوسته آریا نسخه ۱۸ برای کنار گذاشتن فایل‌های قدیمی PWA؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
-const CACHE_NAME = 'arya-shell-v19';
+const CACHE_NAME = 'arya-shell-v20';
 const API_CACHE = 'arya-api-v11';
 const DB_NAME = 'arya-offline-queue';
 const DB_VERSION = 2;

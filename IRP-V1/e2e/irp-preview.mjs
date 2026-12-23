@@ -535,14 +535,20 @@ try {
       amount: document.querySelector('#dkAmount')?.textContent
     }));
     assert.ok(Object.values(values).every(value => value && value !== '۰' && value !== '0'), 'One or more dashboard KPIs are empty: ' + JSON.stringify(values));
-    const gauge = await page.evaluate(() => {
-      const svg = document.querySelector('#dashFuelGaugeSvg');
-      return { present: !!svg, paths: svg?.querySelectorAll('path').length || 0,
-        needle: [...(svg?.querySelectorAll('path') || [])].some(path => (path.getAttribute('stroke') || '').toLowerCase() === '#d93632'),
-        labels: [...(svg?.querySelectorAll('text') || [])].map(x => x.textContent) };
+    const charts = await page.evaluate(() => {
+      const fuel=document.querySelector('#dashFuelGaugeChart svg');
+      return {engine:window.AryaChartEngine?.version,fuel:!!fuel,fuelPaths:fuel?.querySelectorAll('path').length||0,
+        fuelNeedle:[...(fuel?.querySelectorAll('path')||[])].some(x=>(x.getAttribute('stroke')||'').toLowerCase()==='#ef4444'),
+        fuelLabels:[...(fuel?.querySelectorAll('text')||[])].map(x=>x.textContent),
+        trend:document.querySelectorAll('#dashTrend svg').length,bases:!!document.querySelector('#dashBaseChart svg'),
+        devices:!!document.querySelector('#dashDeviceChart svg'),daily:!!document.querySelector('#dashDaily svg')};
     });
-    assert.ok(gauge.present && gauge.paths >= 5 && gauge.needle, 'Modern fuel gauge SVG did not render correctly: ' + JSON.stringify(gauge));
-    assert.ok(gauge.labels.includes('E') && gauge.labels.includes('F'), 'Fuel gauge must show empty/full reference labels');
+    assert.equal(charts.engine,'1.0.0','Dashboard must load the shared C# reference chart engine');
+    assert.ok(charts.fuel&&charts.fuelPaths>=5&&charts.fuelNeedle,'Fuel gauge must use the shared reference gauge chart');
+    assert.ok(charts.fuelLabels.includes('E')&&charts.fuelLabels.includes('F'),'Fuel gauge must show E/F marks');
+    assert.equal(charts.trend,2,'Monthly trend must render both weight and services charts');
+    assert.ok(charts.bases&&charts.devices&&charts.daily,'All dashboard charts must use the shared chart engine');
+
     await page.evaluate(() => {
       const root = document.querySelector('#page-dashboard');
       root.removeAttribute('id');

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const root = new URL('../', import.meta.url);
 const html = readFileSync(new URL('../src/IRP.Api/wwwroot/index.html', import.meta.url), 'utf8');
 const controls = readFileSync(new URL('../src/IRP.Api/wwwroot/js/modern-controls.js', import.meta.url), 'utf8');
+const chartEngine = readFileSync(new URL('../src/IRP.Api/wwwroot/js/arya-chart-engine.js', import.meta.url), 'utf8');
 const managerMatch = html.match(/const aryaListManager=(\{[\s\S]*?\n\});/);
 assert.ok(managerMatch, 'Could not extract the actual Arya list manager from index.html');
 const managerSource = managerMatch[1];
@@ -25,15 +26,19 @@ try {
       <select id="deviceAll" data-arya-list="devices-all"></select>
       <select id="contractor" data-arya-list="contractors"></select>
       <input id="modernTime" type="time" value="08:30" required>
+      <input id="modernAdd" data-arya-add="true" value="افزودن آزمایشی">
+      <select id="singleList" data-arya-listbox required><option value="">انتخاب</option><option value="A">گزینه اول</option><option value="B">گزینه دوم</option></select>
       <input id="modernAmount" type="number" min="0" max="100" step="0.01" value="12.5">
       <span class="date-control"><input id="modernDate" class="date-display" data-date-key="modernDate" value="1405/01/01" required><input type="hidden" data-date-value="modernDate" value="2026-03-21"></span>
     </body></html>`);
+  await page.addScriptTag({ content: chartEngine });
   await page.addScriptTag({ content: controls });
   await page.evaluate(source => {
     window.currentUserRole = 'Admin';
     window.$ = () => ({ value: '' });
     window.refreshDateControls = () => {};
     window.__calls = [];
+    document.querySelector('#modernAdd').addEventListener('arya:add', event => { window.__textAddValue = event.detail.value; });
     window.__delegations = [];
     const rowsByPath = {
       '/api/pellas': [{ id: 11, name: 'پله یک', isActive: true }],
@@ -64,6 +69,29 @@ try {
     window.AryaModernControls.configureLists(manager);
     window.__runManager = (method, ...args) => manager[method](...args);
   }, managerSource);
+
+  const addText = page.locator('#modernAdd');
+  await addText.locator('xpath=..').locator('.arya-text-add').click();
+  assert.equal(await page.evaluate(() => window.__textAddValue), 'افزودن آزمایشی', 'ModernTextBox ShowAdd must raise the add event');
+  const single = page.locator('#singleList'),singleHost=single.locator('xpath=..');
+  await singleHost.locator('.arya-listbox-option').nth(0).click();
+  assert.deepEqual(await single.evaluate(el => [...el.selectedOptions].map(x => x.value)), ['A'], 'Single-select ModernListBox must select the first item');
+  await singleHost.locator('.arya-listbox-option').nth(1).click();
+  assert.deepEqual(await single.evaluate(el => [...el.selectedOptions].map(x => x.value)), ['B'], 'Single-select ModernListBox must replace the prior selection');
+  const chartResults = await page.evaluate(() => {
+    const gauge=document.createElement('div'),donut=document.createElement('div'),line=document.createElement('div');
+    document.body.append(gauge,donut,line);let selected=-1;
+    AryaChartEngine.render(gauge,{type:'gauge',width:300,height:190,max:100,values:true,legend:'none'},{names:['مصرف'],labels:['بنزین'],series:[[65]]});
+    AryaChartEngine.render(donut,{type:'donut',width:320,height:220,legend:'none'},{names:['تناژ'],labels:['الف','ب'],series:[[30,70]],onSelect:i=>selected=i});
+    AryaChartEngine.render(line,{type:'line',width:320,height:200,legend:'none'},{names:['روند'],labels:['فروردین','اردیبهشت'],series:[[10,20]]});
+    donut.querySelector('[data-chart-index="1"]')?.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+    return {version:AryaChartEngine.version,gaugeText:[...gauge.querySelectorAll('text')].map(x=>x.textContent),gaugePaths:gauge.querySelectorAll('path').length,donutSlices:donut.querySelectorAll('[data-chart-index]').length,linePoints:line.querySelectorAll('[data-chart-index]').length,selected};
+  });
+  assert.equal(chartResults.version,'1.0.0','Shared chart engine version mismatch');
+  assert.ok(chartResults.gaugePaths>=5&&chartResults.gaugeText.includes('E')&&chartResults.gaugeText.includes('F'),'Reference fuel gauge did not render');
+  assert.equal(chartResults.donutSlices,2,'Donut chart must render each category as a selectable slice');
+  assert.equal(chartResults.linePoints,2,'Line chart must render each data point');
+  assert.equal(chartResults.selected,1,'Chart selection callback must return the clicked data index');
 
   // The actual enhanced ComboBox must filter only its visible rows and preserve selection.
   const combo = page.locator('#comboPella').locator('xpath=..').locator('.arya-combo-input');

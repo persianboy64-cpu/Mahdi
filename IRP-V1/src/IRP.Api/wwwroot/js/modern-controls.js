@@ -65,6 +65,8 @@ function enhanceText(el){
  const host=document.createElement("span");host.className="arya-modern-field";
  el.parentNode.insertBefore(host,el);host.appendChild(el);const message=attachMessage(host);
  const clear=document.createElement("button");clear.type="button";clear.className="arya-clear";clear.setAttribute("aria-label","پاک کردن");clear.textContent="×";clear.setAttribute("data-arya-internal","true");host.appendChild(clear);
+ const add=el.hasAttribute("data-arya-add")?document.createElement("button"):null;
+ if(add){add.type="button";add.className="arya-text-add";add.textContent="+";add.title=el.dataset.aryaAddLabel||"افزودن";add.setAttribute("aria-label",el.dataset.aryaAddLabel||"افزودن");add.setAttribute("data-arya-internal","true");host.appendChild(add);add.addEventListener("mousedown",e=>e.preventDefault());add.addEventListener("click",()=>{if(!add.disabled)el.dispatchEvent(new CustomEvent("arya:add",{bubbles:true,detail:{value:el.value,control:el}}))})}
  const latin=value=>latinDigits(value);
  const digits=value=>latin(value).replace(/\D/g,"");
  const setValue=value=>{
@@ -83,7 +85,7 @@ function enhanceText(el){
   else if(mode==="time")setValue(raw.replace(/[^\d:]/g,"").slice(0,8));
   else if(raw!==el.value)setValue(raw);
  };
- const refresh=()=>{host.classList.toggle("has-value",!!el.value&&!el.readOnly&&!el.disabled);clear.disabled=el.disabled||el.readOnly;};
+ const refresh=()=>{host.classList.toggle("has-value",!!el.value&&!el.readOnly&&!el.disabled);clear.disabled=el.disabled||el.readOnly;if(add)add.disabled=el.disabled||el.readOnly||!el.value.trim();};
  const originalTitle=el.getAttribute("title");
  const stepMismatch=()=>{if(!["integer","decimal"].includes(mode))return false;const raw=el.getAttribute("step");const step=raw==="any"?0:Number(raw||(el.dataset.aryaOriginalType==="number"?"1":"0"));if(!(step>0))return false;const base=el.hasAttribute("min")?Number(el.getAttribute("min")):0;const value=Number(latinDigits(el.value||"").replace(/,/g,""));const ratio=(value-base)/step;return Number.isFinite(ratio)&&Math.abs(ratio-Math.round(ratio))>1e-7};
  const validate=()=>{
@@ -344,5 +346,5 @@ function scan(root=document){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(),{once:true});else scan();
 new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.("input,textarea,select,button,.date-display"))scan(n.parentNode||document);else scan(n)}}))).observe(document.documentElement,{childList:true,subtree:true});
-window.AryaModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),register:registerControl,modules:()=>[...controlModules.keys()],listProvider:null,configureLists(provider){this.listProvider=provider;return this.listProvider},version:"2.1.0"};
+window.AryaModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),register:registerControl,modules:()=>[...controlModules.keys()],listProvider:null,configureLists(provider){this.listProvider=provider;return this.listProvider},version:"2.2.0"};
 })();

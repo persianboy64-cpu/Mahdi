@@ -893,6 +893,16 @@ api.MapPut("/fuel/types/{id:int}", async (int id, FuelTypeInput input, IrpDb db)
     if(await db.FuelTypes.AnyAsync(x=>x.Id!=id&&x.Name.ToUpper()==name.ToUpper()))return Results.Conflict("این نوع سوخت قبلاً تعریف شده است.");
     entity.Name=name;await db.SaveChangesAsync();return Results.Ok(entity);
 });
+/* وضعیت: API مدیریت کامل انواع سوخت؛ حذف در UI به‌صورت غیرفعال‌سازی امن انجام می‌شود. */
+api.MapGet("/fuel/types/manage", async (IrpDb db) => await db.FuelTypes.AsNoTracking().OrderBy(x=>x.Name).ToListAsync());
+api.MapPut("/fuel/types/{id:int}/status", async (int id, DeviceStatusInput input, IrpDb db) =>
+{
+    var entity=await db.FuelTypes.FindAsync(id);
+    if(entity is null)return Results.NotFound();
+    entity.IsActive=input.IsActive;
+    await db.SaveChangesAsync();
+    return Results.Ok(entity);
+});
 api.MapGet("/fuel/purchases", async (DateOnly? from, DateOnly? to, IrpDb db) =>
 {
     var q=db.FuelPurchases.AsNoTracking();if(from is not null)q=q.Where(x=>x.OperationDate>=from);if(to is not null)q=q.Where(x=>x.OperationDate<=to);

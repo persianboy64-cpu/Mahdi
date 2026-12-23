@@ -191,7 +191,7 @@ function enhanceListBox(sel){
  host.append(search,list);
  const managerKey=sel.dataset.aryaList||"";let managerRows=[],version=0;
  const managerButton=(label,title,cls,fn)=>{const b=document.createElement("button");b.type="button";b.className="arya-list-action "+cls;b.textContent=label;b.title=title;b.setAttribute("aria-label",title);b.setAttribute("data-arya-internal","true");b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();fn()});return b};
- const sync=()=>{search.disabled=sel.disabled;search.setAttribute("aria-disabled",String(sel.disabled));list.setAttribute("aria-disabled",String(sel.disabled));host.classList.toggle("disabled",sel.disabled)};
+ const sync=()=>{search.disabled=sel.disabled;search.setAttribute("aria-disabled",String(sel.disabled));list.setAttribute("aria-disabled",String(sel.disabled));list.hidden=sel.disabled;host.classList.toggle("disabled",sel.disabled)};
  const refreshManager=async()=>{if(!managerKey||!window.AryaModernControls?.listProvider)return;const id=++version;const rows=await window.AryaModernControls.listProvider.load(managerKey,search.value.trim());if(id!==version)return;managerRows=rows||[];const selected=[...sel.selectedOptions].map(x=>x.value),placeholder=sel.querySelector("option[value='']")?.textContent||"";sel.innerHTML=placeholder?'<option value="">'+placeholder+'</option>':'';managerRows.forEach(x=>{const o=document.createElement("option");o.value=String(x.value);o.textContent=x.label;o.disabled=x.disabled===true;o.selected=selected.includes(o.value);sel.appendChild(o)});draw()};
  const draw=()=>{
   sync();const query=normalizeControlText(search.value);list.replaceChildren();

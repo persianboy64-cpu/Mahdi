@@ -92,6 +92,7 @@ try {
   const listCount = await list.locator('option').count();
   await listHost.locator('.arya-listbox-search').fill('سوخت یک');
   console.log('LISTBOX_FILTER_DIAGNOSTICS ' + JSON.stringify(await page.evaluate(() => { const select = document.querySelector('#listFuel'); return { query: document.querySelector('.arya-listbox-search')?.value, parentClass: select?.parentElement?.className, parentRows: select?.parentElement?.querySelectorAll('.arya-listbox-row').length, options: [...(select?.options || [])].map(x => x.textContent), rows: [...document.querySelectorAll('.arya-listbox-row')].map(x => x.textContent) }; })));
+  await page.waitForFunction(() => document.querySelectorAll('.arya-listbox-row').length === 1);
   assert.equal(await list.locator('option').count(), listCount, 'ListBox search must not remove native options');
   assert.deepEqual(await list.evaluate(el => [...el.selectedOptions].map(x => x.value)), ['سوخت دو'], 'ListBox search must preserve multi-selection');
 
@@ -101,7 +102,6 @@ try {
   await listHost.locator('.arya-listbox-search').fill('سوخت تازه');
   await listHost.locator('.arya-control-clear').click();
   assert.equal(await listHost.locator('.arya-listbox-search').inputValue(), '', 'ListBox clear action must clear its search field');
-  await page.waitForFunction(() => document.querySelectorAll('.arya-listbox-row').length === 1);
   assert.equal(await listHost.locator('.arya-listbox-row').count(), 1, 'ListBox must filter rendered rows only');
 
   // Native browser time and number chrome must be replaced by the custom TextBox modules.

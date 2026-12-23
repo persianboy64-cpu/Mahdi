@@ -1910,7 +1910,7 @@ const aryaListManager={
  async restore(key,item){
   if(!this.canManage())throw new Error('سطح دسترسی برای فعال‌سازی کافی نیست.');
   if(key==='contractors'){go('contractors');$('contractorStatusDate').value=new Date().toISOString().slice(0,10);refreshDateControls();await setContractorStatus(item.id,true);return}
-  const routes={'pellas':'/api/pellas/','base-categories':'/api/base-categories/','base-categories-id':'/api/base-categories/','base-categories-name':'/api/base-categories/','fuel-types':'/api/fuel/types/','devices':'/api/devices/'};
+  const routes={'pellas':'/api/pellas/','base-categories':'/api/base-categories/','base-categories-id':'/api/base-categories/','base-categories-name':'/api/base-categories/','fuel-types':'/api/fuel/types/','devices':'/api/devices/','devices-all':'/api/devices/'};
   await api(routes[key]+item.id+'/status',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({isActive:true})});
   await this.refresh(key);
  }

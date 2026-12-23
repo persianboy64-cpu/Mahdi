@@ -110,22 +110,22 @@ function enhanceSelect(sel){
  input.autocomplete="off";input.spellcheck=false;input.placeholder="برای جستجو حروف یا عدد تایپ کنید…";
  input.setAttribute("role","combobox");input.setAttribute("aria-autocomplete","list");input.setAttribute("aria-expanded","false");
  input.setAttribute("aria-label",sel.getAttribute("aria-label")||sel.getAttribute("name")||"جستجو و انتخاب");
+ const entry=document.createElement("div");entry.className="arya-control-entry";
+ const add=document.createElement("button");add.type="button";add.className="arya-control-action arya-control-add";add.textContent="+";add.title="افزودن";add.setAttribute("aria-label","افزودن مورد");add.setAttribute("data-arya-internal","true");
+ const clear=document.createElement("button");clear.type="button";clear.className="arya-control-action arya-control-clear";clear.textContent="×";clear.title="خالی کردن";clear.setAttribute("aria-label","خالی کردن");clear.setAttribute("data-arya-internal","true");
+ entry.append(add,input,clear);
  const popup=document.createElement("div");popup.className="arya-combo-popup";popup.setAttribute("role","listbox");
- host.append(input,popup);
+ host.append(entry,popup);
  const managerKey=sel.dataset.aryaList||"";let managerRows=[],shown=[],active=-1,request=0;
  const managerButton=(label,title,cls,fn)=>{const b=document.createElement("button");b.type="button";b.className="arya-list-action "+cls;b.textContent=label;b.title=title;b.setAttribute("aria-label",title);b.setAttribute("data-arya-internal","true");b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();fn()});return b};
  const selectedText=()=>((sel.options[sel.selectedIndex]||{}).text||"").trim();
- const sync=()=>{if(document.activeElement!==input)input.value=selectedText();input.disabled=sel.disabled;input.setAttribute("aria-required",String(sel.required));input.setAttribute("aria-disabled",String(sel.disabled));};
+ const sync=()=>{if(document.activeElement!==input)input.value=selectedText();input.disabled=sel.disabled;add.hidden=!managerKey||!window.AryaModernControls?.listProvider?.canManage?.();add.disabled=sel.disabled||!input.value.trim();clear.hidden=!input.value&&!sel.value;clear.disabled=sel.disabled;entry.classList.toggle("has-value",!!input.value);input.setAttribute("aria-required",String(sel.required));input.setAttribute("aria-disabled",String(sel.disabled));};
  const close=()=>{host.classList.remove("open");input.setAttribute("aria-expanded","false");active=-1;};
  const choose=index=>{const item=shown[index];if(!item)return;sel.selectedIndex=item.index;dispatch(sel,"input");dispatch(sel,"change");input.value=selectedText();close();input.focus();};
  const render=()=>{
   const query=input.value,options=Array.from(sel.options).map((o,index)=>({o,index,label:o.textContent.trim(),managed:managerRows.find(x=>String(x.value)===String(o.value))})).filter(x=>(managerKey||!x.o.disabled)&&x.label);
   shown=(query?options.map(x=>({...x,rank:scoreControlOption(x.label,query)})).filter(x=>x.rank>=0).sort((a,b)=>a.rank-b.rank||a.index-b.index):options).slice(0,100);
   popup.replaceChildren();active=-1;
-  if(managerKey&&window.AryaModernControls?.listProvider?.canManage?.()){
-   const add=managerButton("+","افزودن مورد جدید","arya-list-add",()=>Promise.resolve(window.AryaModernControls.listProvider.add(managerKey)).then(refreshManager).catch(window.AryaModernControls.listProvider.error||(()=>{})));
-   popup.append(add);
-  }
   if(!shown.length){const empty=document.createElement("div");empty.className="arya-combo-empty";empty.textContent="موردی پیدا نشد";popup.appendChild(empty);return;}
   shown.forEach((item,index)=>{
    const row=document.createElement("div");row.className="arya-combo-row";
@@ -154,11 +154,14 @@ function enhanceSelect(sel){
   if([...sel.options].some(o=>o.value===current))sel.value=current;
   render();sync();
  };
- const open=async(preserveQuery=false)=>{if(sel.disabled)return;host.classList.add("open");input.setAttribute("aria-expanded","true");if(!preserveQuery)input.value="";if(managerKey&&window.AryaModernControls?.listProvider)await refreshManager();else render();};
+ const open=async(preserveQuery=false)=>{if(sel.disabled)return;host.classList.add("open");input.setAttribute("aria-expanded","true");if(!preserveQuery)input.value="";if(managerKey&&window.AryaModernControls?.listProvider)await refreshManager();else render();sync();};
+ const addItem=async()=>{const name=input.value.trim();if(!managerKey||!name||!window.AryaModernControls?.listProvider?.canManage?.())return;add.disabled=true;try{await window.AryaModernControls.listProvider.add(managerKey,name);await refreshManager();const found=managerRows.find(x=>normalizeControlText(x.label)===normalizeControlText(name));if(found){sel.value=String(found.value);dispatch(sel,"input");dispatch(sel,"change");input.value=selectedText();close()}else{input.value="";render()}}catch(e){window.AryaModernControls.listProvider.error?.(e)}finally{sync()}};
+ add.addEventListener("mousedown",e=>e.preventDefault());add.addEventListener("click",addItem);
+ clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",()=>{sel.value="";dispatch(sel,"input");dispatch(sel,"change");input.value="";sync();open(true);input.focus()});
  input.addEventListener("focus",()=>open());
  input.addEventListener("blur",()=>{setTimeout(()=>{if(!popup.contains(document.activeElement)){close();sync()}},0)});
  input.addEventListener("click",()=>{if(!host.classList.contains("open"))open()});
- input.addEventListener("input",()=>{if(!host.classList.contains("open")){open(true);return}render()});
+ input.addEventListener("input",()=>{if(sel.value){sel.value="";dispatch(sel,"input");dispatch(sel,"change")}sync();if(!host.classList.contains("open")){open(true);return}render()});
  input.addEventListener("keydown",event=>{
   if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();if(!host.classList.contains("open"))open();if(!shown.length)return;active=(active+(event.key==="ArrowDown"?1:-1)+shown.length)%shown.length;popup.querySelectorAll(".arya-combo-option").forEach((b,i)=>{b.classList.toggle("active",i===active);if(i===active)b.focus()})}
   else if(event.key==="Enter"&&host.classList.contains("open")){event.preventDefault();if(active<0&&shown.length===1)active=0;if(active>=0)choose(active)}

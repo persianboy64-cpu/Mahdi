@@ -1456,6 +1456,9 @@ app.MapPost("/diagnostics/ingest", (DiagnosticIngestBatch batch, HttpContext con
     return Results.Accepted(value: new { accepted = safeEvents.Count });
 }).WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(262144));
 
+// اجرای یک‌باره داده‌ساز فقط با متغیر محیطی صریح و نشانگر پایگاه‌داده کنترل می‌شود.
+await AryaTestDataSeeder.RunIfEnabledAsync(app.Services, app.Configuration);
+
 app.Run();
 
 public partial class Program { }

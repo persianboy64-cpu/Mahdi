@@ -4,7 +4,7 @@
 const mark="data-arya-modern";
 const dispatch=(el,type)=>el.dispatchEvent(new Event(type,{bubbles:true}));
 const textTypes=new Set(["text","number","email","tel","search","date","url","password"]);
-const latinDigits=value=>String(value??"").replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)>0x660&&c.charCodeAt(0)<0x66a?c.charCodeAt(0)-0x660:c.charCodeAt(0)-0x6f0));
+const latinDigits=value=>String(value??"").replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)>=0x660&&c.charCodeAt(0)<=0x669?c.charCodeAt(0)-0x660:c.charCodeAt(0)-0x6f0));
 function validNationalCode(value){
  const code=latinDigits(value).replace(/\D/g,"");
  if(!/^\d{10}$/.test(code)||/^(\d)\1{9}$/.test(code))return false;

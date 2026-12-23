@@ -257,13 +257,42 @@ function enhanceTime(el){
 }
 registerControl("date",".date-display:not([data-arya-modern]):not([data-arya-internal])",enhanceDate);
 registerControl("time","input[type=time]:not([data-arya-modern]):not([data-arya-internal])",enhanceTime);
+
+/* وضعیت: ماژول‌های دکمه، انتخاب‌گرها و بارگذاری فایل در رجیستری مرکزی آریا؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+function enhanceButton(el){
+ if(el.hasAttribute(mark))return;
+ el.setAttribute(mark,"button");el.classList.add("arya-modern-button");
+}
+function enhanceChoice(el){
+ if(el.hasAttribute(mark))return;
+ el.setAttribute(mark,el.type==="radio"?"radio":"checkbox");el.classList.add("arya-modern-choice");
+ el.setAttribute("aria-checked",String(!!el.checked));
+ const sync=()=>el.setAttribute("aria-checked",String(!!el.checked));
+ el.addEventListener("change",sync);el.addEventListener("input",sync);
+}
+function enhanceFile(el){
+ if(el.hasAttribute(mark))return;
+ el.setAttribute(mark,"file");
+ const host=document.createElement("span");host.className="arya-modern-file";
+ el.parentNode.insertBefore(host,el);host.appendChild(el);
+ const button=document.createElement("button");button.type="button";button.className="arya-file-trigger arya-modern-button";button.textContent="انتخاب فایل";
+ const name=document.createElement("span");name.className="arya-file-name";name.textContent="فایلی انتخاب نشده است";
+ host.append(button,name);
+ const sync=()=>{button.disabled=el.disabled;host.classList.toggle("disabled",el.disabled);name.textContent=el.files?.length?[...el.files].map(f=>f.name).join("، "):"فایلی انتخاب نشده است"};
+ button.addEventListener("click",()=>{if(!el.disabled)el.click()});el.addEventListener("change",sync);el.form?.addEventListener("reset",()=>setTimeout(sync,0));sync();
+}
+registerControl("button",'button:not([data-arya-modern]):not([data-arya-internal])',enhanceButton);
+registerControl("checkbox",'input[type="checkbox"]:not([data-arya-modern]):not([data-arya-internal])',enhanceChoice);
+registerControl("radio",'input[type="radio"]:not([data-arya-modern]):not([data-arya-internal])',enhanceChoice);
+registerControl("file",'input[type="file"]:not([data-arya-modern]):not([data-arya-internal])',enhanceFile);
+
 function scan(root=document){
  for(const module of controlModules.values())root.querySelectorAll(module.selector).forEach(module.enhance);
- if(root.matches?.("input,textarea,select,.date-display")&&!root.hasAttribute(mark)){
+ if(root.matches?.("input,textarea,select,button,.date-display")&&!root.hasAttribute(mark)){
   for(const module of controlModules.values())if(root.matches(module.selector)){module.enhance(root);break}
  }
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(),{once:true});else scan();
-new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.("input,textarea,select"))scan(n.parentNode||document);else scan(n)}}))).observe(document.documentElement,{childList:true,subtree:true});
-window.AryaModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),register:registerControl,modules:()=>[...controlModules.keys()],version:"1.7.4"};
+new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.("input,textarea,select,button,.date-display"))scan(n.parentNode||document);else scan(n)}}))).observe(document.documentElement,{childList:true,subtree:true});
+window.AryaModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),register:registerControl,modules:()=>[...controlModules.keys()],listProvider:null,configureLists(provider){this.listProvider=provider;document.querySelectorAll("select[data-arya-list]").forEach(sel=>{if(sel.dataset.aryaListBound)return;sel.dataset.aryaListBound="true";sel.addEventListener("focus",()=>this.listProvider?.load?.(sel.dataset.aryaList,"").catch(this.listProvider.error||(()=>{})))})},version:"1.8.0"};
 })();

@@ -128,7 +128,7 @@ for (const chartType of ['hbar','line','area','scatter','pie','donut','radar','g
 assert.ok(chartBuilder.includes("png.onclick=") && chartBuilder.includes("svg.onclick="), 'PNG and SVG exports must be available.');
 assert.ok(chartBuilder.includes("localStorage.setItem('chart'"), 'Chart settings persistence is missing.');
 assert.ok(chartBuilder.includes("localStorage.getItem('arya-chart-data')"), 'Report data import is missing.');
-assert.ok(chartBuilder.includes("o.rtl") && chartBuilder.includes("o.persian"), 'Persian and RTL chart options are missing.');
+assert.ok(chartEngineCode.includes("o.rtl") && chartEngineCode.includes("o.persian"), 'Persian and RTL chart options are missing from the shared engine.');
 assert.ok(chartBuilder.includes("function parse()") && chartBuilder.includes("function draw()"), 'Chart data parsing or rendering is missing.');
 assert.ok(html.includes('dir="rtl"') && html.includes('lang="fa"'), 'Arya UI must remain Persian RTL.');
 assert.ok(html.includes('function openAryaChartBuilder()'), 'Report chart launch action is missing.');

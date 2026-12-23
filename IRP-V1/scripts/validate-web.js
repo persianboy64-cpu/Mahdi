@@ -70,6 +70,27 @@ assert.ok(controlsCode.includes('data-arya-internal'), 'Internal picker controls
 assert.ok(controlsCode.includes(':not([data-arya-internal])'), 'Central registry must exclude internal control widgets.');
 
 
+const updaterPagePath = htmlPath.replace('index.html', 'update-manager.html');
+const desktopDialogPath = htmlPath.replace('index.html', 'desktop-dialog.html');
+const updaterPage = fs.readFileSync(updaterPagePath, 'utf8');
+const desktopDialog = fs.readFileSync(desktopDialogPath, 'utf8');
+for (const page of [updaterPage, desktopDialog]) {
+ assert.ok(page.includes('/css/modern-controls-v2.css?v=2.0.0'), 'Windows auxiliary pages must load Modern Controls 2 styles.');
+ assert.ok(page.includes('/js/modern-controls-v2.js?v=2.0.0'), 'Windows auxiliary pages must load the unified Modern Controls 2 bundle.');
+}
+assert.ok(updaterPage.includes('arya-updater-action') && updaterPage.includes('arya-updater-state'), 'Updater WebView2 bridge is missing.');
+assert.ok(desktopDialog.includes('arya-dialog-result'), 'Desktop dialog WebView2 bridge is missing.');
+const desktopCodePath = htmlPath.replace('IRP.Api/wwwroot/index.html', 'IRP.Desktop/MainWindow.cs');
+const desktopCode = fs.readFileSync(desktopCodePath, 'utf8');
+assert.ok(desktopCode.includes('WebView2') && desktopCode.includes('arya-desktop-status'), 'Windows shell must use the Modern Controls 2 status surface.');
+assert.doesNotMatch(desktopCode, /ToolStrip|StatusStrip|UpdateProgressDialog/, 'Legacy native status controls must be removed.');
+const updaterCodePath = htmlPath.replace('IRP.Api/wwwroot/index.html', 'IRP.Updater/UpdateManagerForm.cs');
+const updaterCode = fs.readFileSync(updaterCodePath, 'utf8');
+assert.ok(updaterCode.includes('WebView2') && updaterCode.includes('update-manager.html'), 'Standalone updater must use the Modern Controls 2 WebView2 surface.');
+assert.doesNotMatch(updaterCode, /new (?:Button|TextBox|Label|ProgressBar)\\s*\\(/, 'Legacy updater controls must be removed.');
+const messageCodePath = htmlPath.replace('IRP.Api/wwwroot/index.html', 'IRP.Desktop/FormMessageBox.cs');
+const messageCode = fs.readFileSync(messageCodePath, 'utf8');
+assert.ok(messageCode.includes('WebDialogForm') && messageCode.includes('WebView2'), 'Desktop message and prompt dialogs must use Modern Controls 2.');
 const chartBuilderPath = htmlPath.replace('index.html', 'chart-builder.html');
 const chartBuilder = fs.readFileSync(chartBuilderPath, 'utf8');
 const chartScripts = [...chartBuilder.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];

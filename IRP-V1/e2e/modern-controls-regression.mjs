@@ -100,6 +100,7 @@ try {
   await listHost.locator('.arya-listbox-search').fill('سوخت تازه');
   await listHost.locator('.arya-control-clear').click();
   assert.equal(await listHost.locator('.arya-listbox-search').inputValue(), '', 'ListBox clear action must clear its search field');
+  await page.waitForFunction(() => document.querySelector('#listFuel')?.parentElement?.querySelectorAll('.arya-listbox-row').length === 1);
   assert.equal(await listHost.locator('.arya-listbox-row').count(), 1, 'ListBox must filter rendered rows only');
 
   // Native browser time and number chrome must be replaced by the custom TextBox modules.

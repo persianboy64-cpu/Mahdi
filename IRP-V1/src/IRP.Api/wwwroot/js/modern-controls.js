@@ -89,8 +89,8 @@ function enhanceText(el){
   else if(mode==="integer"&&v&&!/^-?\d+$/.test(v))error="عدد صحیح نادرست است";
   else if(mode==="decimal"&&v&&!/^-?\d+(?:[.,]\d+)?$/.test(v))error="عدد اعشاری نادرست است";
   else if(mode==="money"&&v&&!/^[\d,]+$/.test(v))error="مبلغ نادرست است";
-  else if(["integer","decimal","money"].includes(mode)&&v&&Number(digits(v))<Number(el.min||"-Infinity"))error="مقدار کمتر از حداقل مجاز است";
-  else if(["integer","decimal","money"].includes(mode)&&v&&el.max!==""&&Number(digits(v))>Number(el.max))error="مقدار بیشتر از حداکثر مجاز است";
+  else if(["integer","decimal","money"].includes(mode)&&v&&Number(latinDigits(v).replace(/,/g,""))<Number(el.min||"-Infinity"))error="مقدار کمتر از حداقل مجاز است";
+  else if(["integer","decimal","money"].includes(mode)&&v&&el.max!==""&&Number(latinDigits(v).replace(/,/g,""))>Number(el.max))error="مقدار بیشتر از حداکثر مجاز است";
   else if(mode==="date"&&v&&!jalaliDateIsValid(v))error="تاریخ شمسی نادرست است";
   else if(mode==="time"&&v&&!/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(v))error="ساعت نادرست است";
   else if((mode==="email"||el.type==="email")&&v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))error="ایمیل نادرست است";

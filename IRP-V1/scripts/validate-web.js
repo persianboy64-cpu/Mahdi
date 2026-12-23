@@ -21,30 +21,30 @@ assert.ok(loginStart >= 0 && logoutStart > loginStart, 'Could not isolate login(
 const loginCode = clientCode.slice(loginStart, logoutStart);
 assert.doesNotMatch(loginCode, /await\s+boot\s*\(/, 'Login must not wait for dashboard loading.');
 
-const controlsJsPath = htmlPath.replace('index.html', 'js/modern-controls.js');
-const controlsCssPath = htmlPath.replace('index.html', 'css/modern-controls.css');
+const controlsJsPath = htmlPath.replace('index.html', 'js/modern-controls-v2.js');
+const controlsCssPath = htmlPath.replace('index.html', 'css/modern-controls-v2.css');
 const chartEnginePath = htmlPath.replace('index.html', 'js/arya-chart-engine.js');
 const serviceWorkerPath = htmlPath.replace('index.html', 'sw.js');
 const apiPath = htmlPath.replace('wwwroot/index.html', 'Program.cs');
 const apiCode = fs.readFileSync(apiPath, 'utf8');
-assert.ok(html.includes('/js/modern-controls.js?v='), 'Modern controls script must be loaded by the application.');
-assert.ok(html.includes('/css/modern-controls.css?v='), 'Modern controls stylesheet must be loaded by the application.');
-assert.match(html, /modern-controls\.js\?v=2\.2\.1/, 'The application must load the current central controls module.');
-assert.match(html, /<script src="\/js\/modern-controls\.js\?v=2\.2\.1" defer><\/script>\s*<script>/, 'List manager must be in a separate inline script.');
-const externalControlsTag = html.match(/<script src="\/js\/modern-controls\.js[^>]*><\/script>/);
+assert.ok(html.includes('/js/modern-controls-v2.js?v='), 'Modern controls script must be loaded by the application.');
+assert.ok(html.includes('/css/modern-controls-v2.css?v='), 'Modern controls stylesheet must be loaded by the application.');
+assert.match(html, /modern-controls-v2\.js\?v=2\.0\.0/, 'The application must load the current central controls module.');
+assert.match(html, /<script src="\/js\/modern-controls-v2\.js\?v=2\.0\.0" defer><\/script>\s*<script>/, 'List manager must be in a separate inline script.');
+const externalControlsTag = html.match(/<script src="\/js\/modern-controls-v2\.js[^>]*><\/script>/);
 assert.ok(externalControlsTag && !externalControlsTag[0].includes('aryaListManager'), 'External controls script must be a closed external tag without inline manager source.');
 assert.ok(!html.includes('id="scaleCodeSlicer" data-arya-list="devices"'), 'Scale slicer must not be a managed CRUD list.');
 assert.ok(html.includes("key.startsWith('base-categories')||key==='fuel-types'"), 'Remove must cover both base category aliases.');
-assert.match(html, /modern-controls\.css\?v=2\.2\.0/, 'The application must load the current central controls stylesheet.');
+assert.match(html, /modern-controls-v2\.css\?v=2\.0\.0/, 'The application must load the current central controls stylesheet.');
 const controlsCode = fs.readFileSync(controlsJsPath, 'utf8');
 const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
 const chartEngineCode = fs.readFileSync(chartEnginePath, 'utf8');
 const serviceWorkerCode = fs.readFileSync(serviceWorkerPath, 'utf8');
 new Function(chartEngineCode);
-assert.ok(html.includes('/js/arya-chart-engine.js?v=1.0.1'), 'Shared chart engine must be loaded by the application.');
+assert.ok(fs.readFileSync(htmlPath.replace('index.html', 'chart-builder.html'), 'utf8').includes('/js/arya-chart-engine.js?v=1.0.1'), 'Shared chart engine must be loaded by the chart builder.');
 assert.ok(chartEngineCode.includes('window.AryaChartEngine') && chartEngineCode.includes("type=='gauge'"), 'Shared chart engine must expose the reference chart types.');
-assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v28'/, 'PWA shell cache must be refreshed for the new controls and chart engine.');
-for (const asset of ['/chart-builder.html', '/css/modern-controls.css?v=2.2.0', '/js/modern-controls.js?v=2.2.1', '/js/arya-chart-engine.js?v=1.0.1']) assert.ok(serviceWorkerCode.includes(asset), `PWA shell must cache ${asset} for offline use.`);
+assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v31'/, 'PWA shell cache must be refreshed for the new controls and chart engine.');
+for (const asset of ['/chart-builder.html', '/css/modern-controls-v2.css?v=2.0.0', '/js/modern-controls-v2.js?v=2.0.0', '/js/arya-chart-engine.js?v=1.0.1']) assert.ok(serviceWorkerCode.includes(asset), `PWA shell must cache ${asset} for offline use.`);
 new Function(controlsCode);
 
 assert.ok(controlsCode.includes('registerControl("button"'), 'Modern button registration is missing.');
@@ -118,6 +118,8 @@ const chartBuilder = fs.readFileSync(chartBuilderPath, 'utf8');
 const chartScripts = [...chartBuilder.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 assert.ok(chartScripts.length > 0, 'Chart builder must contain its chart engine.');
 for (const match of chartScripts) new Function(match[1]);
+assert.ok(chartBuilder.includes('/js/modern-controls-v2.js?v=2.0.0'), 'Chart builder must load Modern Controls 2.');
+assert.doesNotMatch(chartBuilder, /\/js\/modern-controls\.js\?v=/, 'Chart builder must not load legacy controls.');
 assert.ok(chartBuilder.includes('arya-chart-data'), 'Chart builder must accept report data from Arya.');
 assert.match(clientCode, /function openAryaChartBuilder\s*\(/, 'Arya report-to-chart bridge is missing.');
 assert.match(clientCode, /const columns=\[0,1,2,3,7,8,9\]/, 'Monthly contractor report chart mapping is missing.');
@@ -133,6 +135,11 @@ assert.ok(chartBuilder.includes("function parse()") && chartBuilder.includes("fu
 assert.ok(html.includes('dir="rtl"') && html.includes('lang="fa"'), 'Arya UI must remain Persian RTL.');
 assert.ok(html.includes('function openAryaChartBuilder()'), 'Report chart launch action is missing.');
 assert.ok(controlsCode.includes('textTypes') && controlsCode.includes('textarea'), 'Text input and textarea coverage is missing.');
+assert.ok(controlsCode.includes('window.AryaModernControlsV2') && controlsCode.includes('arya-v2-combo-field'), 'Modern Controls 2 combo bridge is missing.');
+assert.ok(controlsCss.includes('arya-v2-combo-field') && controlsCss.includes('arya-v2-list-clear'), 'Modern Controls 2 visual layer is missing.');
+assert.doesNotMatch(html, /\/js\/modern-controls\.js\?v=/, 'Legacy controls script must not be loaded.');
+assert.doesNotMatch(html, /\/css\/modern-controls\.css\?v=/, 'Legacy controls stylesheet must not be loaded.');
+
 assert.ok(controlsCode.includes('select[multiple]'), 'Multi-select controls are not registered.');
 
 

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 const html = readFileSync(new URL('../src/IRP.Api/wwwroot/index.html', import.meta.url), 'utf8');
-const controls = readFileSync(new URL('../src/IRP.Api/wwwroot/js/modern-controls.js', import.meta.url), 'utf8');
+const controls = readFileSync(new URL('../src/IRP.Api/wwwroot/js/modern-controls-v2.js', import.meta.url), 'utf8');
 const chartEngine = readFileSync(new URL('../src/IRP.Api/wwwroot/js/arya-chart-engine.js', import.meta.url), 'utf8');
 const managerMatch = html.match(/const aryaListManager=(\{[\s\S]*?\n\});/);
 assert.ok(managerMatch, 'Could not extract the actual Arya list manager from index.html');
@@ -88,7 +88,7 @@ try {
     donut.querySelector('[data-chart-index="1"]')?.dispatchEvent(new MouseEvent('click',{bubbles:true}));
     return {version:AryaChartEngine.version,gaugeText:[...gauge.querySelectorAll('text')].map(x=>x.textContent),gaugePaths:gauge.querySelectorAll('path').length,donutSlices:donut.querySelectorAll('[data-chart-index]').length,linePoints:line.querySelectorAll('[data-chart-index]').length,selected};
   });
-  assert.equal(chartResults.version,'1.0.1','Shared chart engine version mismatch');
+  assert.equal(chartResults.version,'1.1.0','Shared chart engine version mismatch');
   assert.ok(chartResults.gaugePaths>=5&&chartResults.gaugeText.includes('E')&&chartResults.gaugeText.includes('F'),'Reference fuel gauge did not render');
   assert.equal(chartResults.donutSlices,2,'Donut chart must render each category as a selectable slice');
   assert.equal(chartResults.linePoints,2,'Line chart must render each data point');

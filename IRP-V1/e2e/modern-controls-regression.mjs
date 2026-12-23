@@ -16,7 +16,7 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.setContent(`
     <!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"></head><body>
-      <select id="comboPella" data-arya-list="pellas"><option value="">انتخاب</option><option value="P1">پله یک</option></select>
+      <select id="comboPella" data-arya-list="pellas"><option value="">انتخاب</option><option value="پله یک">پله یک</option></select>
       <select id="listFuel" multiple data-arya-list="fuel-types"><option value="F1">سوخت یک</option><option value="F2">سوخت دو</option></select>
       <select id="categoryId" data-arya-list="base-categories-id"></select>
       <select id="categoryName" data-arya-list="base-categories-name"></select>
@@ -27,14 +27,14 @@ try {
     </body></html>`);
   await page.addScriptTag({ content: controls });
   await page.evaluate(source => {
-    window.currentUserRole = 'Admin';
+    window.currentUserRole = 'Admin';\n    window.$ = () => ({ value: '' });\n    window.refreshDateControls = () => {};
     window.__calls = [];
     window.__delegations = [];
     const rowsByPath = {
       '/api/pellas': [{ id: 11, name: 'پله یک', isActive: true }],
       '/api/base-categories': [{ id: 22, name: 'دسته یک', isActive: true }],
       '/api/base-mappings': [{ id: 33, cargoType: 'کلینکر', pella: 'پله یک', baseName: 'مبنا', baseCategoryName: 'دسته' }],
-      '/api/fuel/types/manage': [{ id: 44, name: 'سوخت یک', isActive: true }],
+      '/api/fuel/types/manage': [{ id: 44, name: 'سوخت یک', isActive: true }, { id: 45, name: 'سوخت دو', isActive: true }],
       '/api/devices': [{ id: 55, code: 'D-55', name: 'لودر', isActive: false, canDelete: true }],
       '/api/contractors': [{ id: 66, name: 'پیمانکار', isActive: false, canDelete: true }]
     };
@@ -63,11 +63,11 @@ try {
   const combo = page.locator('#comboPella').locator('xpath=..').locator('.arya-combo-input');
   await combo.click();
   await page.waitForFunction(() => document.querySelectorAll('#comboPella option').length === 2);
-  await page.locator('#comboPella').evaluate(el => { el.value = 'P1'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.locator('#comboPella').evaluate(el => { el.value = 'پله یک'; el.dispatchEvent(new Event('change', { bubbles: true })); });
   const comboCount = await page.locator('#comboPella option').count();
   await combo.fill('متن-بدون-نتیجه');
   await combo.press('Escape');
-  assert.equal(await page.locator('#comboPella').inputValue(), 'P1', 'ComboBox Escape/search must preserve selected native value');
+  assert.equal(await page.locator('#comboPella').inputValue(), 'پله یک', 'ComboBox Escape/search must preserve selected native value');
   assert.equal(await page.locator('#comboPella option').count(), comboCount, 'ComboBox search must not replace native options');
 
   // The actual enhanced ListBox must retain every option and every selected value while filtering.
@@ -78,7 +78,7 @@ try {
   const listCount = await list.locator('option').count();
   await listHost.locator('.arya-listbox-search').fill('سوخت یک');
   assert.equal(await list.locator('option').count(), listCount, 'ListBox search must not remove native options');
-  assert.deepEqual(await list.evaluate(el => [...el.selectedOptions].map(x => x.value)), ['F2'], 'ListBox search must preserve multi-selection');
+  assert.deepEqual(await list.evaluate(el => [...el.selectedOptions].map(x => x.value)), ['سوخت دو'], 'ListBox search must preserve multi-selection');
   assert.equal(await listHost.locator('.arya-listbox-row').count(), 1, 'ListBox must filter rendered rows only');
 
   const runManager = (method, ...args) => page.evaluate(({ method, args }) => window.__runManager(method, ...args), { method, args });

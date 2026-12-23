@@ -117,8 +117,9 @@ internal sealed class WebDialogForm : Form
             _web.CoreWebView2.Navigate("https://arya.local/desktop-dialog.html" + query);
             _initialized = true;
         }
-        catch
+        catch (Exception ex)
         {
+            try { MessageBox.Show(this, "نمایش پیام در رابط آریا انجام نشد.\\n\\n" + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error); } catch { }
             DialogResult = DialogResult.Cancel;
             Close();
         }

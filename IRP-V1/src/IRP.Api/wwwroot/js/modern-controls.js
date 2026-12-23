@@ -46,7 +46,7 @@ function jalaliDateIsValid(value){
  return false;
 }
 function enhanceText(el){
- if(el.hasAttribute(mark)||el.hasAttribute("data-arya-internal")||el.matches(".date-display")||el.type==="time"||el.type==="hidden"||el.type==="file"||el.type==="checkbox"||el.type==="radio"||el.type==="submit"||el.type==="button"||el.type==="range"||el.type==="color")return;
+ if(el.hasAttribute(mark)||el.hasAttribute("data-arya-internal")||el.matches(".date-display")||el.type==="time"||el.type==="date"||el.type==="hidden"||el.type==="file"||el.type==="checkbox"||el.type==="radio"||el.type==="submit"||el.type==="button"||el.type==="range"||el.type==="color")return;
  if(!textTypes.has((el.type||"text").toLowerCase())&&!el.matches("textarea"))return;
  el.setAttribute(mark,"text");
  const inferred=el.type==="number"?(el.step==="1"?"integer":"decimal"):(el.type||"text");
@@ -78,6 +78,7 @@ function enhanceText(el){
   else if(raw!==el.value)setValue(raw);
  };
  const refresh=()=>{host.classList.toggle("has-value",!!el.value&&!el.readOnly&&!el.disabled);clear.disabled=el.disabled||el.readOnly;};
+ const originalTitle=el.getAttribute("title");
  const validate=()=>{
   const v=latin(el.value||"").trim();let error="";
   if(el.required&&!v)error="این فیلد الزامی است";
@@ -90,7 +91,7 @@ function enhanceText(el){
   else if(mode==="time"&&v&&!/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(v))error="ساعت نادرست است";
   else if((mode==="email"||el.type==="email")&&v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))error="ایمیل نادرست است";
   host.classList.toggle("arya-invalid",!!error);el.setAttribute("aria-invalid",String(!!error));el.setCustomValidity(error);
-  if(error)el.title=error;else el.removeAttribute("title");
+  if(error)el.title=error;else if(originalTitle!==null)el.title=originalTitle;else el.removeAttribute("title");
   return !error;
  };
  el.addEventListener("input",()=>{formatInput();refresh();if(el.getAttribute("aria-invalid")==="true")validate()});

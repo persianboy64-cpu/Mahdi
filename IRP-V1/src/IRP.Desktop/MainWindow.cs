@@ -817,7 +817,14 @@ if ($LASTEXITCODE -le 7) {
             var root = document.RootElement;
             if (!root.TryGetProperty("type", out var typeElement)) return;
             var type = typeElement.GetString();
-            if (type == "arya-diagnostic")
+            if (type == "arya-desktop-action")
+            {
+                var action = root.TryGetProperty("action", out var actionElement) ? actionElement.GetString() : "";
+                if (action == "cancelUpdate" || action == "stopUpdate") CancelUpdateDownload();
+                else if (action == "rollback") RollbackToPreviousVersion();
+                else if (action == "diagnostics") ShowDiagnostics();
+            }
+            else if (type == "arya-diagnostic")
             {
                 var name = root.TryGetProperty("name", out var eventName) ? eventName.GetString() : "unknown";
                 var details = root.TryGetProperty("details", out var eventDetails) ? eventDetails.Clone() : default;

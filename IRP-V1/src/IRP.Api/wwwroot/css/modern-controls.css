@@ -427,3 +427,19 @@ input.arya-modern-choice:disabled{opacity:.5;cursor:not-allowed}
   min-height:40px!important;
  }
 }
+
+
+/* وضعیت: همسان‌سازی ابعاد کنترل‌ها با ModernControls.cs و نمایش حداکثر ۴ ردیف؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* اندازه‌های مرجع C#: ارتفاع ورودی ۳۸px و ارتفاع هر ردیف فهرست ۳۴px. */
+.arya-modern-field{height:38px!important;min-height:38px!important;border-radius:8px!important}
+.field>.arya-modern-field{height:38px!important;min-height:38px!important}
+.arya-modern-field input:not([type=checkbox]):not([type=radio]){min-height:0!important}
+.arya-control-entry{height:38px!important;min-height:38px!important;border-radius:8px!important}
+.field>.arya-modern-combo .arya-control-entry,.field>.arya-modern-listbox .arya-control-entry{height:38px!important;min-height:38px!important}
+.arya-modern-combo .arya-combo-popup,.irp-form-base .field .arya-modern-combo .arya-combo-popup{max-height:146px!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+.arya-modern-combo .arya-combo-row,.arya-modern-combo .arya-combo-option{min-height:34px!important;height:34px!important}
+.arya-modern-listbox .arya-listbox-options,.irp-form-base .field .arya-modern-listbox .arya-listbox-options,.field>.arya-modern-listbox .arya-listbox-options{max-height:138px!important;overflow-y:auto!important;overscroll-behavior:contain!important;gap:0!important}
+.arya-modern-listbox .arya-listbox-row,.arya-modern-listbox .arya-listbox-option{min-height:34px!important;height:34px!important}
+.arya-modern-time{height:38px!important;min-height:38px!important}
+.arya-modern-time>.arya-modern-field{height:38px!important;min-height:38px!important}
+.arya-modern-time>input[type=time]{min-height:38px!important}

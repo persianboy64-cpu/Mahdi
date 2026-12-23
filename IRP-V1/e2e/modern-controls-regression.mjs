@@ -74,9 +74,9 @@ try {
   await addText.locator('xpath=..').locator('.arya-text-add').click();
   assert.equal(await page.evaluate(() => window.__textAddValue), 'افزودن آزمایشی', 'ModernTextBox ShowAdd must raise the add event');
   const single = page.locator('#singleList'),singleHost=single.locator('xpath=..');
-  await singleHost.locator('.arya-listbox-option').nth(0).click();
-  assert.deepEqual(await single.evaluate(el => [...el.selectedOptions].map(x => x.value)), ['A'], 'Single-select ModernListBox must select the first item');
   await singleHost.locator('.arya-listbox-option').nth(1).click();
+  assert.deepEqual(await single.evaluate(el => [...el.selectedOptions].map(x => x.value)), ['A'], 'Single-select ModernListBox must select the first item');
+  await singleHost.locator('.arya-listbox-option').nth(2).click();
   assert.deepEqual(await single.evaluate(el => [...el.selectedOptions].map(x => x.value)), ['B'], 'Single-select ModernListBox must replace the prior selection');
   const chartResults = await page.evaluate(() => {
     const gauge=document.createElement('div'),donut=document.createElement('div'),line=document.createElement('div');

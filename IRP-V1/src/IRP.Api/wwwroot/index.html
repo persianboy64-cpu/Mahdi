@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- وضعیت: پوسته اصلی آریا؛ تمام کنترل‌های قابل مشاهده از ModernControls وب و نمودارها از موتور مشترک مرجع استفاده می‌کنند. تغییر بعدی نیازمند تأیید مالک پروژه است. -->
+<!-- وضعیت: پوسته اصلی آریا؛ نمودارهای داشبورد با موتور مشترک و رنگ‌های تم فعال هماهنگ شده‌اند؛ سایر اجزای داشبورد بدون تغییر. تغییر بعدی نیازمند تأیید مالک پروژه است. -->
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1367,26 +1367,26 @@ function renderAryaTrend(rows){
  const b=$('dashTrend');if(!rows?.length){b.innerHTML=aryaEmpty('داده‌ای برای نمایش در این بازه وجود ندارد.');return}
  const d=rows.slice(-12),labels=d.map(x=>dateFmt(x.date,{month:'short'}));
  b.innerHTML='<div class="arya-trend-series"><div id="dashTrendWeight"></div><div id="dashTrendServices"></div></div>';
- const render=(id,title,field,color)=>window.AryaChartEngine?.render($(id),{type:'line',title,width:640,height:210,font:11,legend:'none',values:false,rtl:true,smooth:true,dot:3,line:3,c0:color,showGrid:true,persian:true},{names:[title],labels,series:[d.map(x=>Number(x[field])||0)],onSelect:i=>{if(d[i])selectDashboardMonth(d[i].date)}});
- render('dashTrendWeight','تناژ ('+weightUnit()+')','weight','#1872c9');
- render('dashTrendServices','تعداد خدمات','services','#f28b35');
+ const render=(id,title,field)=>window.AryaChartEngine?.render($(id),{type:'line',title,width:640,height:210,font:11,legend:'none',values:false,rtl:true,smooth:true,dot:3,line:3,showGrid:true,persian:true,themeAware:true},{names:[title],labels,series:[d.map(x=>Number(x[field])||0)],onSelect:i=>{if(d[i])selectDashboardMonth(d[i].date)}});
+ render('dashTrendWeight','تناژ ('+weightUnit()+')','weight');
+ render('dashTrendServices','تعداد خدمات','services');
 }
 /* وضعیت: نمودار توزیع دسته‌بندی با موتور مشترک chart.html؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 function renderAryaBases(rows,total){
  const b=$('dashBaseChart');if(!rows?.length||!total){b.innerHTML=aryaEmpty('توزیع دسته‌بندی ثبت نشده است.');return}
- window.AryaChartEngine?.render(b,{type:'donut',title:'',width:360,height:230,font:11,legend:'bottom',values:true,hole:58,rtl:true,persian:true,c0:'#2874c8',c1:'#f18b35',c2:'#42a66b',c3:'#8556c6',c4:'#24a9b5',c5:'#9aa4b2'},{names:['تناژ'],labels:rows.map(x=>x.category||'بدون دسته‌بندی'),series:[rows.map(x=>Number(x.weight)||0)],onSelect:i=>{if(rows[i])selectDashboardCategory(rows[i].category||'')}});
+ window.AryaChartEngine?.render(b,{type:'donut',title:'',width:360,height:230,font:11,legend:'bottom',values:true,hole:58,rtl:true,persian:true,themeAware:true},{names:['تناژ'],labels:rows.map(x=>x.category||'بدون دسته‌بندی'),series:[rows.map(x=>Number(x.weight)||0)],onSelect:i=>{if(rows[i])selectDashboardCategory(rows[i].category||'')}});
 }
 /* وضعیت: نمودار عملکرد دستگاه‌ها با موتور مشترک chart.html؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 function renderAryaDevices(rows){
  const b=$('dashDeviceChart');if(!rows?.length){b.innerHTML=aryaEmpty('عملکرد دستگاهی ثبت نشده است.');return}
  const d=rows.slice(0,8);
- window.AryaChartEngine?.render(b,{type:'hbar',title:'',width:360,height:240,font:10,legend:'none',values:true,gap:35,rtl:true,persian:true,c0:'#2874c8'},{names:['تناژ'],labels:d.map(x=>x.name||x.code),series:[d.map(x=>Number(x.weight)||0)],onSelect:i=>{if(d[i])selectDashboardDevice(d[i].code||'')}});
+ window.AryaChartEngine?.render(b,{type:'hbar',title:'',width:360,height:240,font:10,legend:'none',values:true,gap:35,rtl:true,persian:true,themeAware:true},{names:['تناژ'],labels:d.map(x=>x.name||x.code),series:[d.map(x=>Number(x.weight)||0)],onSelect:i=>{if(d[i])selectDashboardDevice(d[i].code||'')}});
 }
 /* وضعیت: نمودار عملکرد روزانه با موتور مشترک chart.html؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 function renderAryaDaily(rows){
  const b=$('dashDaily');if(!rows?.length){b.innerHTML=aryaEmpty('داده روزانه موجود نیست.');return}
  const d=rows.slice(-30);
- window.AryaChartEngine?.render(b,{type:'bar',title:'',width:620,height:230,font:10,legend:'none',values:false,gap:35,rtl:true,persian:true,c0:'#10a66b'},{names:['تناژ'],labels:d.map(x=>dateFmt(x.date,{day:'numeric'})),series:[d.map(x=>Number(x.weight)||0)],onSelect:i=>{if(d[i])selectDashboardDay(d[i].date)}});
+ window.AryaChartEngine?.render(b,{type:'bar',title:'',width:620,height:230,font:10,legend:'none',values:false,gap:35,rtl:true,persian:true,themeAware:true},{names:['تناژ'],labels:d.map(x=>dateFmt(x.date,{day:'numeric'})),series:[d.map(x=>Number(x.weight)||0)],onSelect:i=>{if(d[i])selectDashboardDay(d[i].date)}});
 }
 function renderAryaContractors(rows){$('dashContractors').innerHTML=rows?.length?rows.slice(0,6).map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+fmt(x.services)+'</td><td>'+fmtWeight(x.weight)+'</td><td>'+fmt(x.amount/1000000)+'</td></tr>').join(''):'<tr><td colspan="4">اطلاعات پیمانکاری ثبت نشده است.</td></tr>';$('dashRanking').innerHTML=rows?.length?rows.slice(0,5).map((x,i)=>'<div><i>'+(i+1).toLocaleString(dateLocale())+'</i><span>'+esc(x.name)+'</span><b>'+fmtWeight(x.weight)+'</b></div>').join(''):aryaEmpty('رتبه‌بندی موجود نیست.')}
 
@@ -1403,7 +1403,7 @@ function updateDashboardGauge(value,purchase){
  const host=$('dashFuelGaugeChart');
  if(host&&window.AryaChartEngine?.render){
   host.style.width='100%';host.style.minWidth='0';
-  const svg=window.AryaChartEngine.render(host,{type:'gauge',title:'',width:300,height:190,font:12,legend:'none',values:true,min:0,max:limit,low:25,mid:65,rtl:true,persian:true,c1:'#f59e0b',c2:'#10b981',c3:'#ef4444'},{names:['مصرف'],labels:['مصرف سوخت'],series:[[consumed]]});
+  const svg=window.AryaChartEngine.render(host,{type:'gauge',title:'',width:300,height:190,font:12,legend:'none',values:true,min:0,max:limit,low:25,mid:65,rtl:true,persian:true,themeAware:true},{names:['مصرف'],labels:['مصرف سوخت'],series:[[consumed]]});
   if(svg){svg.setAttribute('role','img');svg.setAttribute('aria-label','گیج مصرف سوخت: '+fmt(consumed)+' لیتر از '+fmt(bought)+' لیتر خرید');}
  }
  const label=$('dashFuelGauge');if(label)label.setAttribute('aria-label','مصرف سوخت '+fmt(consumed)+' لیتر از '+fmt(bought)+' لیتر خرید');

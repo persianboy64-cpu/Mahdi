@@ -24,6 +24,8 @@ try {
       <select id="device" data-arya-list="devices"></select>
       <select id="deviceAll" data-arya-list="devices-all"></select>
       <select id="contractor" data-arya-list="contractors"></select>
+      <input id="modernTime" type="time" value="08:30" required>
+      <input id="modernAmount" type="number" min="0" max="100" step="0.01" value="12.5">
     </body></html>`);
   await page.addScriptTag({ content: controls });
   await page.evaluate(source => {
@@ -83,6 +85,29 @@ try {
   assert.equal(await list.locator('option').count(), listCount, 'ListBox search must not remove native options');
   assert.deepEqual(await list.evaluate(el => [...el.selectedOptions].map(x => x.value)), ['سوخت دو'], 'ListBox search must preserve multi-selection');
   assert.equal(await listHost.locator('.arya-listbox-row').count(), 1, 'ListBox must filter rendered rows only');
+
+  // Native browser time and number chrome must be replaced by the custom TextBox modules.
+  const time = page.locator('#modernTime');
+  assert.equal(await time.getAttribute('type'), 'text', 'Time input must not expose the native browser picker');
+  assert.equal(await time.evaluate(el => el.parentElement.classList.contains('arya-modern-field')), true, 'Time must use the modern TextBox shell');
+  await page.locator('.arya-time-trigger').click();
+  assert.equal(await page.locator('.arya-time-panel select').count(), 0, 'Time picker must not contain native select controls');
+  await page.locator('.arya-time-panel .arya-time-column:first-child .arya-time-step').first().click();
+  await page.locator('.arya-time-panel .arya-time-accept').click();
+  assert.equal(await time.inputValue(), '09:30:00', 'Time spinner must update the bound field');
+
+  const amount = page.locator('#modernAmount');
+  assert.equal(await amount.getAttribute('type'), 'text', 'Number input must not expose native number spinners');
+  assert.equal(await amount.evaluate(el => el.parentElement.classList.contains('arya-modern-field')), true, 'Number input must use the modern TextBox shell');
+  await amount.fill('-1');
+  await amount.evaluate(el => el.blur());
+  assert.equal(await amount.getAttribute('aria-invalid'), 'true', 'Modern numeric TextBox must enforce its minimum');
+  await amount.fill('101');
+  await amount.evaluate(el => el.blur());
+  assert.equal(await amount.getAttribute('aria-invalid'), 'true', 'Modern numeric TextBox must enforce its maximum');
+  await amount.fill('50.25');
+  await amount.evaluate(el => el.blur());
+  assert.equal(await amount.getAttribute('aria-invalid'), 'false', 'Modern numeric TextBox must accept valid decimals');
 
   const runManager = (method, ...args) => page.evaluate(({ method, args }) => window.__runManager(method, ...args), { method, args });
   const keys = [

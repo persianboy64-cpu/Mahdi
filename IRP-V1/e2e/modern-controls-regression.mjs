@@ -27,7 +27,8 @@ try {
     </body></html>`);
   await page.addScriptTag({ content: controls });
   await page.evaluate(source => {
-    window.currentUserRole = 'Admin';\n    window.$ = () => ({ value: '' });\n    window.refreshDateControls = () => {};
+    window.currentUserRole = 'Admin';
+    window.$ = () => ({ value: '' });\n    window.refreshDateControls = () => {};
     window.__calls = [];
     window.__delegations = [];
     const rowsByPath = {
@@ -56,7 +57,8 @@ try {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ isActive: active })
     });
     const manager = (new Function('return (' + source + ')'))();
-    window.AryaModernControls.configureLists(manager);\n    window.__runManager = (method, ...args) => manager[method](...args);
+    window.AryaModernControls.configureLists(manager);
+    window.__runManager = (method, ...args) => manager[method](...args);
   }, managerSource);
 
   // The actual enhanced ComboBox must filter only its visible rows and preserve selection.

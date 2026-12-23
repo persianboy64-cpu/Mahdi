@@ -1873,7 +1873,8 @@ const aryaListManager={
   if(key==='devices'||key==='devices-all'){quickAdd('devices');return}
   if(key==='contractors'){quickAdd('contractors');return}
   if(key==='base-mappings'){await this.refresh('pellas');await this.refresh('base-categories-name');quickAdd('reports');return}
-  const normalizedKey=key.startsWith('base-categories')?'base-categories':key;\n  const labels={'pellas':'نام پله جدید','base-categories':'نام دسته‌بندی جدید','fuel-types':'نام نوع سوخت جدید'};
+  const normalizedKey=key.startsWith('base-categories')?'base-categories':key;
+  const labels={'pellas':'نام پله جدید','base-categories':'نام دسته‌بندی جدید','fuel-types':'نام نوع سوخت جدید'};
   const name=await aryaDialog('prompt',labels[normalizedKey]||'نام مورد جدید را وارد کنید:');
   if(name===null)return;
   if(!name.trim())throw new Error('نام نمی‌تواند خالی باشد.');

@@ -1,4 +1,4 @@
-/* وضعیت: موتور مشترک نمودارهای آریا؛ پورت موتور SVG از chart.html/chart-builder.html. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: موتور مشترک نمودارهای آریا؛ اصلاح ابعاد و رنگ‌بندی گیج با تأیید مالک پروژه در ۱۴۰۵/۱۰/۰۲. تغییر بعدی نیازمند تأیید جداگانه است. */
 (()=>{"use strict";
 const defaults={type:'bar',title:'گزارش کارکرد',xTitle:'',yTitle:'',width:640,height:400,font:13,c0:'#2563eb',c1:'#f59e0b',c2:'#10b981',c3:'#ef4444',c4:'#8b5cf6',c5:'#06b6d4',bg:'#ffffff',fg:'#344054',grid:'#e4e7ec',legend:'bottom',showGrid:true,values:false,persian:true,rtl:true,smooth:false,radius:4,gap:25,line:3,dot:4,fill:25,hole:55,low:25,mid:50,min:'',max:''};
 const latin=s=>String(s??'').replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632);
@@ -33,26 +33,31 @@ function renderChart(target,options={},inputData=''){
 
   if(o.type=='gauge'){
     // هر دسته یک گیج (حداکثر ۶)، مقدار از سری اول
-    const vals=series[0].slice(0,6),cols=Math.min(vals.length,vals.length>4||vals.length==3?3:2);
+    const vals=(series[0]||[]).slice(0,6),cols=Math.min(vals.length,vals.length>4||vals.length===3?3:vals.length===1?1:2);
     const lo=o.min!==''?+latin(o.min):0;
-    let hi=o.max!==''?+latin(o.max):Math.max(...vals,100);if(!(hi>lo))hi=lo+1;
-    const cw=W/cols,ch=(H-top)/Math.ceil(vals.length/cols),R=Math.max(20,Math.min(cw*.4,ch*.55));
-    vals.forEach((v,i)=>{
-      const cx=cw*(i%cols+.5),cy=top+ch*Math.floor(i/cols)+(ch-R*1.75)/2+R;
+    let hi=o.max!==''?+latin(o.max):Math.max(1,...vals);if(!(hi>lo))hi=lo+1;
+    const rows=Math.max(1,Math.ceil(vals.length/Math.max(1,cols))),cw=W/Math.max(1,cols),ch=(H-top)/rows;
+    // گیج ۲۴۰ درجه است؛ مرکز باید بالاتر از نیمه‌ی ارتفاع قرار گیرد تا قوس و برچسب‌ها داخل SVG بمانند.
+    const R=Math.max(18,Math.min(cw*.4,ch*.42));
+    vals.forEach((raw,i)=>{
+      const v=Number.isFinite(Number(raw))?Number(raw):0;
+      const cx=cw*(i%cols+.5),cy=top+ch*Math.floor(i/cols)+R+Math.min(10,ch*.05);
       const k=Math.max(0,Math.min(1,(v-lo)/(hi-lo)));
       const pt=(t,r)=>{const a=(t*240-120)*Math.PI/180;return[cx+r*Math.sin(a),cy-r*Math.cos(a)]};
-      const arc=(a,b,c)=>b>a?`<path fill="none" stroke="${c}" stroke-width="${R*.13}" d="M${pt(a,R)}A${R},${R} 0 ${(b-a)*240>180?1:0} 1 ${pt(b,R)}"/>`:'';
+      const arc=(a,b,c)=>b>a?`<path fill="none" stroke="${c}" stroke-width="${Math.max(3,R*.13)}" stroke-linecap="round" d="M${pt(a,R)}A${R},${R} 0 ${(b-a)*240>180?1:0} 1 ${pt(b,R)}"/>`:'';
       const low=Math.max(0,Math.min(100,o.low))/100,mid=Math.max(low,Math.min(1,o.mid/100));
-      s+=arc(0,low,o.c3)+arc(low,mid,o.c1)+arc(mid,1,o.c2);
+      // در گیج مصرف، مصرف کم سبز و مصرف نزدیک سقف قرمز نمایش داده می‌شود.
+      s+=arc(0,low,o.c2)+arc(low,mid,o.c1)+arc(mid,1,o.c3);
       for(let t=0;t<=8;t++)s+=`<path stroke="${o.fg}" stroke-width="${t%4?1:2.5}" d="M${pt(t/8,R*.86)}L${pt(t/8,R*(t%4?.77:.72))}"/>`;
       const [ex,ey]=pt(0,R*.55),[fx,fy]=pt(1,R*.55);
       s+=text(ex,ey,'E','middle','font-weight="bold"')+text(fx,fy,'F','middle','font-weight="bold"');
-      // آیکون پمپ بنزین
+      // آیکون پمپ بنزین در ناحیه‌ی باز گیج
       s+=`<path fill="none" stroke="${o.fg}" stroke-width="1.6" stroke-linejoin="round" d="M${cx-7},${cy-R*.3}v-15h10v15M${cx-9},${cy-R*.3}h14M${cx-5},${cy-R*.3-11}h6M${cx+3},${cy-R*.3-9}h4v7h3v-10l-4,-4"/>`;
       const [nx,ny]=pt(k,R*.78);
-      s+=`<path stroke="${o.c3}" stroke-width="${Math.max(2,o.line)}" stroke-linecap="round" d="M${cx},${cy}L${nx},${ny}"><title>${esc(labels[i])}: ${num(v)}</title></path><circle cx="${cx}" cy="${cy}" r="${R*.09}" fill="${o.fg}"/>`;
-      s+=text(cx,cy+R*.42,labels[i]);
-      if(o.values)s+=text(cx,cy+R*.42+f*1.4,num(v)+' ('+num(Math.round(k*100))+'٪)','middle','font-weight="bold"');
+      const label=labels[i]||names[0]||'سوخت';
+      s+=`<path stroke="${o.fg}" stroke-width="${Math.max(2,o.line)}" stroke-linecap="round" d="M${cx},${cy}L${nx},${ny}"><title>${esc(label)}: ${num(v)}</title></path><circle cx="${cx}" cy="${cy}" r="${R*.09}" fill="${o.fg}"/>`;
+      s+=text(cx,cy+R*.68,label);
+      if(o.values)s+=text(cx,cy+R*.68+f*1.35,num(v)+' ('+num(Math.round(k*100))+'٪)','middle','font-weight="bold"');
     });
   } else if(round){
     const vals=series[0].map(v=>Math.max(0,v)),sum=vals.reduce((a,b)=>a+b,0)||1;
@@ -126,5 +131,5 @@ function renderChart(target,options={},inputData=''){
  return svg;
 }
 
-window.AryaChartEngine={version:'1.0.1',defaults,render:renderChart};
+window.AryaChartEngine={version:'1.0.2',defaults,render:renderChart};
 })();

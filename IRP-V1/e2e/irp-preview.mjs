@@ -595,6 +595,24 @@ try {
     await combo.fill(managedPellaName);
     assert.equal(await nativeSelect.inputValue(), selectedBeforeSearch, 'Typing a search must not clear the selected native option');
     assert.equal(await nativeSelect.locator('option').count(), optionCountBeforeSearch, 'Typing a search must not remove options from the native select');
+    await page.evaluate(() => {
+      const select = document.createElement('select'); select.id = 'aryaE2EListbox'; select.multiple = true;
+      for (const [value, label] of [['one','گزینه اول'],['two','گزینه دوم'],['three','گزینه سوم']]) {
+        const option = document.createElement('option'); option.value = value; option.textContent = label; select.appendChild(option);
+      }
+      document.body.appendChild(select);
+    });
+    const listbox = page.locator('#aryaE2EListbox');
+    await listbox.waitFor({ state: 'attached' });
+    await page.waitForSelector('#aryaE2EListbox + .arya-listbox-search, .arya-modern-listbox .arya-listbox-search');
+    await listbox.selectOption('two');
+    const listboxCount = await listbox.locator('option').count();
+    const listboxSearch = listbox.locator('xpath=..').locator('.arya-listbox-search');
+    await listboxSearch.fill('گزینه اول');
+    assert.equal(await listbox.locator('option').count(), listboxCount, 'ListBox search must not remove native options');
+    assert.deepEqual(await listbox.evaluate(el => [...el.selectedOptions].map(x => x.value)), ['two'], 'ListBox search must preserve native selection');
+    assert.equal(await listbox.locator('xpath=..').locator('.arya-listbox-row').count(), 1, 'ListBox search must filter only the rendered rows');
+    await page.evaluate(() => document.querySelector('#aryaE2EListbox')?.parentElement.remove());
     await page.locator('.arya-combo-popup .arya-list-edit').click();
     await page.locator('#aryaCustomDialog').waitFor({ state: 'visible' });
     await page.locator('#aryaCustomDialog .arya-dialog-input').fill(managedPellaEdited);

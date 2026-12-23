@@ -59,7 +59,7 @@ assert.ok(html.includes('data-arya-list="pellas"') && html.includes('data-arya-l
 assert.ok(apiCode.includes('/fuel/types/manage') && apiCode.includes('/fuel/types/{id:int}/status'), 'Fuel type management API is incomplete.');
 assert.ok(apiCode.includes('AddPolicy("ManagerOrAdmin"') && apiCode.includes('RequireAuthorization("ManagerOrAdmin")'), 'Fuel type management endpoints must require Admin or Manager role.');
 assert.ok(controlsCode.includes('listProvider.load(managerKey);'), 'Managed controls must load the full option set.');
-assert.ok(controlsCode.includes('input.addEventListener("input",()=>{if(!host.classList.contains("open")){open();return}render()});'), 'Combo search must filter rendered rows only.');
+assert.ok(controlsCode.includes('input.addEventListener("input",()=>{if(!host.classList.contains("open")){open(true);return}render()});'), 'Combo search must filter rendered rows only and preserve the first typed character.');
 assert.ok(controlsCode.includes('search.addEventListener("input",draw);'), 'ListBox search must filter rendered rows only.');
 assert.ok(apiCode.includes('startSeconds=input.StartTime.Value.Hour*3600') && apiCode.includes('endSeconds=input.EndTime.Value.Hour*3600'), 'Hour duration calculations must preserve seconds precision.');
 

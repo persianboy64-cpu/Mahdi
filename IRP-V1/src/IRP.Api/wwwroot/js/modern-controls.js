@@ -4,6 +4,14 @@
 const mark="data-arya-modern";
 const dispatch=(el,type)=>el.dispatchEvent(new Event(type,{bubbles:true}));
 const textTypes=new Set(["text","number","email","tel","search","date","url","password"]);
+const latinDigits=value=>String(value??"").replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)>0x660&&c.charCodeAt(0)<0x66a?c.charCodeAt(0)-0x660:c.charCodeAt(0)-0x6f0));
+function validNationalCode(value){
+ const code=latinDigits(value).replace(/\D/g,"");
+ if(!/^\d{10}$/.test(code)||/^(\d)\1{9}$/.test(code))return false;
+ let sum=0;for(let i=0;i<9;i++)sum+=Number(code[i])*(10-i);
+ const remainder=sum%11;
+ return Number(code[9])===(remainder<2?remainder:11-remainder);
+}
 function enhanceText(el){
  if(el.hasAttribute(mark)||el.matches(".date-display")||el.type==="time"||el.type==="hidden"||el.type==="file"||el.type==="checkbox"||el.type==="radio"||el.type==="submit"||el.type==="button"||el.type==="range"||el.type==="color")return;
  if(!textTypes.has((el.type||"text").toLowerCase())&&!el.matches("textarea"))return;
@@ -14,7 +22,7 @@ function enhanceText(el){
  el.parentNode.insertBefore(host,el);host.appendChild(el);
  const clear=document.createElement("button");clear.type="button";clear.className="arya-clear";clear.setAttribute("aria-label","پاک کردن");clear.textContent="×";host.appendChild(clear);
  const refresh=()=>host.classList.toggle("has-value",!!el.value&&!el.readOnly&&!el.disabled);
- const validate=()=>{const v=String(el.value||"").replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)>0x660&&c.charCodeAt(0)<0x66a?c.charCodeAt(0)-0x660:c.charCodeAt(0)-0x6f0)).trim();let e="";if(el.required&&!v)e="این فیلد الزامی است";else if(mode==="time"&&v&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(v))e="ساعت نادرست است";else if(mode==="number"&&v&&!/^-?\d+(?:[.,]\d+)?$/.test(v))e="عدد نادرست است";else if(el.type==="email"&&v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))e="ایمیل نادرست است";host.classList.toggle("arya-invalid",!!e);el.setAttribute("aria-invalid",String(!!e));if(e)el.title=e;return !e;};
+ const validate=()=>{const v=latinDigits(el.value||"").trim();let e="";if(el.required&&!v)e="این فیلد الزامی است";else if(mode==="time"&&v&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(v))e="ساعت نادرست است";else if((mode==="number"||mode==="integer")&&v&&!/^-?\d+$/.test(v))e="عدد صحیح نادرست است";else if(mode==="decimal"&&v&&!/^-?\d+(?:[.,]\d+)?$/.test(v))e="عدد اعشاری نادرست است";else if(mode==="nationalcode"&&v&&!validNationalCode(v))e="کد ملی نادرست است";else if(mode==="mobile"&&v&&!/^09\d{9}$/.test(v))e="شماره موبایل نادرست است";else if((mode==="email"||el.type==="email")&&v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))e="ایمیل نادرست است";host.classList.toggle("arya-invalid",!!e);el.setAttribute("aria-invalid",String(!!e));if(e)el.title=e;return !e;};
  el.addEventListener("blur",validate);
  clear.addEventListener("click",()=>{el.value="";dispatch(el,"input");dispatch(el,"change");el.focus();refresh()});
  el.addEventListener("input",refresh);el.addEventListener("change",refresh);el.addEventListener("focus",refresh);el.addEventListener("blur",refresh);

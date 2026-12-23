@@ -185,29 +185,53 @@ function enhanceListBox(sel){
  if(sel.hasAttribute(mark))return;
  sel.setAttribute(mark,"listbox");
  const host=document.createElement("div");host.className="arya-modern-listbox";
- sel.parentNode.insertBefore(host,sel);host.appendChild(sel);
- sel.tabIndex=-1;
- const search=document.createElement("input");search.type="search";search.className="arya-listbox-search";search.placeholder="جستجو در فهرست...";search.setAttribute("aria-label","جستجو در فهرست");search.setAttribute("data-arya-internal","true");
- const list=document.createElement("div");list.className="arya-listbox-options";list.setAttribute("role","listbox");list.setAttribute("aria-multiselectable","true");
+ sel.parentNode.insertBefore(host,sel);host.appendChild(sel);sel.tabIndex=-1;
+ const search=document.createElement("input");search.type="search";search.className="arya-listbox-search";
+ search.placeholder="جستجو در فهرست...";search.setAttribute("aria-label","جستجو در فهرست");
+ search.setAttribute("data-arya-internal","true");
+ const list=document.createElement("div");list.className="arya-listbox-options";
+ list.setAttribute("role","listbox");list.setAttribute("aria-multiselectable","true");
  host.append(search,list);
+ const sync=()=>{
+  search.disabled=sel.disabled;search.setAttribute("aria-disabled",String(sel.disabled));
+  list.setAttribute("aria-disabled",String(sel.disabled));host.classList.toggle("disabled",sel.disabled);
+  if(sel.validity.valid)host.classList.remove("arya-invalid");
+ };
  const draw=()=>{
-  const q=search.value.trim().toLocaleLowerCase("fa");
-  list.replaceChildren();
-  [...sel.options].forEach((o,i)=>{
-   if(q&&!o.text.toLocaleLowerCase("fa").includes(q))return;
+  sync();const query=normalizeControlText(search.value);list.replaceChildren();
+  [...sel.options].forEach((option,index)=>{
+   if(query&&!normalizeControlText(option.textContent).includes(query))return;
    const item=document.createElement("button");item.type="button";item.className="arya-listbox-option";
-   item.disabled=o.disabled;item.setAttribute("role","option");item.setAttribute("aria-selected",String(o.selected));
+   item.disabled=sel.disabled||option.disabled;item.setAttribute("role","option");
+   item.setAttribute("aria-selected",String(option.selected));
    const markBox=document.createElement("span");markBox.className="arya-listbox-check";markBox.setAttribute("aria-hidden","true");
-   const label=document.createElement("span");label.className="arya-listbox-label";label.textContent=o.text;
+   const label=document.createElement("span");label.className="arya-listbox-label";label.textContent=option.textContent;
    item.append(markBox,label);
-   item.addEventListener("click",()=>{o.selected=!o.selected;dispatch(sel,"input");dispatch(sel,"change");draw()});
+   item.addEventListener("click",()=>{
+    if(item.disabled)return;
+    option.selected=!option.selected;dispatch(sel,"input");dispatch(sel,"change");draw();search.focus();
+   });
+   item.addEventListener("keydown",event=>{
+    if(event.key==="ArrowDown"||event.key==="ArrowUp"){
+     event.preventDefault();const enabled=[...list.querySelectorAll(".arya-listbox-option:not(:disabled)")];
+     const current=enabled.indexOf(item),next=Math.max(0,Math.min(enabled.length-1,current+(event.key==="ArrowDown"?1:-1)));
+     enabled[next]?.focus();
+    }
+   });
    list.append(item);
   });
-  if(!list.children.length){const empty=document.createElement("div");empty.className="arya-listbox-empty";empty.textContent="موردی یافت نشد";list.append(empty)}
+  if(!list.children.length){const empty=document.createElement("div");empty.className="arya-listbox-empty";empty.textContent="موردی یافت نشد";list.append(empty);}
  };
  search.addEventListener("input",draw);
- sel.addEventListener("change",draw);
+ search.addEventListener("keydown",event=>{
+  if(event.key==="ArrowDown"){event.preventDefault();list.querySelector(".arya-listbox-option:not(:disabled)")?.focus();}
+  else if(event.key==="Escape"){search.value="";draw();search.blur();}
+  else if(event.key==="Enter"){event.preventDefault();list.querySelector(".arya-listbox-option:not(:disabled)")?.click();}
+ });
+ sel.addEventListener("change",draw);sel.addEventListener("input",draw);
+ sel.addEventListener("invalid",()=>{host.classList.add("arya-invalid");search.focus();});
  const observer=new MutationObserver(draw);observer.observe(sel,{childList:true,subtree:true,attributes:true,characterData:true});
+ sel.form?.addEventListener("reset",()=>setTimeout(draw,0));
  draw();
 }
 registerControl("text",'input:not([data-arya-modern]):not([data-arya-internal]),textarea:not([data-arya-modern]):not([data-arya-internal])',enhanceText);

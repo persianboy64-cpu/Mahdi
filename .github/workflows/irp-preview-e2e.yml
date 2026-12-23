@@ -1,8 +1,10 @@
 name: IRP preview browser E2E
 
+# وضعیت: آزمون مرورگر برای پیش‌نمایش مستقل آریا روی feat/arya-controls و Render جدید تنظیم شده است؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
+
 on:
   push:
-    branches: ["irp-v1-mvp"]
+    branches: ["feat/arya-controls"]
     paths:
       - "IRP-V1/e2e/**"
       - "IRP-V1/src/IRP.Api/**"
@@ -23,7 +25,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      IRP_BASE_URL: https://irp-v1-preview.onrender.com
+      IRP_BASE_URL: https://arya-controls-e2e-preview.onrender.com
       IRP_E2E_HEADLESS: "false"
       IRP_E2E_VISUAL: "true"
     steps:

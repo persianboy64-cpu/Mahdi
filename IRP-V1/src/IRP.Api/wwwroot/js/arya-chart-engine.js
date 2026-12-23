@@ -1,4 +1,4 @@
-/* وضعیت: موتور مشترک نمودارهای آریا؛ اصلاح ابعاد و رنگ‌بندی گیج با تأیید مالک پروژه در ۱۴۰۵/۱۰/۰۲. تغییر بعدی نیازمند تأیید جداگانه است. */
+/* وضعیت: موتور مشترک نمودارهای آریا؛ اصلاح ابعاد و رنگ‌بندی گیج و هماهنگی رنگ نمودارهای داشبورد با تم روشن/تاریک و پوسته فعال، با تأیید مالک پروژه در ۱۴۰۵/۱۰/۰۲. تغییر بعدی نیازمند تأیید جداگانه است. */
 (()=>{"use strict";
 const defaults={type:'bar',title:'گزارش کارکرد',xTitle:'',yTitle:'',width:640,height:400,font:13,c0:'#2563eb',c1:'#f59e0b',c2:'#10b981',c3:'#ef4444',c4:'#8b5cf6',c5:'#06b6d4',bg:'#ffffff',fg:'#344054',grid:'#e4e7ec',legend:'bottom',showGrid:true,values:false,persian:true,rtl:true,smooth:false,radius:4,gap:25,line:3,dot:4,fill:25,hole:55,low:25,mid:50,min:'',max:''};
 const latin=s=>String(s??'').replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632);
@@ -12,6 +12,12 @@ function parseChartData(input){
 }
 function renderChart(target,options={},inputData=''){
  const o={...defaults,...options};
+ if(o.themeAware&&typeof document!=='undefined'){
+  const css=getComputedStyle(document.documentElement),read=(name,fallback)=>css.getPropertyValue(name).trim()||fallback;
+  const palette=[read('--blue','#4778f5'),read('--cyan','#2bb6bd'),read('--green','#149b72'),read('--amber','#c58a27'),read('--red','#d85c65'),read('--muted','#758198')];
+  palette.forEach((value,i)=>o['c'+i]=value);
+  o.bg=read('--surface','#ffffff');o.fg=read('--ink','#17243a');o.grid=read('--line','#e8edf4');
+ }
  const {names,labels,series}=parseChartData(inputData);
  const num=v=>(+v.toFixed(2)).toLocaleString(o.persian?'fa-IR':'en-US');
  const color=i=>o['c'+i%6];
@@ -131,5 +137,21 @@ function renderChart(target,options={},inputData=''){
  return svg;
 }
 
-window.AryaChartEngine={version:'1.0.2',defaults,render:renderChart};
+const themedCharts=new Map();
+const originalRender=renderChart;
+function renderThemedChart(target,options={},inputData=''){
+ if(target&&options?.themeAware)themedCharts.set(target,{options:{...options},inputData});
+ return originalRender(target,options,inputData);
+}
+if(typeof MutationObserver!=='undefined'&&typeof document!=='undefined'){
+ const themeObserver=new MutationObserver(records=>{
+  if(!records.some(r=>r.attributeName==='data-theme'||r.attributeName==='data-skin'))return;
+  for(const [target,entry] of themedCharts){
+   if(!target?.isConnected){themedCharts.delete(target);continue}
+   originalRender(target,entry.options,entry.inputData);
+  }
+ });
+ themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-skin']});
+}
+window.AryaChartEngine={version:'1.1.0',defaults,render:renderThemedChart};
 })();

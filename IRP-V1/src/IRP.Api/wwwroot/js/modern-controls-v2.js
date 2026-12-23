@@ -395,7 +395,7 @@ function enhanceCombo(host){
   if(document.activeElement!==input&&!host.classList.contains("open"))input.value=text;
   input.placeholder=empty?(text||"انتخاب کنید"):"";
   input.disabled=select.disabled;
-  add.disabled=select.disabled||add.disabled;
+  add.disabled=select.disabled||!input.value.trim();
   clear.disabled=select.disabled;
   clear.hidden=empty;
  };

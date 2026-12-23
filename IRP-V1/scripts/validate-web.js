@@ -30,6 +30,14 @@ assert.match(html, /modern-controls\.css\?v=1\.3\.1/, 'The application must load
 const controlsCode = fs.readFileSync(controlsJsPath, 'utf8');
 const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
 new Function(controlsCode);
+
+assert.ok(controlsCode.includes('registerControl("button"'), 'Modern button registration is missing.');
+assert.ok(controlsCode.includes('registerControl("checkbox"'), 'Modern checkbox registration is missing.');
+assert.ok(controlsCode.includes('registerControl("radio"'), 'Modern radio registration is missing.');
+assert.ok(controlsCode.includes('registerControl("file"'), 'Modern file picker registration is missing.');
+assert.ok(controlsCss.includes('arya-modern-button') && controlsCss.includes('arya-modern-choice') && controlsCss.includes('arya-modern-file'), 'Remaining modern control styles are missing.');
+assert.doesNotMatch(clientCode, /(?<![\\w$.])(?:alert|confirm|prompt)\\s*\\(/, 'Native browser dialogs must not be used by the application.');
+
 assert.ok(controlsCode.includes('function enhanceText('), 'Modern text input control is missing.');
 assert.ok(controlsCode.includes('function enhanceSelect('), 'Modern combo control is missing.');
 assert.ok(controlsCode.includes('function enhanceListBox('), 'Modern listbox control is missing.');

@@ -128,6 +128,6 @@ assert.ok(controlsCode.includes('select[multiple]'), 'Multi-select controls are 
 const e2ePath = htmlPath.replace('src/IRP.Api/wwwroot/index.html', 'e2e/irp-preview.mjs');
 const e2eCode = fs.readFileSync(e2ePath, 'utf8').split(String.fromCharCode(10)).filter(line => !line.startsWith('import ')).join(String.fromCharCode(10));
 new Function('return (async () => {' + String.fromCharCode(10) + e2eCode + String.fromCharCode(10) + '})');
-assert.ok(e2eCode.includes('.arya-list-add') && e2eCode.includes('.arya-list-edit') && e2eCode.includes('.arya-list-delete'), 'Browser E2E must exercise actual list manager CRUD buttons.');
+assert.ok(e2eCode.includes('.arya-control-add') && e2eCode.includes('.arya-list-edit') && e2eCode.includes('.arya-list-delete'), 'Browser E2E must exercise actual list manager CRUD buttons.');
 assert.ok(e2eCode.includes('.arya-listbox-search'), 'Browser E2E must exercise ListBox search behavior.');
 console.log('Web client, login, modern controls and chart builder checks passed.');

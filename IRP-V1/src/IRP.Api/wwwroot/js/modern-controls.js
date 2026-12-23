@@ -244,8 +244,16 @@ registerControl("listbox",'select[multiple]:not([data-arya-modern]):not([data-ar
    تاریخ از موتور تقویم تنظیمات فعلی آریا استفاده می‌کند؛ ساعت از کنترل ساعت مشترک همین ماژول. */
 function enhanceDate(el){
  if(el.hasAttribute(mark))return;
- el.setAttribute(mark,"date");
- el.setAttribute("autocomplete","off");
+ el.setAttribute(mark,"date");el.setAttribute("autocomplete","off");
+ const wrap=el.parentElement;if(!wrap)return;
+ let clear=wrap.querySelector(".arya-date-clear");
+ if(!clear){clear=document.createElement("button");clear.type="button";clear.className="arya-date-clear";clear.textContent="×";clear.title="خالی کردن تاریخ";clear.setAttribute("aria-label","خالی کردن تاریخ");clear.setAttribute("data-arya-internal","true");wrap.appendChild(clear)}
+ const hidden=()=>[...document.querySelectorAll("[data-date-value]")].find(x=>x.dataset.dateValue===el.dataset.dateKey);
+ const sync=()=>{clear.hidden=!el.value||el.disabled;clear.disabled=el.disabled};
+ clear.addEventListener("mousedown",e=>e.preventDefault());
+ clear.addEventListener("click",()=>{const value=hidden();if(value){value.value="";dispatch(value,"change")}el.value="";el.setCustomValidity("");el.setAttribute("aria-invalid","false");dispatch(el,"input");dispatch(el,"change");sync();el.focus()});
+ el.addEventListener("input",sync);el.addEventListener("change",sync);
+ el.form?.addEventListener("reset",()=>setTimeout(sync,0));sync();
 }
 function enhanceTime(el){
  if(el.hasAttribute(mark))return;

@@ -1,3 +1,4 @@
+// وضعیت: آزمون یکپارچگی کنترل‌های مدرن نسخه ۲؛ تغییر این بخش نیازمند تأیید است.
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 
@@ -20,12 +21,14 @@ assert.ok(loginStart >= 0 && logoutStart > loginStart, 'Could not isolate login(
 const loginCode = clientCode.slice(loginStart, logoutStart);
 assert.doesNotMatch(loginCode, /await\s+boot\s*\(/, 'Login must not wait for dashboard loading.');
 
-const controlsJsPath = htmlPath.replace('index.html', 'js/modern-controls.js');
-const controlsCssPath = htmlPath.replace('index.html', 'css/modern-controls.css');
-assert.ok(html.includes('/js/modern-controls.js?v='), 'Modern controls script must be loaded by the application.');
-assert.ok(html.includes('/css/modern-controls.css?v='), 'Modern controls stylesheet must be loaded by the application.');
-assert.match(html, /modern-controls\.js\?v=1\.7\.0/, 'The application must load the current central controls module.');
-assert.match(html, /modern-controls\.css\?v=1\.3\.0/, 'The application must load the current central controls stylesheet.');
+const controlsJsPath = htmlPath.replace('index.html', 'js/modern-controls-v2.js');
+const controlsCssPath = htmlPath.replace('index.html', 'css/modern-controls-v2.css');
+assert.ok(html.includes('/js/modern-controls-v2.js?v=2.0.0'), 'Modern Controls 2 script must be loaded by the application.');
+assert.ok(html.includes('/css/modern-controls-v2.css?v=2.0.0'), 'Modern Controls 2 stylesheet must be loaded by the application.');
+assert.doesNotMatch(html, /modern-controls(?:-ext)?\.js\?v=/, 'Superseded controls scripts must not be loaded.');
+assert.doesNotMatch(html, /modern-controls\.css\?v=/, 'Superseded controls stylesheet must not be loaded.');
+assert.ok(fs.existsSync(controlsJsPath), 'Unified Modern Controls 2 bundle is missing.');
+assert.ok(fs.existsSync(controlsCssPath), 'Unified Modern Controls 2 stylesheet is missing.');
 const controlsCode = fs.readFileSync(controlsJsPath, 'utf8');
 const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
 new Function(controlsCode);
@@ -49,6 +52,8 @@ assert.ok(controlsCode.includes('el.type==="number"?(el.step==="1"?"integer":"de
 assert.match(html, /name="nationalId"[^>]*data-arya-mode="nationalCode"/, 'Contractor national code field is not connected to the shared validator.');
 
 assert.ok(controlsCode.includes('modules:()=>[...controlModules.keys()]'), 'Shared control registry API is missing.');
+assert.ok(controlsCode.includes('window.AryaModernControlsV2'), 'Modern Controls 2 integration layer is missing.');
+assert.ok(controlsCode.includes('weightPella') && controlsCode.includes('mapBaseCategory'), 'Database-backed editable combo controls are missing.');
 assert.ok(controlsCode.includes('sel.multiple'), 'Modern multi-select behavior is missing.');
 assert.ok(controlsCode.includes('e.key==="ArrowDown"'), 'Modern combo keyboard navigation is missing.');
 assert.ok(controlsCode.includes('new MutationObserver'), 'Dynamically created controls must also be enhanced.');
@@ -56,6 +61,8 @@ assert.ok(controlsCss.includes('arya-modern-field'), 'Modern text input styles a
 assert.ok(controlsCss.includes('arya-modern-combo'), 'Modern combo styles are missing.');
 assert.ok(controlsCss.includes('arya-modern-listbox'), 'Modern listbox styles are missing.');
 assert.ok(controlsCss.includes('arya-modern-time'), 'Modern time control styles are missing.');
+assert.ok(controlsCss.includes('arya-v2-combo-field'), 'Modern Controls 2 combo field styling is missing.');
+assert.ok(controlsCss.includes('arya-v2-list-clear'), 'Modern Controls 2 list clear action styling is missing.');
 assert.ok(controlsCss.includes('arya-time-panel'), 'Time picker panel styles are missing.');
 assert.ok(controlsCss.includes(':root[data-theme="dark"]') && controlsCss.includes('--arya-control-bg'), 'Modern controls must follow Arya dark theme tokens.');
 assert.ok(controlsCode.includes('face.disabled=sel.disabled'), 'Combo disabled state must follow the native select.');
@@ -86,4 +93,7 @@ assert.ok(controlsCode.includes('textTypes') && controlsCode.includes('textarea'
 assert.ok(controlsCode.includes('select[multiple]'), 'Multi-select controls are not registered.');
 
 
-console.log('Web client, login, modern controls and chart builder checks passed.');
+assert.ok(!fs.existsSync(htmlPath.replace('index.html', 'js/modern-controls.js')), 'Legacy controls core must be removed.');
+assert.ok(!fs.existsSync(htmlPath.replace('index.html', 'js/modern-controls-ext.js')), 'Legacy controls extension must be removed.');
+assert.ok(!fs.existsSync(htmlPath.replace('index.html', 'css/modern-controls.css')), 'Legacy controls stylesheet must be removed.');
+console.log('Web client, login, Modern Controls 2 and chart builder checks passed.');

@@ -670,7 +670,8 @@ try {
       fuel: document.querySelector('#dkFuel')?.textContent,
       amount: document.querySelector('#dkAmount')?.textContent
     }));
-    assert.ok(Object.values(values).every(value => value && value !== '۰' && value !== '0'), 'One or more dashboard KPIs are empty: ' + JSON.stringify(values));
+    assert.ok(['services','weight','hours','fuel'].every(key => values[key] && values[key] !== '۰' && values[key] !== '0'), 'Operational dashboard KPIs must contain seeded values: ' + JSON.stringify(values));
+    assert.ok(values.amount !== null && values.amount !== undefined && values.amount !== '', 'Financial amount KPI must render even when its valid value is zero: ' + JSON.stringify(values));
     const charts = await page.evaluate(() => {
       const fuel=document.querySelector('#dashFuelGaugeChart svg');
       return {engine:window.AryaChartEngine?.version,fuel:!!fuel,fuelPaths:fuel?.querySelectorAll('path').length||0,

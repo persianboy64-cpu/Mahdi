@@ -87,7 +87,7 @@ new Function(chartEngineCode);
 assert.ok(fs.readFileSync(htmlPath.replace('index.html', 'chart-builder.html'), 'utf8').includes('/js/arya-chart-engine.js?v=1.0.1'), 'Shared chart engine must be loaded by the chart builder.');
 assert.ok(chartEngineCode.includes('window.AryaChartEngine') && chartEngineCode.includes("type=='gauge'"), 'Shared chart engine must expose the reference chart types.');
 assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v40'/, 'PWA shell cache must be refreshed for extracted UI modules.');
-for (const asset of ['/chart-builder.html', '/css/arya-app.css?v=1.0.0', '/css/arya-app-overrides.css?v=1.0.0', '/js/arya-app-core.js?v=1.0.0', '/js/arya-pwa-registration.js?v=1.0.0', '/js/arya-report-chart-bridge.js?v=1.0.0', '/js/arya-list-manager.js?v=1.0.0'
+for (const asset of ['/chart-builder.html', '/css/modern-controls-v2.css?v=2.0.7', '/js/modern-controls-v2.js?v=2.0.5', '/js/arya-chart-engine.js?v=1.0.1', '/css/arya-app.css?v=1.0.0', '/css/arya-app-overrides.css?v=1.0.0', '/js/arya-app-core.js?v=1.0.0', '/js/arya-pwa-registration.js?v=1.0.0', '/js/arya-report-chart-bridge.js?v=1.0.0', '/js/arya-list-manager.js?v=1.0.0']) assert.ok(serviceWorkerCode.includes(asset), `PWA shell must cache ${asset} for offline use.`);
 new Function(controlsCode);
 
 assert.ok(controlsCode.includes('registerControl("button"'), 'Modern button registration is missing.');

@@ -1,4 +1,4 @@
-/* وضعیت: پورت وب کنترل‌های ModernCombo، ModernTextBox و ModernListBox بر اساس ModernControls.cs؛ اصلاح همسان‌سازی ابعاد و فهرست‌های چهارردیفی انجام شد؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: پورت وب کنترل‌های ModernCombo، ModernTextBox و ModernListBox بر اساس ModernControls.cs؛ نسخه ۲.۰.۳ شامل اصلاح اعتبارسنجی اولیه و بازنشانی تاریخ است؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (()=>{
 "use strict";
 const mark="data-arya-modern";
@@ -132,7 +132,7 @@ function enhanceSelect(sel){
  const managerButton=(label,title,cls,fn)=>{const b=document.createElement("button");b.type="button";b.className="arya-list-action "+cls;b.textContent=label;b.title=title;b.setAttribute("aria-label",title);b.setAttribute("data-arya-internal","true");b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();fn()});return b};
  const selectedText=()=>((sel.options[sel.selectedIndex]||{}).text||"").trim();
  const validate=()=>{const error=sel.required&&!sel.value?"انتخاب این مورد الزامی است":"";message.textContent=error;host.classList.toggle("arya-invalid",!!error);entry.classList.toggle("arya-invalid",!!error);input.setAttribute("aria-invalid",String(!!error));return !error};
- const sync=()=>{if(document.activeElement!==input&&!host.classList.contains("open"))input.value=selectedText();input.disabled=sel.disabled;add.hidden=!managerKey||!window.AryaModernControls?.listProvider?.canManage?.();add.disabled=sel.disabled||!input.value.trim();clear.hidden=!input.value&&!sel.value;clear.disabled=sel.disabled;entry.classList.toggle("has-value",!!input.value);input.setAttribute("aria-required",String(sel.required));input.setAttribute("aria-disabled",String(sel.disabled));validate();};
+ const sync=()=>{if(document.activeElement!==input&&!host.classList.contains("open"))input.value=selectedText();input.disabled=sel.disabled;add.hidden=!managerKey||!window.AryaModernControls?.listProvider?.canManage?.();add.disabled=sel.disabled||!input.value.trim();clear.hidden=!input.value&&!sel.value;clear.disabled=sel.disabled;entry.classList.toggle("has-value",!!input.value);input.setAttribute("aria-required",String(sel.required));input.setAttribute("aria-disabled",String(sel.disabled));if(input.getAttribute("aria-invalid")==="true")validate();};
  const close=()=>{host.classList.remove("open");input.setAttribute("aria-expanded","false");active=-1;};
  const choose=index=>{const item=shown[index];if(!item)return;sel.selectedIndex=item.index;dispatch(sel,"input");dispatch(sel,"change");input.value=selectedText();close();input.focus();};
  const render=()=>{
@@ -196,7 +196,7 @@ function enhanceSelect(sel){
   else if(event.key==="Escape"){close();input.value=selectedText();sync()}
   else if(event.key==="Tab")close();
  });
- sel.addEventListener("change",()=>{sync();if(host.classList.contains("open"))render()});sel.addEventListener("input",sync);
+ sel.addEventListener("change",()=>{sync();if(host.classList.contains("open"))render()});sel.addEventListener("change",()=>validate());sel.addEventListener("input",sync);
  sel.addEventListener("focus",()=>input.focus());sel.addEventListener("invalid",()=>{validate();input.focus()});
  sel.addEventListener("keydown",event=>{if(event.key==="Escape")close();if(event.key==="ArrowDown"&&!host.classList.contains("open")){event.preventDefault();open()}});
  document.addEventListener("pointerdown",event=>{if(!host.contains(event.target)){close();sync()}});
@@ -260,7 +260,7 @@ function enhanceListBox(sel){
  clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",()=>{search.value="";draw();search.focus()});
  search.addEventListener("input",draw);
  search.addEventListener("keydown",event=>{if(event.key==="ArrowDown"){event.preventDefault();list.querySelector(".arya-listbox-option:not(:disabled)")?.focus()}else if(event.key==="Escape"){search.value="";draw();search.blur()}else if(event.key==="Enter"){event.preventDefault();if(managerKey&&search.value.trim())addItem();else list.querySelector(".arya-listbox-option:not(:disabled)")?.click()}});
- sel.addEventListener("change",draw);sel.addEventListener("input",draw);sel.addEventListener("invalid",()=>{validate();search.focus()});
+ sel.addEventListener("change",draw);sel.addEventListener("change",()=>validate());sel.addEventListener("input",draw);sel.addEventListener("invalid",()=>{validate();search.focus()});
  const observer=new MutationObserver(()=>{if(!managerKey)draw()});observer.observe(sel,{childList:true,subtree:true,attributes:true,characterData:true});
  sel.form?.addEventListener("reset",()=>setTimeout(draw,0));draw();
 }
@@ -285,7 +285,7 @@ function enhanceDate(el){
  el.addEventListener("input",()=>{format();sync();validate()});
  el.addEventListener("keydown",event=>{if(event.key!=="ArrowUp"&&event.key!=="ArrowDown")return;const field=hidden(),iso=field?.value||parseManualDate?.(el.value);if(!iso)return;const date=new Date(iso+"T12:00:00Z");if(Number.isNaN(date.getTime()))return;date.setUTCDate(date.getUTCDate()+(event.key==="ArrowUp"?1:-1));const next=date.toISOString().slice(0,10);if(field){field.value=next;dispatch(field,"change")}if(typeof jalaliInputValue==="function")el.value=jalaliInputValue(next);dispatch(el,"input");dispatch(el,"change");event.preventDefault()});
  el.addEventListener("change",()=>{sync();validate()});el.addEventListener("blur",validate);
- el.form?.addEventListener("reset",()=>setTimeout(()=>{sync();validate()},0));sync();validate();
+ el.form?.addEventListener("reset",()=>setTimeout(()=>{sync();el.setCustomValidity("");el.setAttribute("aria-invalid","false");el.parentElement.classList.remove("arya-invalid");message.textContent=""},0));sync();
 }
 function enhanceTime(el){
  if(el.hasAttribute(mark))return;

@@ -56,6 +56,8 @@ jobs:
           dotnet build IRP-V1/src/IRP.Api/IRP.Api.csproj --configuration Release --no-restore
       - name: Diagnose pending EF model differences
         run: |
+          dotnet tool install --global dotnet-ef --version 10.0.0
+          export PATH="$PATH:$HOME/.dotnet/tools"
           dotnet ef migrations add __M1M5ModelDiff --project IRP-V1/src/IRP.Api/IRP.Api.csproj --output-dir Migrations
           echo '--- GENERATED MODEL DIFF MIGRATION ---'
           cat IRP-V1/src/IRP.Api/Migrations/*__M1M5ModelDiff.cs

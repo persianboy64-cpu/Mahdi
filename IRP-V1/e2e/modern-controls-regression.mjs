@@ -63,7 +63,7 @@ try {
   }));
   for (const result of desktopFilters) {
     assert.equal(result.scrollFits, true, result.id + ' input scrollWidth must not exceed clientWidth at 1280px.');
-    assert.equal(result.placeholderFits, true, result.id + ' placeholder must be fully visible at 1280px.');
+    assert.equal(result.placeholderFits, true, result.id + ' placeholder must be fully visible at 1280px: ' + JSON.stringify(result));
     assert.ok(result.hostWidth > 220, result.id + ' host must take the remaining toolbar width at 1280px.');
     assert.equal(result.datesOnSameRow, true, result.id + ' dates and apply button must remain on the same row at 1280px: ' + JSON.stringify(result));
   }

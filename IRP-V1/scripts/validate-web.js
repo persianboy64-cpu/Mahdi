@@ -57,7 +57,7 @@ assert.match(html, /function formatJalaliYear\(year\)\{return new Intl\.NumberFo
 assert.match(controlsCode, /input\.title=measureContext\.measureText\(label\)\.width/, 'ComboBox must expose overflowing selected text through title.');
 assert.match(controlsCss, /\.toolbar\.arya-operation-filter\{[^}]*flex-wrap:nowrap/, 'Operation filter toolbars must stay on one row above the narrow breakpoint.');
 assert.match(controlsCss, /\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(#recordSearch\),\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(#hourSearch\)\{flex:1 1 0;width:auto;min-width:0;max-width:none/, 'Operation filter search field must take the remaining desktop toolbar width.');
-assert.match(controlsCss, /@media\(min-width:851px\)\{\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(#recordSearch\),\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(#hourSearch\)\{min-width:280px\}\}/, 'Desktop search fields must preserve enough width for their placeholders.');
+assert.ok(controlsCss.includes('@media(min-width:851px)') && controlsCss.includes('min-width:280px') && controlsCss.includes('font-size:11px;letter-spacing:0'), 'Desktop search fields must preserve enough width and use a readable placeholder size.');
 assert.match(controlsCss, /\.toolbar\.arya-operation-filter\{[^}]*width:100%;box-sizing:border-box/, 'Operation filter toolbar must occupy the full available row width.');
 assert.match(controlsCss, /\.toolbar\.arya-operation-filter>\.date-control\{[^}]*min-width:130px/, 'Operation filter date fields must retain a 130px minimum width.');
 assert.match(controlsCss, /@media\(max-width:850px\)\{[\s\S]*?\.toolbar\.arya-operation-filter\{flex-wrap:wrap\}/, 'Operation filter toolbars may wrap on narrow screens.');

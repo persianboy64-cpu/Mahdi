@@ -1,17 +1,20 @@
-/* وضعیت: موتور مشترک نمودارهای آریا با تنظیمات عمیق، ذخیره اختصاصی هر نمودار، تنظیمات سراسری و ورود/خروجی پیکربندی؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: موتور مشترک نمودارهای آریا؛ دکمه و فرم تنظیمات به Modern Controls 2 متصل، گرادیانت برای همه انواع نمودار فعال، تنظیمات اختصاصی/سراسری پایدار. تغییر این ماژول نیازمند تأیید مالک پروژه است. */
 (()=>{"use strict";
-const defaults={type:'bar',title:'گزارش کارکرد',xTitle:'',yTitle:'',width:640,height:400,font:13,c0:'#2563eb',c1:'#f59e0b',c2:'#10b981',c3:'#ef4444',c4:'#8b5cf6',c5:'#06b6d4',bg:'#ffffff',fg:'#344054',grid:'#e4e7ec',legend:'bottom',showGrid:true,values:false,persian:true,rtl:true,smooth:false,radius:4,gap:25,line:3,dot:4,fill:25,hole:55,low:25,mid:50,min:'',max:'',customPalette:false,customSurface:false,themeAware:false};
+const defaults={type:'bar',title:'گزارش کارکرد',xTitle:'',yTitle:'',width:640,height:400,font:13,c0:'#2563eb',c1:'#f59e0b',c2:'#10b981',c3:'#ef4444',c4:'#8b5cf6',c5:'#06b6d4',bg:'#ffffff',fg:'#344054',grid:'#e4e7ec',legend:'bottom',showGrid:true,values:false,persian:true,rtl:true,smooth:false,radius:4,gap:25,line:3,dot:4,fill:25,hole:55,low:25,mid:50,min:'',max:'',customPalette:false,customSurface:false,themeAware:false,gradient:true};
+let chartGradientSequence=0;
+function gradientTint(hex,amount=.38){const m=/^#([0-9a-f]{6})$/i.exec(String(hex||''));if(!m)return String(hex||'#2563eb');const n=parseInt(m[1],16),r=n>>16,g=n>>8&255,b=n&255;return '#'+[r,g,b].map(v=>Math.round(v+(255-v)*amount).toString(16).padStart(2,'0')).join('')}
 const latin=s=>String(s??'').replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function parseChartData(input){
- if(input&&typeof input==='object'&&Array.isArray(input.labels)&&Array.isArray(input.series))return {names:Array.isArray(input.names)?input.names:input.series.map((_,i)=>'سری '+(i+1)),labels:input.labels.map(x=>String(x??'')),series:input.series.map(row=>row.map(v=>Number(latin(String(v??'')))||0))};
+ if(input&&typeof input==='object'&&Array.isArray(input.labels)&&Array.isArray(input.series))return {names:Array.isArray(input.names)?input.names:input.series.map((_,i)=>'سری '+(i+1)),labels:input.labels.map(x=>String(x??'')),series:input.series.map(row=>row.map(v=>Number(latin(String(v??'')))||0)),displaySeries:Array.isArray(input.displaySeries)?input.displaySeries.map(row=>row.map(v=>Number(latin(String(v??'')))||0)):input.series.map(row=>row.map(v=>Number(latin(String(v??'')))||0))};
  const rows=String(input??'').trim().split('\n').filter(Boolean).map(r=>r.split(/[\t,،]/).map(c=>c.trim()));
  if(rows.length<2)return {names:[],labels:[],series:[]};
  const names=rows[0].slice(1,7),body=rows.slice(1,101);
- return {names,labels:body.map(r=>r[0]||''),series:names.map((_,s)=>body.map(r=>Number(latin(r[s+1]||''))||0))};
+ const series=names.map((_,s)=>body.map(r=>Number(latin(r[s+1]||''))||0));return {names,labels:body.map(r=>r[0]||''),series,displaySeries:series};
 }
 function renderChart(target,options={},inputData=''){
  const o={...defaults,...options};
+ const gradientPrefix='arya-chart-gradient-'+(++chartGradientSequence)+'-';
  if(o.themeAware&&typeof document!=='undefined'){
   const css=getComputedStyle(document.documentElement),read=(name,fallback)=>css.getPropertyValue(name).trim()||fallback;
   const palette=[read('--blue','#4778f5'),read('--cyan','#2bb6bd'),read('--green','#149b72'),read('--amber','#c58a27'),read('--red','#d85c65'),read('--muted','#758198')];
@@ -19,9 +22,11 @@ function renderChart(target,options={},inputData=''){
   if(o.type==='gauge'){o.c1=read('--amber','#c58a27');o.c2=read('--green','#149b72');o.c3=read('--red','#d85c65')}
   if(!o.customSurface){o.bg=read('--surface','#ffffff');o.fg=read('--ink','#17243a');o.grid=read('--line','#e8edf4');}
  }
- const {names,labels,series}=parseChartData(inputData);
+ const {names,labels,series,displaySeries}=parseChartData(inputData);
  const num=v=>(+v.toFixed(2)).toLocaleString(o.persian?'fa-IR':'en-US');
  const color=i=>o['c'+i%6];
+ const paint=i=>o.gradient?`url(#${gradientPrefix+(i%6)})`:color(i);
+ const gradientDefs=o.gradient?Array.from({length:6},(_,i)=>`<linearGradient id="${gradientPrefix+i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${gradientTint(color(i),.48)}"/><stop offset="100%" stop-color="${color(i)}"/></linearGradient>`).join(''):'';
  const text=(x,y,s,anchor='middle',extra='')=>`<text x="${x}" y="${y}" text-anchor="${anchor}" ${extra}>${esc(s)}</text>`;
 
   const W=Math.max(240,o.width),H=Math.max(200,o.height),f=o.font;
@@ -35,7 +40,7 @@ function renderChart(target,options={},inputData=''){
   if(o.legend!='none'&&o.type!='gauge'){
     const step=Math.min(120,(W-20)/legendItems.length),y=o.legend=='top'?top-f:H-f*.8;
     legendItems.forEach((n,i)=>{const x=W/2+((o.rtl?-1:1)*(i-(legendItems.length-1)/2))*step;
-      s+=`<rect x="${x+step/2-14}" y="${y-9}" width="10" height="10" rx="3" fill="${color(i)}"/>`+text(x-7,y,n)});
+      s+=`<rect x="${x+step/2-14}" y="${y-9}" width="10" height="10" rx="3" fill="${paint(i)}"/>`+text(x-7,y,n)});
   }
 
   if(o.type=='gauge'){
@@ -54,7 +59,7 @@ function renderChart(target,options={},inputData=''){
       const arc=(a,b,c)=>b>a?`<path fill="none" stroke="${c}" stroke-width="${Math.max(3,R*.13)}" stroke-linecap="round" d="M${pt(a,R)}A${R},${R} 0 ${(b-a)*240>180?1:0} 1 ${pt(b,R)}"/>`:'';
       const low=Math.max(0,Math.min(100,o.low))/100,mid=Math.max(low,Math.min(1,o.mid/100));
       // در گیج مصرف، مصرف کم سبز و مصرف نزدیک سقف قرمز نمایش داده می‌شود.
-      s+=arc(0,low,o.c2)+arc(low,mid,o.c1)+arc(mid,1,o.c3);
+      s+=arc(0,low,paint(2))+arc(low,mid,paint(1))+arc(mid,1,paint(3));
       for(let t=0;t<=8;t++)s+=`<path stroke="${o.fg}" stroke-width="${t%4?1:2.5}" d="M${pt(t/8,R*.86)}L${pt(t/8,R*(t%4?.77:.72))}"/>`;
       const [ex,ey]=pt(0,R*.55),[fx,fy]=pt(1,R*.55);
       s+=text(ex,ey,'E','middle','font-weight="bold"')+text(fx,fy,'F','middle','font-weight="bold"');
@@ -72,7 +77,7 @@ function renderChart(target,options={},inputData=''){
     const pt=(a,rad)=>`${cx+rad*Math.sin(a)},${cy-rad*Math.cos(a)}`;
     let a=0;
     vals.forEach((v,i)=>{if(!v)return;const b=a+Math.min(v/sum*Math.PI*2,Math.PI*1.9999),big=b-a>Math.PI?1:0;
-      s+=`<path class="arya-chart-point" data-chart-index="${i}" fill="${color(i)}" stroke="${o.bg}" d="M${pt(a,R)}A${R},${R} 0 ${big} 1 ${pt(b,R)}L${pt(b,r)}${r?`A${r},${r} 0 ${big} 0 ${pt(a,r)}`:''}Z"><title>${esc(labels[i])}: ${num(v)}</title></path>`;
+      s+=`<path class="arya-chart-point" data-chart-index="${i}" fill="${paint(i)}" stroke="${o.bg}" d="M${pt(a,R)}A${R},${R} 0 ${big} 1 ${pt(b,R)}L${pt(b,r)}${r?`A${r},${r} 0 ${big} 0 ${pt(a,r)}`:''}Z"><title>${esc(labels[i])}: ${num(v)}</title></path>`;
       if(o.values){const [x,y]=pt((a+b)/2,(R+(r||R*.3))/2).split(',');s+=text(x,y,num(v/sum*100)+'٪','middle','style="fill:#fff"')}
       a=b});
   } else {
@@ -90,7 +95,7 @@ function renderChart(target,options={},inputData=''){
       const pt=(i,k)=>{const a=i/n*Math.PI*2*(o.rtl?-1:1);return[cx+R*k*Math.sin(a),cy-R*k*Math.cos(a)]};
       if(o.showGrid)for(let k=.2;k<=1.001;k+=.2)s+=`<polygon fill="none" stroke="${o.grid}" points="${labels.map((_,i)=>pt(i,k))}"/>`;
       labels.forEach((l,i)=>{const[x,y]=pt(i,1.13);s+=text(x,y+4,l)});
-      series.forEach((v,j)=>{s+=`<polygon fill="${color(j)}" fill-opacity="${o.fill/100}" stroke="${color(j)}" stroke-width="${o.line}" points="${v.map((x,i)=>pt(i,ratio(x)))}"/>`;
+      series.forEach((v,j)=>{s+=`<polygon fill="${paint(j)}" fill-opacity="${o.fill/100}" stroke="${paint(j)}" stroke-width="${o.line}" points="${v.map((x,i)=>pt(i,ratio(x)))}"/>`;
         if(o.values)v.forEach((x,i)=>{const[a,b]=pt(i,ratio(x));s+=text(a,b-4,num(x))})});
     } else {
       const flat=o.type=='hbar';
@@ -114,7 +119,7 @@ function renderChart(target,options={},inputData=''){
           let x,y,w,h;
           if(flat){w=size*(Rt-L);h=bw;y=T+(i+.5)*band+off;x=o.rtl?Rt-(lowK+size)*(Rt-L):L+lowK*(Rt-L)}
           else{w=bw;h=size*(B-T);x=L+(order(i)+.5)*band+off;y=B-(lowK+size)*(B-T)}
-          s+=`<rect class="arya-chart-point" data-chart-index="${i}" x="${x}" y="${y}" width="${Math.max(0,w)}" height="${Math.max(0,h)}" rx="${Math.min(o.radius,w/2,h/2)}" fill="${color(j)}"><title>${esc(labels[i])} - ${esc(names[j])}: ${num(v)}</title></rect>`;
+          s+=`<rect class="arya-chart-point" data-chart-index="${i}" x="${x}" y="${y}" width="${Math.max(0,w)}" height="${Math.max(0,h)}" rx="${Math.min(o.radius,w/2,h/2)}" fill="${paint(j)}"><title>${esc(labels[i])} - ${esc(names[j])}: ${num(v)}</title></rect>`;
           if(o.values)s+=text(x+w/2,flat||stacked?y+h/2+4:y-4,num(v));
         })});
       } else {
@@ -122,16 +127,16 @@ function renderChart(target,options={},inputData=''){
           const p=vals.map((v,i)=>[L+(order(i)+.5)*band,B-ratio(v)*(B-T)]);
           let d='M'+p[0];
           for(let i=1;i<p.length;i++){const m=(p[i-1][0]+p[i][0])/2;d+=o.smooth?`C${m},${p[i-1][1]} ${m},${p[i][1]} ${p[i]}`:'L'+p[i]}
-          if(o.type=='area')s+=`<path fill="${color(j)}" fill-opacity="${o.fill/100}" d="${d}L${p[n-1][0]},${B-zero*(B-T)}L${p[0][0]},${B-zero*(B-T)}Z"/>`;
-          if(o.type!='scatter')s+=`<path fill="none" stroke="${color(j)}" stroke-width="${o.line}" d="${d}"/>`;
-          p.forEach(([x,y],i)=>{s+=`<circle class="arya-chart-point" data-chart-index="${i}" cx="${x}" cy="${y}" r="${Math.max(0,o.dot)}" fill="${color(j)}"><title>${esc(names[j])}: ${num(vals[i])}</title></circle>`;if(o.values)s+=text(x,y-8,num(vals[i]))});
+          if(o.type=='area')s+=`<path fill="${paint(j)}" fill-opacity="${o.fill/100}" d="${d}L${p[n-1][0]},${B-zero*(B-T)}L${p[0][0]},${B-zero*(B-T)}Z"/>`;
+          if(o.type!='scatter')s+=`<path fill="none" stroke="${paint(j)}" stroke-width="${o.line}" d="${d}"/>`;
+          p.forEach(([x,y],i)=>{s+=`<circle class="arya-chart-point" data-chart-index="${i}" cx="${x}" cy="${y}" r="${Math.max(0,o.dot)}" fill="${paint(j)}"><title>${esc(names[j])}: ${num(displaySeries?.[j]?.[i]??vals[i])}</title></circle>`;if(o.values)s+=text(x,y-8,num(displaySeries?.[j]?.[i]??vals[i]))});
         });
       }
       if(o.xTitle)s+=text((L+Rt)/2,B+f*3,o.xTitle);
       if(o.yTitle)s+=text(f,(T+B)/2,o.yTitle,'middle',`transform="rotate(-90 ${f} ${(T+B)/2})"`);
     }
   }
-  target.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Segoe UI,Tahoma,sans-serif" font-size="${f}" fill="${esc(o.fg)}"><rect width="100%" height="100%" fill="${esc(o.bg)}"/>${s}</svg>`;
+  target.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Segoe UI,Tahoma,sans-serif" font-size="${f}" fill="${esc(o.fg)}"><defs>${gradientDefs}</defs><rect width="100%" height="100%" fill="${esc(o.bg)}"/>${s}</svg>`;
  const svg=target.querySelector('svg');
  const onSelect=options.onSelect||(inputData&&typeof inputData==='object'?inputData.onSelect:null);
  if(svg&&typeof onSelect==='function')svg.querySelectorAll('[data-chart-index]').forEach(node=>{node.style.cursor='pointer';node.addEventListener('click',()=>onSelect(Number(node.getAttribute('data-chart-index'))))});
@@ -144,7 +149,7 @@ const chartRegistry=new Map();
 const globalStorageKey='arya.chart.settings.global.v1';
 const chartStorageKey='arya.chart.settings.charts.v1';
 const chartTypes={bar:'ستونی',stacked:'ستونی انباشته',hbar:'میله‌ای افقی',line:'خطی',area:'مساحتی',scatter:'نقطه‌ای',pie:'دایره‌ای',donut:'حلقه‌ای',radar:'راداری',gauge:'گیج'};
-const globalKeys=['font','c0','c1','c2','c3','c4','c5','bg','fg','grid','legend','showGrid','values','persian','rtl','smooth','radius','gap','line','dot','fill','hole','low','mid','customPalette','customSurface','themeAware'];
+const globalKeys=['font','c0','c1','c2','c3','c4','c5','bg','fg','grid','legend','showGrid','values','persian','rtl','smooth','radius','gap','line','dot','fill','hole','low','mid','customPalette','customSurface','themeAware','gradient'];
 let generatedChartId=0;
 function readJson(key,fallback){try{return JSON.parse(localStorage.getItem(key)||'null')||fallback}catch(e){return fallback}}
 function writeJson(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch(e){return false}}
@@ -165,6 +170,7 @@ function ensureChartSettingsUi(){
  if(!document.getElementById('arya-chart-settings-style')){
   const style=document.createElement('style');style.id='arya-chart-settings-style';
   style.textContent='.arya-chart-settings-trigger{position:absolute!important;z-index:8;inset-block-start:5px;inset-inline-end:5px;width:29px;height:29px;min-height:29px;padding:0!important;border:1px solid var(--line,#dfe5ee)!important;border-radius:8px!important;background:var(--surface,#fff)!important;color:var(--ink,#344054)!important;box-shadow:0 2px 8px #10213b18;display:grid;place-items:center;cursor:pointer;opacity:.72;transition:opacity .15s,transform .15s}.arya-chart-settings-trigger:hover,.arya-chart-settings-trigger:focus-visible{opacity:1;transform:translateY(-1px);outline:2px solid var(--blue,#4778f5);outline-offset:1px}.arya-chart-settings-trigger svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.arya-chart-settings-dialog{width:min(920px,calc(100vw - 24px));max-width:920px;max-height:min(90vh,900px);padding:0;border:1px solid var(--line,#dfe5ee);border-radius:16px;background:var(--surface,#fff);color:var(--ink,#17243a);box-shadow:0 24px 80px #06152b55}.arya-chart-settings-dialog::backdrop{background:#07152a88;backdrop-filter:blur(3px)}.arya-chart-settings-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line,#e5eaf2);background:var(--surface-soft,#f7f9fc)}.arya-chart-settings-head h2{margin:0;font-size:16px}.arya-chart-settings-head p{margin:4px 0 0;color:var(--muted,#758198);font-size:11px}.arya-chart-settings-close{width:34px;height:34px;min-height:34px;border:1px solid var(--line,#dfe5ee);border-radius:9px;background:var(--surface,#fff);color:inherit;font-size:20px;cursor:pointer}.arya-chart-settings-body{padding:14px 18px;overflow:auto;max-height:calc(90vh - 150px)}.arya-chart-settings-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.arya-chart-settings-group{min-width:0;padding:12px;border:1px solid var(--line,#e5eaf2);border-radius:12px;background:var(--surface,#fff)}.arya-chart-settings-group h3{margin:0 0 10px;font-size:12px;color:var(--blue,#4778f5)}.arya-chart-settings-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.arya-chart-settings-field{min-width:0;display:grid;gap:5px;font-size:10px;color:var(--muted,#758198)}.arya-chart-settings-field.wide{grid-column:1/-1}.arya-chart-settings-field input:not([type=checkbox]):not([type=color]),.arya-chart-settings-field select{box-sizing:border-box;width:100%;min-width:0;height:34px;padding:5px 8px;border:1px solid var(--line,#dfe5ee);border-radius:8px;background:var(--input-bg,#fff);color:var(--ink,#17243a);font:inherit;font-size:11px}.arya-chart-settings-field input[data-chart-setting^=c],.arya-chart-settings-field input[data-chart-setting=bg],.arya-chart-settings-field input[data-chart-setting=fg],.arya-chart-settings-field input[data-chart-setting=grid]{direction:ltr;font-family:monospace;text-align:left}.arya-chart-settings-field.check{display:flex;align-items:center;gap:8px;min-height:34px;color:var(--ink,#344054)}.arya-chart-settings-field.check input{width:16px;height:16px;accent-color:var(--blue,#4778f5)}.arya-chart-settings-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--line,#e5eaf2);background:var(--surface-soft,#f7f9fc)}.arya-chart-settings-actions{display:flex;gap:7px;flex-wrap:wrap}.arya-chart-settings-dialog button{font:inherit;font-size:11px}.arya-chart-settings-action{min-height:34px;padding:0 11px;border:1px solid var(--line,#dfe5ee);border-radius:8px;background:var(--surface,#fff);color:var(--ink,#17243a);cursor:pointer}.arya-chart-settings-action.primary{border-color:var(--blue,#4778f5);background:var(--blue,#4778f5);color:white}.arya-chart-settings-status{font-size:10px;color:var(--muted,#758198)}@media(max-width:760px){.arya-chart-settings-grid{grid-template-columns:1fr}.arya-chart-settings-body{padding:10px}.arya-chart-settings-head,.arya-chart-settings-footer{padding:11px}.arya-chart-settings-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}';
+  style.textContent+='.arya-chart-settings-trigger{box-sizing:border-box!important;position:absolute!important;inset-block-start:5px!important;inset-inline-end:5px!important;left:auto!important;right:auto!important;display:grid!important;place-items:center!important;flex:0 0 29px!important;width:29px!important;min-width:29px!important;max-width:29px!important;height:29px!important;min-height:29px!important;max-height:29px!important;aspect-ratio:1/1!important;padding:0!important;margin:0!important;line-height:1!important;font-size:0!important;writing-mode:horizontal-tb!important;white-space:normal!important;transform:none!important;}.arya-chart-settings-trigger svg{display:block!important;width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;}.arya-chart-settings-field{min-width:0!important;}.arya-chart-settings-field>.arya-modern-field,.arya-chart-settings-field .arya-modern-field{box-sizing:border-box!important;width:100%!important;min-width:0!important;height:38px!important;min-height:38px!important;max-height:38px!important;}.arya-chart-settings-field .arya-modern-field input:not([type=checkbox]):not([type=radio]){box-sizing:border-box!important;min-width:0!important;width:100%!important;height:100%!important;min-height:0!important;padding:0 8px!important;font:inherit!important;font-size:12px!important;line-height:normal!important;}.arya-chart-settings-field>.arya-modern-combo,.arya-chart-settings-field .arya-modern-combo{width:100%!important;min-width:0!important;}.arya-chart-settings-field .arya-combo-input{box-sizing:border-box!important;width:100%!important;height:38px!important;min-height:38px!important;padding:0 9px!important;font:inherit!important;font-size:12px!important;}.arya-chart-settings-field.check{display:flex!important;align-items:center!important;gap:8px!important;}.arya-chart-settings-field.check .arya-modern-choice{flex:0 0 18px!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;margin:0!important;}.arya-chart-settings-dialog button.arya-modern-button{box-sizing:border-box!important;min-width:0!important;min-height:34px!important;max-width:100%!important;writing-mode:horizontal-tb!important;}.arya-chart-settings-dialog .arya-chart-settings-close.arya-modern-button{width:34px!important;height:34px!important;min-width:34px!important;max-width:34px!important;padding:0!important;flex:0 0 34px!important;}.arya-chart-settings-dialog .arya-chart-settings-action.arya-modern-button{padding:0 11px!important;}';
   document.head.appendChild(style);
  }
  if(document.getElementById('aryaChartSettingsDialog'))return;
@@ -182,12 +188,13 @@ function ensureChartSettingsUi(){
  dialog.innerHTML='<div class="arya-chart-settings-head"><div><h2>شخصی‌سازی پیشرفته نمودار</h2><p>تنظیمات اختصاصی، رنگ، اندازه، محورها و رفتار نمودار</p></div><button type="button" class="arya-chart-settings-close" data-chart-close aria-label="بستن">×</button></div>'+
  '<div class="arya-chart-settings-body"><div class="arya-chart-settings-grid">'+
  '<section class="arya-chart-settings-group"><h3>نوع و ابعاد</h3><div class="arya-chart-settings-fields">'+select('type','نوع نمودار',typeOptions,true)+field('title','عنوان نمودار','text',true)+field('width','عرض نمودار','number',false,'min="240" max="2400" step="10"')+field('height','ارتفاع نمودار','number',false,'min="200" max="1600" step="10"')+field('font','اندازه قلم','number',false,'min="8" max="30" step="1"')+select('legend','جایگاه راهنما',legendOptions)+'</div></section>'+
- '<section class="arya-chart-settings-group"><h3>رنگ و پوسته</h3><div class="arya-chart-settings-fields">'+check('themeAware','هماهنگی خودکار با پوسته')+check('customPalette','استفاده از رنگ‌های اختصاصی')+palette+field('bg','رنگ پس‌زمینه','color')+field('fg','رنگ متن','color')+field('grid','رنگ خطوط راهنما','color')+check('customSurface','پس‌زمینه و متن اختصاصی')+'</div></section>'+
+ '<section class="arya-chart-settings-group"><h3>رنگ و پوسته</h3><div class="arya-chart-settings-fields">'+check('themeAware','هماهنگی خودکار با پوسته')+check('customPalette','استفاده از رنگ‌های اختصاصی')+check('gradient','استفاده از گرادیانت رنگ')+palette+field('bg','رنگ پس‌زمینه','color')+field('fg','رنگ متن','color')+field('grid','رنگ خطوط راهنما','color')+check('customSurface','پس‌زمینه و متن اختصاصی')+'</div></section>'+
  '<section class="arya-chart-settings-group"><h3>محورها و داده‌ها</h3><div class="arya-chart-settings-fields">'+field('xTitle','عنوان محور افقی','text',true)+field('yTitle','عنوان محور عمودی','text',true)+field('min','کمینه محور','text')+field('max','بیشینه محور','text')+check('showGrid','نمایش خطوط راهنما')+check('values','نمایش مقدار روی نمودار')+check('persian','نمایش ارقام فارسی')+check('rtl','چیدمان راست‌به‌چپ')+'</div></section>'+
  '<section class="arya-chart-settings-group"><h3>جزئیات ترسیم</h3><div class="arya-chart-settings-fields">'+check('smooth','خطوط منحنی')+field('radius','گردی گوشه ستون','number',false,'min="0" max="30"')+field('gap','فاصله ستون‌ها ٪','number',false,'min="0" max="90"')+field('line','ضخامت خط','number',false,'min="1" max="12" step=".5"')+field('dot','اندازه نقطه','number',false,'min="0" max="16" step=".5"')+field('fill','شفافیت سطح ٪','number',false,'min="0" max="100"')+field('hole','اندازه حفره نمودار حلقه‌ای ٪','number',false,'min="0" max="90"')+field('low','مرز پایین گیج ٪','number',false,'min="0" max="100"')+field('mid','مرز میانی گیج ٪','number',false,'min="0" max="100"')+'</div></section>'+
  '</div></div><div class="arya-chart-settings-footer"><span class="arya-chart-settings-status" data-chart-status></span><div class="arya-chart-settings-actions">'+
  '<button type="button" class="arya-chart-settings-action" data-chart-reset>بازنشانی این نمودار</button><button type="button" class="arya-chart-settings-action" data-chart-export>خروجی تنظیمات</button><button type="button" class="arya-chart-settings-action" data-chart-import>ورود تنظیمات</button><button type="button" class="arya-chart-settings-action" data-chart-all>اعمال ظاهر به همه نمودارها</button><button type="button" class="arya-chart-settings-action primary" data-chart-save>ذخیره این نمودار</button>'+
  '</div><input type="file" accept="application/json,.json" data-chart-file hidden></div>';
+ dialog.querySelector('[data-chart-file]').setAttribute('data-arya-internal','true');
  document.body.appendChild(dialog);
 }
 function attachSettingsButton(target,key){
@@ -196,7 +203,7 @@ function attachSettingsButton(target,key){
  target.style.position=target.style.position||'relative';
  if(target.querySelector(':scope > .arya-chart-settings-trigger'))return;
  const button=document.createElement('button');button.type='button';button.className='arya-chart-settings-trigger';
- button.title='شخصی‌سازی نمودار';button.setAttribute('aria-label','تنظیمات و شخصی‌سازی نمودار');
+ button.title='شخصی‌سازی نمودار';button.setAttribute('aria-label','تنظیمات و شخصی‌سازی نمودار');button.setAttribute('data-arya-internal','true');
  button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg>';
  button.addEventListener('click',()=>openChartSettings(target,key));target.appendChild(button);
 }
@@ -234,6 +241,9 @@ function downloadJson(value,name){
 }
 function openChartSettings(target,key){
  ensureChartSettingsUi();activeChartTarget=target;activeChartKey=key;
+ const settingsDialog=document.getElementById('aryaChartSettingsDialog');
+ window.AryaModernControls?.refresh?.(settingsDialog);
+ if(window.AryaModernControlsV2?.refresh)window.AryaModernControlsV2.refresh(settingsDialog);
  const entry=chartRegistry.get(target),all=chartPrefs();
  activeChartDraft={...defaults,...entry.options,...globalPrefs(),...(all[key]||{})};
  refreshChartSettingsForm(activeChartDraft);
@@ -254,7 +264,7 @@ function sanitizeImportedOptions(source){
  strings.forEach(k=>{if(typeof source[k]==='string')clean[k]=source[k].slice(0,160)});
  if(Object.prototype.hasOwnProperty.call(chartTypes,source.type))clean.type=source.type;
  if(['bottom','top','none'].includes(source.legend))clean.legend=source.legend;
- ['themeAware','customPalette','customSurface','showGrid','values','persian','rtl','smooth'].forEach(k=>{if(typeof source[k]==='boolean')clean[k]=source[k]});
+ ['themeAware','customPalette','customSurface','showGrid','values','persian','rtl','smooth','gradient'].forEach(k=>{if(typeof source[k]==='boolean')clean[k]=source[k]});
  ['c0','c1','c2','c3','c4','c5','bg','fg','grid'].forEach(k=>{if(typeof source[k]==='string'&&/^#[0-9a-f]{6}$/i.test(source[k]))clean[k]=source[k]});
  const ranges={width:[240,2400],height:[200,1600],font:[8,30],radius:[0,30],gap:[0,90],line:[1,12],dot:[0,16],fill:[0,100],hole:[0,90],low:[0,100],mid:[0,100]};
  Object.keys(ranges).forEach(k=>{const n=Number(source[k]),r=ranges[k];if(Number.isFinite(n))clean[k]=Math.max(r[0],Math.min(r[1],n))});
@@ -326,5 +336,5 @@ if(typeof MutationObserver!=='undefined'&&typeof document!=='undefined'){
  });
  themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-skin']});
 }
-window.AryaChartEngine={version:'1.2.0',defaults,render:renderThemedChart};
+window.AryaChartEngine={version:'1.3.0',defaults,render:renderThemedChart};
 })();

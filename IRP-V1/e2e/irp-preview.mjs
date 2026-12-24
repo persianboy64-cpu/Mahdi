@@ -627,16 +627,18 @@ try {
       return {engine:window.AryaChartEngine?.version,fuel:!!fuel,fuelPaths:fuel?.querySelectorAll('path').length||0,
         fuelNeedle:[...(fuel?.querySelectorAll('path')||[])].some(x=>x.getAttribute('stroke-width')==='3'&&/^M[^A]+L/.test(x.getAttribute('d')||'')),
         fuelLabels:[...(fuel?.querySelectorAll('text')||[])].map(x=>x.textContent),
-        trend:document.querySelectorAll('#dashTrendWeight > svg,#dashTrendServices > svg').length,bases:!!document.querySelector('#dashBaseChart svg'),
+        trend:document.querySelectorAll('#dashTrendCombined > svg').length,trendSeries:document.querySelectorAll('#dashTrendCombined svg [data-chart-index]').length,trendNote:document.querySelector('.arya-trend-note')?.textContent||'',gradient:document.querySelectorAll('#dashTrendCombined svg linearGradient').length,bases:!!document.querySelector('#dashBaseChart svg'),
         devices:!!document.querySelector('#dashDeviceChart svg'),daily:!!document.querySelector('#dashDaily svg')};
     });
-    assert.equal(charts.engine,'1.2.0','Dashboard must load the shared chart engine with deep settings support');
+    assert.equal(charts.engine,'1.3.0','Dashboard must load the shared chart engine with deep settings support');
     assert.ok(charts.fuel&&charts.fuelPaths>=5&&charts.fuelNeedle,'Fuel gauge must use the shared reference gauge chart');
     assert.ok(charts.fuelLabels.includes('E')&&charts.fuelLabels.includes('F'),'Fuel gauge must show E/F marks');
-    assert.equal(charts.trend,2,'Monthly trend must render both weight and services charts');
+    assert.equal(charts.trend,1,'Monthly weight and services trends must be merged into one chart.');
+    assert.ok(charts.trendSeries>0&&charts.trendNote.includes('شاخص نسبی'),'Combined trend must expose both normalized series and explain its scale.');
+    assert.ok(charts.gradient>=6,'Combined trend chart must render the shared gradient palette.');
     assert.ok(charts.bases&&charts.devices&&charts.daily,'All dashboard charts must use the shared chart engine');
     const chartSettings = await page.evaluate(() => {
-      const ids = ['dashTrendWeight','dashTrendServices','dashBaseChart','dashDeviceChart','dashDaily','dashFuelGaugeChart'];
+      const ids = ['dashTrendCombined','dashBaseChart','dashDeviceChart','dashDaily','dashFuelGaugeChart'];
       const hosts = ids.map(id => document.getElementById(id)).filter(host => host?.querySelector(':scope > svg'));
       return {
         chartCount: hosts.length,

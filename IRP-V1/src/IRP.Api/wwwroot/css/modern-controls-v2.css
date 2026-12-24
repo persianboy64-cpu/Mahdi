@@ -519,9 +519,9 @@ input.arya-modern-choice:disabled{opacity:.5;cursor:not-allowed}
 input[id$="Search"]{width:100%}
 
 
-/* وضعیت: نوار عملیات وزنی و ساعتی؛ جست‌وجو حداقل ۲۲۰ و فیلترهای تاریخ حداقل ۱۳۰ پیکسل؛ در نمایشگر باریک wrap فعال است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: نوار عملیات وزنی و ساعتی؛ جست‌وجو در دسکتاپ فضای باقی‌مانده را می‌گیرد و در نمایشگر باریک wrap می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 .toolbar.arya-operation-filter{display:flex;flex-wrap:nowrap;align-items:center;gap:9px;min-width:0;width:100%;box-sizing:border-box}
-.toolbar.arya-operation-filter>.arya-modern-field:has(#recordSearch),.toolbar.arya-operation-filter>.arya-modern-field:has(#hourSearch){flex:1 1 0;width:auto;min-width:280px;max-width:none}
+.toolbar.arya-operation-filter>.arya-modern-field:has(#recordSearch),.toolbar.arya-operation-filter>.arya-modern-field:has(#hourSearch){flex:1 1 0;width:auto;min-width:0;max-width:none}
 .toolbar.arya-operation-filter>.date-control{display:inline-flex!important;box-sizing:border-box;width:205px;max-width:205px;min-width:130px;flex:0 1 205px}
 .toolbar.arya-operation-filter>.date-control .date-display{box-sizing:border-box;width:100%;min-width:0;max-width:100%;padding-inline:8px!important;text-align:center;white-space:nowrap}
 @media(max-width:850px){
@@ -552,3 +552,6 @@ input[id$="Search"]{width:100%}
 .toolbar.arya-operation-filter>.date-control .date-display{box-sizing:border-box;width:100%;min-width:0;padding-inline:3px!important;font-size:12px!important;letter-spacing:0;text-overflow:clip}
 #page-fuel #fuelTypeForm{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:9px;min-width:0}
 #page-fuel #fuelTypeForm>.arya-modern-field:has(input[name="name"]){display:flex;box-sizing:border-box;width:100%;min-width:0;max-width:100%;flex:none}
+
+/* وضعیت: حداقل فضای متن جست‌وجو فقط در عرض دسکتاپ اعمال می‌شود تا چیدمان موبایل بدون سرریز باقی بماند. */
+@media(min-width:851px){.toolbar.arya-operation-filter>.arya-modern-field:has(#recordSearch),.toolbar.arya-operation-filter>.arya-modern-field:has(#hourSearch){min-width:280px}}

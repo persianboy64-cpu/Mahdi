@@ -12,11 +12,11 @@ const managerModule = readFileSync(new URL('../src/IRP.Api/wwwroot/js/arya-list-
 const managerMatch = managerModule.match(/const aryaListManager=(\{[\s\S]*?\n\});/);
 assert.ok(managerMatch, 'Could not extract the actual Arya list manager from its module.');
 const managerSource = managerMatch[1];
-const appCore = readFileSync(new URL('../src/IRP.Api/wwwroot/js/arya-app-core.js', import.meta.url), 'utf8');
+const appDashboard = readFileSync(new URL('../src/IRP.Api/wwwroot/js/arya-users-dashboard.js', import.meta.url), 'utf8');
 // وضعیت: آزمون چیدمان نوارهای عملیات، متن دسته‌بندی و سال شمسی؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
 assert.equal((html.match(/class="toolbar arya-operation-filter"/g) || []).length, 2, 'Weight and hours filters must use the single-row responsive toolbar.');
 assert.match(html, /class="field finance-category-field"/, 'Finance category must have the widened field layout.');
-assert.match(appCore, /function formatJalaliYear\(year\)\{return new Intl\.NumberFormat\('fa-IR-u-nu-arabext',\{useGrouping:false\}\)\.format\(year\)\}/, 'Jalali year formatter must disable thousands grouping.');
+assert.match(appDashboard, /function formatJalaliYear\(year\)\{return new Intl\.NumberFormat\('fa-IR-u-nu-arabext',\{useGrouping:false\}\)\.format\(year\)\}/, 'Jalali year formatter must disable thousands grouping.');
 assert.match(controls, /input\.title=measureContext\.measureText\(label\)\.width/, 'ComboBox must expose the full selected label as a title when it overflows.');
 assert.match(controlsCss, /\.toolbar\.arya-operation-filter\{[^}]*flex-wrap:nowrap/, 'Operation filter toolbars must stay on one row at desktop widths.');
 assert.match(controlsCss, /\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(#recordSearch\),\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(#hourSearch\)\{display:flex!important;flex:1 1 0!important;width:auto!important;min-width:280px!important;max-width:none!important/, 'Operation filter search must fill the remaining desktop toolbar width.');
@@ -83,7 +83,7 @@ try {
   }));
   assert.equal(mobileFilters.documentFits, true, 'The operation filter page must not overflow horizontally at 360px: ' + JSON.stringify(mobileFilters));
   assert.equal(mobileFilters.inputsFit, true, 'Operation search inputs must not overflow at 360px.');
-  const yearFormatter = appCore.match(/function formatJalaliYear\(year\)\{return new Intl\.NumberFormat\('fa-IR-u-nu-arabext',\{useGrouping:false\}\)\.format\(year\)\}/)?.[0];
+  const yearFormatter = appDashboard.match(/function formatJalaliYear\(year\)\{return new Intl\.NumberFormat\('fa-IR-u-nu-arabext',\{useGrouping:false\}\)\.format\(year\)\}/)?.[0];
   assert.ok(yearFormatter, 'Jalali year formatter is missing from the application.');
   await page.addScriptTag({ content: yearFormatter });
   assert.equal(await page.evaluate(() => formatJalaliYear(1405)), '۱۴۰۵', 'Jalali year must not contain a thousands separator.');

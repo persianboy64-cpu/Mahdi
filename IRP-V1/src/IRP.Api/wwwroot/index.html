@@ -120,6 +120,7 @@
   <label>دستگاه<select id="dashDevice"><option value="">همه دستگاه‌ها</option></select></label>
   <label>دسته‌بندی<select id="dashBase"><option value="">همه دسته‌بندی‌ها</option></select></label>
   <label>پیمانکار<select id="dashContractor"><option value="">همه پیمانکاران</option></select></label>
+  <button type="button" class="btn" onclick="loadExecutiveDashboard(true)">اعمال فیلترها</button>
   <button class="btn ghost" onclick="resetDashboardFilters()">بازنشانی فیلترها</button>
  </div>
  <div class="arya-side-settings"><b>تنظیمات نمایش</b><label class="arya-motion-toggle"><input type="checkbox" id="dashMotionToggle" checked onchange="toggleDashboardMotion(this.checked)"><span>انیمیشن نمودارها</span></label><button type="button" onclick="go('settings')">⚙ تنظیمات</button></div>
@@ -540,7 +541,7 @@
 <script src="/js/arya-reference-reports-import.js?v=1.0.0"></script>
 <script src="/js/arya-pwa-registration.js?v=1.0.0"></script>
 
-<link rel="stylesheet" href="/css/arya-app-overrides.css?v=1.0.0">
+<link rel="stylesheet" href="/css/arya-app-overrides.css?v=1.0.1">
 <!-- وضعیت: انتخاب‌گر قدیمی حذف شد؛ رجیستری مرکزی Modern Controls 2 مسئول کنترل‌های select است. -->
 
 

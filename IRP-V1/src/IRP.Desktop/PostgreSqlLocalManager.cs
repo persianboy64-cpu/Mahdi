@@ -1,5 +1,6 @@
 // وضعیت: مدیر PostgreSQL محلی آریا برای حالت آفلاین ویندوز؛ تغییر این بخش نیازمند تأیید است.
 using System.Diagnostics;
+using System.Net;
 using System.Net.NetworkInformation;
 using System.Security.Cryptography;
 using System.Text;

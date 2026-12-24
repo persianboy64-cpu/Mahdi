@@ -123,7 +123,7 @@ jobs:
           dotnet tool install --global dotnet-ef --version 10.0.0
           export PATH="$PATH:$HOME/.dotnet/tools"
           export EnableWindowsTargeting=true
-          dotnet ef migrations has-pending-model-changes --project IRP-V1/src/IRP.Api/IRP.Api.csproj --startup-project IRP-V1/src/IRP.Api/IRP.Api.csproj --startup-project IRP-V1/src/IRP.Api/IRP.Api.csproj
+          dotnet ef migrations has-pending-model-changes --project IRP-V1/src/IRP.Api/IRP.Api.csproj --startup-project IRP-V1/src/IRP.Api/IRP.Api.csproj
       - name: Restore and build Desktop
         run: |
           dotnet restore IRP-V1/src/IRP.Desktop/IRP.Desktop.csproj

@@ -29,7 +29,7 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.setContent(`
-    <!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"></head><body>
+    <!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><style>*{box-sizing:border-box}body{margin:0}</style></head><body>
       <div id="weightToolbar" class="toolbar arya-operation-filter"><input id="recordSearch" placeholder="جست‌وجو در دستگاه، مبنا و گروه کاری..." oninput="void 0"><span class="date-control"><input id="recordFromDisplay" class="date-display" placeholder="از تاریخ" readonly></span><span class="date-control"><input id="recordToDisplay" class="date-display" placeholder="تا تاریخ" readonly></span><button>اعمال فیلتر</button></div>
       <div id="hoursToolbar" class="toolbar arya-operation-filter"><input id="hourSearch" placeholder="جست‌وجو بر اساس کد دستگاه..." oninput="void 0"><span class="date-control"><input id="hourFromDisplay" class="date-display" placeholder="از تاریخ" readonly></span><span class="date-control"><input id="hourToDisplay" class="date-display" placeholder="تا تاریخ" readonly></span><button>اعمال فیلتر</button></div>
       <select id="comboPella" data-arya-list="pellas" required><option value="">انتخاب</option><option value="پله یک">پله یک</option></select>

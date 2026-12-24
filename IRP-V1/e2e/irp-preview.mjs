@@ -208,6 +208,10 @@ async function seedPersistentDemoData() {
       throw new Error('POST ' + path + ' returned ' + r.status() + ': ' + (await r.text()).slice(0, 500));
     return r.json().catch(() => null);
   };
+  const del = async path => {
+    const r = await context.request.delete(baseURL + path);
+    if (!r.ok() && r.status() !== 404) throw new Error('DELETE ' + path + ' returned ' + r.status());
+  };
   const prefix = 'DEMO_';
   const date = '2026-11-01';
   let contractors = await get('/api/contractors');
@@ -315,6 +319,13 @@ async function seedPersistentDemoData() {
   assert.equal(demoRates.length, 5, 'Expected exactly five persistent demo rates');
 
   let weights = await getPagedRows('/api/operations/weight?search=DEMO_');
+  /* Deduplicate only rows created by this persistent E2E fixture; keep one record per stable source reference. */
+  const seenWeightReferences = new Set();
+  for (const row of weights.filter(x => String(x.sourceReference || '').startsWith('DEMO_SEED_W_'))) {
+    if (seenWeightReferences.has(row.sourceReference)) await del('/api/operations/weight/' + row.id);
+    else seenWeightReferences.add(row.sourceReference);
+  }
+  weights = await getPagedRows('/api/operations/weight?search=DEMO_');
   for (let i = 0; i < 180; i++) {
     const device = demoDevices[i % demoDevices.length];
     const sourceReference = 'DEMO_SEED_W_' + String(i + 1).padStart(4, '0');

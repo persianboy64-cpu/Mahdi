@@ -52,6 +52,15 @@ assert.match(controlsCss, /\.toolbar\.arya-operation-filter\{[^}]*flex-wrap:nowr
 assert.match(controlsCss, /\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(input\[id\$=\"Search\"\]\)\{flex:1 1 220px;width:auto;min-width:220px/, 'Operation filter search field must flex with a 220px minimum width.');
 assert.match(controlsCss, /\.toolbar\.arya-operation-filter>\.date-control\{[^}]*min-width:130px/, 'Operation filter date fields must retain a 130px minimum width.');
 assert.match(controlsCss, /@media\(max-width:850px\)\{[\s\S]*?\.toolbar\.arya-operation-filter\{flex-wrap:wrap\}/, 'Operation filter toolbars may wrap on narrow screens.');
+assert.match(controlsCss, /\.toolbar\.arya-operation-filter>button\{[^}]*white-space:nowrap/, 'Operation filter apply button must stay on one line.');
+assert.match(controlsCss, /\.toolbar\.arya-operation-filter>\.date-control \.date-display\{[^}]*padding-inline:3px!important/, 'Operation filter Jalali date text must have unclipped horizontal space.');
+assert.match(controlsCss, /#page-records \.panel>\.toolbar:has\(#historySearch\)\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/, 'History filters must use a four-column final row at desktop widths.');
+assert.match(controlsCss, /#page-records \.panel>\.toolbar:has\(#historySearch\)>\.arya-modern-field:has\(#historySearch\)\{grid-column:1\/-1/, 'History search must occupy the full first row.');
+assert.match(controlsCss, /\.arya-modern-combo:has\(#historyType\).*\.arya-modern-combo:has\(#historyAction\)\{grid-column:1\/-1/, 'History type and action combos must each occupy a full row.');
+assert.match(controlsCss, /#page-records \.panel>\.toolbar:has\(#historySearch\)>\.date-control\{grid-column:span 1/, 'History date fields must share the final filter row.');
+assert.match(controlsCss, /#page-records \.panel>\.toolbar:has\(#historySearch\)>button\{grid-column:span 1/, 'History apply and clear buttons must share the final filter row.');
+assert.match(controlsCss, /@media\(max-width:600px\)\{#page-records \.panel>\.toolbar:has\(#historySearch\)\{grid-template-columns:minmax\(0,1fr\)\}\}/, 'History filters must stack without horizontal overflow on narrow screens.');
+assert.match(controlsCss, /#page-fuel #fuelTypeForm>\.arya-modern-field:has\(input\[name="name"\]\)\{display:flex;box-sizing:border-box;width:100%;min-width:0;max-width:100%;flex:none\}/, 'New fuel type name field must fill its container.');
 assert.match(controlsCss, /\.finance-category-field\{grid-column:span 2/, 'Finance category field must be widened.');
 
 const chartEngineCode = fs.readFileSync(chartEnginePath, 'utf8');
@@ -59,8 +68,8 @@ const serviceWorkerCode = fs.readFileSync(serviceWorkerPath, 'utf8');
 new Function(chartEngineCode);
 assert.ok(fs.readFileSync(htmlPath.replace('index.html', 'chart-builder.html'), 'utf8').includes('/js/arya-chart-engine.js?v=1.0.1'), 'Shared chart engine must be loaded by the chart builder.');
 assert.ok(chartEngineCode.includes('window.AryaChartEngine') && chartEngineCode.includes("type=='gauge'"), 'Shared chart engine must expose the reference chart types.');
-assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v36'/, 'PWA shell cache must be refreshed for the new controls and chart engine.');
-for (const asset of ['/chart-builder.html', '/css/modern-controls-v2.css?v=2.0.4', '/js/modern-controls-v2.js?v=2.0.5', '/js/arya-chart-engine.js?v=1.0.1']) assert.ok(serviceWorkerCode.includes(asset), `PWA shell must cache ${asset} for offline use.`);
+assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v37'/, 'PWA shell cache must be refreshed for the new controls and chart engine.');
+for (const asset of ['/chart-builder.html', '/css/modern-controls-v2.css?v=2.0.5', '/js/modern-controls-v2.js?v=2.0.5', '/js/arya-chart-engine.js?v=1.0.1']) assert.ok(serviceWorkerCode.includes(asset), `PWA shell must cache ${asset} for offline use.`);
 new Function(controlsCode);
 
 assert.ok(controlsCode.includes('registerControl("button"'), 'Modern button registration is missing.');

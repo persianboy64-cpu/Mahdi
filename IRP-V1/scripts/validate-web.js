@@ -185,7 +185,6 @@ assert.ok(controlsCode.includes(':not([data-arya-internal])'), 'Central registry
 
 const chartBuilderPath = htmlPath.replace('index.html', 'chart-builder.html');
 const chartBuilder = fs.readFileSync(chartBuilderPath, 'utf8');
-const chartBuilderCode = readAsset('js/arya-chart-builder.js');
 new Function(chartBuilderCode);
 const chartScripts = [...chartBuilder.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 assert.ok(chartScripts.length > 0, 'Chart builder must contain its chart engine.');

@@ -59,7 +59,7 @@ try {
     context.font = style.font;
     const placeholderWidth = context.measureText(input.placeholder).width;
     const availableWidth = input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    return { id, scrollFits: input.scrollWidth <= input.clientWidth, placeholderFits: placeholderWidth <= availableWidth, hostWidth: hostRect.width, hostTop: hostRect.top, datesOnSameRow: dates.every(rect => Math.abs(rect.top - hostRect.top) < 2) && Math.abs(buttonRect.top - hostRect.top) < 2 };
+    return { id, scrollFits: input.scrollWidth <= input.clientWidth, placeholderFits: placeholderWidth <= availableWidth, toolbarWidth: toolbar.getBoundingClientRect().width, hostWidth: hostRect.width, hostTop: hostRect.top, dateRects: dates.map(rect => ({x:rect.x,y:rect.y,width:rect.width})), applyRect: {x:buttonRect.x,y:buttonRect.y,width:buttonRect.width}, datesOnSameRow: dates.every(rect => Math.abs(rect.top - hostRect.top) < 2) && Math.abs(buttonRect.top - hostRect.top) < 2 };
   }));
   for (const result of desktopFilters) {
     assert.equal(result.scrollFits, true, result.id + ' input scrollWidth must not exceed clientWidth at 1280px.');

@@ -476,7 +476,7 @@ try {
     await go('settings');
     const planningAsset = await page.locator('script[src*="arya-load-planning.js"]').getAttribute('src');
     const dashboardAsset = await page.locator('script[src*="arya-users-dashboard.js"]').getAttribute('src');
-    assert.equal(planningAsset, '/js/arya-load-planning.js?v=1.0.2', 'Monthly planning script must bypass stale browser cache');
+    assert.equal(planningAsset, '/js/arya-load-planning.js?v=1.0.3', 'Monthly planning script must bypass stale browser cache');
     assert.equal(dashboardAsset, '/js/arya-users-dashboard.js?v=1.3.1', 'Monthly KPI script must bypass stale browser cache');
     if (visualMode) await captureVisualScreenshot(artifactDir + '/screenshots/settings-desktop-home.png', false);
     const frame = await page.locator('#page-settings').evaluate(el => {
@@ -512,7 +512,8 @@ try {
     await page.waitForFunction(() => document.querySelector('#loadTargetsStatus')?.textContent.includes('با موفقیت ذخیره'));
     const savedTargets = await (await context.request.get(baseURL + targetUrl)).json();
     assert.equal(Number(savedTargets.find(x => x.loadType === firstTargetName)?.targetTons), 123.456, 'Monthly target must persist through the Manager settings UI');
-    await context.request.put(baseURL + targetUrl, { data: { items: previousTargets.map(x => ({ loadType: x.loadType, targetTons: Number(x.targetTons) })) } });
+    const restoreItems = previousTargets.length ? previousTargets.map(x => ({ loadType: x.loadType, targetTons: Number(x.targetTons) })) : [{ loadType: firstTargetName, targetTons: 123.456 }];
+    await context.request.put(baseURL + targetUrl, { data: { items: restoreItems } });
     await page.evaluate(() => refreshLoadPlanningRows());
     await page.locator('#companySettingsReadOnlyHint').waitFor({ state: 'visible' });
     assert.equal(await page.locator('#settingCompanyName').isDisabled(), true, 'Preview Manager must see general settings without editing privileges');

@@ -1,5 +1,5 @@
 /* وضعیت: کش پوسته آریا نسخه ۳۹؛ فایل‌های کنترل، موتور نمودار و گزارش نسخه پوسته برای اجرای آفلاین آماده‌اند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
-const CACHE_NAME = 'arya-shell-v41';
+const CACHE_NAME = 'arya-shell-v42';
 const API_CACHE = 'arya-api-v11';
 const DB_NAME = 'arya-offline-queue';
 const DB_VERSION = 2;
@@ -13,7 +13,7 @@ function userIdFromToken(token) {
   } catch { return ''; }
 }
 
-const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/arya-192.svg', '/icons/arya-512.svg', '/chart-builder.html', '/fonts/vazirmatn.css', '/fonts/sahel.css', '/fonts/shabnam.css', '/fonts/samim.css', '/fonts/gandom.css', '/js/arya-chart-engine.js?v=1.0.1', '/modules/manifest.json', '/js/arya-module-loader.js', '/css/arya-app.css?v=1.0.0', '/css/arya-app-overrides.css?v=1.0.0', '/js/arya-app-core.js?v=1.0.0', '/js/arya-pwa-registration.js?v=1.0.0', '/js/arya-report-chart-bridge.js?v=1.0.0', '/js/arya-list-manager.js?v=1.0.0'];
+const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/arya-192.svg', '/icons/arya-512.svg', '/chart-builder.html', '/fonts/vazirmatn.css', '/fonts/sahel.css', '/fonts/shabnam.css', '/fonts/samim.css', '/fonts/gandom.css', '/js/arya-chart-engine.js?v=1.0.1', '/modules/manifest.json', '/js/arya-module-loader.js', '/css/arya-app.css?v=1.0.0', '/css/arya-app-overrides.css?v=1.0.0', '/js/arya-app-core.js?v=1.0.0', '/js/arya-api-runtime.js?v=1.0.0', '/js/arya-auth-settings.js?v=1.0.0', '/js/arya-users-dashboard.js?v=1.0.0', '/js/arya-operations.js?v=1.0.0', '/js/arya-reference-reports-import.js?v=1.0.0', '/js/arya-pwa-registration.js?v=1.0.0', '/js/arya-report-chart-bridge.js?v=1.0.0', '/js/arya-list-manager.js?v=1.0.0'];
 
 async function cacheApplicationShell() {
   const cache = await caches.open(CACHE_NAME);

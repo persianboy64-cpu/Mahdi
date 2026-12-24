@@ -138,6 +138,7 @@ function renderChart(target,options={},inputData=''){
  return svg;
 }
 
+const originalRender=renderChart;
 const themedCharts=new Map();
 const chartRegistry=new Map();
 const globalStorageKey='arya.chart.settings.global.v1';

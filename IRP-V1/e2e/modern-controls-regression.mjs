@@ -41,7 +41,7 @@ try {
     </body></html>`);
   await page.addScriptTag({ content: chartEngine });
   await page.addScriptTag({ content: controls });
-  const yearFormatter = html.match(/function formatJalaliYear\(year\)\{[^}]+\}/)?.[0];
+  const yearFormatter = html.match(/function formatJalaliYear\(year\)\{return new Intl\.NumberFormat\('fa-IR-u-nu-arabext',\{useGrouping:false\}\)\.format\(year\)\}/)?.[0];
   assert.ok(yearFormatter, 'Jalali year formatter is missing from the application.');
   await page.addScriptTag({ content: yearFormatter });
   assert.equal(await page.evaluate(() => formatJalaliYear(1405)), '۱۴۰۵', 'Jalali year must not contain a thousands separator.');

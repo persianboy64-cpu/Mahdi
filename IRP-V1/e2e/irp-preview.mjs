@@ -599,14 +599,16 @@ try {
 
   await check('Dashboard renders with seeded data and remains safe when its root is absent', async () => {
     await page.evaluate(() => go('dashboard'));
-    const dashboardTargetResponse = await context.request.put(baseURL + '/api/monthly-load-targets?jalaliYear=1405&jalaliMonth=1', { data: { items: [{ loadType: 'E2E_LOAD_TYPE', targetTons: 123.456 }] } });
+    const dashboardYear = Number(await page.locator('#dashYear').inputValue()) || 1405;
+    const dashboardMonth = Number(await page.locator('#dashMonth').inputValue()) || 10;
+    const dashboardTargetResponse = await context.request.put(baseURL + '/api/monthly-load-targets?jalaliYear=' + dashboardYear + '&jalaliMonth=' + dashboardMonth, { data: { items: [{ loadType: 'E2E_LOAD_TYPE', targetTons: 123.456 }] } });
     assert.equal(dashboardTargetResponse.status(), 200, 'Dashboard KPI fixture target must be saved for the selected Jalali month');
     await page.waitForFunction(() => document.querySelectorAll('#page-dashboard .arya-kpi').length === 5);
     await page.evaluate(() => {
       const year = document.querySelector('#dashYear');
       const month = document.querySelector('#dashMonth');
       if (year && [...year.options].some(x => x.value === '1405')) year.value = '1405';
-      if (month) month.value = '1';
+      if (month && !month.value) month.value = '10';
       return loadExecutiveDashboard(false);
     });
     await page.waitForFunction(() => {
@@ -643,6 +645,7 @@ try {
         return count();
       };
       const month = document.querySelector('#dashMonth');
+      const originalMonth = month.value || '10';
       const apply = [...document.querySelectorAll('#page-dashboard button')].find(button => button.textContent.trim() === 'اعمال فیلترها');
       const before = count();
       month.value = '2';
@@ -651,7 +654,7 @@ try {
       apply?.click();
       const filtered = await waitForNext(beforeApply);
       const resetBefore = count();
-      month.value = '1';
+      month.value = originalMonth;
       month.dispatchEvent(new Event('change', { bubbles: true }));
       const beforeResetApply = count();
       apply?.click();

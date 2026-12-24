@@ -2,13 +2,13 @@
   "version": "1.0.0",
   "modules": {
     "modernControls": {
-      "version": "2.0.5",
-      "script": "/js/modern-controls-v2.js?v=2.0.5",
-      "stylesheet": "/css/modern-controls-v2.css?v=2.0.8"
+      "version": "2.0.6",
+      "script": "/js/modern-controls-v2.js?v=2.0.6",
+      "stylesheet": "/css/modern-controls-v2.css?v=2.0.9"
     }
   },
   "precache": [
-    "/js/modern-controls-v2.js?v=2.0.5",
-    "/css/modern-controls-v2.css?v=2.0.8"
+    "/js/modern-controls-v2.js?v=2.0.6",
+    "/css/modern-controls-v2.css?v=2.0.9"
   ]
 }

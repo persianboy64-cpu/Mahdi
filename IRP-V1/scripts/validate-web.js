@@ -220,7 +220,7 @@ assert.ok(controlsCode.includes('popup.showPopover()') && controlsCode.includes(
 assert.ok(controlsCode.includes('style.setProperty("top",top+"px","important")'), 'ComboBox top-layer positioning must override form-level popup rules.');
 assert.ok(controlsCss.includes('.arya-combo-popup:popover-open{display:block!important'), 'Open ComboBox popovers must remain visible.');
 assert.ok(operationsCode.includes('const operationPageSize=100'), 'Operation lists must use bounded page sizes.');
-assert.ok(operationsCode.includes('loadRecords(true)') && operationsCode.includes('loadHours(true)') && operationsCode.includes('loadFuel(true)'), 'Operation list pagination actions are missing.');
+assert.ok(operationsCode.includes('loadRecords(true)') && operationsCode.includes('loadHours(true)') && operationsCode.includes('loadFuel(true,false)'), 'Operation list pagination actions are missing.');
 assert.ok(operationsCode.includes('historyPageSize') && !operationsCode.includes('while(offset<Number(first.total||0))'), 'Audit history must not download every page in one request flow.');
 assert.ok(apiCode.includes('Take(Math.Clamp(take??100,1,500))') && apiCode.includes('OFFSET {offset} LIMIT {pageSize}'), 'Weight, hours and fuel endpoints must enforce bounded pagination.');
 assert.ok(apiCode.includes('MapGet("/operations/weight/{id:long}"') && apiCode.includes('MapGet("/operations/hours/{id:long}"') && apiCode.includes('MapGet("/operations/fuel/{id:long}"'), 'Operation edit forms must fetch a single record by ID.');

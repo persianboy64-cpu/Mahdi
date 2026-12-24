@@ -174,7 +174,7 @@ try {
     donut.querySelector('[data-chart-index="1"]')?.dispatchEvent(new MouseEvent('click',{bubbles:true}));
     return {version:AryaChartEngine.version,gaugeText:[...gauge.querySelectorAll('text')].map(x=>x.textContent),gaugePaths:gauge.querySelectorAll('path').length,donutSlices:donut.querySelectorAll('[data-chart-index]').length,linePoints:line.querySelectorAll('[data-chart-index]').length,selected};
   });
-  assert.equal(chartResults.version,'1.2.0','Shared chart engine version mismatch');
+  assert.equal(chartResults.version,'1.3.0','Shared chart engine version mismatch');
   assert.ok(chartResults.gaugePaths>=5&&chartResults.gaugeText.includes('E')&&chartResults.gaugeText.includes('F'),'Reference fuel gauge did not render');
   assert.equal(chartResults.donutSlices,2,'Donut chart must render each category as a selectable slice');
   assert.equal(chartResults.linePoints,2,'Line chart must render each data point');
@@ -188,6 +188,7 @@ try {
     const title = dialog?.querySelector('[data-chart-setting="title"]');
     const typeSelect = dialog?.querySelector('[data-chart-setting="type"]');
     const themeCheckbox = dialog?.querySelector('[data-chart-setting="themeAware"]');
+    const gradientCheckbox = dialog?.querySelector('[data-chart-setting="gradient"]');
     const modernControls = {
       text: title?.getAttribute('data-arya-modern'),
       color: dialog?.querySelector('[data-chart-setting="c0"]')?.getAttribute('data-arya-modern'),
@@ -195,7 +196,9 @@ try {
       comboValue: typeSelect?.closest('.arya-modern-combo')?.querySelector('.arya-combo-input')?.value,
       selectedType: typeSelect?.selectedOptions?.[0]?.textContent,
       checkbox: themeCheckbox?.getAttribute('data-arya-modern'),
-      checkboxAria: themeCheckbox?.getAttribute('aria-checked')
+      checkboxAria: themeCheckbox?.getAttribute('aria-checked'),
+      gradient: gradientCheckbox?.getAttribute('data-arya-modern'),
+      gradientAria: gradientCheckbox?.getAttribute('aria-checked')
     };
     if (title) {
       title.value = 'نمودار شخصی‌سازی‌شده';
@@ -210,7 +213,7 @@ try {
   });
   assert.equal(chartSettingsResults.buttons,3,'Every shared chart instance must expose a settings button.');
   assert.equal(chartSettingsResults.dialogOpen,true,'Chart settings must open in the shared customization dialog.');
-  assert.deepEqual(chartSettingsResults.modernControls,{text:'text',color:'text',combo:'combo',comboValue:chartSettingsResults.modernControls.selectedType,selectedType:chartSettingsResults.modernControls.selectedType,checkbox:'checkbox',checkboxAria:'false'},'Chart settings must use the shared Modern Controls modules and synchronize saved values.');
+  assert.deepEqual(chartSettingsResults.modernControls,{text:'text',color:'text',combo:'combo',comboValue:chartSettingsResults.modernControls.selectedType,selectedType:chartSettingsResults.modernControls.selectedType,checkbox:'checkbox',checkboxAria:'false',gradient:'checkbox',gradientAria:'true'},'Chart settings must use the shared Modern Controls modules and synchronize saved values.');
   assert.equal(chartSettingsResults.savedTitle,'نمودار شخصی‌سازی‌شده','Per-chart title customization must persist for that chart: ' + JSON.stringify(chartSettingsResults));
   assert.equal(typeof chartSettingsResults.savedFont,'number','Per-chart typography settings must be persisted.');
 

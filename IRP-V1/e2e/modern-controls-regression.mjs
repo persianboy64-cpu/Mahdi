@@ -186,11 +186,16 @@ try {
     trigger?.click();
     const dialog = document.getElementById('aryaChartSettingsDialog');
     const title = dialog?.querySelector('[data-chart-setting="title"]');
+    const typeSelect = dialog?.querySelector('[data-chart-setting="type"]');
+    const themeCheckbox = dialog?.querySelector('[data-chart-setting="themeAware"]');
     const modernControls = {
       text: title?.getAttribute('data-arya-modern'),
       color: dialog?.querySelector('[data-chart-setting="c0"]')?.getAttribute('data-arya-modern'),
-      combo: dialog?.querySelector('[data-chart-setting="type"]')?.getAttribute('data-arya-modern'),
-      checkbox: dialog?.querySelector('[data-chart-setting="themeAware"]')?.getAttribute('data-arya-modern')
+      combo: typeSelect?.getAttribute('data-arya-modern'),
+      comboValue: typeSelect?.closest('.arya-modern-combo')?.querySelector('.arya-combo-input')?.value,
+      selectedType: typeSelect?.selectedOptions?.[0]?.textContent,
+      checkbox: themeCheckbox?.getAttribute('data-arya-modern'),
+      checkboxAria: themeCheckbox?.getAttribute('aria-checked')
     };
     if (title) {
       title.value = 'نمودار شخصی‌سازی‌شده';
@@ -205,7 +210,7 @@ try {
   });
   assert.equal(chartSettingsResults.buttons,3,'Every shared chart instance must expose a settings button.');
   assert.equal(chartSettingsResults.dialogOpen,true,'Chart settings must open in the shared customization dialog.');
-  assert.deepEqual(chartSettingsResults.modernControls,{text:'text',color:'text',combo:'combo',checkbox:'checkbox'},'Chart settings must use the shared Modern Controls modules.');
+  assert.deepEqual(chartSettingsResults.modernControls,{text:'text',color:'text',combo:'combo',comboValue:chartSettingsResults.modernControls.selectedType,selectedType:chartSettingsResults.modernControls.selectedType,checkbox:'checkbox',checkboxAria:'false'},'Chart settings must use the shared Modern Controls modules and synchronize saved values.');
   assert.equal(chartSettingsResults.savedTitle,'نمودار شخصی‌سازی‌شده','Per-chart title customization must persist for that chart: ' + JSON.stringify(chartSettingsResults));
   assert.equal(typeof chartSettingsResults.savedFont,'number','Per-chart typography settings must be persisted.');
 

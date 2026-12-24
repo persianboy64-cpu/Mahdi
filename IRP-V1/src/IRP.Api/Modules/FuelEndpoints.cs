@@ -48,10 +48,16 @@ internal static class FuelEndpoints
             await db.SaveChangesAsync();
             return Results.Ok(entity);
         }).RequireAuthorization("ManagerOrAdmin");
-        api.MapGet("/fuel/purchases", async (DateOnly? from, DateOnly? to, IrpDb db) =>
+        /* وضعیت: فهرست خریدهای سوخت صفحه‌بندی‌شده است؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+        api.MapGet("/fuel/purchases", async (DateOnly? from, DateOnly? to, int? take, int? skip, IrpDb db) =>
         {
-            var q=db.FuelPurchases.AsNoTracking();if(from is not null)q=q.Where(x=>x.OperationDate>=from);if(to is not null)q=q.Where(x=>x.OperationDate<=to);
-            return await q.OrderByDescending(x=>x.OperationDate).ThenByDescending(x=>x.Id).ToListAsync();
+            var q=db.FuelPurchases.AsNoTracking();
+            if(from is not null)q=q.Where(x=>x.OperationDate>=from);
+            if(to is not null)q=q.Where(x=>x.OperationDate<=to);
+            var total=await q.CountAsync();
+            var rows=await q.OrderByDescending(x=>x.OperationDate).ThenByDescending(x=>x.Id)
+                .Skip(Math.Max(0,skip??0)).Take(Math.Clamp(take??100,1,500)).ToListAsync();
+            return Results.Ok(new{total,rows});
         });
         api.MapPost("/fuel/purchases", async (FuelPurchaseInput input, IrpDb db, ClaimsPrincipal principal) =>
         {

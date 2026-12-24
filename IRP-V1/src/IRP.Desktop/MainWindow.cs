@@ -228,3 +228,4 @@ public sealed partial class MainWindow : Form
             DiagnosticService.Record("local-server.log", new { stream, severity, category, exceptionType, message = exceptionMessage },
                 severity == "error" || !string.IsNullOrWhiteSpace(exceptionType) ? "error" : "warning");
     }
+}

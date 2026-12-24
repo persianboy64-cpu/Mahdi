@@ -579,6 +579,41 @@ try {
       const value = document.querySelector('#dkWeight')?.textContent?.trim() || '';
       return value !== '' && value !== '۰' && value !== '0';
     }, null, { timeout: 20000 });
+    const dashboardLayout = await page.evaluate(() => {
+      const side = document.querySelector('#page-dashboard .arya-dashboard-side');
+      const main = document.querySelector('#page-dashboard .arya-dashboard-main');
+      return {
+        sideTop: side?.getBoundingClientRect().top ?? Infinity,
+        mainTop: main?.getBoundingClientRect().top ?? -Infinity,
+        applyButton: [...document.querySelectorAll('#page-dashboard button')].some(button => button.textContent.trim() === 'اعمال فیلترها')
+      };
+    });
+    assert.ok(dashboardLayout.sideTop < dashboardLayout.mainTop, 'Dashboard filters must appear before the dashboard content: ' + JSON.stringify(dashboardLayout));
+    assert.equal(dashboardLayout.applyButton, false, 'Dashboard must not contain a manual apply-filter button.');
+    const autoFilter = await page.evaluate(async () => {
+      const count = () => (window.irpClientDiagnostics || []).filter(item => item.path === '/api/reports/dashboard').length;
+      const waitForNext = async previous => {
+        const start = Date.now();
+        while (Date.now() - start < 10000) {
+          const current = count();
+          if (current > previous) return current;
+          await new Promise(resolve => setTimeout(resolve, 50));
+        }
+        return count();
+      };
+      const month = document.querySelector('#dashMonth');
+      const before = count();
+      month.value = '1';
+      month.dispatchEvent(new Event('change', { bubbles: true }));
+      const filtered = await waitForNext(before);
+      const resetBefore = count();
+      month.value = '';
+      month.dispatchEvent(new Event('change', { bubbles: true }));
+      const restored = await waitForNext(resetBefore);
+      return { before, filtered, resetBefore, restored };
+    });
+    assert.ok(autoFilter.filtered > autoFilter.before, 'Changing a dashboard filter must immediately request refreshed data: ' + JSON.stringify(autoFilter));
+    assert.ok(autoFilter.restored > autoFilter.resetBefore, 'Changing a dashboard filter back must request refreshed data again: ' + JSON.stringify(autoFilter));
     const values = await page.evaluate(() => ({
       services: document.querySelector('#dkServices')?.textContent,
       weight: document.querySelector('#dkWeight')?.textContent,
@@ -595,11 +630,19 @@ try {
         trend:document.querySelectorAll('#dashTrend svg').length,bases:!!document.querySelector('#dashBaseChart svg'),
         devices:!!document.querySelector('#dashDeviceChart svg'),daily:!!document.querySelector('#dashDaily svg')};
     });
-    assert.equal(charts.engine,'1.1.0','Dashboard must load the shared C# reference chart engine');
+    assert.equal(charts.engine,'1.2.0','Dashboard must load the shared chart engine with deep settings support');
     assert.ok(charts.fuel&&charts.fuelPaths>=5&&charts.fuelNeedle,'Fuel gauge must use the shared reference gauge chart');
     assert.ok(charts.fuelLabels.includes('E')&&charts.fuelLabels.includes('F'),'Fuel gauge must show E/F marks');
     assert.equal(charts.trend,2,'Monthly trend must render both weight and services charts');
     assert.ok(charts.bases&&charts.devices&&charts.daily,'All dashboard charts must use the shared chart engine');
+    const chartSettings = await page.evaluate(() => {
+      const hosts = [...document.querySelectorAll('#page-dashboard svg')].map(svg => svg.parentElement);
+      return {
+        chartCount: hosts.length,
+        settingsCount: hosts.filter(host => host?.querySelector(':scope > .arya-chart-settings-trigger')).length
+      };
+    });
+    assert.ok(chartSettings.chartCount > 0 && chartSettings.settingsCount === chartSettings.chartCount, 'Every dashboard chart must expose its own settings button: ' + JSON.stringify(chartSettings));
 
     await page.evaluate(() => {
       const root = document.querySelector('#page-dashboard');

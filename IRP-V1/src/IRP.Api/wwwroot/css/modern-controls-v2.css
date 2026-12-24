@@ -519,11 +519,19 @@ input.arya-modern-choice:disabled{opacity:.5;cursor:not-allowed}
 input[id$="Search"]{width:100%}
 
 
-/* وضعیت: نوار فیلترهای عملیات وزنی و ساعتی با الگوی origin/main؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
-.toolbar.arya-operation-filter{display:flex;flex-wrap:nowrap;align-items:center;gap:9px}
-.toolbar.arya-operation-filter>.arya-modern-field:has(input[id$="Search"]){flex:1 1 180px;width:auto;min-width:160px;max-width:none}
-.toolbar.arya-operation-filter>.date-control{display:inline-flex!important;box-sizing:border-box;width:205px;max-width:205px;min-width:135px;flex:0 1 205px}
-.toolbar.arya-operation-filter>.date-control .date-display{width:100%;min-width:0}
+/* وضعیت: نوار عملیات وزنی و ساعتی؛ جست‌وجو حداقل ۲۲۰ و فیلترهای تاریخ حداقل ۱۳۰ پیکسل؛ در نمایشگر باریک wrap فعال است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.toolbar.arya-operation-filter{display:flex;flex-wrap:nowrap;align-items:center;gap:9px;min-width:0}
+.toolbar.arya-operation-filter>.arya-modern-field:has(input[id$="Search"]){flex:1 1 220px;width:auto;min-width:220px;max-width:none}
+.toolbar.arya-operation-filter>.date-control{display:inline-flex!important;box-sizing:border-box;width:205px;max-width:205px;min-width:130px;flex:0 1 205px}
+.toolbar.arya-operation-filter>.date-control .date-display{box-sizing:border-box;width:100%;min-width:0;max-width:100%;padding-inline:8px!important;text-align:center;white-space:nowrap}
+@media(max-width:850px){
+ .toolbar.arya-operation-filter{flex-wrap:wrap}
+ .toolbar.arya-operation-filter>.arya-modern-field:has(input[id$="Search"]){flex:1 1 100%;width:100%;min-width:220px;max-width:100%}
+ .toolbar.arya-operation-filter>.date-control{flex:1 1 130px;min-width:130px;max-width:none;width:auto}
+}
+@media(max-width:480px){
+ .toolbar.arya-operation-filter>.arya-modern-field:has(input[id$="Search"]),.toolbar.arya-operation-filter>.date-control,.toolbar.arya-operation-filter>button{flex:1 1 100%;width:100%;min-width:0;max-width:100%}
+}
 /* وضعیت: فیلد دسته‌بندی مالی فضای کافی برای متن گزینه‌ها دارد؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 .finance-category-field{grid-column:span 2;min-width:0}
 .finance-category-field>.arya-modern-combo,.finance-category-field>.arya-control-entry{width:100%;min-width:0}

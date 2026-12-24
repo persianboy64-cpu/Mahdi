@@ -83,7 +83,7 @@ internal static class OperationsEndpoints
             if(from is not null)q=q.Where(x=>x.OperationDate>=from);
             if(to is not null)q=q.Where(x=>x.OperationDate<=to);
             if(!string.IsNullOrWhiteSpace(deviceCode))q=q.Where(x=>x.DeviceCode==deviceCode);
-            if(!string.IsNullOrWhiteSpace(search)){var term=search.Trim();q=q.Where(x=>x.DeviceCode.Contains(term)||(x.WorkType??"").Contains(term)||(x.Notes??"").Contains(term));}
+            if(!string.IsNullOrWhiteSpace(search)){var pattern="%"+search.Trim()+"%";q=q.Where(x=>EF.Functions.ILike(x.DeviceCode,pattern)||EF.Functions.ILike(x.WorkType??"",pattern)||EF.Functions.ILike(x.Notes??"",pattern));}
             var total=await q.CountAsync();
             var rows=await q.OrderByDescending(x=>x.OperationDate).ThenByDescending(x=>x.Id)
                 .Skip(Math.Max(0,skip??0)).Take(Math.Clamp(take??100,1,500)).ToListAsync();
@@ -128,7 +128,7 @@ internal static class OperationsEndpoints
             if(from is not null)q=q.Where(x=>x.OperationDate>=from);
             if(to is not null)q=q.Where(x=>x.OperationDate<=to);
             if(deviceFilter is not null)q=q.Where(x=>x.DeviceCode==deviceFilter);
-            if(searchFilter is not null)q=q.Where(x=>x.DeviceCode.Contains(searchFilter)||x.FuelType.Contains(searchFilter));
+            if(searchFilter is not null){var pattern="%"+searchFilter+"%";q=q.Where(x=>EF.Functions.ILike(x.DeviceCode,pattern)||EF.Functions.ILike(x.FuelType,pattern));}
             var total=await q.CountAsync();
             var pageSize=Math.Clamp(take??100,1,500);
             var offset=Math.Max(0,skip??0);

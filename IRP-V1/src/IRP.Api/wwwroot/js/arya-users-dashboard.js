@@ -154,17 +154,18 @@ function updateDashboardGauge(value,purchase){
  const label=$('dashFuelGauge');if(label)label.setAttribute('aria-label','مصرف سوخت '+fmt(consumed)+' لیتر از '+fmt(bought)+' لیتر خرید');
  const fuelValue=$('dashFuelValue');if(fuelValue)fuelValue.textContent=fmt(consumed);
 }
+function renderMonthlyKpis(k){const setRing=(id,value)=>{const ring=$(id),label=$(id+'Value'),n=value===null||value===undefined?null:Number(value);if(ring)ring.style.setProperty('--ring-pct',String(n===null?0:Math.max(0,Math.min(100,n))));if(label)label.textContent=n===null?'—':fmt(n)+'٪'};setRing('planRing',k.planAchievementPercent);setRing('fleetRing',k.fleetProductivityPercent);$('planRingNote').textContent=k.jalaliMonth===0?'برای تحقق برنامه یک ماه را انتخاب کنید.':k.planSuppressedByFilters?'برای تحقق برنامه، فیلتر دستگاه/پیمانکار/دسته‌بندی را بردارید.':'عملکرد فقط برای انواع بار دارای هدف مثبت محاسبه می‌شود.';$('fleetRingNote').textContent='دستگاه فعال دارای عملیات: '+fmt(k.fleetActiveDevices)+' از '+fmt(k.fleetDeviceDenominator);$('planBreakdownRows').innerHTML=k.breakdown?.length?k.breakdown.map(x=>'<tr><td>'+esc(x.loadType)+'</td><td>'+fmtWeight(x.targetTons)+'</td><td>'+fmtWeight(x.actualTons)+'</td><td>'+(x.achievementPercent===null?'—':fmt(x.achievementPercent)+'٪')+'</td></tr>').join(''):'<tr><td colspan="4">برای این ماه هدفی ثبت نشده است.</td></tr>';$('planUntargetedTypes').textContent=k.untargetedLoadTypes?.length?'انواع بار بدون هدف مثبت (از تحقق کنار گذاشته شده‌اند): '+k.untargetedLoadTypes.map(x=>x.loadType+' ('+fmtWeight(x.actualTons)+' تن)').join('، '):'نوع بار بدون هدف ثبت‌شده‌ای وجود ندارد.';$('fleetFilterNote').textContent=k.fleetBaseCategoryNote+(k.fleetBaseCategoryFilterIgnored?' فیلتر فعلی دسته‌بندی نادیده گرفته شد.':'');$('fleetActivationNote').textContent=k.fleetActivationNote;$('fleetCancellationNote').textContent=k.fleetCancellationNote;}
 async function loadExecutiveDashboard(showToast=false,silent=false){
  const requestVersion=++dashboardRequestVersion;
  const button=document.querySelector('.arya-refresh');
  if(button)button.classList.add('is-loading');
  try{
   const y=Number($('dashYear').value),m=$('dashMonth').value;
-  const first=aryaJalaliRange(y,m?Number(m):1),last=m?first:aryaJalaliRange(y,12),q=new URLSearchParams();
+  const first=aryaJalaliRange(y,m?Number(m):1),last=m?first:aryaJalaliRange(y,12),q=new URLSearchParams();q.set('jalaliYear',String(y));q.set('jalaliMonth',String(m?Number(m):0));
   if(first)q.set('from',first.from);
   if(last)q.set('to',last.to);
   for(const [id,key] of [['dashDevice','deviceCode'],['dashBase','baseCategoryName'],['dashContractor','contractorId']])if($(id).value)q.set(key,$(id).value);
-  const x=await api('/api/reports/dashboard?'+q);
+  const [x,k]=await Promise.all([api('/api/reports/dashboard?'+q),api('/api/reports/monthly-kpis?'+q)]);
   if(requestVersion!==dashboardRequestVersion)return;
   animateDashboardNumber('dkServices',x.services,fmt);
   animateDashboardNumber('dkWeight',x.weight,fmtWeight);
@@ -187,7 +188,7 @@ async function loadExecutiveDashboard(showToast=false,silent=false){
   $('dashActiveDevices').textContent=fmt(x.activeDevices);
   $('dashActiveContractors').textContent=fmt(x.activeContractors);
   $('dashOperationRows').textContent=fmt(x.operationRows);
-  renderAryaTrend(x.daily);renderAryaBases(x.bases,x.weight);renderAryaDevices(x.devices);renderAryaDaily(x.daily);renderAryaContractors(x.contractors);
+  renderMonthlyKpis(k);renderAryaTrend(x.daily);renderAryaBases(x.bases,x.weight);renderAryaDevices(x.devices);renderAryaDaily(x.daily);renderAryaContractors(x.contractors);
   $('dashLastRefresh').textContent='آخرین بروزرسانی: '+new Date().toLocaleTimeString('fa-IR-u-nu-arabext',{hour:'2-digit',minute:'2-digit'});
   $('dashDataNote').textContent='داده‌ها از پایگاه داده سامانه و بر اساس فیلترهای انتخابی دریافت شدند.';
   if(showToast)toast('داشبورد با فیلترهای انتخابی به‌روزرسانی شد.');

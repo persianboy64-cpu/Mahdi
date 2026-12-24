@@ -134,7 +134,8 @@
   <article class="arya-kpi green"><i>⛽</i><div><span>مصرف سوخت (لیتر)</span><strong id="dkFuel">۰</strong><small class="arya-kpi-change" id="dkFuelChange">نسبت به بازه قبل</small></div></article>
   <article class="arya-kpi purple"><i>▤</i><div><span>جمع کل هزینه‌ها</span><strong id="dkAmount">۰</strong><small class="arya-kpi-change" id="dkAmountChange">نسبت به بازه قبل</small></div></article>
  </div>
- <div class="arya-grid">
+ <article class="arya-panel s12 arya-monthly-metrics"><header><b>شاخص‌های ماهانه و بهره‌وری ناوگان</b><span>محاسبه مستقیم از اطلاعات ثبت‌شده</span></header><div class="arya-metric-rings"><section><div class="arya-ring" id="planRing" style="--ring-pct:0"><strong id="planRingValue">—</strong></div><b>تحقق برنامه</b><small id="planRingNote">هدف ماهانه به تفکیک نوع بار</small></section><section><div class="arya-ring" id="fleetRing" style="--ring-pct:0"><strong id="fleetRingValue">—</strong></div><b>بهره‌وری ناوگان</b><small id="fleetRingNote">دستگاه‌های فعال دارای عملیات وزنی یا ساعتی</small></section></div><div class="arya-monthly-detail"><div><h4>عملکرد به تفکیک نوع بار</h4><div class="table-wrap"><table class="arya-table"><thead><tr><th>نوع بار</th><th>هدف (تن)</th><th>عملکرد (تن)</th><th>تحقق</th></tr></thead><tbody id="planBreakdownRows"><tr><td colspan="4">در حال دریافت…</td></tr></tbody></table></div><p id="planUntargetedTypes" class="muted" aria-live="polite"></p></div><div class="arya-metric-notes"><p id="fleetFilterNote">فیلتر دسته‌بندی برای شاخص بهره‌وری ناوگان اعمال نمی‌شود.</p><p id="fleetActivationNote"></p><p id="fleetCancellationNote"></p></div></div></article>
+<div class="arya-grid">
   <article class="arya-panel s6"><header><b>روند ماهانه عملکرد</b><span>تناژ و تعداد خدمات</span></header><div id="dashTrend" class="arya-trend" role="img" aria-label="نمودار روند ماهانه"></div></article>
   <article class="arya-panel s3"><header><b>توزیع بار بر اساس دسته‌بندی</b><span>سهم از تناژ</span></header><div id="dashBaseChart" class="arya-donut-area"></div></article>
   <article class="arya-panel s3"><header><b>عملکرد دستگاه‌ها</b><span>تناژ به تفکیک دستگاه</span></header><div id="dashDeviceChart" class="arya-device-bars"></div></article>
@@ -163,7 +164,7 @@
      <div class="field"><label>تاریخ</label><span class="date-control"><input type="text" id="date-field-1Display" class="date-display" data-date-key="date-field-1" readonly placeholder="انتخاب تاریخ" required><input type="hidden" name="operationDate" data-date-value="date-field-1" data-date-required="true"></span></div>
      <div class="field"><label>ساعت</label><input name="operationTime" type="time" required></div>
      <div class="field"><label>کد دستگاه</label><select name="deviceCode" id="weightDevice" data-arya-list="devices" required><option value="">انتخاب کد دستگاه</option></select></div>
-     <div class="field"><label>نوع بار</label><input name="cargoType" maxlength="200" required placeholder="مثلاً کلینکر"></div>
+     <div class="field"><label>نوع بار</label><select name="cargoType" id="weightCargoType" required><option value="">انتخاب نوع بار</option></select></div>
      <div class="field"><label id="weightInputLabel">وزن (تن)</label><input name="weight" type="number" min="0" step="0.001" required></div>
      <div class="field"><label>مبدأ</label><input name="origin" maxlength="200" required></div>
      <div class="field"><label>پله</label><select name="pella" id="weightPella" data-arya-list="pellas" required><option value="">انتخاب پله</option></select></div>
@@ -408,7 +409,8 @@
       <div class="field"><label>واحد وزن</label><select id="settingWeightUnit" name="weightUnit"><option value="ton">تن</option><option value="kg">کیلوگرم</option></select></div>
       <div class="field notranslate" translate="no"><label class="notranslate" translate="no">واحد پول</label><select id="settingCurrency" name="currencyUnit" lang="fa" dir="rtl" translate="no" class="notranslate"><option value="rial" lang="fa" translate="no">ریال</option><option value="toman" lang="fa" translate="no">تومان</option></select></div>
       <div class="field"><label>درصد حسن انجام کار</label><input id="settingRetention" name="retentionPercent" type="number" min="0" max="100" step="0.01" required></div>
-     </div>
+ <div class="panel" id="monthlyLoadTargetsPanel" hidden style="margin-top:16px"><div class="panel-head"><div><h3>فهرست انواع بار و اهداف ماهانه</h3><p class="muted">انواع بار مرجع را تعریف کنید و برای هر ماه هدف تناژ تعیین کنید.</p></div></div><form id="loadTypeForm"><div class="toolbar"><div class="field" style="flex:1;min-width:180px"><label for="newLoadType">افزودن نوع بار مرجع</label><input id="newLoadType" maxlength="120" placeholder="مثلاً کلینکر" required></div><button class="btn" type="submit">افزودن نوع بار</button></div></form><div class="toolbar" style="margin-top:14px"><label>سال شمسی<select id="targetYear"></select></label><label>ماه<select id="targetMonth"></select></label><button class="btn" type="button" id="reloadLoadTargets">بارگذاری اهداف</button></div><div class="table-wrap" style="margin-top:12px"><table class="arya-table"><thead><tr><th>نوع بار</th><th>هدف تناژ</th></tr></thead><tbody id="loadTargetRows"><tr><td colspan="2">در حال دریافت…</td></tr></tbody></table></div><div class="form-actions"><button class="btn" type="button" id="saveLoadTargets">ذخیره اهداف ماهانه</button></div><p id="loadTargetsStatus" class="muted" aria-live="polite"></p></div>
+    </div>
      <div class="notice" style="margin-top:18px">درصد حسن انجام کار در گزارش خالص و کسورات اعمال می‌شود. مقادیر مالی پایه در پایگاه داده به ریال نگهداری می‌شوند و انتخاب تومان صرفاً واحد نمایش است.</div>
      <p class="muted" style="font-size:11px;margin:12px 0 0">تغییرات پس از انتخاب یا ویرایش، به‌صورت خودکار ذخیره می‌شوند.</p>
     </form>
@@ -536,12 +538,13 @@
 <script src="/js/arya-app-core.js?v=1.0.0"></script>
 <script src="/js/arya-api-runtime.js?v=1.0.0"></script>
 <script src="/js/arya-auth-settings.js?v=1.0.0"></script>
-<script src="/js/arya-users-dashboard.js?v=1.2.0"></script>
+<script src="/js/arya-load-planning.js?v=1.0.0"></script>
+<script src="/js/arya-users-dashboard.js?v=1.3.0"></script>
 <script src="/js/arya-operations.js?v=1.0.1"></script>
 <script src="/js/arya-reference-reports-import.js?v=1.0.0"></script>
 <script src="/js/arya-pwa-registration.js?v=1.0.0"></script>
 
-<link rel="stylesheet" href="/css/arya-app-overrides.css?v=1.0.1">
+<link rel="stylesheet" href="/css/arya-app-overrides.css?v=1.0.2">
 <!-- وضعیت: انتخاب‌گر قدیمی حذف شد؛ رجیستری مرکزی Modern Controls 2 مسئول کنترل‌های select است. -->
 
 

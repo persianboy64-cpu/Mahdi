@@ -1,6 +1,6 @@
 /* وضعیت: ماژول احراز هویت، ناوبری، درباره برنامه و عیب‌یابی؛ وابستگی‌ها از طریق قراردادهای مشترک رابط مصرف می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 'use strict';
-function showShell(user,role){currentUser=user||'کاربر';currentUserRole=role||currentUserRole||'';const isAdmin=currentUserRole==='Admin',canManage=isAdmin||currentUserRole==='Manager',isViewer=currentUserRole==='Viewer';document.body.dataset.role=currentUserRole;$('settingsUsersPanel').hidden=!isAdmin;$('usersNav').hidden=!isAdmin;$('usersNav').closest('.nav-entry').hidden=!isAdmin;$('companySettingsPanel').hidden=false;const settingsReadOnlyHint=$('companySettingsReadOnlyHint');if(settingsReadOnlyHint)settingsReadOnlyHint.hidden=isAdmin;document.querySelectorAll('#settingsForm input,#settingsForm select').forEach(el=>el.disabled=!isAdmin);$('baseMappingPanel').hidden=!canManage;$('scaleImportPanel').hidden=!canManage;['deviceForm','contractorForm','rateForm','pellaForm','baseCategoryForm'].forEach(id=>{const form=$(id);if(form){const panel=form.closest('.panel');if(panel)panel.hidden=!canManage}});if(isViewer)['weightForm','hoursForm','fuelForm'].forEach(id=>{const form=$(id);if(form){const panel=form.closest('.panel');if(panel)panel.hidden=true}});$('loginScreen').classList.add('hidden');$('shell').classList.remove('hidden');$('sideUser').textContent=currentUser;const avatar=$('avatar');if(avatar)avatar.textContent=currentUser.slice(0,1);$('todayLabel').textContent=dateFmt(new Date().toISOString(),{dateStyle:'full'});}
+function showShell(user,role){currentUser=user||'کاربر';currentUserRole=role||currentUserRole||'';const isAdmin=currentUserRole==='Admin',canManage=isAdmin||currentUserRole==='Manager',isViewer=currentUserRole==='Viewer';document.body.dataset.role=currentUserRole;$('settingsUsersPanel').hidden=!isAdmin;$('usersNav').hidden=!isAdmin;$('usersNav').closest('.nav-entry').hidden=!isAdmin;$('companySettingsPanel').hidden=false;const settingsReadOnlyHint=$('companySettingsReadOnlyHint');if(settingsReadOnlyHint)settingsReadOnlyHint.hidden=isAdmin;document.querySelectorAll('#settingsForm input,#settingsForm select').forEach(el=>el.disabled=!isAdmin);$('baseMappingPanel').hidden=!canManage;const monthlyTargetsPanel=$('monthlyLoadTargetsPanel');if(monthlyTargetsPanel)monthlyTargetsPanel.hidden=!canManage;$('scaleImportPanel').hidden=!canManage;['deviceForm','contractorForm','rateForm','pellaForm','baseCategoryForm'].forEach(id=>{const form=$(id);if(form){const panel=form.closest('.panel');if(panel)panel.hidden=!canManage}});if(isViewer)['weightForm','hoursForm','fuelForm'].forEach(id=>{const form=$(id);if(form){const panel=form.closest('.panel');if(panel)panel.hidden=true}});$('loginScreen').classList.add('hidden');$('shell').classList.remove('hidden');$('sideUser').textContent=currentUser;const avatar=$('avatar');if(avatar)avatar.textContent=currentUser.slice(0,1);$('todayLabel').textContent=dateFmt(new Date().toISOString(),{dateStyle:'full'});}
 async function login(){
  const btn=$('loginBtn');
  if(btn.disabled)return;
@@ -75,7 +75,7 @@ function openSettingsDetail(key){
  const view=$('settingsDetailView');view.classList.remove('settings-view-enter');void view.offsetWidth;
  if(uiPreferences.animation!=='none'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)view.classList.add('settings-view-enter');
  view.scrollIntoView({behavior:uiPreferences.animation==='none'?'auto':'smooth',block:'start'});
- if(key==='general')loadSettings();
+ if(key==='general'){loadSettings();if(currentUserRole==='Manager'||currentUserRole==='Admin')loadPlanningSettings();}
  if(key==='security'&&currentUserRole==='Admin')loadUsers();
  if(key==='about')loadAboutInfo();
 }
@@ -140,7 +140,7 @@ function exportDiagnostics(){
  const payload={generatedAt:new Date().toISOString(),client:window.irpClientDiagnostics||[],serverRows:$('diagServerRows')?.innerText||'',databaseBenchmark:$('diagDbDetail')?.innerText||''};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='گزارش-عیب‌یابی-آریا.json';a.click();URL.revokeObjectURL(url);
 }
-async function boot(){try{await ensureServerReady();await loadSettings();await Promise.all([loadSummary(),loadDevices(),loadContractors(),loadRates(),loadBaseMappings(),loadPellas(),loadBaseCategories()]);initDashboardFilters();await loadExecutiveDashboard();}catch(e){toast(e.message)}}
+async function boot(){try{await ensureServerReady();await loadSettings();await Promise.all([loadSummary(),loadDevices(),loadContractors(),loadRates(),loadBaseMappings(),loadPellas(),loadBaseCategories(),loadCanonicalLoadTypes()]);initDashboardFilters();await loadExecutiveDashboard();}catch(e){toast(e.message)}}
 
 $('selfPasswordForm').addEventListener('submit',async e=>{
  e.preventDefault();

@@ -36,6 +36,11 @@ assert.ok(externalControlsTag && !externalControlsTag[0].includes('aryaListManag
 assert.ok(!html.includes('id="scaleCodeSlicer" data-arya-list="devices"'), 'Scale slicer must not be a managed CRUD list.');
 assert.ok(html.includes("key.startsWith('base-categories')||key==='fuel-types'"), 'Remove must cover both base category aliases.');
 assert.match(html, /modern-controls-v2\.css\?v=2\.0\.3/, 'The application must load the current central controls stylesheet.');
+for (const pageName of ['desktop-dialog.html', 'online-setup.html', 'update-manager.html']) {
+  const pageCode = fs.readFileSync(htmlPath.replace('index.html', pageName), 'utf8');
+  assert.match(pageCode, /modern-controls-v2\\.css\\?v=2\\.0\\.3/, pageName + ' must load the current Modern Controls 2 stylesheet.');
+  assert.match(pageCode, /modern-controls-v2\\.js\\?v=2\\.0\\.4/, pageName + ' must load the current Modern Controls 2 script.');
+}
 const controlsCode = fs.readFileSync(controlsJsPath, 'utf8');
 const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
 /* وضعیت: کنترل‌های F1 تا F3 در اعتبارسنجی وب؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */

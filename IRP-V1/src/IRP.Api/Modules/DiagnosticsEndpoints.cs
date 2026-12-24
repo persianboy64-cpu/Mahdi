@@ -63,7 +63,7 @@ internal static class DiagnosticsEndpoints
                     measuredAtUtc = DateTimeOffset.UtcNow
                 });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return Results.Problem(
                     title: "Database benchmark failed",

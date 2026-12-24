@@ -1,6 +1,6 @@
 name: IRP preview browser E2E
 
-# وضعیت: آزمون مرورگر برای پیش‌نمایش مستقل آریا روی feat/arya-controls و Render جدید تنظیم شده است؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
+# وضعیت: آزمون مرورگر پیش‌نمایش مستقل آریا فقط برای آخرین commit اجرا می‌شود تا اجرای قدیمی در صف، آزمون تازه را مسدود نکند؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
 
 on:
   push:
@@ -18,7 +18,7 @@ permissions:
 
 concurrency:
   group: irp-preview-acceptance
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   browser-e2e:

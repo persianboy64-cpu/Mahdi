@@ -31,15 +31,19 @@ const errors = [];
 try {
   const loaderPage = await browser.newPage();
   await loaderPage.setContent('<!doctype html><html><head></head><body></body></html>');
-  const manifestJson = "{\"version\":\"1.0.0\",\"modules\":{\"modernControls\":{\"version\":\"2.0.5\",\"script\":\"/js/modern-controls-v2.js?v=2.0.5\",\"stylesheet\":\"/css/modern-controls-v2.css?v=2.0.7\"}},\"precache\":[\"/js/modern-controls-v2.js?v=2.0.5\",\"/css/modern-controls-v2.css?v=2.0.7\"]}";
-  await loaderPage.addScriptTag({ content: `
-    window.__moduleWrites=[];
-    window.XMLHttpRequest=class{open(method,url,async){this.method=method;this.url=url;this.async=async}send(){this.status=200;this.responseText=JSON.stringify(${manifestJson})}};
-    document.write=markup=>window.__moduleWrites.push(markup);
-    ${moduleLoader}
-  `});
-  const moduleWrites = await loaderPage.evaluate(() => window.__moduleWrites);
-  assert.deepEqual(moduleWrites, [
+  const loaderResult = await loaderPage.evaluate(({ source, manifest }) => {
+    const writes = [];
+    class MockRequest {
+      open(method, url, async) { this.method = method; this.url = url; this.async = async; }
+      send() { this.status = 200; this.responseText = JSON.stringify(manifest); }
+    }
+    Object.defineProperty(window, 'XMLHttpRequest', { value: MockRequest, configurable: true });
+    Object.defineProperty(document, 'write', { value: markup => writes.push(markup), configurable: true });
+    try { new Function(source)(); return { writes }; }
+    catch (error) { return { writes, error: error.message }; }
+  }, { source: moduleLoader, manifest: moduleManifest });
+  assert.equal(loaderResult.error, undefined, 'Central module loader must run without error.');
+  assert.deepEqual(loaderResult.writes, [
     '<link rel="stylesheet" href="' + moduleManifest.modules.modernControls.stylesheet + '">',
     '<script src="' + moduleManifest.modules.modernControls.script + '" defer></script>'
   ], 'Central module loader must inject the exact manifest-controlled assets.');

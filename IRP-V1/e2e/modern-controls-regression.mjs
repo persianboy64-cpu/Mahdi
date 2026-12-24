@@ -34,7 +34,7 @@ try {
   const manifestJson = "{\"version\":\"1.0.0\",\"modules\":{\"modernControls\":{\"version\":\"2.0.5\",\"script\":\"/js/modern-controls-v2.js?v=2.0.5\",\"stylesheet\":\"/css/modern-controls-v2.css?v=2.0.7\"}},\"precache\":[\"/js/modern-controls-v2.js?v=2.0.5\",\"/css/modern-controls-v2.css?v=2.0.7\"]}";
   await loaderPage.addScriptTag({ content: `
     window.__moduleWrites=[];
-    window.XMLHttpRequest=class{open(method,url,async){this.method=method;this.url=url;this.async=async}send(){this.status=200;this.responseText=${manifestJson}}};
+    window.XMLHttpRequest=class{open(method,url,async){this.method=method;this.url=url;this.async=async}send(){this.status=200;this.responseText=JSON.stringify(${manifestJson})}};
     document.write=markup=>window.__moduleWrites.push(markup);
     ${moduleLoader}
   `});

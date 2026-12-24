@@ -278,15 +278,17 @@ button,input,select,textarea{font-family:var(--ui-font)}
 .arya-gauge strong{margin-top:-17px;font-size:19px;font-weight:900;line-height:1.3}
 .arya-gauge small{font-size:9px;color:var(--muted)}
 @media(max-width:390px){.arya-fuel{gap:5px}.arya-gauge{width:145px;flex-basis:145px}.arya-fuel-stats{min-width:65px}}
-.arya-trend-series{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
-.arya-trend-series>div{min-width:0;overflow:hidden}
+/* وضعیت: چیدمان نمودار ترکیبی تناژ و خدمات؛ یک نمودار تمام‌عرض و توضیح شاخص نسبی. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-trend-series{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;align-items:start;min-width:0;width:100%}
+.arya-trend-series>div{min-width:0;width:100%;overflow:hidden}
 .arya-trend-series svg,.arya-donut-area svg,.arya-device-bars svg,.arya-daily svg{display:block;width:100%;height:auto;max-width:100%}
+.arya-trend-note{margin:0;padding:0 8px;color:var(--muted);font-size:10px;line-height:1.7;text-align:center}
 .arya-gauge{width:100%;max-width:300px;min-width:0;min-height:0;height:auto;flex:1 1 0;display:grid;justify-items:center;align-content:start;place-content:initial;text-align:center;position:relative;border-radius:0;background:transparent}
 .arya-gauge:after{display:none!important}.arya-gauge-chart{width:100%;min-width:0;max-width:300px;overflow:visible}
 .arya-gauge-chart svg{display:block;width:100%;height:auto;max-height:190px}
 .arya-gauge strong{position:relative;z-index:1;font-size:19px;font-weight:900;line-height:1.3;margin-top:-8px}
 .arya-gauge small{font-size:9px;color:var(--muted)}
-@media(max-width:760px){.arya-trend-series{grid-template-columns:1fr}}
+@media(max-width:760px){.arya-trend-series{grid-template-columns:minmax(0,1fr)}.arya-trend-note{font-size:9px}}
 
 
 /* وضعیت: اصلاح خوانایی راهنمای نمودار حلقه‌ای داشبورد؛ جلوگیری از روی‌هم‌افتادگی برچسب‌های طولانی در دسکتاپ و موبایل. تغییر بعدی نیازمند تأیید مالک پروژه است. */

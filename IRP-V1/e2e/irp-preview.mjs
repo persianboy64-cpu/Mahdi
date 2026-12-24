@@ -599,12 +599,14 @@ try {
 
   await check('Dashboard renders with seeded data and remains safe when its root is absent', async () => {
     await page.evaluate(() => go('dashboard'));
+    const dashboardTargetResponse = await context.request.put(baseURL + '/api/monthly-load-targets?jalaliYear=1405&jalaliMonth=1', { data: { items: [{ loadType: 'E2E_LOAD_TYPE', targetTons: 123.456 }] } });
+    assert.equal(dashboardTargetResponse.status(), 200, 'Dashboard KPI fixture target must be saved for the selected Jalali month');
     await page.waitForFunction(() => document.querySelectorAll('#page-dashboard .arya-kpi').length === 5);
     await page.evaluate(() => {
       const year = document.querySelector('#dashYear');
       const month = document.querySelector('#dashMonth');
       if (year && [...year.options].some(x => x.value === '1405')) year.value = '1405';
-      if (month) month.value = '';
+      if (month) month.value = '1';
       return loadExecutiveDashboard(false);
     });
     await page.waitForFunction(() => {
@@ -627,8 +629,8 @@ try {
         applyButton: [...document.querySelectorAll('#page-dashboard button')].some(button => button.textContent.trim() === 'اعمال فیلترها')
       };
     });
-    assert.ok(dashboardLayout.sideTop < dashboardLayout.mainTop, 'Dashboard filters must appear before the dashboard content: ' + JSON.stringify(dashboardLayout));
-    assert.equal(dashboardLayout.applyButton, false, 'Dashboard must not contain a manual apply-filter button.');
+    assert.ok(Math.abs(dashboardLayout.sideTop - dashboardLayout.mainTop) <= 2, 'RTL dashboard filters and content must align on the same row: ' + JSON.stringify(dashboardLayout));
+    assert.equal(dashboardLayout.applyButton, true, 'Dashboard must expose the explicit apply-filter action.');
     const autoFilter = await page.evaluate(async () => {
       const count = () => (window.irpClientDiagnostics || []).filter(item => item.path === '/api/reports/dashboard').length;
       const waitForNext = async previous => {
@@ -641,18 +643,23 @@ try {
         return count();
       };
       const month = document.querySelector('#dashMonth');
+      const apply = [...document.querySelectorAll('#page-dashboard button')].find(button => button.textContent.trim() === 'اعمال فیلترها');
       const before = count();
+      month.value = '2';
+      month.dispatchEvent(new Event('change', { bubbles: true }));
+      const beforeApply = count();
+      apply?.click();
+      const filtered = await waitForNext(beforeApply);
+      const resetBefore = count();
       month.value = '1';
       month.dispatchEvent(new Event('change', { bubbles: true }));
-      const filtered = await waitForNext(before);
-      const resetBefore = count();
-      month.value = '';
-      month.dispatchEvent(new Event('change', { bubbles: true }));
-      const restored = await waitForNext(resetBefore);
-      return { before, filtered, resetBefore, restored };
+      const beforeResetApply = count();
+      apply?.click();
+      const restored = await waitForNext(beforeResetApply);
+      return { before, beforeApply, filtered, resetBefore, beforeResetApply, restored };
     });
-    assert.ok(autoFilter.filtered > autoFilter.before, 'Changing a dashboard filter must immediately request refreshed data: ' + JSON.stringify(autoFilter));
-    assert.ok(autoFilter.restored > autoFilter.resetBefore, 'Changing a dashboard filter back must request refreshed data again: ' + JSON.stringify(autoFilter));
+    assert.ok(autoFilter.filtered > autoFilter.beforeApply, 'Applying a dashboard filter must request refreshed data: ' + JSON.stringify(autoFilter));
+    assert.ok(autoFilter.restored > autoFilter.beforeResetApply, 'Applying a restored dashboard filter must request refreshed data again: ' + JSON.stringify(autoFilter));
     const values = await page.evaluate(() => ({
       services: document.querySelector('#dkServices')?.textContent,
       weight: document.querySelector('#dkWeight')?.textContent,

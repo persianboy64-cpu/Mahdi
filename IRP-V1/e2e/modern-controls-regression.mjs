@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 const root = new URL('../', import.meta.url);
 const html = readFileSync(new URL('../src/IRP.Api/wwwroot/index.html', import.meta.url), 'utf8');
 const controls = readFileSync(new URL('../src/IRP.Api/wwwroot/js/modern-controls-v2.js', import.meta.url), 'utf8');
+const controlsCss = readFileSync(new URL('../src/IRP.Api/wwwroot/css/modern-controls-v2.css', import.meta.url), 'utf8');
 const chartEngine = readFileSync(new URL('../src/IRP.Api/wwwroot/js/arya-chart-engine.js', import.meta.url), 'utf8');
 const managerMatch = html.match(/const aryaListManager=(\{[\s\S]*?\n\});/);
 assert.ok(managerMatch, 'Could not extract the actual Arya list manager from index.html');
@@ -15,6 +16,10 @@ assert.equal((html.match(/class="toolbar arya-operation-filter"/g) || []).length
 assert.match(html, /class="field finance-category-field"/, 'Finance category must have the widened field layout.');
 assert.match(html, /function formatJalaliYear\(year\)\{return new Intl\.NumberFormat\('fa-IR-u-nu-arabext',\{useGrouping:false\}\)\.format\(year\)\}/, 'Jalali year formatter must disable thousands grouping.');
 assert.match(controls, /input\.title=measureContext\.measureText\(label\)\.width/, 'ComboBox must expose the full selected label as a title when it overflows.');
+assert.match(controlsCss, /\.toolbar\.arya-operation-filter\{[^}]*flex-wrap:nowrap/, 'Operation filter toolbars must stay on one row at desktop widths.');
+assert.match(controlsCss, /\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(input\[id\$=\"Search\"\]\)\{flex:1 1 220px;width:auto;min-width:220px/, 'Operation filter search must have a 220px minimum width.');
+assert.match(controlsCss, /\.toolbar\.arya-operation-filter>\.date-control\{[^}]*min-width:130px/, 'Operation filter dates must have a 130px minimum width.');
+assert.match(controlsCss, /@media\(max-width:850px\)\{[\s\S]*?\.toolbar\.arya-operation-filter\{flex-wrap:wrap\}/, 'Operation filter toolbars may wrap on narrow screens.');
 
 
 const browser = await chromium.launch({ headless: true });

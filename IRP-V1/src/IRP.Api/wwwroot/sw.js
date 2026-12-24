@@ -1,5 +1,5 @@
 /* وضعیت: کش پوسته آریا نسخه ۲۰؛ فایل‌های کنترل و موتور نمودار برای اجرای آفلاین نیز در پوسته ذخیره می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
-const CACHE_NAME = 'arya-shell-v38';
+const CACHE_NAME = 'arya-shell-v39';
 const API_CACHE = 'arya-api-v11';
 const DB_NAME = 'arya-offline-queue';
 const DB_VERSION = 2;
@@ -13,7 +13,7 @@ function userIdFromToken(token) {
   } catch { return ''; }
 }
 
-const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/arya-192.svg', '/icons/arya-512.svg', '/chart-builder.html', '/fonts/vazirmatn.css', '/fonts/sahel.css', '/fonts/shabnam.css', '/fonts/samim.css', '/fonts/gandom.css', '/css/modern-controls-v2.css?v=2.0.6', '/js/modern-controls-v2.js?v=2.0.5', '/js/arya-chart-engine.js?v=1.0.1'];
+const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/arya-192.svg', '/icons/arya-512.svg', '/chart-builder.html', '/fonts/vazirmatn.css', '/fonts/sahel.css', '/fonts/shabnam.css', '/fonts/samim.css', '/fonts/gandom.css', '/css/modern-controls-v2.css?v=2.0.7', '/js/modern-controls-v2.js?v=2.0.5', '/js/arya-chart-engine.js?v=1.0.1'];
 
 async function cacheApplicationShell() {
   const cache = await caches.open(CACHE_NAME);
@@ -295,6 +295,12 @@ self.addEventListener('message', event => {
       await notifyClients({ type: 'OFFLINE_FAILED_REQUEUED', moved });
       await flushQueue();
     })());
+  }
+  // وضعیت: نسخه پوسته‌ای را که همین Service Worker کنترل می‌کند به صفحه اعلام می‌کند.
+  if (data.type === 'GET_APP_VERSION') {
+    const status = { type: 'ARYA_APP_VERSION', shellVersion: CACHE_NAME, shellBuild: CACHE_NAME.replace('arya-shell-v', '') };
+    event.ports?.[0]?.postMessage(status);
+    event.source?.postMessage(status);
   }
   if (data.type === 'GET_QUEUE_STATUS') {
     event.waitUntil((async () => {

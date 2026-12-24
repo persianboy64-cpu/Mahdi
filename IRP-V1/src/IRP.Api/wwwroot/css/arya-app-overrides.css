@@ -1,0 +1,66 @@
+/* وضعیت: اصلاحات ظاهری تکمیلی رابط آریا؛ ترتیب قواعد مطابق صفحه اصلی حفظ شده است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+
+.search-select-wrap{position:relative;width:100%;min-width:0}
+.search-select-input{display:block;width:100%;min-width:0;padding:10px 11px;border:1px solid var(--line,#dfe5ee);border-radius:9px;background:var(--input-bg,#fff);color:var(--ink,#17243a);font:inherit;font-size:inherit;outline:none;text-align:right;direction:rtl}
+.search-select-input:focus{border-color:#7897f5;box-shadow:0 0 0 3px #4778f51a}
+.search-select-list{position:absolute;inset:calc(100% + 4px) 0 auto;z-index:1500;display:none;max-height:250px;overflow:auto;padding:5px;border:1px solid var(--line,#dfe5ee);border-radius:9px;background:var(--surface,#fff);box-shadow:0 12px 30px #10213b24}
+.search-select-wrap.open .search-select-list{display:block}
+.search-select-option{display:block;width:100%;padding:9px 10px;border:0;border-radius:6px;background:transparent;color:var(--ink,#17243a);font:inherit;font-size:12px;text-align:right;white-space:normal;cursor:pointer}
+.search-select-option:hover,.search-select-option.active{background:color-mix(in srgb,var(--blue,#4778f5) 12%,var(--surface,#fff))}
+.search-select-option[aria-selected=true]{font-weight:700;color:var(--blue,#4778f5)}
+.search-select-empty{padding:12px 10px;color:var(--muted,#758198);font-size:11px;text-align:center}
+.search-select-wrap>.search-select-native{display:none!important}
+.search-select-wrap .search-select-input:disabled{opacity:.65;cursor:not-allowed}
+
+
+
+/* Compact settings cards, form controls and quick actions */
+.settings-home-grid{gap:14px;margin-top:10px;margin-bottom:22px}
+.settings-home-card{min-height:176px;border-radius:17px}
+.settings-card-main{padding:16px 104px 16px 16px}
+.settings-card-icon{position:absolute;right:16px;top:50%;transform:translateY(-50%);width:72px;height:72px;border-radius:19px}
+.settings-card-icon svg{width:43px;height:43px}
+.settings-card-action{left:12px;top:12px;width:38px;height:38px;border-radius:11px}
+.settings-card-action svg{width:20px;height:20px}
+.field input,.field select{min-height:32px;padding:6px 9px;font-size:11px;border-radius:7px}
+.field textarea,textarea{min-height:64px;padding:7px 9px;font-size:11px}
+.toolbar input,.toolbar select{min-height:30px;padding:6px 8px;font-size:10px}
+.search-select-input{min-height:32px;padding:6px 9px;font-size:11px;border-radius:7px}
+.settings-card-main:focus-visible{outline-offset:-3px}
+@media(max-width:760px){
+ .settings-home-grid{gap:9px}
+ .settings-home-card{min-height:128px;border-radius:13px}
+ .settings-card-main{padding:12px 78px 12px 10px}
+ .settings-card-icon{right:10px;width:56px;height:56px;border-radius:14px}
+ .settings-card-icon svg{width:33px;height:33px}
+ .settings-card-action{left:8px;top:8px;width:32px;height:32px;border-radius:9px}
+ .settings-card-action svg{width:17px;height:17px}
+}
+@media(max-width:390px){.settings-home-card{min-height:120px}}
+
+
+
+/* The detail header already displays the section title and description. */
+.settings-detail-panel>h2.settings-group-title:first-child{display:none!important}
+
+/* Compact mine hero on phones: keep the dashboard data visible above the fold. */
+@media(max-width:620px){
+ .content:has(#page-dashboard.active) .arya-hero{display:grid;grid-template-columns:minmax(0,1fr) 105px;align-items:center;gap:8px;height:94px;min-height:94px;max-height:94px;padding:8px 10px;margin-bottom:8px;border-radius:12px}
+ .content:has(#page-dashboard.active) .arya-hero-copy{min-width:0;width:100%;margin:0;text-align:center}
+ .content:has(#page-dashboard.active) .arya-hero-copy span{display:none}
+ .content:has(#page-dashboard.active) .arya-hero-copy h1{font-size:14px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0}
+ .content:has(#page-dashboard.active) .arya-hero-copy p{font-size:7px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin:0}
+ .content:has(#page-dashboard.active) .arya-date{width:105px;min-width:0;padding:5px;gap:2px;border-radius:8px;grid-template-columns:1fr 23px}
+ .content:has(#page-dashboard.active) .arya-date b{font-size:9px;white-space:nowrap}
+ .content:has(#page-dashboard.active) .arya-date small{font-size:7px}
+ .content:has(#page-dashboard.active) .arya-date>span{display:none}
+ .content:has(#page-dashboard.active) .arya-refresh{width:23px;height:23px;font-size:17px}
+ .content:has(#page-dashboard.active) .arya-hero-scene{opacity:.28}
+}
+
+/* وضعیت: چیدمان واکنش‌گرای فرم‌ها؛ موبایل ۱، تبلت ۲ تا ۳، دسکتاپ متوسط ۴ و نمایشگر بزرگ ۶ کنترل در هر ردیف. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.form-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-flow:row!important;grid-auto-columns:auto!important;grid-template-rows:none!important}
+@media(min-width:1440px){.form-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
+@media(min-width:760px) and (max-width:899px){.form-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(min-width:600px) and (max-width:759px){.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:599px){.form-grid{grid-template-columns:1fr!important}}

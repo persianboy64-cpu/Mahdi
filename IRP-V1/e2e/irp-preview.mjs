@@ -468,6 +468,11 @@ try {
   });
 
   await check('Full-screen settings hub, general settings and close controls work', async () => {
+    const existingLoadTypes = await (await context.request.get(baseURL + '/api/load-types')).json();
+    if (!existingLoadTypes.some(x => x.name === 'E2E_LOAD_TYPE')) {
+      const createdLoadType = await context.request.post(baseURL + '/api/load-types', { data: { name: 'E2E_LOAD_TYPE' } });
+      assert.equal(createdLoadType.status(), 201, 'Preview Manager must be able to define a canonical load type');
+    }
     await go('settings');
     if (visualMode) await captureVisualScreenshot(artifactDir + '/screenshots/settings-desktop-home.png', false);
     const frame = await page.locator('#page-settings').evaluate(el => {

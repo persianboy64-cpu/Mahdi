@@ -583,6 +583,59 @@ try {
     await page.evaluate(() => go('dashboard'));
   });
 
+  /* وضعیت: آزمون دیداری نوارهای عملیات در ۳۶۰/۷۶۸/۱۲۸۰ و حالت روشن/تیره؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+  await check('Weight and hours filter toolbars stay aligned at requested viewport widths and themes', async () => {
+    const originalTheme = await page.evaluate(() => document.documentElement.dataset.theme || '');
+    for (const pageName of ['weight', 'hours']) {
+      await go(pageName);
+      for (const width of [360, 768, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const theme of ['light', 'dark']) {
+          await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
+          const toolbar = page.locator('#page-' + pageName + ' .toolbar.arya-operation-filter');
+          await toolbar.waitFor({ state: 'visible' });
+          const layout = await toolbar.evaluate(el => {
+            const controls = [...el.querySelectorAll(':scope > .date-control, :scope > button')];
+            const rects = controls.map(node => node.getBoundingClientRect());
+            return {
+              width: el.clientWidth,
+              scrollWidth: el.scrollWidth,
+              height: el.getBoundingClientRect().height,
+              tops: rects.map(rect => Math.round(rect.top)),
+              visibleControls: rects.filter(rect => rect.width > 0 && rect.height > 0).length
+            };
+          });
+          assert.ok(layout.width > 0 && layout.scrollWidth <= layout.width + 2,
+            pageName + ' toolbar overflows at ' + width + 'px (' + theme + '): ' + JSON.stringify(layout));
+          assert.equal(layout.visibleControls, 3, pageName + ' date filters and apply button must remain visible.');
+          if (width > 600) {
+            assert.ok(Math.max(...layout.tops) - Math.min(...layout.tops) <= 3,
+              pageName + ' filters must share one row at ' + width + 'px (' + theme + ').');
+          } else {
+            assert.ok(layout.height > 42, pageName + ' filters must wrap on narrow screens.');
+          }
+          if (visualMode) {
+            const slug = 'filters-' + pageName + '-' + width + '-' + theme + '.png';
+            await toolbar.screenshot({ path: artifactDir + '/screenshots/' + slug, animations: 'disabled' });
+          }
+        }
+      }
+    }
+    await page.evaluate(value => {
+      if (value) document.documentElement.dataset.theme = value;
+      else document.documentElement.removeAttribute('data-theme');
+    }, originalTheme);
+    await page.setViewportSize({ width: 1600, height: 1100 });
+    await go('dashboard');
+    const yearLabels = await page.locator('#dashYear option').allTextContents();
+    assert.ok(yearLabels.length > 0 && yearLabels.every(label => !/[٬,]/.test(label)),
+      'Dashboard Jalali years must not contain thousands separators: ' + yearLabels.join(', '));
+    await go('finance');
+    const financeCategory = page.locator('#financeForm .finance-category-field');
+    assert.equal(await financeCategory.evaluate(el => getComputedStyle(el).gridColumnEnd), 'span 2',
+      'Finance category must span two desktop form columns.');
+  });
+
   const pellaName = runTag + '_Pella';
   const pellaEdited = pellaName + '_EDIT';
   await check('Pella create and edit; cleanup deactivates', async () => {

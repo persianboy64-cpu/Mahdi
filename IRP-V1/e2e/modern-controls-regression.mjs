@@ -27,8 +27,11 @@ const errors = [];
 try {
   const page = await browser.newPage();
   page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1280, height: 850 });
   await page.setContent(`
     <!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"></head><body>
+      <div id="weightToolbar" class="toolbar arya-operation-filter"><input id="recordSearch" placeholder="جست‌وجو در دستگاه، مبنا و گروه کاری..." oninput="void 0"><span class="date-control"><input id="recordFromDisplay" class="date-display" placeholder="از تاریخ" readonly></span><span class="date-control"><input id="recordToDisplay" class="date-display" placeholder="تا تاریخ" readonly></span><button>اعمال فیلتر</button></div>
+      <div id="hoursToolbar" class="toolbar arya-operation-filter"><input id="hourSearch" placeholder="جست‌وجو بر اساس کد دستگاه..." oninput="void 0"><span class="date-control"><input id="hourFromDisplay" class="date-display" placeholder="از تاریخ" readonly></span><span class="date-control"><input id="hourToDisplay" class="date-display" placeholder="تا تاریخ" readonly></span><button>اعمال فیلتر</button></div>
       <select id="comboPella" data-arya-list="pellas" required><option value="">انتخاب</option><option value="پله یک">پله یک</option></select>
       <select id="comboLongLabel"><option value="long" selected>صورت‌وضعیت و درآمد عملیاتی بسیار طولانی برای آزمون متن کامل</option></select>
       <select id="listFuel" multiple data-arya-list="fuel-types" required><option value="F1">سوخت یک</option><option value="F2">سوخت دو</option></select>
@@ -44,8 +47,36 @@ try {
       <input id="modernAmount" type="number" min="0" max="100" step="0.01" value="12.5">
       <span class="date-control"><input id="modernDate" class="date-display" data-date-key="modernDate" value="1405/01/01" required><input type="hidden" data-date-value="modernDate" value="2026-03-21"></span>
     </body></html>`);
+  await page.addStyleTag({ content: controlsCss });
   await page.addScriptTag({ content: chartEngine });
   await page.addScriptTag({ content: controls });
+  await page.waitForFunction(() => document.querySelector('#recordSearch')?.parentElement?.classList.contains('arya-modern-field') && document.querySelector('#hourSearch')?.parentElement?.classList.contains('arya-modern-field'));
+  const desktopFilters = await page.evaluate(() => ['recordSearch','hourSearch'].map(id => {
+    const input = document.getElementById(id), host = input.parentElement, toolbar = host.closest('.arya-operation-filter');
+    const dates = [...toolbar.querySelectorAll('.date-control')].map(el => el.getBoundingClientRect());
+    const hostRect = host.getBoundingClientRect(), buttonRect = toolbar.querySelector('button').getBoundingClientRect();
+    const style = getComputedStyle(input), canvas = document.createElement('canvas'), context = canvas.getContext('2d');
+    context.font = style.font;
+    const placeholderWidth = context.measureText(input.placeholder).width;
+    const availableWidth = input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    return { id, scrollFits: input.scrollWidth <= input.clientWidth, placeholderFits: placeholderWidth <= availableWidth, hostWidth: hostRect.width, hostTop: hostRect.top, datesOnSameRow: dates.every(rect => Math.abs(rect.top - hostRect.top) < 2) && Math.abs(buttonRect.top - hostRect.top) < 2 };
+  }));
+  for (const result of desktopFilters) {
+    assert.equal(result.scrollFits, true, result.id + ' input scrollWidth must not exceed clientWidth at 1280px.');
+    assert.equal(result.placeholderFits, true, result.id + ' placeholder must be fully visible at 1280px.');
+    assert.ok(result.hostWidth > 220, result.id + ' host must take the remaining toolbar width at 1280px.');
+    assert.equal(result.datesOnSameRow, true, result.id + ' dates and apply button must remain on the same row at 1280px.');
+  }
+  await page.setViewportSize({ width: 360, height: 850 });
+  const mobileFilters = await page.evaluate(() => ({
+    documentFits: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    inputsFit: ['recordSearch','hourSearch'].every(id => {
+      const input = document.getElementById(id);
+      return input.scrollWidth <= input.clientWidth;
+    })
+  }));
+  assert.equal(mobileFilters.documentFits, true, 'The operation filter page must not overflow horizontally at 360px.');
+  assert.equal(mobileFilters.inputsFit, true, 'Operation search inputs must not overflow at 360px.');
   const yearFormatter = html.match(/function formatJalaliYear\(year\)\{return new Intl\.NumberFormat\('fa-IR-u-nu-arabext',\{useGrouping:false\}\)\.format\(year\)\}/)?.[0];
   assert.ok(yearFormatter, 'Jalali year formatter is missing from the application.');
   await page.addScriptTag({ content: yearFormatter });

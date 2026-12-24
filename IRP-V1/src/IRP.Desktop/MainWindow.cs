@@ -182,6 +182,7 @@ public sealed class MainWindow : Form
                     : "بارگذاری رابط آریا ناموفق بود.";
                 if (e.IsSuccess) UpdateDesktopStatusBar();
                 if (e.IsSuccess) SendUpdatePreferencesToWebView();
+                if (e.IsSuccess) SendApplicationInfoToWebView();
             };
             _web.Source = new Uri(LocalUrl);
             DiagnosticService.Record("startup.completed", new { localUrl = LocalUrl });
@@ -840,6 +841,10 @@ if ($LASTEXITCODE -le 7) {
                     level = statusCode >= 500 ? "error" : statusCode >= 400 ? "warning" : level;
                 DiagnosticService.Record("web." + (name ?? "unknown"), details.ValueKind == JsonValueKind.Undefined ? null : details, level);
             }
+            else if (type == "arya-get-application-info")
+            {
+                SendApplicationInfoToWebView();
+            }
             else if (type == "arya-update-settings")
             {
                 _updatePreferences.Enabled = root.TryGetProperty("enabled", out var enabled) && enabled.GetBoolean();
@@ -865,6 +870,24 @@ if ($LASTEXITCODE -le 7) {
         {
             _status.Text = "ذخیره تنظیمات به‌روزرسانی ناموفق بود: " + ex.Message;
         }
+    }
+
+    /* وضعیت: نسخه واقعی فایل اجرایی ویندوز به رابط مشترک آریا ارسال می‌شود؛ این مقدار از نسخه ثابت وب حدس زده نمی‌شود. */
+    private void SendApplicationInfoToWebView()
+    {
+        if (_web.CoreWebView2 is null) return;
+        var assembly = Assembly.GetExecutingAssembly();
+        var version = assembly.GetName().Version?.ToString(3) ?? "نامشخص";
+        var build = FileVersionInfo.GetVersionInfo(Application.ExecutablePath).ProductVersion ?? version;
+        var payload = JsonSerializer.Serialize(new
+        {
+            type = "arya-application-info",
+            version,
+            build,
+            platform = _lanMode ? "ویندوز — میزبان شبکه محلی" : "ویندوز — نسخه آفلاین",
+            shellVersion = "پوسته محلی همراه بسته نصب"
+        });
+        _web.CoreWebView2.PostWebMessageAsJson(payload);
     }
 
     private void SendUpdatePreferencesToWebView()

@@ -22,6 +22,8 @@ namespace IRP.Api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("IRP.Api.LoadType", b => { b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("integer"); NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id")); b.Property<string>("Name").IsRequired().HasMaxLength(120).HasColumnType("character varying(120)"); b.Property<bool>("IsActive").HasColumnType("boolean"); b.Property<DateTime>("CreatedAtUtc").HasColumnType("timestamp with time zone"); b.HasKey("Id"); b.HasAlternateKey("Name"); b.ToTable("LoadTypes"); });
+            modelBuilder.Entity("IRP.Api.MonthlyLoadTarget", b => { b.Property<int>("JalaliYear").HasColumnName("jalali_year").HasColumnType("integer"); b.Property<int>("JalaliMonth").HasColumnName("jalali_month").HasColumnType("integer"); b.Property<string>("LoadType").IsRequired().HasColumnName("load_type").HasMaxLength(120).HasColumnType("character varying(120)"); b.Property<decimal>("TargetTons").HasColumnName("target_tons").HasPrecision(18,3).HasColumnType("numeric(18,3)"); b.HasKey("JalaliYear","JalaliMonth","LoadType"); b.ToTable("monthly_load_targets", t => { t.HasCheckConstraint("CK_monthly_load_targets_jalali_month", "\"jalali_month\" BETWEEN 1 AND 12"); t.HasCheckConstraint("CK_monthly_load_targets_target_tons", "\"target_tons\" >= 0"); }); });
             modelBuilder.Entity("IRP.Api.AppUser", b =>
                 {
                     b.Property<int>("Id")
@@ -766,6 +768,7 @@ namespace IRP.Api.Migrations
                     b.ToTable("WeightOperations");
                 });
 
+            modelBuilder.Entity("IRP.Api.MonthlyLoadTarget", b => { b.HasOne("IRP.Api.LoadType", null).WithMany().HasPrincipalKey("Name").HasForeignKey("LoadType").OnDelete(DeleteBehavior.Restrict).IsRequired(); });
             modelBuilder.Entity("IRP.Api.BaseMapping", b =>
                 {
                     b.HasOne("IRP.Api.BaseCategory", "BaseCategory")

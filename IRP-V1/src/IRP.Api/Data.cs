@@ -11,6 +11,8 @@ public sealed class IrpDb(DbContextOptions<IrpDb> options) : DbContext(options)
     public DbSet<Rate> Rates => Set<Rate>();
     public DbSet<WeightOperation> WeightOperations => Set<WeightOperation>();
     public DbSet<BaseMapping> BaseMappings => Set<BaseMapping>();
+    public DbSet<LoadType> LoadTypes => Set<LoadType>();
+    public DbSet<MonthlyLoadTarget> MonthlyLoadTargets => Set<MonthlyLoadTarget>();
     public DbSet<Pella> Pellas => Set<Pella>();
     public DbSet<BaseCategory> BaseCategories => Set<BaseCategory>();
     public DbSet<RawScaleRecord> RawScaleRecords => Set<RawScaleRecord>();

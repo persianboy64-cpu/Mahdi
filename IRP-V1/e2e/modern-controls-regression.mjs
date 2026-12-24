@@ -186,6 +186,12 @@ try {
     trigger?.click();
     const dialog = document.getElementById('aryaChartSettingsDialog');
     const title = dialog?.querySelector('[data-chart-setting="title"]');
+    const modernControls = {
+      text: title?.getAttribute('data-arya-modern'),
+      color: dialog?.querySelector('[data-chart-setting="c0"]')?.getAttribute('data-arya-modern'),
+      combo: dialog?.querySelector('[data-chart-setting="type"]')?.getAttribute('data-arya-modern'),
+      checkbox: dialog?.querySelector('[data-chart-setting="themeAware"]')?.getAttribute('data-arya-modern')
+    };
     if (title) {
       title.value = 'نمودار شخصی‌سازی‌شده';
       title.dispatchEvent(new Event('input', { bubbles: true }));
@@ -193,12 +199,13 @@ try {
     }
     const key = donut.id || donut.dataset.aryaChartId;
     const saved = JSON.parse(localStorage.getItem('arya.chart.settings.charts.v1') || '{}');
-    const result = { buttons, dialogOpen: !!dialog?.open, savedTitle: saved[key]?.title, savedFont: saved[key]?.font };
+    const result = { buttons, dialogOpen: !!dialog?.open, savedTitle: saved[key]?.title, savedFont: saved[key]?.font, modernControls };
     dialog?.close();
     return result;
   });
   assert.equal(chartSettingsResults.buttons,3,'Every shared chart instance must expose a settings button.');
   assert.equal(chartSettingsResults.dialogOpen,true,'Chart settings must open in the shared customization dialog.');
+  assert.deepEqual(chartSettingsResults.modernControls,{text:'text',color:'text',combo:'combo',checkbox:'checkbox'},'Chart settings must use the shared Modern Controls modules.');
   assert.equal(chartSettingsResults.savedTitle,'نمودار شخصی‌سازی‌شده','Per-chart title customization must persist for that chart: ' + JSON.stringify(chartSettingsResults));
   assert.equal(typeof chartSettingsResults.savedFont,'number','Per-chart typography settings must be persisted.');
 

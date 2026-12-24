@@ -51,11 +51,11 @@ internal static class ReportsEndpoints
             if (to is not null) q = q.Where(x => x.OperationDate <= to);
             if (!string.IsNullOrWhiteSpace(deviceCode)) q = q.Where(x => x.DeviceCode == deviceCode);
             if (!string.IsNullOrWhiteSpace(search)) {
-                var term = search.Trim();
-                q = q.Where(x => x.DeviceCode.Contains(term) || (x.BaseCategoryName ?? "").Contains(term) ||
-                    (x.BaseName ?? "").Contains(term) || (x.WorkGroup ?? "").Contains(term) ||
-                    (x.CargoType ?? "").Contains(term) || (x.Origin ?? "").Contains(term) ||
-                    (x.Pella ?? "").Contains(term) || (x.Destination ?? "").Contains(term));
+                var pattern = "%" + search.Trim() + "%";
+                q = q.Where(x => EF.Functions.ILike(x.DeviceCode, pattern) || EF.Functions.ILike(x.BaseCategoryName ?? "", pattern) ||
+                    EF.Functions.ILike(x.BaseName ?? "", pattern) || EF.Functions.ILike(x.WorkGroup ?? "", pattern) ||
+                    EF.Functions.ILike(x.CargoType ?? "", pattern) || EF.Functions.ILike(x.Origin ?? "", pattern) ||
+                    EF.Functions.ILike(x.Pella ?? "", pattern) || EF.Functions.ILike(x.Destination ?? "", pattern));
             }
             var total = await q.CountAsync();
             var rows = await q.OrderByDescending(x => x.OperationDate).ThenByDescending(x => x.Id)

@@ -193,7 +193,9 @@ try {
     }
     const key = donut.id || donut.dataset.aryaChartId;
     const saved = JSON.parse(localStorage.getItem('arya.chart.settings.charts.v1') || '{}');
-    return { buttons, dialogOpen: !!dialog?.open, savedTitle: saved[key]?.title, savedFont: saved[key]?.font };
+    const result = { buttons, dialogOpen: !!dialog?.open, savedTitle: saved[key]?.title, savedFont: saved[key]?.font };
+    dialog?.close();
+    return result;
   });
   assert.equal(chartSettingsResults.buttons,3,'Every shared chart instance must expose a settings button.');
   assert.equal(chartSettingsResults.dialogOpen,true,'Chart settings must open in the shared customization dialog.');

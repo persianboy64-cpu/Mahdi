@@ -621,3 +621,10 @@ html body :not(#_):is(.arya-control-entry,.arya-v2-combo-field,.arya-modern-fiel
 
 /* وضعیت: فهرست کشویی در لایه بالایی مرورگر نمایش داده می‌شود تا در پنجره‌ها و محفظه‌های دارای overflow بریده نشود؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 .arya-combo-popup:popover-open{display:block!important;position:fixed!important;inset:auto!important;margin:0!important;z-index:2147483647!important;max-width:calc(100vw - 16px)!important;box-sizing:border-box!important;overscroll-behavior:contain!important}
+
+
+/* وضعیت: صفحه‌بندی فهرست‌های عملیاتی برای جلوگیری از رندر یک‌جای رکوردها؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-data-pager{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;padding:8px 2px;color:var(--arya-control-muted,#667085);font-size:12px}
+.arya-data-pager>div{display:flex;align-items:center;gap:8px}
+.arya-data-pager .btn{min-height:32px;padding:5px 12px}
+@media(max-width:480px){.arya-data-pager{align-items:stretch}.arya-data-pager>div{justify-content:space-between;width:100%}}

@@ -71,6 +71,15 @@ try {
       <input id="modernAmount" type="number" min="0" max="100" step="0.01" value="12.5">
       <span class="date-control"><input id="modernDate" class="date-display" data-date-key="modernDate" value="1405/01/01" required><input type="hidden" data-date-value="modernDate" value="2026-03-21"></span>
     </body></html>`);
+  await page.evaluate(() => {
+    const values = new Map();
+    Object.defineProperty(window, 'localStorage', { configurable: true, value: {
+      getItem: key => values.has(key) ? values.get(key) : null,
+      setItem: (key, value) => values.set(key, String(value)),
+      removeItem: key => values.delete(key),
+      clear: () => values.clear()
+    }});
+  });
   await page.addStyleTag({ content: controlsCss });
   await page.addScriptTag({ content: chartEngine });
   await page.addScriptTag({ content: controls });

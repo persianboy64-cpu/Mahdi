@@ -18,14 +18,12 @@ const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/arya-192
 async function cacheApplicationShell() {
   const cache = await caches.open(CACHE_NAME);
   await cache.addAll(APP_SHELL);
-  try {
-    const moduleResponse = await fetch('/modules/manifest.json', { cache: 'no-store' });
-    if (moduleResponse.ok) {
-      const moduleManifest = await moduleResponse.json();
-      const moduleAssets = Array.isArray(moduleManifest.precache) ? moduleManifest.precache : [];
-      await Promise.allSettled(moduleAssets.map(path => cache.add(path)));
-    }
-  } catch {}
+  const moduleResponse = await fetch('/modules/manifest.json', { cache: 'no-store' });
+  if (!moduleResponse.ok) throw new Error('Shared module manifest could not be loaded.');
+  const moduleManifest = await moduleResponse.json();
+  const moduleAssets = Array.isArray(moduleManifest.precache) ? moduleManifest.precache : [];
+  if (moduleAssets.length === 0) throw new Error('Shared module manifest has no offline assets.');
+  await cache.addAll(moduleAssets);
   try {
     const response = await fetch('/fonts/manifest.json', { cache: 'no-store' });
     if (response.ok) {

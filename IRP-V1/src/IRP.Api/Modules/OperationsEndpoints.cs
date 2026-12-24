@@ -108,20 +108,40 @@ internal static class OperationsEndpoints
         });
         api.MapGet("/operations/fuel", async (DateOnly? from, DateOnly? to, string? deviceCode, IrpDb db) =>
         {
-            var deviceFilter=string.IsNullOrWhiteSpace(deviceCode)?null:deviceCode.Trim();
+            var deviceFilter = string.IsNullOrWhiteSpace(deviceCode) ? null : deviceCode.Trim();
             return await db.Database.SqlQuery<FuelBalanceRow>($"""
+                WITH movements AS (
+                    SELECT "FuelType", "OperationDate", SUM("Quantity") AS "NetChange"
+                    FROM "FuelPurchases"
+                    GROUP BY "FuelType", "OperationDate"
+                    UNION ALL
+                    SELECT "FuelType", "OperationDate", -SUM("Consumption") AS "NetChange"
+                    FROM "FuelOperations"
+                    GROUP BY "FuelType", "OperationDate"
+                ),
+                daily_net AS (
+                    SELECT "FuelType", "OperationDate", SUM("NetChange") AS "NetChange"
+                    FROM movements
+                    GROUP BY "FuelType", "OperationDate"
+                ),
+                daily_balances AS (
+                    SELECT "FuelType", "OperationDate",
+                           SUM("NetChange") OVER (
+                               PARTITION BY "FuelType"
+                               ORDER BY "OperationDate"
+                               ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+                           ) AS "Balance"
+                    FROM daily_net
+                )
                 SELECT f."Id", f."OperationDate", f."DeviceCode", f."FuelType", f."Purchase", f."Consumption",
-                       ROUND(
-                           COALESCE((SELECT SUM(p."Quantity") FROM "FuelPurchases" p
-                                     WHERE p."FuelType"=f."FuelType" AND p."OperationDate"<=f."OperationDate"),0)
-                           - COALESCE((SELECT SUM(c."Consumption") FROM "FuelOperations" c
-                                       WHERE c."FuelType"=f."FuelType" AND c."OperationDate"<=f."OperationDate"),0),
-                           3
-                       ) AS "Balance"
+                       ROUND(COALESCE(b."Balance", 0), 3) AS "Balance"
                 FROM "FuelOperations" f
-                WHERE f."DeviceCode" = COALESCE({deviceFilter}, f."DeviceCode")
-                  AND f."OperationDate" >= COALESCE({from}, f."OperationDate")
-                  AND f."OperationDate" <= COALESCE({to}, f."OperationDate")
+                LEFT JOIN daily_balances b
+                  ON b."FuelType" = f."FuelType"
+                 AND b."OperationDate" = f."OperationDate"
+                WHERE ({deviceFilter} IS NULL OR f."DeviceCode" = {deviceFilter})
+                  AND ({from} IS NULL OR f."OperationDate" >= {from})
+                  AND ({to} IS NULL OR f."OperationDate" <= {to})
                 ORDER BY f."OperationDate" DESC, f."Id" DESC
                 """).ToListAsync();
         });

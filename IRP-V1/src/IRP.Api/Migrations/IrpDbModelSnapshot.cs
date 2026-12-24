@@ -388,6 +388,8 @@ namespace IRP.Api.Migrations
 
                     b.HasIndex("OperationDate", "DeviceCode");
 
+                    b.HasIndex("FuelType", "OperationDate");
+
                     b.ToTable("FuelOperations");
                 });
 
@@ -431,6 +433,8 @@ namespace IRP.Api.Migrations
                         .HasColumnType("numeric(18,2)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FuelType", "OperationDate");
 
                     b.ToTable("FuelPurchases");
                 });

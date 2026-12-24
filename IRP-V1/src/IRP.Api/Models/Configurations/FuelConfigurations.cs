@@ -7,6 +7,7 @@ public sealed class FuelOperationConfiguration : IEntityTypeConfiguration<FuelOp
     public void Configure(EntityTypeBuilder<FuelOperation> b)
     {
         b.HasIndex(x => new { x.OperationDate, x.DeviceCode });
+        b.HasIndex(x => new { x.FuelType, x.OperationDate });
         b.Property(x => x.Purchase).HasPrecision(18, 3);
         b.Property(x => x.Consumption).HasPrecision(18, 3);
         b.Property(x => x.FuelType).HasMaxLength(100);
@@ -24,6 +25,7 @@ public sealed class FuelPurchaseConfiguration : IEntityTypeConfiguration<FuelPur
 {
     public void Configure(EntityTypeBuilder<FuelPurchase> b)
     {
+        b.HasIndex(x => new { x.FuelType, x.OperationDate });
         b.Property(x => x.Quantity).HasPrecision(18, 3);
         b.Property(x => x.UnitPrice).HasPrecision(18, 2);
         b.Property(x => x.TotalAmount).HasPrecision(18, 2);

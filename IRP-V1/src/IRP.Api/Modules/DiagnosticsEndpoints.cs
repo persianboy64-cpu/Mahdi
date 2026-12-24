@@ -78,4 +78,40 @@ internal static class DiagnosticsEndpoints
         }).RequireAuthorization();
     }
 
+
+    internal static void MapIngest(WebApplication app)
+    {
+        app.MapPost("/diagnostics/ingest", (DiagnosticIngestBatch batch, HttpContext context, ILogger<DiagnosticsEndpoints> logger) =>
+        {
+            var remote = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            if (!DiagnosticIngestLimiter.TryAcquire(remote))
+                return Results.StatusCode(StatusCodes.Status429TooManyRequests);
+            if (batch.Events is null || batch.Events.Count is < 1 or > 50 ||
+                string.IsNullOrWhiteSpace(batch.SessionId) || batch.SessionId.Length > 80 ||
+                string.IsNullOrWhiteSpace(batch.Version) || batch.Version.Length > 40)
+                return Results.BadRequest(new { message = "Invalid diagnostic batch." });
+
+            var safeEvents = new List<object>(batch.Events.Count);
+            foreach (var item in batch.Events)
+            {
+                if (string.IsNullOrWhiteSpace(item.EventName) || item.EventName.Length > 120 ||
+                    item.Level is not ("info" or "warning" or "error" or "critical"))
+                    continue;
+                var safeDetails = DiagnosticPayloadSanitizer.Sanitize(item.Details);
+                safeEvents.Add(new { atUtc = item.AtUtc, eventName = item.EventName, level = item.Level, details = safeDetails });
+            }
+            if (safeEvents.Count == 0) return Results.BadRequest(new { message = "No valid diagnostic events." });
+
+            var payload = JsonSerializer.Serialize(new
+            {
+                source = "arya-desktop",
+                sessionId = batch.SessionId,
+                version = batch.Version,
+                receivedAtUtc = DateTimeOffset.UtcNow,
+                events = safeEvents
+            });
+            logger.LogWarning("ARYA_CLIENT_DIAGNOSTICS {DiagnosticPayload}", payload);
+            return Results.Accepted(value: new { accepted = safeEvents.Count });
+        }).WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(262144));
+    }
 }

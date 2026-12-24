@@ -511,3 +511,5 @@ new MutationObserver(records=>{
 }).observe(document.documentElement,{childList:true,subtree:true});
 window.AryaModernControlsV2={refresh:apply,version:"2.0.7"};
 })();;
+
+/* وضعیت: آزمون مرورگری نسخه جاری برای کنترل‌های ComboBox و صفحه‌بندی؛ این یادداشت تغییری در رفتار اجرایی ایجاد نمی‌کند. */

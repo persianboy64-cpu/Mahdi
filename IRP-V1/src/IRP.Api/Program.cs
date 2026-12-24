@@ -3,6 +3,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using System.Diagnostics;
+using System.Reflection;
 using System.Collections.Concurrent;
 using System.Text.Json;
 using ClosedXML.Excel;
@@ -360,6 +361,21 @@ await using (var scope = app.Services.CreateAsyncScope()) {
         }
     }
 }
+
+// وضعیت: اطلاعات نسخه وب و PWA به‌صورت عمومی و فقط‌خواندنی ارائه می‌شود.
+app.MapGet("/app-info", () =>
+{
+    var assembly = typeof(IrpDb).Assembly;
+    var version = assembly.GetName().Version?.ToString(3) ?? "نامشخص";
+    var informationalVersion = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? version;
+    return Results.Ok(new
+    {
+        productName = "سامانه هوشمند مدیریت پیمانکار آریا",
+        version,
+        informationalVersion,
+        platform = "وب و PWA"
+    });
+}).AllowAnonymous();
 
 app.MapGet("/health", () => Results.Ok(new { status = "alive", service = "IRP API" }));
 app.MapGet("/health/ready", async (IrpDb db, CancellationToken cancellationToken) =>

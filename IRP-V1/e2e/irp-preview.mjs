@@ -499,6 +499,18 @@ try {
     assert.ok(await page.locator('#loadTargetRows [data-load-type]').count() > 0, 'Manager settings must show one monthly target input per canonical load type');
     assert.ok(await page.locator('#weightCargoType option').count() > 1, 'Weight entry must use the canonical load type list');
     if (visualMode) await captureVisualScreenshot(artifactDir + '/screenshots/settings-monthly-load-targets.png', false);
+    const targetYear = await page.locator('#targetYear').inputValue();
+    const targetMonth = await page.locator('#targetMonth').inputValue();
+    const targetUrl = '/api/monthly-load-targets?jalaliYear=' + targetYear + '&jalaliMonth=' + targetMonth;
+    const previousTargets = await (await context.request.get(baseURL + targetUrl)).json();
+    const firstTargetInput = page.locator('#loadTargetRows [data-load-type]').first();
+    await firstTargetInput.fill('123.456');
+    await page.locator('#saveLoadTargets').click();
+    await page.waitForFunction(() => document.querySelector('#loadTargetsStatus')?.textContent.includes('با موفقیت ذخیره'));
+    const savedTargets = await (await context.request.get(baseURL + targetUrl)).json();
+    assert.equal(Number(savedTargets.find(x => x.loadType === document.querySelector('#loadTargetRows [data-load-type]')?.dataset.loadType)?.targetTons), 123.456, 'Monthly target must persist through the Manager settings UI');
+    await context.request.put(baseURL + targetUrl, { data: { items: previousTargets.map(x => ({ loadType: x.loadType, targetTons: Number(x.targetTons) })) } });
+    await page.evaluate(() => refreshLoadPlanningRows());
     await page.locator('#companySettingsReadOnlyHint').waitFor({ state: 'visible' });
     assert.equal(await page.locator('#settingCompanyName').isDisabled(), true, 'Preview Manager must see general settings without editing privileges');
     const motion = await page.evaluate(() => ({ mode: document.documentElement.dataset.motion, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches }));

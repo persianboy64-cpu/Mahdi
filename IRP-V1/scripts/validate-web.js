@@ -183,20 +183,22 @@ assert.ok(controlsCode.includes(':not([data-arya-internal])'), 'Central registry
 
 const chartBuilderPath = htmlPath.replace('index.html', 'chart-builder.html');
 const chartBuilder = fs.readFileSync(chartBuilderPath, 'utf8');
+const chartBuilderCode = readAsset('js/arya-chart-builder.js');
+new Function(chartBuilderCode);
 const chartScripts = [...chartBuilder.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 assert.ok(chartScripts.length > 0, 'Chart builder must contain its chart engine.');
-for (const match of chartScripts) new Function(match[1]);
+assert.equal(chartScripts.filter(match => match[1].trim()).length, 0, 'Chart builder must not contain inline JavaScript.');
 assert.ok(chartBuilder.includes('/js/arya-module-loader.js'), 'Chart builder must load Modern Controls 2 through the central module loader.');
 assert.doesNotMatch(chartBuilder, /\/js\/modern-controls\.js\?v=/, 'Chart builder must not load legacy controls.');
-assert.ok(chartBuilder.includes('arya-chart-data'), 'Chart builder must accept report data from Arya.');
+assert.ok(chartBuilderCode.includes('arya-chart-data'), 'Chart builder must accept report data from Arya.');
 assert.match(clientCode, /function openAryaChartBuilder\s*\(/, 'Arya report-to-chart bridge is missing.');
 assert.match(clientCode, /const columns=\[0,1,2,3,7,8,9\]/, 'Monthly contractor report chart mapping is missing.');
-assert.ok(chartBuilder.includes("type:'bar'") && chartBuilder.includes("stacked:'ستونی انباشته'"), 'Column chart modes are incomplete.');
+assert.ok(chartBuilderCode.includes("type:'bar'") && chartBuilder.includes("stacked:'ستونی انباشته'"), 'Column chart modes are incomplete.');
 for (const chartType of ['hbar','line','area','scatter','pie','donut','radar','gauge']) {
- assert.ok(chartBuilder.includes(chartType+':'), 'Missing chart type: '+chartType);
+ assert.ok(chartBuilderCode.includes(chartType+':'), 'Missing chart type: '+chartType);
 }
-assert.ok(chartBuilder.includes("png.onclick=") && chartBuilder.includes("svg.onclick="), 'PNG and SVG exports must be available.');
-assert.ok(chartBuilder.includes("localStorage.setItem('chart'"), 'Chart settings persistence is missing.');
+assert.ok(chartBuilderCode.includes("png.onclick=") && chartBuilder.includes("svg.onclick="), 'PNG and SVG exports must be available.');
+assert.ok(chartBuilderCode.includes("localStorage.setItem('chart'"), 'Chart settings persistence is missing.');
 assert.ok(chartBuilder.includes("localStorage.getItem('arya-chart-data')"), 'Report data import is missing.');
 assert.ok(chartEngineCode.includes("o.rtl") && chartEngineCode.includes("o.persian"), 'Persian and RTL chart options are missing from the shared engine.');
 assert.ok(chartBuilder.includes("function parse()") && chartBuilder.includes("function draw()"), 'Chart data parsing or rendering is missing.');

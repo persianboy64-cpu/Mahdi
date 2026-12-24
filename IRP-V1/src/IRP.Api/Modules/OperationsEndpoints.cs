@@ -77,9 +77,22 @@ internal static class OperationsEndpoints
             await db.SaveChangesAsync();
             return Results.NoContent();
         });
-        api.MapGet("/operations/hours", async (DateOnly? from, DateOnly? to, string? deviceCode, IrpDb db) => {
-            var q=db.HourOperations.AsNoTracking();if(from is not null)q=q.Where(x=>x.OperationDate>=from);if(to is not null)q=q.Where(x=>x.OperationDate<=to);if(!string.IsNullOrWhiteSpace(deviceCode))q=q.Where(x=>x.DeviceCode==deviceCode);
-            return await q.OrderByDescending(x=>x.OperationDate).ThenByDescending(x=>x.Id).ToListAsync();
+        /* وضعیت: دریافت سوابق ساعات کارکرد صفحه‌بندی‌شده است؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+        api.MapGet("/operations/hours", async (DateOnly? from, DateOnly? to, string? deviceCode, string? search, int? take, int? skip, IrpDb db) => {
+            var q=db.HourOperations.AsNoTracking();
+            if(from is not null)q=q.Where(x=>x.OperationDate>=from);
+            if(to is not null)q=q.Where(x=>x.OperationDate<=to);
+            if(!string.IsNullOrWhiteSpace(deviceCode))q=q.Where(x=>x.DeviceCode==deviceCode);
+            if(!string.IsNullOrWhiteSpace(search)){var term=search.Trim();q=q.Where(x=>x.DeviceCode.Contains(term)||(x.WorkType??"").Contains(term)||(x.Notes??"").Contains(term));}
+            var total=await q.CountAsync();
+            var rows=await q.OrderByDescending(x=>x.OperationDate).ThenByDescending(x=>x.Id)
+                .Skip(Math.Max(0,skip??0)).Take(Math.Clamp(take??100,1,500)).ToListAsync();
+            return Results.Ok(new{total,rows});
+        });
+        api.MapGet("/operations/hours/{id:long}", async (long id, IrpDb db) => {
+            var row=await db.HourOperations.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==id);
+            if(row is null)return Results.NotFound();
+            return Results.Ok(row);
         });
         api.MapPut("/operations/hours/{id:long}", async (long id, HoursInput input, IrpDb db, ClaimsPrincipal principal) => {
             var entity=await db.HourOperations.SingleOrDefaultAsync(x=>x.Id==id);if(entity is null)return Results.NotFound();
@@ -106,10 +119,20 @@ internal static class OperationsEndpoints
             await db.SaveChangesAsync();
             return Results.NoContent();
         });
-        api.MapGet("/operations/fuel", async (DateOnly? from, DateOnly? to, string? deviceCode, IrpDb db) =>
+        /* وضعیت: دریافت گردش سوخت صفحه‌بندی‌شده است؛ محاسبه موجودی همچنان بر پایه تمام گردش‌ها انجام می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+        api.MapGet("/operations/fuel", async (DateOnly? from, DateOnly? to, string? deviceCode, string? search, int? take, int? skip, IrpDb db) =>
         {
             var deviceFilter = string.IsNullOrWhiteSpace(deviceCode) ? null : deviceCode.Trim();
-            return await db.Database.SqlQuery<FuelBalanceRow>($"""
+            var searchFilter = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+            var q=db.FuelOperations.AsNoTracking();
+            if(from is not null)q=q.Where(x=>x.OperationDate>=from);
+            if(to is not null)q=q.Where(x=>x.OperationDate<=to);
+            if(deviceFilter is not null)q=q.Where(x=>x.DeviceCode==deviceFilter);
+            if(searchFilter is not null)q=q.Where(x=>x.DeviceCode.Contains(searchFilter)||x.FuelType.Contains(searchFilter));
+            var total=await q.CountAsync();
+            var pageSize=Math.Clamp(take??100,1,500);
+            var offset=Math.Max(0,skip??0);
+            var rows=await db.Database.SqlQuery<FuelBalanceRow>($"""
                 WITH filter_params AS (
                     SELECT {deviceFilter}::text AS "DeviceCode",
                            {from}::date AS "FromDate",
@@ -148,8 +171,16 @@ internal static class OperationsEndpoints
                 WHERE (p."DeviceCode" IS NULL OR f."DeviceCode" = p."DeviceCode")
                   AND (p."FromDate" IS NULL OR f."OperationDate" >= p."FromDate")
                   AND (p."ToDate" IS NULL OR f."OperationDate" <= p."ToDate")
+                  AND ({searchFilter}::text IS NULL OR f."DeviceCode" ILIKE '%' || {searchFilter} || '%' OR f."FuelType" ILIKE '%' || {searchFilter} || '%')
                 ORDER BY f."OperationDate" DESC, f."Id" DESC
+                OFFSET {offset} LIMIT {pageSize}
                 """).ToListAsync();
+            return Results.Ok(new { total, rows });
+        });
+        api.MapGet("/operations/fuel/{id:long}", async (long id, IrpDb db) => {
+            var row=await db.FuelOperations.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==id);
+            if(row is null)return Results.NotFound();
+            return Results.Ok(row);
         });
 
         api.MapPost("/operations/fuel", async (FuelInput input, IrpDb db, ClaimsPrincipal principal) =>

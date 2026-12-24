@@ -35,10 +35,10 @@ const externalControlsTag = html.match(/<script src="\/js\/modern-controls-v2\.j
 assert.ok(externalControlsTag && !externalControlsTag[0].includes('aryaListManager'), 'External controls script must be a closed external tag without inline manager source.');
 assert.ok(!html.includes('id="scaleCodeSlicer" data-arya-list="devices"'), 'Scale slicer must not be a managed CRUD list.');
 assert.ok(html.includes("key.startsWith('base-categories')||key==='fuel-types'"), 'Remove must cover both base category aliases.');
-assert.match(html, /modern-controls-v2\.css\?v=2\.0\.4/, 'The application must load the current central controls stylesheet.');
+assert.match(html, /modern-controls-v2\.css\?v=2\.0\.5/, 'The application must load the current central controls stylesheet.');
 for (const pageName of ['desktop-dialog.html', 'online-setup.html', 'update-manager.html']) {
   const pageCode = fs.readFileSync(htmlPath.replace('index.html', pageName), 'utf8');
-  assert.match(pageCode, /modern-controls-v2\.css\?v=2\.0\.4/, pageName + ' must load the current Modern Controls 2 stylesheet.');
+  assert.match(pageCode, /modern-controls-v2\.css\?v=2\.0\.5/, pageName + ' must load the current Modern Controls 2 stylesheet.');
   assert.match(pageCode, /modern-controls-v2\.js\?v=2\.0\.5/, pageName + ' must load the current Modern Controls 2 script.');
 }
 const controlsCode = fs.readFileSync(controlsJsPath, 'utf8');

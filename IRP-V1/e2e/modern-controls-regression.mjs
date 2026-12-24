@@ -65,7 +65,7 @@ try {
     assert.equal(result.scrollFits, true, result.id + ' input scrollWidth must not exceed clientWidth at 1280px.');
     assert.equal(result.placeholderFits, true, result.id + ' placeholder must be fully visible at 1280px.');
     assert.ok(result.hostWidth > 220, result.id + ' host must take the remaining toolbar width at 1280px.');
-    assert.equal(result.datesOnSameRow, true, result.id + ' dates and apply button must remain on the same row at 1280px.');
+    assert.equal(result.datesOnSameRow, true, result.id + ' dates and apply button must remain on the same row at 1280px: ' + JSON.stringify(result));
   }
   await page.setViewportSize({ width: 360, height: 850 });
   const mobileFilters = await page.evaluate(() => ({

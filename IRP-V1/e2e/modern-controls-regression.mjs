@@ -70,12 +70,16 @@ try {
   await page.setViewportSize({ width: 360, height: 850 });
   const mobileFilters = await page.evaluate(() => ({
     documentFits: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    documentWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
     inputsFit: ['recordSearch','hourSearch'].every(id => {
       const input = document.getElementById(id);
       return input.scrollWidth <= input.clientWidth;
-    })
+    }),
+    toolbars: [...document.querySelectorAll('.arya-operation-filter')].map(toolbar => ({width:toolbar.getBoundingClientRect().width,scrollWidth:toolbar.scrollWidth,children:[...toolbar.children].map(node=>({tag:node.tagName,className:node.className,width:node.getBoundingClientRect().width,right:node.getBoundingClientRect().right}))})),
+    overflowers:[...document.querySelectorAll('body *')].map(el=>({tag:el.tagName,id:el.id,className:typeof el.className==='string'?el.className:'',right:el.getBoundingClientRect().right,width:el.getBoundingClientRect().width})).filter(x=>x.right>document.documentElement.clientWidth+1).slice(0,12)
   }));
-  assert.equal(mobileFilters.documentFits, true, 'The operation filter page must not overflow horizontally at 360px.');
+  assert.equal(mobileFilters.documentFits, true, 'The operation filter page must not overflow horizontally at 360px: ' + JSON.stringify(mobileFilters));
   assert.equal(mobileFilters.inputsFit, true, 'Operation search inputs must not overflow at 360px.');
   const yearFormatter = html.match(/function formatJalaliYear\(year\)\{return new Intl\.NumberFormat\('fa-IR-u-nu-arabext',\{useGrouping:false\}\)\.format\(year\)\}/)?.[0];
   assert.ok(yearFormatter, 'Jalali year formatter is missing from the application.');

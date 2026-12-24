@@ -54,7 +54,7 @@ try {
   const desktopFilters = await page.evaluate(() => ['recordSearch','hourSearch'].map(id => {
     const input = document.getElementById(id), host = input.parentElement, toolbar = host.closest('.arya-operation-filter');
     const dates = [...toolbar.querySelectorAll('.date-control')].map(el => el.getBoundingClientRect());
-    const hostRect = host.getBoundingClientRect(), buttonRect = toolbar.querySelector('button').getBoundingClientRect();
+    const hostRect = host.getBoundingClientRect(), buttonRect = toolbar.querySelector(':scope > button').getBoundingClientRect();
     const style = getComputedStyle(input), canvas = document.createElement('canvas'), context = canvas.getContext('2d');
     context.font = style.font;
     const placeholderWidth = context.measureText(input.placeholder).width;

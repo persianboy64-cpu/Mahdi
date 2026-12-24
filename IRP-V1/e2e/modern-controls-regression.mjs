@@ -1,4 +1,4 @@
-// وضعیت: آزمون مستقل رگرسیون ModernControls و موتور نمودار مشترک؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
+// وضعیت: آزمون مستقل رگرسیون ModernControls و موتور نمودار مشترک؛ دکمه تنظیمات، ذخیره اختصاصی نمودار و نسخه ۱.۲.۰ نیز کنترل می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -164,11 +164,30 @@ try {
     donut.querySelector('[data-chart-index="1"]')?.dispatchEvent(new MouseEvent('click',{bubbles:true}));
     return {version:AryaChartEngine.version,gaugeText:[...gauge.querySelectorAll('text')].map(x=>x.textContent),gaugePaths:gauge.querySelectorAll('path').length,donutSlices:donut.querySelectorAll('[data-chart-index]').length,linePoints:line.querySelectorAll('[data-chart-index]').length,selected};
   });
-  assert.equal(chartResults.version,'1.1.0','Shared chart engine version mismatch');
+  assert.equal(chartResults.version,'1.2.0','Shared chart engine version mismatch');
   assert.ok(chartResults.gaugePaths>=5&&chartResults.gaugeText.includes('E')&&chartResults.gaugeText.includes('F'),'Reference fuel gauge did not render');
   assert.equal(chartResults.donutSlices,2,'Donut chart must render each category as a selectable slice');
   assert.equal(chartResults.linePoints,2,'Line chart must render each data point');
   assert.equal(chartResults.selected,1,'Chart selection callback must return the clicked data index');
+  const chartSettingsResults = await page.evaluate(() => {
+    const buttons = document.querySelectorAll('.arya-chart-settings-trigger').length;
+    const trigger = donut.querySelector(':scope > .arya-chart-settings-trigger');
+    trigger?.click();
+    const dialog = document.getElementById('aryaChartSettingsDialog');
+    const title = dialog?.querySelector('[data-chart-setting="title"]');
+    if (title) {
+      title.value = 'نمودار شخصی‌سازی‌شده';
+      title.dispatchEvent(new Event('input', { bubbles: true }));
+      dialog.querySelector('[data-chart-save]')?.click();
+    }
+    const key = donut.dataset.aryaChartId;
+    const saved = JSON.parse(localStorage.getItem('arya.chart.settings.charts.v1') || '{}');
+    return { buttons, dialogOpen: !!dialog?.open, savedTitle: saved[key]?.title, savedFont: saved[key]?.font };
+  });
+  assert.equal(chartSettingsResults.buttons,3,'Every shared chart instance must expose a settings button.');
+  assert.equal(chartSettingsResults.dialogOpen,true,'Chart settings must open in the shared customization dialog.');
+  assert.equal(chartSettingsResults.savedTitle,'نمودار شخصی‌سازی‌شده','Per-chart title customization must persist for that chart.');
+  assert.equal(typeof chartSettingsResults.savedFont,'number','Per-chart typography settings must be persisted.');
 
   // The actual enhanced ComboBox must filter only its visible rows and preserve selection.
   const combo = page.locator('#comboPella').locator('xpath=..').locator('.arya-combo-input');

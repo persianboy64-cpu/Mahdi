@@ -22,6 +22,7 @@ const referenceReportsImportCode = readAsset('js/arya-reference-reports-import.j
 const pwaRegistrationCode = readAsset('js/arya-pwa-registration.js');
 const reportChartBridgeCode = readAsset('js/arya-report-chart-bridge.js');
 const listManagerCode = readAsset('js/arya-list-manager.js');
+const chartBuilderCode = readAsset('js/arya-chart-builder.js');
 const desktopDialogCode = readAsset('js/arya-desktop-dialog.js');
 const onlineSetupCode = readAsset('js/arya-online-setup.js');
 const updateManagerCode = readAsset('js/arya-update-manager.js');

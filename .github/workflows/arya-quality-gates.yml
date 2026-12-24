@@ -81,6 +81,8 @@ jobs:
           dotnet run --no-build --configuration Release --project IRP-V1/src/IRP.Api/IRP.Api.csproj > /tmp/arya-api-ci.log 2>&1 &
           api_pid=$!
           cleanup() {
+            echo "--- API STARTUP LOG ---"
+            cat /tmp/arya-api-ci.log || true
             kill "$api_pid" 2>/dev/null || true
             wait "$api_pid" 2>/dev/null || true
           }

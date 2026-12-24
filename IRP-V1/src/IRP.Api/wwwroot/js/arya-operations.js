@@ -56,50 +56,45 @@ function historyDetail(row){
  return 'خرید: '+fmt(x.purchase)+' لیتر | مصرف: '+fmt(x.consumption)+' لیتر';
 }
 function renderUnifiedHistory(){
- const start=historyPage*historyPageSize,rows=filteredHistoryRows.slice(start,start+historyPageSize);
+ const start=historyPage*historyPageSize,rows=filteredHistoryRows;
  $('historyRows').innerHTML=rows.map(row=>{
   const x=historySnapshot(row),date=x.operationDate||'—',device=x.deviceCode||'—';
   const canEdit=row.action!=='delete';
   const changed=row.action==='update'&&row.beforeJson&&row.afterJson;
   return '<tr><td>'+fmt(row.id)+'</td><td>'+esc(dateFmt(row.occurredAtUtc,{dateStyle:'short',timeStyle:'medium'}))+'</td><td>'+esc(historyTypeLabels[row.entityType]||row.entityType)+'</td><td><span class="pill">'+esc(historyActionLabels[row.action]||row.action)+'</span></td><td>'+esc(dateFmt(date))+'</td><td>'+esc(device)+'</td><td>'+historyDetail(row)+'</td><td>'+esc(row.username||'—')+'</td><td>'+(changed?'<button class="btn ghost" onclick="showHistoryDiff('+row.id+')">مشاهده</button>':'—')+(canEdit?'<button class="btn ghost" onclick="editHistoryRecord('+row.id+')">ویرایش</button>':'')+'</td></tr>';
  }).join('')||'<tr><td colspan="9" class="empty">رکوردی با این فیلترها پیدا نشد.</td></tr>';
- $('historyCount').textContent=fmt(filteredHistoryRows.length)+' رویداد از '+fmt(unifiedHistoryRows.length)+' رویداد';
- $('historyPageInfo').textContent='نمایش '+fmt(Math.min(start+1,filteredHistoryRows.length))+' تا '+fmt(Math.min(start+rows.length,filteredHistoryRows.length));
- $('historyPageLabel').textContent='صفحه '+fmt(historyPage+1)+' از '+fmt(Math.max(1,Math.ceil(filteredHistoryRows.length/historyPageSize)));
- $('historyPrev').disabled=historyPage<=0;$('historyNext').disabled=start+historyPageSize>=filteredHistoryRows.length;
+ $('historyCount').textContent=fmt(historyTotal)+' رویداد';
+ $('historyPageInfo').textContent=historyTotal?'نمایش '+fmt(start+1)+' تا '+fmt(Math.min(start+rows.length,historyTotal)):'بدون رکورد';
+ $('historyPageLabel').textContent='صفحه '+fmt(historyPage+1)+' از '+fmt(Math.max(1,Math.ceil(historyTotal/historyPageSize)));
+ $('historyPrev').disabled=historyPage<=0;$('historyNext').disabled=start+historyPageSize>=historyTotal;
 }
-async function loadUnifiedHistory(showToast=false){
+let historyTotal=0,historyFilterTimer=null;
+async function loadUnifiedHistory(showToast=false,preservePage=false){
  try{
-  const first=await api('/api/operations/history?take=1000&skip=0');
-  unifiedHistoryRows=[...(first.rows||[])];let offset=unifiedHistoryRows.length;
-  while(offset<Number(first.total||0)){
-   const next=await api('/api/operations/history?take=1000&skip='+offset);
-   const batch=next.rows||[];if(!batch.length)break;unifiedHistoryRows.push(...batch);offset+=batch.length;
-  }
-  filterUnifiedHistory();
+  if(!preservePage)historyPage=0;
+  const q=new URLSearchParams({take:String(historyPageSize),skip:String(historyPage*historyPageSize)});
+  const term=$('historySearch')?.value?.trim()||'',type=$('historyType')?.value||'',action=$('historyAction')?.value||'';
+  const from=$('historyFrom')?.value||'',to=$('historyTo')?.value||'';
+  if(term)q.set('search',term);if(type)q.set('entityType',type);if(action)q.set('action',action);
+  if(from)q.set('fromUtc',from+'T00:00:00Z');if(to)q.set('toUtc',to+'T23:59:59.999Z');
+  const result=await api('/api/operations/history?'+q);
+  unifiedHistoryRows=result.rows||[];filteredHistoryRows=[...unifiedHistoryRows];historyTotal=Number(result.total||0);
+  sortHistoryPage();renderUnifiedHistory();
   if(showToast)toast('سوابق جامع به‌روزرسانی شد.');
   return true;
  }catch(e){toast('دریافت سوابق جامع ناموفق بود: '+e.message);return false}
 }
-function filterUnifiedHistory(){
- const term=($('historySearch')?.value||'').trim().toLowerCase(),type=$('historyType')?.value||'',action=$('historyAction')?.value||'';
- const from=$('historyFrom')?.value||'',to=$('historyTo')?.value||'';
- filteredHistoryRows=unifiedHistoryRows.filter(row=>{
-  if(type&&row.entityType!==type)return false;if(action&&row.action!==action)return false;
-  const stamp=String(row.occurredAtUtc||'').slice(0,10);if(from&&stamp<from)return false;if(to&&stamp>to)return false;
-  const hay=[row.username,row.entityType,row.action,row.beforeJson,row.afterJson].join(' ').toLowerCase();
-  return !term||hay.includes(term);
- });
+function sortHistoryPage(){
  filteredHistoryRows.sort((a,b)=>{
   const av=historySortKey==='id'?Number(a.id):historySortKey==='occurredAtUtc'?Date.parse(a.occurredAtUtc):historySortKey==='entityType'?a.entityType:historySortKey==='action'?a.action:historySortKey==='operationDate'?String(historyValue(a,'operationDate')):String(historyValue(a,'deviceCode'));
   const bv=historySortKey==='id'?Number(b.id):historySortKey==='occurredAtUtc'?Date.parse(b.occurredAtUtc):historySortKey==='entityType'?b.entityType:historySortKey==='action'?b.action:historySortKey==='operationDate'?String(historyValue(b,'operationDate')):String(historyValue(b,'deviceCode'));
   const cmp=typeof av==='number'&&typeof bv==='number'?av-bv:String(av).localeCompare(String(bv),'fa');return historySortDesc?-cmp:cmp;
  });
- historyPage=0;renderUnifiedHistory();
 }
-function sortUnifiedHistory(key){if(historySortKey===key)historySortDesc=!historySortDesc;else{historySortKey=key;historySortDesc=true}filterUnifiedHistory()}
-function changeUnifiedHistoryPage(delta){historyPage=Math.max(0,Math.min(Math.ceil(filteredHistoryRows.length/historyPageSize)-1,historyPage+delta));renderUnifiedHistory()}
-function resetUnifiedHistoryFilters(){['historySearch','historyType','historyAction','historyFrom','historyTo'].forEach(id=>{const el=$(id);if(el)el.value=''});refreshDateControls();filterUnifiedHistory()}
+function filterUnifiedHistory(){clearTimeout(historyFilterTimer);historyFilterTimer=setTimeout(()=>loadUnifiedHistory(false),250)}
+function sortUnifiedHistory(key){if(historySortKey===key)historySortDesc=!historySortDesc;else{historySortKey=key;historySortDesc=true}sortHistoryPage();renderUnifiedHistory()}
+function changeUnifiedHistoryPage(delta){historyPage=Math.max(0,Math.min(Math.ceil(historyTotal/historyPageSize)-1,historyPage+delta));loadUnifiedHistory(false,true)}
+function resetUnifiedHistoryFilters(){['historySearch','historyType','historyAction','historyFrom','historyTo'].forEach(id=>{const el=$(id);if(el)el.value=''});refreshDateControls();loadUnifiedHistory()}
 async function showHistoryDiff(id){
  const row=unifiedHistoryRows.find(x=>Number(x.id)===Number(id));if(!row)return;
  const before=historySnapshot({...row,afterJson:null}),after=historySnapshot(row);

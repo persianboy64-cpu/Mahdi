@@ -476,7 +476,7 @@ try {
     await go('settings');
     const planningAsset = await page.locator('script[src*="arya-load-planning.js"]').getAttribute('src');
     const dashboardAsset = await page.locator('script[src*="arya-users-dashboard.js"]').getAttribute('src');
-    assert.equal(planningAsset, '/js/arya-load-planning.js?v=1.0.1', 'Monthly planning script must bypass stale browser cache');
+    assert.equal(planningAsset, '/js/arya-load-planning.js?v=1.0.2', 'Monthly planning script must bypass stale browser cache');
     assert.equal(dashboardAsset, '/js/arya-users-dashboard.js?v=1.3.1', 'Monthly KPI script must bypass stale browser cache');
     if (visualMode) await captureVisualScreenshot(artifactDir + '/screenshots/settings-desktop-home.png', false);
     const frame = await page.locator('#page-settings').evaluate(el => {
@@ -501,6 +501,8 @@ try {
     if (visualMode) await captureVisualScreenshot(artifactDir + '/screenshots/settings-monthly-load-targets.png', false);
     const targetYear = await page.locator('#targetYear').inputValue();
     const targetMonth = await page.locator('#targetMonth').inputValue();
+    assert.match(targetYear, /^\\d{4}$/, 'Monthly target year must be initialized as a Jalali year');
+    assert.match(targetMonth, /^(?:[1-9]|1[0-2])$/, 'Monthly target month must be initialized from 1 to 12');
     const targetUrl = '/api/monthly-load-targets?jalaliYear=' + targetYear + '&jalaliMonth=' + targetMonth;
     const previousTargets = await (await context.request.get(baseURL + targetUrl)).json();
     const firstTargetInput = page.locator('#loadTargetRows [data-load-type]').first();

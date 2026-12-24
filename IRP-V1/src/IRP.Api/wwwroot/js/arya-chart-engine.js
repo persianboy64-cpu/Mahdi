@@ -209,7 +209,23 @@ function settingValue(key,value){
 }
 function refreshChartSettingsForm(draft){
  const dialog=document.getElementById('aryaChartSettingsDialog');
- dialog.querySelectorAll('[data-chart-setting]').forEach(input=>{const key=input.dataset.chartSetting,value=draft[key]===undefined?defaults[key]:draft[key];if(input.type==='checkbox')input.checked=!!value;else input.value=value??''});
+ dialog.querySelectorAll('[data-chart-setting]').forEach(input=>{
+  const key=input.dataset.chartSetting,value=draft[key]===undefined?defaults[key]:draft[key];
+  if(input.type==='checkbox'){
+   input.checked=!!value;input.setAttribute('aria-checked',String(!!value));
+   return;
+  }
+  input.value=value??'';
+  const textHost=input.closest('.arya-modern-field');
+  if(textHost){
+   textHost.classList.toggle('has-value',!!input.value);
+   const clear=textHost.querySelector('.arya-clear');if(clear)clear.disabled=!input.value;
+  }
+  if(input.tagName==='SELECT'){
+   const combo=input.closest('.arya-modern-combo')?.querySelector('.arya-combo-input');
+   if(combo){combo.value=input.selectedIndex>=0?(input.options[input.selectedIndex]?.text||''):'';combo.placeholder=input.value?'':'انتخاب کنید'}
+  }
+ });
 }
 function renderActiveChartPreview(){const entry=chartRegistry.get(activeChartTarget);if(entry)renderRegistered(activeChartTarget,entry,activeChartDraft)}
 function downloadJson(value,name){

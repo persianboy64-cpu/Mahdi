@@ -55,9 +55,9 @@ const apiModuleCode = apiModulePaths.map(path => fs.readFileSync(htmlPath.replac
 const apiCode = fs.readFileSync(apiPath, 'utf8') + '\n' + apiModuleCode;
 assert.ok(html.includes('/js/arya-module-loader.js'), 'The application must load the central module loader.');
 assert.doesNotMatch(html, /modern-controls-v2\.(?:js|css)\?v=/, 'The application must not hardcode Modern Controls 2 asset versions.');
-assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.0.5'), 'The central manifest must define the current Modern Controls 2 script version.');
+assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.0.6'), 'The central manifest must define the current Modern Controls 2 script version.');
 assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.0'), 'List manager must be loaded as an independent module after Modern Controls 2.');
-assert.ok(moduleManifest.modules.modernControls.stylesheet.includes('v=2.0.8'), 'The central manifest must define the current Modern Controls 2 stylesheet version.');
+assert.ok(moduleManifest.modules.modernControls.stylesheet.includes('v=2.0.9'), 'The central manifest must define the current Modern Controls 2 stylesheet version.');
 assert.ok(moduleManifest.precache.includes(moduleManifest.modules.modernControls.script) && moduleManifest.precache.includes(moduleManifest.modules.modernControls.stylesheet), 'The manifest must precache the shared controls assets.');
 assert.ok(!html.includes('id="scaleCodeSlicer" data-arya-list="devices"'), 'Scale slicer must not be a managed CRUD list.');
 assert.ok(listManagerCode.includes("key.startsWith('base-categories')||key==='fuel-types'"), 'Remove must cover both base category aliases.');
@@ -213,6 +213,17 @@ assert.doesNotMatch(html, /\/js\/modern-controls\.js\?v=/, 'Legacy controls scri
 assert.doesNotMatch(html, /\/css\/modern-controls\.css\?v=/, 'Legacy controls stylesheet must not be loaded.');
 
 assert.ok(controlsCode.includes('select[multiple]'), 'Multi-select controls are not registered.');
+
+/* وضعیت: آزمون رگرسیون فهرست کشویی و صفحه‌بندی عملیات؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+assert.ok(controlsCode.includes('popup.setAttribute("popover","manual")'), 'ComboBox popup must use the browser top layer.');
+assert.ok(controlsCode.includes('popup.showPopover()') && controlsCode.includes('popup.hidePopover()'), 'ComboBox must open and close its top-layer popup.');
+assert.ok(controlsCss.includes('.arya-combo-popup:popover-open{display:block!important'), 'Open ComboBox popovers must remain visible.');
+assert.ok(operationsCode.includes('const operationPageSize=100'), 'Operation lists must use bounded page sizes.');
+assert.ok(operationsCode.includes('loadRecords(true)') && operationsCode.includes('loadHours(true)') && operationsCode.includes('loadFuel(true)'), 'Operation list pagination actions are missing.');
+assert.ok(operationsCode.includes('historyPageSize') && !operationsCode.includes('while(offset<Number(first.total||0))'), 'Audit history must not download every page in one request flow.');
+assert.ok(apiCode.includes('Take(Math.Clamp(take??100,1,500))') && apiCode.includes('OFFSET {offset} LIMIT {pageSize}'), 'Weight, hours and fuel endpoints must enforce bounded pagination.');
+assert.ok(apiCode.includes('MapGet("/operations/weight/{id:long}"') && apiCode.includes('MapGet("/operations/hours/{id:long}"') && apiCode.includes('MapGet("/operations/fuel/{id:long}"'), 'Operation edit forms must fetch a single record by ID.');
+
 
 
 const e2ePath = htmlPath.replace('src/IRP.Api/wwwroot/index.html', 'e2e/irp-preview.mjs');

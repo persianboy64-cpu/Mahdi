@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- وضعیت: پوسته اصلی آریا؛ نمودارهای داشبورد با موتور مشترک و رنگ‌های تم فعال هماهنگ شده‌اند؛ سایر اجزای داشبورد بدون تغییر. تغییر بعدی نیازمند تأیید مالک پروژه است. -->
+<!-- وضعیت: فیلترهای داشبورد در ابتدای محتوا قرار دارند؛ فیلترها خودکار اعمال می‌شوند و موتور نمودار مشترک از تنظیمات عمیق پشتیبانی می‌کند. تغییر بعدی نیازمند تأیید مالک پروژه است. -->
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -18,10 +18,10 @@
 <link rel="stylesheet" href="/fonts/gandom.css">
 <link rel="icon" href="/icons/arya-192.svg" type="image/svg+xml">
 <title>سامانه هوشمند مدیریت پیمانکار آریا</title>
-<link rel="stylesheet" href="/css/arya-app.css?v=1.0.0">
+<link rel="stylesheet" href="/css/arya-app.css?v=1.0.1">
 <!-- وضعیت: اتصال پوسته و منطق کنترل‌های مرکزی آریا؛ تغییر نسخه‌ها باید هماهنگ انجام شود. -->
 <script src="/js/arya-module-loader.js"></script>
-<script src="/js/arya-chart-engine.js?v=1.1.0"></script>
+<script src="/js/arya-chart-engine.js?v=1.2.0"></script>
 </head>
 <body>
 <svg aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute;overflow:hidden">
@@ -112,6 +112,19 @@
  <div class="arya-date"><small>امروز</small><b id="todayLabel">—</b><span><i class="arya-live-dot"></i> <span id="dashLastRefresh">به‌روزرسانی خودکار</span></span><button type="button" class="arya-refresh" onclick="loadExecutiveDashboard(true)" aria-label="به‌روزرسانی داشبورد">↻</button></div>
 </div>
 <div class="arya-dashboard-shell">
+<aside class="arya-dashboard-side">
+ <div class="arya-side-title"><b>⚑ فیلترهای مدیریتی</b><span>گزارش دلخواه را انتخاب کنید</span></div>
+ <div class="arya-filter-stack">
+  <label>سال<select id="dashYear"></select></label>
+  <label>ماه<select id="dashMonth"></select></label>
+  <label>دستگاه<select id="dashDevice"><option value="">همه دستگاه‌ها</option></select></label>
+  <label>دسته‌بندی<select id="dashBase"><option value="">همه دسته‌بندی‌ها</option></select></label>
+  <label>پیمانکار<select id="dashContractor"><option value="">همه پیمانکاران</option></select></label>
+  <button class="btn ghost" onclick="resetDashboardFilters()">بازنشانی فیلترها</button>
+ </div>
+ <div class="arya-side-settings"><b>تنظیمات نمایش</b><label class="arya-motion-toggle"><input type="checkbox" id="dashMotionToggle" checked onchange="toggleDashboardMotion(this.checked)"><span>انیمیشن نمودارها</span></label><button type="button" onclick="go('settings')">⚙ تنظیمات</button></div>
+ <div class="arya-side-art"><svg viewBox="0 0 220 112" aria-hidden="true"><path d="M15 86h170l-14 13H25z" fill="#243f58"/><path d="M38 81h60l28-38 28-17" fill="none" stroke="#e8a52c" stroke-width="10" stroke-linecap="round"/><path d="m126 43 30 7 26-18 20 9" fill="none" stroke="#e8a52c" stroke-width="8" stroke-linecap="round"/><circle cx="58" cy="100" r="10" fill="#172d43"/><circle cx="160" cy="100" r="10" fill="#172d43"/></svg><b>مدیریت هوشمند عملیات معدن</b><small>آمار دقیق، تصمیم‌گیری سریع</small></div>
+</aside>
 <main class="arya-dashboard-main">
  <div class="arya-kpis">
   <article class="arya-kpi blue"><i>♟</i><div><span>تعداد کل بارگیری</span><strong id="dkServices">۰</strong><small class="arya-kpi-change" id="dkServicesChange">نسبت به بازه قبل</small></div></article>
@@ -137,20 +150,7 @@
  </div>
  <div class="arya-note" id="dashDataNote">آمار از داده‌های ثبت‌شده در سامانه دریافت می‌شود.</div>
 </main>
-<aside class="arya-dashboard-side">
- <div class="arya-side-title"><b>⚑ فیلترهای مدیریتی</b><span>گزارش دلخواه را انتخاب کنید</span></div>
- <div class="arya-filter-stack">
-  <label>سال<select id="dashYear"></select></label>
-  <label>ماه<select id="dashMonth"></select></label>
-  <label>دستگاه<select id="dashDevice"><option value="">همه دستگاه‌ها</option></select></label>
-  <label>دسته‌بندی<select id="dashBase"><option value="">همه دسته‌بندی‌ها</option></select></label>
-  <label>پیمانکار<select id="dashContractor"><option value="">همه پیمانکاران</option></select></label>
-  <button class="btn" onclick="loadExecutiveDashboard(true)">اعمال فیلترها</button>
-  <button class="btn ghost" onclick="resetDashboardFilters()">بازنشانی فیلترها</button>
- </div>
- <div class="arya-side-settings"><b>تنظیمات نمایش</b><label class="arya-motion-toggle"><input type="checkbox" id="dashMotionToggle" checked onchange="toggleDashboardMotion(this.checked)"><span>انیمیشن نمودارها</span></label><button type="button" onclick="go('settings')">⚙ تنظیمات</button></div>
- <div class="arya-side-art"><svg viewBox="0 0 220 112" aria-hidden="true"><path d="M15 86h170l-14 13H25z" fill="#243f58"/><path d="M38 81h60l28-38 28-17" fill="none" stroke="#e8a52c" stroke-width="10" stroke-linecap="round"/><path d="m126 43 30 7 26-18 20 9" fill="none" stroke="#e8a52c" stroke-width="8" stroke-linecap="round"/><circle cx="58" cy="100" r="10" fill="#172d43"/><circle cx="160" cy="100" r="10" fill="#172d43"/></svg><b>مدیریت هوشمند عملیات معدن</b><small>آمار دقیق، تصمیم‌گیری سریع</small></div>
-</aside>
+
 </div>
 <footer class="arya-dashboard-footer"><span>معدن نمونه | داشبورد مدیریتی · نسخه ۱.۰</span><b>مدیریت هوشمند، بهره‌وری بیشتر</b></footer>
 <div class="hidden" aria-hidden="true"><div id="weightChart"></div><span id="kWeight"></span><span id="kServices"></span><span id="kHours"></span><span id="kDevices"></span><span id="kGross"></span><span id="kRetention"></span><span id="kNet"></span><span id="kOvertime"></span><span id="kRetentionLabel"></span><span id="weightKpiLabel"></span><span id="reportWeightLabel"></span><span id="scopeNote"></span></div>
@@ -535,7 +535,7 @@
 <script src="/js/arya-app-core.js?v=1.0.0"></script>
 <script src="/js/arya-api-runtime.js?v=1.0.0"></script>
 <script src="/js/arya-auth-settings.js?v=1.0.0"></script>
-<script src="/js/arya-users-dashboard.js?v=1.0.0"></script>
+<script src="/js/arya-users-dashboard.js?v=1.1.0"></script>
 <script src="/js/arya-operations.js?v=1.0.1"></script>
 <script src="/js/arya-reference-reports-import.js?v=1.0.0"></script>
 <script src="/js/arya-pwa-registration.js?v=1.0.0"></script>

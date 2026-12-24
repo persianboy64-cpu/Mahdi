@@ -215,7 +215,7 @@ function downloadJson(value,name){
 function openChartSettings(target,key){
  ensureChartSettingsUi();activeChartTarget=target;activeChartKey=key;
  const entry=chartRegistry.get(target),all=chartPrefs();
- activeChartDraft={...entry.options,...globalPrefs(),...(all[key]||{})};
+ activeChartDraft={...defaults,...entry.options,...globalPrefs(),...(all[key]||{})};
  refreshChartSettingsForm(activeChartDraft);
  const dialog=document.getElementById('aryaChartSettingsDialog');
  dialog.querySelector('[data-chart-status]').textContent='تنظیمات اختصاصی برای این نمودار ذخیره می‌شود.';
@@ -260,7 +260,7 @@ function bindChartSettingsUi(){
  });
  dialog.querySelector('[data-chart-reset]').addEventListener('click',()=>{
   const all=chartPrefs();delete all[activeChartKey];writeJson(chartStorageKey,all);
-  activeChartDraft={...chartRegistry.get(activeChartTarget).options,...globalPrefs()};
+  activeChartDraft={...defaults,...chartRegistry.get(activeChartTarget).options,...globalPrefs()};
   refreshChartSettingsForm(activeChartDraft);renderActiveChartPreview();
   dialog.querySelector('[data-chart-status]').textContent='تنظیمات اختصاصی این نمودار بازنشانی شد.';
  });
@@ -282,7 +282,7 @@ function bindChartSettingsUi(){
     const safeCharts={};Object.entries(parsed.charts||{}).forEach(([key,value])=>{if(typeof key==='string'&&key.length<=180)safeCharts[key]=sanitizeImportedOptions(value)});
     writeJson(chartStorageKey,safeCharts);
     for(const [target,entry] of chartRegistry)if(target.isConnected)renderRegistered(target,entry);
-    const all=chartPrefs();activeChartDraft={...chartRegistry.get(activeChartTarget).options,...globalPrefs(),...(all[activeChartKey]||{})};
+    const all=chartPrefs();activeChartDraft={...defaults,...chartRegistry.get(activeChartTarget).options,...globalPrefs(),...(all[activeChartKey]||{})};
     refreshChartSettingsForm(activeChartDraft);dialog.querySelector('[data-chart-status]').textContent='تنظیمات وارد و روی نمودارها اعمال شد.';
    }catch(error){dialog.querySelector('[data-chart-status]').textContent='فایل تنظیمات معتبر نیست: '+error.message}
   };

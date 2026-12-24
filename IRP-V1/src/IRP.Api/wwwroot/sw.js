@@ -347,6 +347,35 @@ self.addEventListener('fetch', event => {
     return;
   }
   if (request.method !== 'GET') return;
+  if (url.pathname === '/modules/manifest.json') {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(request);
+      try {
+        const response = await fetch(request, { cache: 'no-store' });
+        if (!response.ok) return cached || response;
+        const moduleManifest = await response.clone().json();
+        const moduleAssets = Array.isArray(moduleManifest.precache) ? moduleManifest.precache : [];
+        if (moduleAssets.length === 0) return cached || Response.error();
+        let previousAssets = [];
+        if (cached) {
+          try {
+            const previousManifest = await cached.clone().json();
+            previousAssets = Array.isArray(previousManifest.precache) ? previousManifest.precache : [];
+          } catch {}
+        }
+        await cache.addAll(moduleAssets);
+        await cache.put(request, response.clone());
+        for (const oldAsset of previousAssets) {
+          if (!moduleAssets.includes(oldAsset)) await cache.delete(oldAsset);
+        }
+        return response;
+      } catch {
+        return cached || Response.error();
+      }
+    })());
+    return;
+  }
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).then(async response => {
       if (response.ok) {

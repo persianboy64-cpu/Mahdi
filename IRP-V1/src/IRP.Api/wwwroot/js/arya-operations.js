@@ -140,7 +140,7 @@ function renderOperationPager(type,bodyId){
 function changeOperationPage(type,delta){
  const state=operationPages[type],pages=Math.max(1,Math.ceil(state.total/operationPageSize));
  state.page=Math.max(0,Math.min(pages-1,state.page+delta));
- if(type==='weight')loadRecords(true);else if(type==='hours')loadHours(true);else if(type==='fuel')loadFuel(true);else if(type==='fuelPurchases')loadFuelPurchases(true);
+ if(type==='weight')loadRecords(true);else if(type==='hours')loadHours(true);else if(type==='fuel')loadFuel(true,false);else if(type==='fuelPurchases')loadFuelPurchases(true);
 }
 async function loadRecords(preservePage=false){
  try{
@@ -177,11 +177,11 @@ async function editWeightOperation(id){
 let fuelRows=[],editingFuelId=null;
 function resetFuelForm(){editingFuelId=null;$('fuelForm').reset();$('saveFuelBtn').textContent='ثبت گردش سوخت';$('cancelFuelEdit').style.display='none';refreshDateControls()}
 let fuelSearchTimer=null;
-function filterFuelRows(){clearTimeout(fuelSearchTimer);fuelSearchTimer=setTimeout(()=>loadFuel(),250)}
+function filterFuelRows(){clearTimeout(fuelSearchTimer);fuelSearchTimer=setTimeout(()=>loadFuel(false,false),250)}
 function renderFuelRows(rows){
  $('fuelRows').innerHTML=rows.map(x=>'<tr><td>'+fmt(x.id)+'</td><td>'+esc(dateFmt(x.operationDate))+'</td><td>'+esc(x.deviceCode)+'</td><td>'+esc(x.fuelType||'—')+'</td><td>'+fmt(x.consumption)+'</td><td><button class="btn ghost" onclick="editFuel('+x.id+')">ویرایش</button> <button class="btn ghost" onclick="deleteItem(&quot;/api/operations/fuel/'+x.id+'&quot;,&quot;مصرف سوخت&quot;,loadFuel)">حذف</button></td></tr>').join('')||emptyRow(6);
 }
-async function loadFuel(preservePage=false){
+async function loadFuel(preservePage=false,refreshInventory=true){
  try{
   const state=operationPages.fuel;if(!preservePage)state.page=0;
   const q=new URLSearchParams({take:String(operationPageSize),skip:String(state.page*operationPageSize)});
@@ -189,7 +189,7 @@ async function loadFuel(preservePage=false){
   const search=$('fuelSearch')?.value?.trim()||'';if(search)q.set('search',search);
   const result=await api('/api/operations/fuel?'+q);fuelRows=result.rows||[];state.total=Number(result.total||0);
   renderFuelRows(sortGridRows(fuelRows,'fuel'));renderOperationPager('fuel','fuelRows');
-  if(!preservePage)await loadFuelInventory();
+  if(refreshInventory)await loadFuelInventory();
  }catch(e){toast('دریافت اطلاعات سوخت ناموفق بود: '+e.message)}
 }
 async function refreshFuel(button){const old=button?.textContent;if(button){button.disabled=true;button.textContent='در حال دریافت...'}try{await loadFuel();}finally{if(button){button.disabled=false;button.textContent=old||'به‌روزرسانی'}}}

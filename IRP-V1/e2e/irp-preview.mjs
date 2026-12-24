@@ -538,7 +538,7 @@ try {
     const charts = await page.evaluate(() => {
       const fuel=document.querySelector('#dashFuelGaugeChart svg');
       return {engine:window.AryaChartEngine?.version,fuel:!!fuel,fuelPaths:fuel?.querySelectorAll('path').length||0,
-        fuelNeedle:[...(fuel?.querySelectorAll('path')||[])].some(x=>(x.getAttribute('stroke')||'').toLowerCase()==='#ef4444'),
+        fuelNeedle:[...(fuel?.querySelectorAll('path')||[])].some(x=>x.getAttribute('stroke-width')==='3'&&/^M[^A]+L/.test(x.getAttribute('d')||'')),
         fuelLabels:[...(fuel?.querySelectorAll('text')||[])].map(x=>x.textContent),
         trend:document.querySelectorAll('#dashTrend svg').length,bases:!!document.querySelector('#dashBaseChart svg'),
         devices:!!document.querySelector('#dashDeviceChart svg'),daily:!!document.querySelector('#dashDaily svg')};

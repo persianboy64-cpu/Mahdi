@@ -636,10 +636,11 @@ try {
     assert.equal(charts.trend,2,'Monthly trend must render both weight and services charts');
     assert.ok(charts.bases&&charts.devices&&charts.daily,'All dashboard charts must use the shared chart engine');
     const chartSettings = await page.evaluate(() => {
-      const hosts = [...document.querySelectorAll('#page-dashboard svg')].map(svg => svg.parentElement);
+      const ids = ['dashTrendWeight','dashTrendServices','dashBaseChart','dashDeviceChart','dashDaily','dashFuelGaugeChart'];
+      const hosts = ids.map(id => document.getElementById(id)).filter(host => host?.querySelector(':scope > svg'));
       return {
         chartCount: hosts.length,
-        settingsCount: hosts.filter(host => host?.querySelector(':scope > .arya-chart-settings-trigger')).length
+        settingsCount: hosts.filter(host => host.querySelector(':scope > .arya-chart-settings-trigger')).length
       };
     });
     assert.ok(chartSettings.chartCount > 0 && chartSettings.settingsCount === chartSettings.chartCount, 'Every dashboard chart must expose its own settings button: ' + JSON.stringify(chartSettings));

@@ -474,6 +474,10 @@ try {
       assert.equal(createdLoadType.status(), 201, 'Preview Manager must be able to define a canonical load type');
     }
     await go('settings');
+    const planningAsset = await page.locator('script[src*="arya-load-planning.js"]').getAttribute('src');
+    const dashboardAsset = await page.locator('script[src*="arya-users-dashboard.js"]').getAttribute('src');
+    assert.equal(planningAsset, '/js/arya-load-planning.js?v=1.0.1', 'Monthly planning script must bypass stale browser cache');
+    assert.equal(dashboardAsset, '/js/arya-users-dashboard.js?v=1.3.1', 'Monthly KPI script must bypass stale browser cache');
     if (visualMode) await captureVisualScreenshot(artifactDir + '/screenshots/settings-desktop-home.png', false);
     const frame = await page.locator('#page-settings').evaluate(el => {
       const r = el.getBoundingClientRect();

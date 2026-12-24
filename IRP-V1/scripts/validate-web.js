@@ -38,6 +38,15 @@ assert.ok(html.includes("key.startsWith('base-categories')||key==='fuel-types'")
 assert.match(html, /modern-controls-v2\.css\?v=2\.0\.3/, 'The application must load the current central controls stylesheet.');
 const controlsCode = fs.readFileSync(controlsJsPath, 'utf8');
 const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
+/* وضعیت: کنترل‌های F1 تا F3 در اعتبارسنجی وب؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+assert.equal((html.match(/class="toolbar arya-operation-filter"/g) || []).length, 2, 'Weight and hours filter toolbars must be single-row on desktop.');
+assert.match(html, /class="field finance-category-field"/, 'Finance category field must use the widened layout.');
+assert.match(html, /function formatJalaliYear\(year\)\{return new Intl\.NumberFormat\('fa-IR-u-nu-arabext',\{useGrouping:false\}\)\.format\(year\)\}/, 'Jalali year formatter must disable thousands grouping.');
+assert.match(controlsCode, /input\.title=measureContext\.measureText\(label\)\.width/, 'ComboBox must expose overflowing selected text through title.');
+assert.match(controlsCss, /\.toolbar\.arya-operation-filter\{[^}]*flex-wrap:nowrap/, 'Operation filter toolbars must stay on one row above the narrow breakpoint.');
+assert.match(controlsCss, /@media\(max-width:600px\)[\s\S]*?\.toolbar\.arya-operation-filter\{flex-wrap:wrap\}/, 'Operation filter toolbars may wrap only on narrow screens.');
+assert.match(controlsCss, /\.finance-category-field\{grid-column:span 2/, 'Finance category field must be widened.');
+
 const chartEngineCode = fs.readFileSync(chartEnginePath, 'utf8');
 const serviceWorkerCode = fs.readFileSync(serviceWorkerPath, 'utf8');
 new Function(chartEngineCode);

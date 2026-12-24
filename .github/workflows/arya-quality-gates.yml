@@ -105,7 +105,7 @@ jobs:
           echo "PostgreSQL API bootstrap and readiness check passed."
           IRP_BASE_URL=http://127.0.0.1:5189 node IRP-V1/scripts/test-load-planning-api.mjs
           PGPASSWORD=arya_ci_test_password psql --host 127.0.0.1 --port 5432 --username postgres --dbname arya_ci --set ON_ERROR_STOP=1 --file IRP-V1/scripts/postgresql-load-planning-constraints.sql
-          dotnet test IRP-V1/src/IRP.Api/IRP.Api.csproj --configuration Release --no-build
+          dotnet test IRP-V1/tests/IRP.Api.Tests/IRP.Api.Tests.csproj --configuration Release
       - name: Audit PostgreSQL relationship integrity (read-only)
         env:
           PGPASSWORD: arya_ci_test_password

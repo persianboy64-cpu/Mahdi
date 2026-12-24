@@ -51,7 +51,7 @@ const controlsCssPath = htmlPath.replace('index.html', 'css/modern-controls-v2.c
 const chartEnginePath = htmlPath.replace('index.html', 'js/arya-chart-engine.js');
 const serviceWorkerPath = htmlPath.replace('index.html', 'sw.js');
 const apiPath = htmlPath.replace('wwwroot/index.html', 'Program.cs');
-const apiModulePaths = ['ApiServiceRegistration.cs', 'ApiMiddlewarePipeline.cs', 'ApplicationDatabaseInitializer.cs', 'ApplicationSeedInitializer.cs', 'LegacyPostgresSchemaUpgrade.cs', 'Modules/ApiEndpointRules.cs', 'Modules/AryaApiModules.cs', 'Modules/PublicEndpoints.cs', 'Modules/DiagnosticsEndpoints.cs', 'Modules/DiagnosticIngest.cs', 'Modules/IrpDiagnostics.cs', 'Modules/IdentitySettingsEndpoints.cs', 'Modules/ContractorDeviceRateEndpoints.cs', 'Modules/OperationsEndpoints.cs', 'Modules/FuelEndpoints.cs', 'Modules/FinanceEndpoints.cs', 'Modules/ReportsEndpoints.cs', 'Modules/ReferenceDataEndpoints.cs', 'Modules/LoadPlanningEndpoints.cs', 'Migrations/20261225210000_AddLoadPlanningAndFleetMetrics.cs', 'Migrations/IrpDbModelSnapshot.cs', 'Modules/ImportExportEndpoints.cs'];
+const apiModulePaths = ['ApiServiceRegistration.cs', 'ApiMiddlewarePipeline.cs', 'ApplicationDatabaseInitializer.cs', 'ApplicationSeedInitializer.cs', 'LegacyPostgresSchemaUpgrade.cs', 'Modules/ApiEndpointRules.cs', 'Modules/AryaApiModules.cs', 'Modules/PublicEndpoints.cs', 'Modules/DiagnosticsEndpoints.cs', 'Modules/DiagnosticIngest.cs', 'Modules/IrpDiagnostics.cs', 'Modules/IdentitySettingsEndpoints.cs', 'Modules/ContractorDeviceRateEndpoints.cs', 'Modules/OperationsEndpoints.cs', 'Modules/FuelEndpoints.cs', 'Modules/FinanceEndpoints.cs', 'Modules/ReportsEndpoints.cs', 'Modules/ReferenceDataEndpoints.cs', 'Modules/LoadPlanningEndpoints.cs', 'Modules/JalaliMonthRange.cs', 'Migrations/20261225210000_AddLoadPlanningAndFleetMetrics.cs', 'Migrations/IrpDbModelSnapshot.cs', 'Modules/ImportExportEndpoints.cs'];
 const apiModuleCode = apiModulePaths.map(path => fs.readFileSync(htmlPath.replace('wwwroot/index.html', path), 'utf8')).join('\n');
 const apiCode = fs.readFileSync(apiPath, 'utf8') + '\n' + apiModuleCode;
 assert.ok(html.includes('/js/arya-module-loader.js'), 'The application must load the central module loader.');
@@ -121,11 +121,11 @@ for (const asset of ['/chart-builder.html', '/modules/manifest.json', '/js/arya-
 new Function(loadPlanningCode);
 
 assert.ok(html.includes('id="monthlyLoadTargetsPanel"') && html.includes('id="loadTargetRows"'), 'Monthly load targets settings UI is missing.');
-assert.ok(html.includes('id="planRing"') && html.includes('id="fleetRing"'), 'Monthly plan and fleet rings are missing.');
+assert.ok(html.includes('id="planRing"') && html.includes('id="growthRing"') && html.includes('id="fleetRing"'), 'Monthly plan, growth and fleet rings are missing.');
 assert.ok(html.includes('id="weightCargoType"') && html.includes('/js/arya-load-planning.js?v=1.0.0'), 'Weight entry must use the canonical load type list.');
 assert.ok(clientCode.includes('renderMonthlyKpis(k)') && clientCode.includes('fleetBaseCategoryNote'), 'Monthly KPI dashboard binding is missing.');
 assert.ok(apiCode.includes('monthly-load-targets') && apiCode.includes('RequireAuthorization("ManagerOrAdmin")'), 'Monthly targets API authorization is missing.');
-assert.ok(apiCode.includes('PersianCalendar') && apiCode.includes('fleetProductivityPercent') && apiCode.includes('Distinct().CountAsync()'), 'Server-side Jalali fleet KPI aggregation is missing.');
+assert.ok(apiCode.includes('PersianCalendar') && apiCode.includes('fleetProductivityPercent') && apiCode.includes('tonnageGrowthPercent') && apiCode.includes('Distinct().CountAsync()'), 'Server-side Jalali fleet KPI aggregation is missing.');
 assert.ok(apiCode.includes('CK_monthly_load_targets_jalali_month') && apiCode.includes('CK_monthly_load_targets_target_tons'), 'Monthly target database constraints are missing.');
 assert.ok(apiCode.includes('LoadTypes') && apiCode.includes('canonicalLoadType'), 'Canonical load type registry enforcement is missing.');
 new Function(controlsCode);

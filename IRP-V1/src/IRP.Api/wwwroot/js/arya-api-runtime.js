@@ -1,0 +1,120 @@
+/* وضعیت: ماژول سرویس ارتباط API، اعلان‌ها و بازگردانی تنظیمات؛ وابستگی‌ها از طریق قراردادهای مشترک رابط مصرف می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+'use strict';
+async function fetchWithTimeout(url,opts={},timeoutMs=30000){
+ if(aryaPreparingForUpdate)throw new Error('آریا در حال آماده‌سازی برای به‌روزرسانی است؛ درخواست جدید پذیرفته نمی‌شود.');
+ apiInFlight++;
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),timeoutMs);
+ try{return await fetch(url,{...opts,signal:controller.signal,cache:opts.cache||'no-store'})}
+ catch(err){
+  if(err?.name==='AbortError')throw new Error('پاسخ سرور پس از انتظار طولانی دریافت نشد. لطفاً اتصال را بررسی و دوباره تلاش کنید.');
+  throw new Error('ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی و دوباره تلاش کنید.');
+ }
+ finally{
+  clearTimeout(timer);
+  apiInFlight=Math.max(0,apiInFlight-1);
+ }
+}
+const wait=(ms)=>new Promise(resolve=>setTimeout(resolve,ms));
+let serverReadyPromise=null;
+function ensureServerReady(){
+ if(!serverReadyPromise){
+  serverReadyPromise=(async()=>{
+   const deadline=Date.now()+90000;let delay=1000;let lastError=null;
+   while(Date.now()<deadline){
+    try{const r=await fetchWithTimeout('/health/ready',{cache:'no-store'},10000);if(r.ok)return true;lastError=new Error('سرور هنوز آماده پاسخ‌گویی نیست.')}
+    catch(e){lastError=e}
+    await wait(delay);delay=Math.min(5000,Math.round(delay*1.6));
+   }
+   throw new Error('سرور هنوز در حال راه‌اندازی است یا پاسخ نمی‌دهد. یک دقیقه دیگر دوباره تلاش کنید.');
+  })().catch(e=>{serverReadyPromise=null;throw e});
+ }
+ return serverReadyPromise;
+}
+// Wake the preview service as soon as the page opens, instead of making the login request pay the cold-start delay.
+void ensureServerReady().catch(()=>{});
+window.irpClientDiagnostics=window.irpClientDiagnostics||[];
+function recordClientMetric(path,method,status,elapsed,error){
+ const item={at:new Date().toISOString(),path:String(path).split('?')[0],method,status,elapsedMs:Math.round(elapsed),error:error||null};
+ window.irpClientDiagnostics.push(item);
+ if(window.irpClientDiagnostics.length>500)window.irpClientDiagnostics.shift();
+}
+let dashboardRefreshTimer=null,dashboardRefreshRunning=false,dashboardRefreshPending=false;
+function scheduleDashboardRefresh(){
+ if(!$('page-dashboard')?.classList.contains('active'))return;
+ clearTimeout(dashboardRefreshTimer);
+ dashboardRefreshTimer=setTimeout(async()=>{
+  if(document.visibilityState!=='visible')return;
+  if(dashboardRefreshRunning){dashboardRefreshPending=true;return}
+  dashboardRefreshRunning=true;
+  try{await loadExecutiveDashboard(false,true)}
+  finally{
+   dashboardRefreshRunning=false;
+   if(dashboardRefreshPending){dashboardRefreshPending=false;scheduleDashboardRefresh()}
+  }
+ },180);
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='visible'&&$('page-dashboard')?.classList.contains('active'))scheduleDashboardRefresh();
+});
+setInterval(()=>{
+ if(document.visibilityState==='visible'&&$('page-dashboard')?.classList.contains('active'))scheduleDashboardRefresh();
+},10000);
+const api=async(path,opts={})=>{
+ if(aryaPreparingForUpdate)throw new Error('آریا در حال آماده‌سازی برای به‌روزرسانی است؛ عملیات جدید پذیرفته نمی‌شود.');
+  const method=(opts.method||'GET').toUpperCase();
+ const submitForm=method==='GET'?null:(document.activeElement?.form||[...document.querySelectorAll('form[data-irp-busy="1"]')].at(-1)||null);
+ const headers={...(opts.headers||{}),Authorization:'Bearer '+token};
+ const attempts=method==='GET'?3:1;
+ let lastError;
+ try{
+  for(let attempt=0;attempt<attempts;attempt++){
+   let r;const started=performance.now();
+   try{r=await fetchWithTimeout(path,{...opts,headers},method==='GET'?30000:45000)}
+   catch(e){recordClientMetric(path,method,0,performance.now()-started,e.message);lastError=e;if(method!=='GET'||attempt===attempts-1)throw e;await wait(500*(attempt+1));continue}
+   recordClientMetric(path,method,r.status,performance.now()-started,r.ok?null:'HTTP '+r.status);
+   if(method==='GET'&&[408,429,502,503,504].includes(r.status)&&attempt<attempts-1){await wait(500*(attempt+1));continue}
+   if(r.status===401){logout();throw new Error('نشست شما پایان یافته است؛ دوباره وارد شوید.')}
+   if(!r.ok){let msg=await r.text();try{const j=JSON.parse(msg);msg=(j.message||j.title||msg)+(j.requestId?' (شناسه پیگیری: '+j.requestId+')':'')}catch{}throw new Error(msg||'خطا در ارتباط با سرور')}
+   if(r.status===204){
+    if(method!=='GET'){scheduleDashboardRefresh();scheduleUnifiedHistoryRefresh();}
+    return null;
+   }
+   const result=r.headers.get('content-type')?.includes('json')?await r.json():await r.blob();
+   if(method!=='GET'){scheduleDashboardRefresh();scheduleUnifiedHistoryRefresh();}
+   return result;
+  }
+  throw lastError||new Error('خطا در دریافت اطلاعات از سرور');
+ }finally{
+  if(submitForm?.dataset.irpBusy==='1'){
+   delete submitForm.dataset.irpBusy;
+   submitForm.querySelectorAll('button[type="submit"],input[type="submit"]').forEach(b=>b.disabled=false);
+  }
+ }
+};
+document.addEventListener('submit',e=>{
+ const form=e.target;
+ if(!(form instanceof HTMLFormElement))return;
+ if(form.dataset.irpBusy==='1'){e.preventDefault();e.stopImmediatePropagation();return;}
+ form.dataset.irpBusy='1';
+ form.querySelectorAll('button[type="submit"],input[type="submit"]').forEach(b=>b.disabled=true);
+},true);
+const post=(path,data)=>api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+function toast(msg){$('toast').className='toast';$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),3500)}
+let settingsUndoActions=[],settingsUndoTimer=null,settingsUndoTicker=null,settingsUndoDeadline=0;
+let undoDurationSeconds=Math.min(30,Math.max(3,Number(localStorage.getItem('irp_settings_undo_seconds')||8)));
+function updateUndoToast(){const left=Math.max(0,Math.ceil((settingsUndoDeadline-Date.now())/1000));const count=$('undoCountdown');if(count)count.textContent=left+' ثانیه';if(left<=0)clearSettingsUndo()}
+function clearSettingsUndo(){clearTimeout(settingsUndoTimer);clearInterval(settingsUndoTicker);settingsUndoTimer=null;settingsUndoTicker=null;settingsUndoActions=[];$('toast').classList.remove('show','undo-toast')}
+function queueSettingsUndo(label,undo){settingsUndoActions.push({label,undo});clearTimeout(settingsUndoTimer);clearInterval(settingsUndoTicker);settingsUndoDeadline=Date.now()+undoDurationSeconds*1000;$('toast').className='toast undo-toast show';$('toast').innerHTML='<span>تغییر ذخیره شد: '+esc(label)+'</span><span class="undo-count" id="undoCountdown"></span><button type="button" id="undoSettingsBtn">بازگردانی</button>';$('undoSettingsBtn').onclick=undoSettingsChanges;updateUndoToast();settingsUndoTicker=setInterval(updateUndoToast,250);settingsUndoTimer=setTimeout(clearSettingsUndo,undoDurationSeconds*1000)}
+async function undoSettingsChanges(){if(!settingsUndoActions.length)return;const actions=settingsUndoActions.splice(0).reverse();clearTimeout(settingsUndoTimer);clearInterval(settingsUndoTicker);$('undoSettingsBtn').disabled=true;try{for(const item of actions)await item.undo();$('toast').className='toast show';$('toast').textContent='تغییرات به حالت قبل بازگردانده شد.';setTimeout(()=>$('toast').classList.remove('show'),3000)}catch(e){$('toast').className='toast show';$('toast').textContent='بازگردانی کامل نشد: '+(e.message||'خطای ارتباط با سرور');setTimeout(()=>$('toast').classList.remove('show'),5000)}finally{settingsUndoActions=[]}}
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;$('installAppBtn').hidden=false;});
+window.addEventListener('appinstalled',()=>{$('installAppBtn').hidden=true;deferredInstallPrompt=null;toast('برنامه آریا روی دستگاه نصب شد.')});
+async function installAryaApp(){
+ if(!deferredInstallPrompt)return;
+ deferredInstallPrompt.prompt();
+ const choice=await deferredInstallPrompt.userChoice;
+ if(choice?.outcome==='accepted')toast('درخواست نصب آریا پذیرفته شد.');
+ deferredInstallPrompt=null;$('installAppBtn').hidden=true;
+}
+
+function notifyServiceWorkerAuth(){if(token&&navigator.serviceWorker?.controller)navigator.serviceWorker.controller.postMessage({type:'AUTH_TOKEN',token});}

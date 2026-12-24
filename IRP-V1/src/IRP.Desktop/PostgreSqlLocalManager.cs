@@ -224,29 +224,33 @@ internal sealed class PostgreSqlLocalManager
                 RedirectStandardOutput = true
             };
             using var process = Process.Start(start);
-            if (process is not null && process.WaitForExit(3000))
+            if (process is not null)
             {
-                var output = process.StandardOutput.ReadToEnd();
-                foreach (var line in output.Split(new[] { '\\r', '\\n' }, StringSplitOptions.RemoveEmptyEntries))
+                // Begin draining stdout before waiting, preventing a full redirected pipe from deadlocking netstat.
+                var outputTask = process.StandardOutput.ReadToEndAsync();
+                if (process.WaitForExit(3000))
                 {
-                    var columns = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-                    if (columns.Length < 5 ||
-                        !columns[0].Equals("TCP", StringComparison.OrdinalIgnoreCase) ||
-                        !columns[1].EndsWith(":" + port, StringComparison.OrdinalIgnoreCase) ||
-                        !columns[3].Equals("LISTENING", StringComparison.OrdinalIgnoreCase) ||
-                        !int.TryParse(columns[4], out var processId))
-                        continue;
+                    var output = outputTask.GetAwaiter().GetResult();
+                    foreach (var line in output.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        var columns = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                        if (columns.Length < 5 ||
+                            !columns[0].Equals("TCP", StringComparison.OrdinalIgnoreCase) ||
+                            !columns[1].EndsWith(":" + port, StringComparison.OrdinalIgnoreCase) ||
+                            !columns[3].Equals("LISTENING", StringComparison.OrdinalIgnoreCase) ||
+                            !int.TryParse(columns[4], out var processId))
+                            continue;
 
-                    try
-                    {
-                        using var owner = Process.GetProcessById(processId);
-                        return owner.ProcessName + " (PID " + processId + ")";
+                        try
+                        {
+                            using var owner = Process.GetProcessById(processId);
+                            return owner.ProcessName + " (PID " + processId + ")";
+                        }
+                        catch
+                        {
+                            return "پردازش با شناسه " + processId;
+                        }
                     }
-                    catch
-                    {
-                        return "پردازش با شناسه " + processId;
-                    }
-                }
                 }
             }
         }

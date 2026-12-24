@@ -105,14 +105,16 @@ function resetDashboardFilters(){
  loadExecutiveDashboard(false,true);
 }
 function aryaEmpty(t){return '<div class="empty">'+t+'</div>'}
-/* وضعیت: نمودار روند ماهانه با موتور مشترک chart.html؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: نمودار ترکیبی روند ماهانه تناژ و خدمات؛ دو سری در یک نمودار با مقیاس نسبی ۰ تا ۱۰۰ و نمایش مقدار واقعی در راهنمای هر نقطه. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 function renderAryaTrend(rows){
  const b=$('dashTrend');if(!rows?.length){b.innerHTML=aryaEmpty('داده‌ای برای نمایش در این بازه وجود ندارد.');return}
  const d=rows.slice(-12),labels=d.map(x=>dateFmt(x.date,{month:'short'}));
- b.innerHTML='<div class="arya-trend-series"><div id="dashTrendWeight"></div><div id="dashTrendServices"></div></div>';
- const render=(id,title,field)=>window.AryaChartEngine?.render($(id),{type:'line',title,width:640,height:210,font:11,legend:'none',values:false,rtl:true,smooth:true,dot:3,line:3,showGrid:true,persian:true,themeAware:true},{names:[title],labels,series:[d.map(x=>Number(x[field])||0)],onSelect:i=>{if(d[i])selectDashboardMonth(d[i].date)}});
- render('dashTrendWeight','تناژ ('+weightUnit()+')','weight');
- render('dashTrendServices','تعداد خدمات','services');
+ const weight=d.map(x=>Number(x.weight)||0),services=d.map(x=>Number(x.services)||0);
+ const normalize=values=>{const max=Math.max(0,...values);return values.map(v=>max>0?Number((v/max*100).toFixed(2)):0)};
+ const displaySeries=[weight,services];
+ const series=[normalize(weight),normalize(services)];
+ b.innerHTML='<div class="arya-trend-series"><div id="dashTrendCombined"></div><p class="arya-trend-note">مقایسه روند به‌صورت شاخص نسبی؛ بیشترین مقدار هر سری برابر ۱۰۰ است. مقدار واقعی با لمس یا انتخاب هر نقطه نمایش داده می‌شود.</p></div>';
+ window.AryaChartEngine?.render($('dashTrendCombined'),{type:'line',title:'روند ماهانه تناژ و خدمات',xTitle:'بازه زمانی',yTitle:'شاخص نسبی (%)',width:720,height:300,font:11,legend:'bottom',values:false,rtl:true,smooth:true,dot:4,line:3,showGrid:true,persian:true,themeAware:true,gradient:true,min:0,max:100},{names:['تناژ ('+weightUnit()+')','تعداد خدمات'],labels,series,displaySeries,onSelect:i=>{if(d[i])selectDashboardMonth(d[i].date)}});
 }
 /* وضعیت: نمودار توزیع دسته‌بندی با موتور مشترک chart.html؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 function renderAryaBases(rows,total){

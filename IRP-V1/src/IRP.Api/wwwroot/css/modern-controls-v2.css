@@ -551,6 +551,8 @@ input[id$="Search"]{width:100%}
 #page-records .panel>.toolbar:has(#historySearch)>button{grid-column:span 1;box-sizing:border-box;width:100%;min-width:0;max-width:none;flex:none;white-space:nowrap}
 @media(max-width:600px){#page-records .panel>.toolbar:has(#historySearch){grid-template-columns:minmax(0,1fr)}}
 .toolbar.arya-operation-filter>button{flex:0 0 auto;white-space:nowrap}
+/* وضعیت: پیام‌های اعتبارسنجی خالی در نوار عملیات فضای flex نمی‌گیرند؛ پیام واقعی همچنان نمایش داده می‌شود. */
+.toolbar.arya-operation-filter>.arya-field-message:empty{display:none!important}
 .toolbar.arya-operation-filter>.date-control .date-display{box-sizing:border-box;width:100%;min-width:0;padding-inline:3px!important;font-size:12px!important;letter-spacing:0;text-overflow:clip}
 #page-fuel #fuelTypeForm{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:9px;min-width:0}
 #page-fuel #fuelTypeForm>.arya-modern-field:has(input[name="name"]){display:flex;box-sizing:border-box;width:100%;min-width:0;max-width:100%;flex:none}

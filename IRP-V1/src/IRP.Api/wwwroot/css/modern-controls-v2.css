@@ -130,3 +130,11 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.5;cursor:not-a
 .date-picker-day.selected{background:var(--arya-v2-accent);color:#fff}
 .date-picker-foot button{color:var(--arya-v2-accent)}
 @media(prefers-reduced-motion:reduce){.arya-v2-combo-field,.arya-modern-field input{transition:none}}
+
+/* دکمه‌ی ساعت داخل همان کادر */
+.arya-modern-time.arya-modern-time{gap:0;padding:0 4px;border:1px solid var(--arya-v2-line);border-radius:8px;background:var(--arya-v2-bg)}
+.arya-modern-time.arya-modern-time:focus-within{border-color:var(--arya-v2-accent)}
+.arya-modern-time.arya-modern-time>input.arya-time-text{border:0!important;box-shadow:none!important;background:transparent!important;min-height:38px}
+/* دکمه‌هایی که باید پنهان باشند و اندازه‌ی آیکون‌ها */
+.arya-v2-combo-action[hidden]{display:none}
+.arya-v2-combo .arya-v2-combo-action{font-size:22px!important;line-height:1}

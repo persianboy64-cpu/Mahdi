@@ -16,7 +16,7 @@ const appCore = readFileSync(new URL('../src/IRP.Api/wwwroot/js/arya-app-core.js
 // وضعیت: آزمون چیدمان نوارهای عملیات، متن دسته‌بندی و سال شمسی؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
 assert.equal((html.match(/class="toolbar arya-operation-filter"/g) || []).length, 2, 'Weight and hours filters must use the single-row responsive toolbar.');
 assert.match(html, /class="field finance-category-field"/, 'Finance category must have the widened field layout.');
-assert.match(html, /function formatJalaliYear\(year\)\{return new Intl\.NumberFormat\('fa-IR-u-nu-arabext',\{useGrouping:false\}\)\.format\(year\)\}/, 'Jalali year formatter must disable thousands grouping.');
+assert.match(appCore, /function formatJalaliYear\(year\)\{return new Intl\.NumberFormat\('fa-IR-u-nu-arabext',\{useGrouping:false\}\)\.format\(year\)\}/, 'Jalali year formatter must disable thousands grouping.');
 assert.match(controls, /input\.title=measureContext\.measureText\(label\)\.width/, 'ComboBox must expose the full selected label as a title when it overflows.');
 assert.match(controlsCss, /\.toolbar\.arya-operation-filter\{[^}]*flex-wrap:nowrap/, 'Operation filter toolbars must stay on one row at desktop widths.');
 assert.match(controlsCss, /\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(#recordSearch\),\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(#hourSearch\)\{display:flex!important;flex:1 1 0!important;width:auto!important;min-width:280px!important;max-width:none!important/, 'Operation filter search must fill the remaining desktop toolbar width.');

@@ -402,23 +402,47 @@ function enhanceCombo(host){
   clear.disabled=select.disabled;
   clear.hidden=empty;
  };
+ popup.setAttribute("popover","manual");
+ const positionPopup=()=>{
+  if(!host.classList.contains("open"))return;
+  const rect=field.getBoundingClientRect(),gap=4,pad=8;
+  const below=Math.max(0,window.innerHeight-rect.bottom-pad),above=Math.max(0,rect.top-pad);
+  const placeAbove=below<150&&above>below;
+  const maxHeight=Math.max(96,Math.min(280,placeAbove?above:below));
+  const width=Math.min(rect.width,window.innerWidth-pad*2);
+  const left=Math.max(pad,Math.min(rect.left,window.innerWidth-width-pad));
+  const top=placeAbove?Math.max(pad,rect.top-maxHeight-gap):Math.min(window.innerHeight-maxHeight-pad,rect.bottom+gap);
+  popup.style.position="fixed";popup.style.inset="auto";popup.style.margin="0";
+  popup.style.left=left+"px";popup.style.top=top+"px";popup.style.width=width+"px";
+  popup.style.maxHeight=maxHeight+"px";popup.style.zIndex="2147483647";
+ };
+ const showPopup=()=>{
+  positionPopup();
+  if(typeof popup.showPopover==="function"&&!popup.matches(":popover-open")){try{popup.showPopover()}catch{}}
+  window.addEventListener("resize",positionPopup,{passive:true});
+  document.addEventListener("scroll",positionPopup,true);
+ };
  const close=()=>{
   host.classList.remove("open");
   input.setAttribute("aria-expanded","false");
   if(input.value)input.value="";
+  if(typeof popup.hidePopover==="function"&&popup.matches(":popover-open")){try{popup.hidePopover()}catch{}}
+  window.removeEventListener("resize",positionPopup);
+  document.removeEventListener("scroll",positionPopup,true);
   sync();
  };
  const open=()=>{
   if(select.disabled)return;
   host.classList.add("open");
   input.setAttribute("aria-expanded","true");
+  showPopup();
   input.focus();
  };
  const clearValue=()=>{
   clear.click();
   input.focus();
  };
- input.addEventListener("focus",()=>{if(!host.classList.contains("open"))open()});
+ input.addEventListener("pointerdown",()=>{if(!host.classList.contains("open"))open();else showPopup()});\n input.addEventListener("focus",()=>{if(!host.classList.contains("open"))open();else showPopup()});
  input.addEventListener("click",open);
  input.addEventListener("input",()=>{
   host.classList.add("open");

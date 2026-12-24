@@ -110,7 +110,12 @@ internal static class OperationsEndpoints
         {
             var deviceFilter = string.IsNullOrWhiteSpace(deviceCode) ? null : deviceCode.Trim();
             return await db.Database.SqlQuery<FuelBalanceRow>($"""
-                WITH movements AS (
+                WITH filter_params AS (
+                    SELECT {deviceFilter}::text AS "DeviceCode",
+                           {from}::date AS "FromDate",
+                           {to}::date AS "ToDate"
+                ),
+                movements AS (
                     SELECT "FuelType", "OperationDate", SUM("Quantity") AS "NetChange"
                     FROM "FuelPurchases"
                     GROUP BY "FuelType", "OperationDate"
@@ -136,12 +141,13 @@ internal static class OperationsEndpoints
                 SELECT f."Id", f."OperationDate", f."DeviceCode", f."FuelType", f."Purchase", f."Consumption",
                        ROUND(COALESCE(b."Balance", 0), 3) AS "Balance"
                 FROM "FuelOperations" f
+                CROSS JOIN filter_params p
                 LEFT JOIN daily_balances b
                   ON b."FuelType" = f."FuelType"
                  AND b."OperationDate" = f."OperationDate"
-                WHERE ({deviceFilter} IS NULL OR f."DeviceCode" = {deviceFilter})
-                  AND ({from} IS NULL OR f."OperationDate" >= {from})
-                  AND ({to} IS NULL OR f."OperationDate" <= {to})
+                WHERE (p."DeviceCode" IS NULL OR f."DeviceCode" = p."DeviceCode")
+                  AND (p."FromDate" IS NULL OR f."OperationDate" >= p."FromDate")
+                  AND (p."ToDate" IS NULL OR f."OperationDate" <= p."ToDate")
                 ORDER BY f."OperationDate" DESC, f."Id" DESC
                 """).ToListAsync();
         });

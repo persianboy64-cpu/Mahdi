@@ -176,9 +176,9 @@ async function cleanupTestData(prefix) {
       const r = await context.request.put(baseURL + path, { data: body });
       if (!r.ok() && r.status() !== 404) throw new Error('PUT ' + path + ' ' + r.status());
     };
-    for (const x of await getPagedRows('/api/operations/weight?search='+encodeURIComponent(prefix)+') if (String(x.deviceCode || '').startsWith(prefix)) await del('/api/operations/weight/' + x.id);
-    for (const x of await getPagedRows('/api/operations/hours?search='+encodeURIComponent(prefix)+') if (String(x.deviceCode || '').startsWith(prefix)) await del('/api/operations/hours/' + x.id);
-    for (const x of await getPagedRows('/api/operations/fuel?search='+encodeURIComponent(prefix)+') if (String(x.deviceCode || '').startsWith(prefix)) await del('/api/operations/fuel/' + x.id);
+    for (const x of await getPagedRows('/api/operations/weight?search=' + encodeURIComponent(prefix))) if (String(x.deviceCode || '').startsWith(prefix)) await del('/api/operations/weight/' + x.id);
+    for (const x of await getPagedRows('/api/operations/hours?search=' + encodeURIComponent(prefix))) if (String(x.deviceCode || '').startsWith(prefix)) await del('/api/operations/hours/' + x.id);
+    for (const x of await getPagedRows('/api/operations/fuel?search=' + encodeURIComponent(prefix))) if (String(x.deviceCode || '').startsWith(prefix)) await del('/api/operations/fuel/' + x.id);
     for (const x of await getPagedRows('/api/fuel/purchases')) if (String(x.supplier || '').startsWith(prefix) || String(x.invoiceNumber || '').startsWith(prefix)) await del('/api/fuel/purchases/' + x.id);
     for (const x of await get('/api/finance/transactions')) if (String(x.reference || '').startsWith(prefix)) await del('/api/finance/transactions/' + x.id);
     for (const x of await get('/api/base-mappings')) if (String(x.cargoType || '').startsWith(prefix)) await del('/api/base-mappings/' + x.id);

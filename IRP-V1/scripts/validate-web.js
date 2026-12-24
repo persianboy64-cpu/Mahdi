@@ -47,11 +47,11 @@ const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
 assert.equal((html.match(/class="toolbar arya-operation-filter"/g) || []).length, 2, 'Weight and hours filter toolbars must be single-row on desktop.');
 assert.match(html, /class="field finance-category-field"/, 'Finance category field must use the widened layout.');
 /* وضعیت: بخش درباره برنامه و منبع نسخه در آزمون اعتبارسنجی وب، API و PWA پوشش داده می‌شوند. */
-assert.match(html, /openSettingsDetail\\('about'\\)/, 'Settings must expose the About application section.');
-assert.match(html, /id="settingsDetailAbout"/, 'About application details panel must exist.');
-assert.match(html, /id="aboutInstalledVersion"/, 'About section must display the installed version.');
-assert.match(html, /fetch\\('\/app-info'/, 'Web and PWA must retrieve their actual server version.');
-assert.match(apiCode, /app\\.MapGet\\("\\/app-info"/, 'API must expose read-only application version metadata.');
+assert.ok(html.includes("openSettingsDetail('about')"), 'Settings must expose the About application section.');
+assert.ok(html.includes('id="settingsDetailAbout"'), 'About application details panel must exist.');
+assert.ok(html.includes('id="aboutInstalledVersion"'), 'About section must display the installed version.');
+assert.ok(html.includes("fetch('/app-info'"), 'Web and PWA must retrieve their actual server version.');
+assert.ok(apiCode.includes('app.MapGet("/app-info"'), 'API must expose read-only application version metadata.');
 assert.match(html, /GET_APP_VERSION/, 'PWA must request the active installed shell version.');
 assert.match(html, /function formatJalaliYear\(year\)\{return new Intl\.NumberFormat\('fa-IR-u-nu-arabext',\{useGrouping:false\}\)\.format\(year\)\}/, 'Jalali year formatter must disable thousands grouping.');
 assert.match(controlsCode, /input\.title=measureContext\.measureText\(label\)\.width/, 'ComboBox must expose overflowing selected text through title.');

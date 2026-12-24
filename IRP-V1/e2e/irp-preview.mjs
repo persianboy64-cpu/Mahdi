@@ -501,7 +501,7 @@ try {
     if (visualMode) await captureVisualScreenshot(artifactDir + '/screenshots/settings-monthly-load-targets.png', false);
     const targetYear = await page.locator('#targetYear').inputValue();
     const targetMonth = await page.locator('#targetMonth').inputValue();
-    assert.match(targetYear, /^\\d{4}$/, 'Monthly target year must be initialized as a Jalali year');
+    assert.match(targetYear, /^\d{4}$/, 'Monthly target year must be initialized as a Jalali year');
     assert.match(targetMonth, /^(?:[1-9]|1[0-2])$/, 'Monthly target month must be initialized from 1 to 12');
     const targetUrl = '/api/monthly-load-targets?jalaliYear=' + targetYear + '&jalaliMonth=' + targetMonth;
     const previousTargets = await (await context.request.get(baseURL + targetUrl)).json();

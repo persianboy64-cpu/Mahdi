@@ -412,9 +412,9 @@ function enhanceCombo(host){
   const width=Math.min(rect.width,window.innerWidth-pad*2);
   const left=Math.max(pad,Math.min(rect.left,window.innerWidth-width-pad));
   const top=placeAbove?Math.max(pad,rect.top-maxHeight-gap):Math.min(window.innerHeight-maxHeight-pad,rect.bottom+gap);
-  popup.style.position="fixed";popup.style.inset="auto";popup.style.margin="0";
-  popup.style.left=left+"px";popup.style.top=top+"px";popup.style.width=width+"px";
-  popup.style.maxHeight=maxHeight+"px";popup.style.zIndex="2147483647";
+  popup.style.setProperty("position","fixed","important");popup.style.setProperty("inset","auto","important");popup.style.setProperty("margin","0","important");
+  popup.style.setProperty("left",left+"px","important");popup.style.setProperty("top",top+"px","important");popup.style.setProperty("width",width+"px","important");
+  popup.style.setProperty("max-height",maxHeight+"px","important");popup.style.setProperty("z-index","2147483647","important");
  };
  const showPopup=()=>{
   positionPopup();

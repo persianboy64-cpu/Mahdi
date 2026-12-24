@@ -140,10 +140,10 @@ async function cleanupTestData(prefix) {
       const r = await context.request.put(baseURL + path, { data: body });
       if (!r.ok() && r.status() !== 404) throw new Error('PUT ' + path + ' ' + r.status());
     };
-    for (const x of await get('/api/operations/weight')) if (String(x.deviceCode || '').startsWith(prefix)) await del('/api/operations/weight/' + x.id);
-    for (const x of await get('/api/operations/hours')) if (String(x.deviceCode || '').startsWith(prefix)) await del('/api/operations/hours/' + x.id);
-    for (const x of await get('/api/operations/fuel')) if (String(x.deviceCode || '').startsWith(prefix)) await del('/api/operations/fuel/' + x.id);
-    for (const x of await get('/api/fuel/purchases')) if (String(x.supplier || '').startsWith(prefix) || String(x.invoiceNumber || '').startsWith(prefix)) await del('/api/fuel/purchases/' + x.id);
+    for (const x of await get('/api/operations/weight?take=500&skip=0')) if (String(x.deviceCode || '').startsWith(prefix)) await del('/api/operations/weight/' + x.id);
+    for (const x of await get('/api/operations/hours?take=500&skip=0')) if (String(x.deviceCode || '').startsWith(prefix)) await del('/api/operations/hours/' + x.id);
+    for (const x of await get('/api/operations/fuel?take=500&skip=0')) if (String(x.deviceCode || '').startsWith(prefix)) await del('/api/operations/fuel/' + x.id);
+    for (const x of await get('/api/fuel/purchases?take=500&skip=0')) if (String(x.supplier || '').startsWith(prefix) || String(x.invoiceNumber || '').startsWith(prefix)) await del('/api/fuel/purchases/' + x.id);
     for (const x of await get('/api/finance/transactions')) if (String(x.reference || '').startsWith(prefix)) await del('/api/finance/transactions/' + x.id);
     for (const x of await get('/api/base-mappings')) if (String(x.cargoType || '').startsWith(prefix)) await del('/api/base-mappings/' + x.id);
     for (const x of await get('/api/rates')) if (String(x.deviceCode || '').startsWith(prefix)) await del('/api/rates/' + x.id);
@@ -278,7 +278,7 @@ async function seedPersistentDemoData() {
   const demoRates = [...taggedDemoRates, ...(legacyGeneralRate ? [legacyGeneralRate] : [])];
   assert.equal(demoRates.length, 5, 'Expected exactly five persistent demo rates');
 
-  let weights = await get('/api/operations/weight');
+  let weights = await get('/api/operations/weight?take=500&skip=0');
   for (let i = 0; i < 180; i++) {
     const device = demoDevices[i % demoDevices.length];
     const sourceReference = 'DEMO_SEED_W_' + String(i + 1).padStart(4, '0');
@@ -296,11 +296,11 @@ async function seedPersistentDemoData() {
       });
     }
   }
-  weights = await get('/api/operations/weight');
+  weights = await get('/api/operations/weight?take=500&skip=0');
   const demoWeights = weights.filter(x => String(x.sourceReference || '').startsWith('DEMO_SEED_W_'));
   assert.equal(demoWeights.length, 180, 'Expected exactly 180 persistent DEMO_ weight operations');
 
-  let hours = await get('/api/operations/hours');
+  let hours = await get('/api/operations/hours?take=500&skip=0');
   for (let i = 0; i < 40; i++) {
     const deviceIndex = i % 10;
     const day = String(2 + Math.floor(i / 10) * 4).padStart(2, '0');
@@ -313,18 +313,18 @@ async function seedPersistentDemoData() {
       });
     }
   }
-  hours = await get('/api/operations/hours');
+  hours = await get('/api/operations/hours?take=500&skip=0');
   const demoHours = hours.filter(x => String(x.deviceCode || '').startsWith(prefix));
   assert.equal(demoHours.length, 40, 'Expected exactly 40 persistent DEMO_ hours records');
 
-  let fuelPurchases = await get('/api/fuel/purchases');
+  let fuelPurchases = await get('/api/fuel/purchases?take=500&skip=0');
   if (!fuelPurchases.some(x => x.supplier === 'DEMO_SEED')) {
     await post('/api/fuel/purchases', {
       operationDate: '2026-11-01', fuelType: 'سوخت دولتی از شرکت نفت',
       quantity: 100000, unitPrice: 0, supplier: 'DEMO_SEED', invoiceNumber: 'DEMO_SEED_TANK'
     });
   }
-  let fuel = await get('/api/operations/fuel');
+  let fuel = await get('/api/operations/fuel?take=500&skip=0');
   for (let i = 0; i < 45; i++) {
     const deviceIndex = i < 44 ? Math.floor(i / 4) : 11;
     const cycle = i < 44 ? i % 4 : 0;
@@ -338,7 +338,7 @@ async function seedPersistentDemoData() {
       });
     }
   }
-  fuel = await get('/api/operations/fuel');
+  fuel = await get('/api/operations/fuel?take=500&skip=0');
   const demoFuel = fuel.filter(x => String(x.deviceCode || '').startsWith(prefix));
   assert.equal(demoFuel.length, 45, 'Expected exactly 45 persistent DEMO_ fuel records');
 

@@ -105,6 +105,13 @@ try {
     }
     if (!$operatorOperationAllowed) { throw "Operator role should be allowed to submit operational entries." }
 
+    $canonicalLoadTypes = Invoke-Api GET "/api/load-types" $managerToken
+    $knownLoadTypes = @($canonicalLoadTypes.Content | ConvertFrom-Json)
+    if (!($knownLoadTypes | Where-Object { $_.name -eq "کلینکر" })) {
+        $createdLoadType = Invoke-Api POST "/api/load-types" $managerToken @{ name = "کلینکر" }
+        if ($createdLoadType.StatusCode -ne 201) { throw "Manager could not create the canonical load type." }
+    }
+
     $validOperation = Invoke-Api POST "/api/operations/weight" $operatorToken @{
         operationDate = "2026-12-09"; operationTime = "08:30"; deviceCode = "SMOKE-TRUCK";
         baseName = "Smoke Base"; workGroup = "Test"; cargoType = "کلینکر";

@@ -49,4 +49,4 @@ internal static class ApplicationSeedInitializer
             }
         }
     }
-    }
+}

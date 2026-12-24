@@ -484,5 +484,5 @@ else apply();
 new MutationObserver(records=>{
  for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1)apply(node);
 }).observe(document.documentElement,{childList:true,subtree:true});
-window.AryaModernControlsV2={refresh:apply,version:"2.0.2"};
+window.AryaModernControlsV2={refresh:apply,version:"2.0.4"};
 })();;

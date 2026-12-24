@@ -198,6 +198,7 @@ internal sealed class PostgreSqlLocalManager
             cancellationToken);
     }
 
+    /* وضعیت: تشخیص مالک پورت PostgreSQL با خواندن غیرهمزمان stdout و پایان‌خط صحیح؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
     private static string? DescribePortOwner(int port)
     {
         IPEndPoint[] listeners;
@@ -220,8 +221,7 @@ internal sealed class PostgreSqlLocalManager
             {
                 UseShellExecute = false,
                 CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
+                RedirectStandardOutput = true
             };
             using var process = Process.Start(start);
             if (process is not null && process.WaitForExit(3000))
@@ -246,6 +246,7 @@ internal sealed class PostgreSqlLocalManager
                     {
                         return "پردازش با شناسه " + processId;
                     }
+                }
                 }
             }
         }

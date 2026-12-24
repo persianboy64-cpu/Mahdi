@@ -941,6 +941,11 @@ try {
   let mappingSetup = null;
   await check('Weight operation create, read, edit and delete through UI', async () => {
     mappingSetup = await page.evaluate(async ({ cargoType, pellaName, baseName, categoryName }) => {
+      const loadTypes = await fetch('/api/load-types').then(r => { if (!r.ok) throw new Error('load types ' + r.status); return r.json(); });
+      if (!loadTypes.some(x => x.name === cargoType)) {
+        const createdType = await fetch('/api/load-types', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: cargoType }) });
+        if (!createdType.ok) throw new Error('canonical load type ' + createdType.status + ' ' + await createdType.text());
+      }
       const categories = await fetch('/api/base-categories').then(r => { if (!r.ok) throw new Error('categories ' + r.status); return r.json(); });
       const pellas = await fetch('/api/pellas').then(r => { if (!r.ok) throw new Error('pellas ' + r.status); return r.json(); });
       const category = categories.find(x => x.name === categoryName && x.isActive);
@@ -953,7 +958,7 @@ try {
       const mapping = await response.json();
       return { categoryId: category.id, pellaId: pella.id, mappingId: mapping.id };
     }, { cargoType, pellaName: pellaEdited, baseName: weightBase, categoryName: categoryEdited });
-    await page.evaluate(() => loadBaseMappings());
+    await page.evaluate(() => Promise.all([loadBaseMappings(), loadCanonicalLoadTypes()]));
     await go('weight');
     await selectDropdown('#weightDevice', deviceCode);
     assert.equal(await page.locator('#weightBase').count(), 0, 'Legacy base dropdown must be removed');
@@ -961,7 +966,7 @@ try {
     const date = new Date().toISOString().slice(0, 10);
     await setDate('#weightForm input[name=operationDate]', date);
     await page.locator('#weightForm [name=operationTime]').fill('08:30');
-    await page.locator('#weightForm [name=cargoType]').fill(cargoType);
+    await selectDropdown('#weightCargoType', cargoType);
     await page.locator('#weightForm [name=origin]').fill('E2E مبدأ');
     await page.locator('#weightForm [name=destination]').fill('E2E مقصد');
     await page.locator('#weightForm [name=weight]').fill('10');

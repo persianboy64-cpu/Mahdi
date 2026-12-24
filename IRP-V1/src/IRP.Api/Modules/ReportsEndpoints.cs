@@ -44,12 +44,28 @@ internal static class ReportsEndpoints
             return Results.Ok(new { total, rows });
         });
 
-        api.MapGet("/operations/weight", async (DateOnly? from, DateOnly? to, string? deviceCode, IrpDb db) => {
+        /* وضعیت: دریافت سوابق وزنی صفحه‌بندی‌شده است؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+        api.MapGet("/operations/weight", async (DateOnly? from, DateOnly? to, string? deviceCode, string? search, int? take, int? skip, IrpDb db) => {
             var q = db.WeightOperations.AsNoTracking();
             if (from is not null) q = q.Where(x => x.OperationDate >= from);
             if (to is not null) q = q.Where(x => x.OperationDate <= to);
             if (!string.IsNullOrWhiteSpace(deviceCode)) q = q.Where(x => x.DeviceCode == deviceCode);
-            return await q.OrderByDescending(x => x.OperationDate).ThenByDescending(x => x.Id).ToListAsync();
+            if (!string.IsNullOrWhiteSpace(search)) {
+                var term = search.Trim();
+                q = q.Where(x => x.DeviceCode.Contains(term) || (x.BaseCategoryName ?? "").Contains(term) ||
+                    (x.BaseName ?? "").Contains(term) || (x.WorkGroup ?? "").Contains(term) ||
+                    (x.CargoType ?? "").Contains(term) || (x.Origin ?? "").Contains(term) ||
+                    (x.Pella ?? "").Contains(term) || (x.Destination ?? "").Contains(term));
+            }
+            var total = await q.CountAsync();
+            var rows = await q.OrderByDescending(x => x.OperationDate).ThenByDescending(x => x.Id)
+                .Skip(Math.Max(0, skip ?? 0)).Take(Math.Clamp(take ?? 100, 1, 500)).ToListAsync();
+            return Results.Ok(new { total, rows });
+        });
+        api.MapGet("/operations/weight/{id:long}", async (long id, IrpDb db) => {
+            var row = await db.WeightOperations.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id);
+            if (row is null) return Results.NotFound();
+            return Results.Ok(row);
         });
         api.MapPost("/operations/hours", async (HoursInput input, IrpDb db, ClaimsPrincipal principal) => {
             var device = await db.Devices.Include(x => x.Contractor).SingleOrDefaultAsync(x => x.Code == input.DeviceCode && x.IsActive);

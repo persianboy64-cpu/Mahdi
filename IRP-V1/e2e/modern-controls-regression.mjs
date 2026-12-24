@@ -191,13 +191,13 @@ try {
       title.dispatchEvent(new Event('input', { bubbles: true }));
       dialog.querySelector('[data-chart-save]')?.click();
     }
-    const key = donut.dataset.aryaChartId;
+    const key = donut.id || donut.dataset.aryaChartId;
     const saved = JSON.parse(localStorage.getItem('arya.chart.settings.charts.v1') || '{}');
     return { buttons, dialogOpen: !!dialog?.open, savedTitle: saved[key]?.title, savedFont: saved[key]?.font };
   });
   assert.equal(chartSettingsResults.buttons,3,'Every shared chart instance must expose a settings button.');
   assert.equal(chartSettingsResults.dialogOpen,true,'Chart settings must open in the shared customization dialog.');
-  assert.equal(chartSettingsResults.savedTitle,'نمودار شخصی‌سازی‌شده','Per-chart title customization must persist for that chart.');
+  assert.equal(chartSettingsResults.savedTitle,'نمودار شخصی‌سازی‌شده','Per-chart title customization must persist for that chart: ' + JSON.stringify(chartSettingsResults));
   assert.equal(typeof chartSettingsResults.savedFont,'number','Per-chart typography settings must be persisted.');
 
   // The actual enhanced ComboBox must filter only its visible rows and preserve selection.

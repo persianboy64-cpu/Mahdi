@@ -1,5 +1,6 @@
 // وضعیت: مدیر PostgreSQL محلی آریا برای حالت آفلاین ویندوز؛ تغییر این بخش نیازمند تأیید است.
 using System.Diagnostics;
+using System.Net.NetworkInformation;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -172,6 +173,17 @@ internal sealed class PostgreSqlLocalManager
 
         if (status.ExitCode == 0) return;
 
+        // وضعیت: پیش از اجرای pg_ctl، اشغال بودن پورت ثابت PostgreSQL بررسی می‌شود؛
+        // آریا هیچ پردازش دیگری را متوقف نمی‌کند و به پایگاه‌داده جایگزین/خالی سوییچ نمی‌کند.
+        var portOwner = DescribePortOwner(Port);
+        if (!string.IsNullOrWhiteSpace(portOwner))
+        {
+            throw new InvalidOperationException(
+                $"پورت {Port} برای PostgreSQL محلی آریا اشغال است. مالک پورت: {portOwner}. " +
+                "آریا هیچ پردازشی را متوقف نمی‌کند و به پایگاه‌داده دیگری یا خالی متصل نمی‌شود. " +
+                "سرویس اشغال‌کننده پورت را بررسی کنید؛ پس از آزاد شدن پورت، آریا را دوباره اجرا کنید.");
+        }
+
         await RunProcessAsync(
             pgCtl,
             new[]
@@ -184,6 +196,65 @@ internal sealed class PostgreSqlLocalManager
             TimeSpan.FromMinutes(2),
             allowNonZeroExit: false,
             cancellationToken);
+    }
+
+    private static string? DescribePortOwner(int port)
+    {
+        IPEndPoint[] listeners;
+        try
+        {
+            listeners = IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners();
+        }
+        catch
+        {
+            return null;
+        }
+
+        if (!listeners.Any(endpoint => endpoint.Port == port))
+            return null;
+
+        try
+        {
+            var netstatPath = Path.Combine(Environment.SystemDirectory, "netstat.exe");
+            var start = new ProcessStartInfo(netstatPath, "-ano -p tcp")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            using var process = Process.Start(start);
+            if (process is not null && process.WaitForExit(3000))
+            {
+                var output = process.StandardOutput.ReadToEnd();
+                foreach (var line in output.Split(new[] { '\\r', '\\n' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var columns = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                    if (columns.Length < 5 ||
+                        !columns[0].Equals("TCP", StringComparison.OrdinalIgnoreCase) ||
+                        !columns[1].EndsWith(":" + port, StringComparison.OrdinalIgnoreCase) ||
+                        !columns[3].Equals("LISTENING", StringComparison.OrdinalIgnoreCase) ||
+                        !int.TryParse(columns[4], out var processId))
+                        continue;
+
+                    try
+                    {
+                        using var owner = Process.GetProcessById(processId);
+                        return owner.ProcessName + " (PID " + processId + ")";
+                    }
+                    catch
+                    {
+                        return "پردازش با شناسه " + processId;
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // تشخیص نام پردازش اختیاری است؛ وجود listener همچنان باید به خطای روشن منجر شود.
+        }
+
+        return "فرایند دیگری (نام پردازش قابل تشخیص نیست)";
     }
 
     private static async Task EnsureApplicationDatabaseAsync(

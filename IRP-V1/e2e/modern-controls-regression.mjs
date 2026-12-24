@@ -8,9 +8,11 @@ const html = readFileSync(new URL('../src/IRP.Api/wwwroot/index.html', import.me
 const controls = readFileSync(new URL('../src/IRP.Api/wwwroot/js/modern-controls-v2.js', import.meta.url), 'utf8');
 const controlsCss = readFileSync(new URL('../src/IRP.Api/wwwroot/css/modern-controls-v2.css', import.meta.url), 'utf8');
 const chartEngine = readFileSync(new URL('../src/IRP.Api/wwwroot/js/arya-chart-engine.js', import.meta.url), 'utf8');
-const managerMatch = html.match(/const aryaListManager=(\{[\s\S]*?\n\});/);
-assert.ok(managerMatch, 'Could not extract the actual Arya list manager from index.html');
+const managerModule = readFileSync(new URL('../src/IRP.Api/wwwroot/js/arya-list-manager.js', import.meta.url), 'utf8');
+const managerMatch = managerModule.match(/const aryaListManager=(\{[\s\S]*?\n\});/);
+assert.ok(managerMatch, 'Could not extract the actual Arya list manager from its module.');
 const managerSource = managerMatch[1];
+const appCore = readFileSync(new URL('../src/IRP.Api/wwwroot/js/arya-app-core.js', import.meta.url), 'utf8');
 // وضعیت: آزمون چیدمان نوارهای عملیات، متن دسته‌بندی و سال شمسی؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
 assert.equal((html.match(/class="toolbar arya-operation-filter"/g) || []).length, 2, 'Weight and hours filters must use the single-row responsive toolbar.');
 assert.match(html, /class="field finance-category-field"/, 'Finance category must have the widened field layout.');
@@ -81,7 +83,7 @@ try {
   }));
   assert.equal(mobileFilters.documentFits, true, 'The operation filter page must not overflow horizontally at 360px: ' + JSON.stringify(mobileFilters));
   assert.equal(mobileFilters.inputsFit, true, 'Operation search inputs must not overflow at 360px.');
-  const yearFormatter = html.match(/function formatJalaliYear\(year\)\{return new Intl\.NumberFormat\('fa-IR-u-nu-arabext',\{useGrouping:false\}\)\.format\(year\)\}/)?.[0];
+  const yearFormatter = appCore.match(/function formatJalaliYear\(year\)\{return new Intl\.NumberFormat\('fa-IR-u-nu-arabext',\{useGrouping:false\}\)\.format\(year\)\}/)?.[0];
   assert.ok(yearFormatter, 'Jalali year formatter is missing from the application.');
   await page.addScriptTag({ content: yearFormatter });
   assert.equal(await page.evaluate(() => formatJalaliYear(1405)), '۱۴۰۵', 'Jalali year must not contain a thousands separator.');

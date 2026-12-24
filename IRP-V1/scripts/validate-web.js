@@ -49,7 +49,9 @@ assert.match(html, /class="field finance-category-field"/, 'Finance category fie
 assert.match(html, /function formatJalaliYear\(year\)\{return new Intl\.NumberFormat\('fa-IR-u-nu-arabext',\{useGrouping:false\}\)\.format\(year\)\}/, 'Jalali year formatter must disable thousands grouping.');
 assert.match(controlsCode, /input\.title=measureContext\.measureText\(label\)\.width/, 'ComboBox must expose overflowing selected text through title.');
 assert.match(controlsCss, /\.toolbar\.arya-operation-filter\{[^}]*flex-wrap:nowrap/, 'Operation filter toolbars must stay on one row above the narrow breakpoint.');
-assert.match(controlsCss, /@media\(max-width:600px\)[\s\S]*?\.toolbar\.arya-operation-filter\{flex-wrap:wrap\}/, 'Operation filter toolbars may wrap only on narrow screens.');
+assert.match(controlsCss, /\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(input\[id\$=\"Search\"\]\)\{flex:1 1 220px;width:auto;min-width:220px/, 'Operation filter search field must flex with a 220px minimum width.');
+assert.match(controlsCss, /\.toolbar\.arya-operation-filter>\.date-control\{[^}]*min-width:130px/, 'Operation filter date fields must retain a 130px minimum width.');
+assert.match(controlsCss, /@media\(max-width:850px\)\{[\s\S]*?\.toolbar\.arya-operation-filter\{flex-wrap:wrap\}/, 'Operation filter toolbars may wrap on narrow screens.');
 assert.match(controlsCss, /\.finance-category-field\{grid-column:span 2/, 'Finance category field must be widened.');
 
 const chartEngineCode = fs.readFileSync(chartEnginePath, 'utf8');

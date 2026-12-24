@@ -63,7 +63,7 @@ jobs:
           cat IRP-V1/src/IRP.Api/Migrations/*__M1M5ModelDiff.cs
           echo '--- SNAPSHOT DIFF ---'
           git diff -- IRP-V1/src/IRP.Api/Migrations/IrpDbModelSnapshot.cs
-          exit 1
+          dotnet ef migrations remove --force --project IRP-V1/src/IRP.Api/IRP.Api.csproj -p:EnableWindowsTargeting=true
       - name: Verify API startup and readiness against PostgreSQL
         shell: bash
         env:

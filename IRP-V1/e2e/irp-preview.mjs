@@ -123,6 +123,22 @@ async function selectDropdown(selector, value) {
       document.querySelector(selector)?.value === String(value), { selector, value: String(value) });
     return;
   }
+  const comboSearch = wrap.locator('.arya-combo-input');
+  if (await comboSearch.count()) {
+    const label = await select.locator('option').evaluateAll((options, selectedValue) =>
+      options.find(option => option.value === String(selectedValue))?.textContent?.trim() || '', String(value));
+    if (!label) throw new Error('ComboBox option not found for value: ' + value);
+    await comboSearch.click();
+    const popup = wrap.locator('.arya-combo-popup');
+    await popup.waitFor({ state: 'visible', timeout: 5000 });
+    await comboSearch.fill(label);
+    const option = popup.locator('.arya-combo-option').filter({ hasText: label }).first();
+    await option.waitFor({ state: 'visible', timeout: 5000 });
+    await option.click();
+    await page.waitForFunction(({ selector, value }) =>
+      document.querySelector(selector)?.value === String(value), { selector, value: String(value) });
+    return;
+  }
   await select.selectOption(String(value));
 }
 async function cleanupTestData(prefix) {

@@ -442,7 +442,8 @@ function enhanceCombo(host){
   clear.click();
   input.focus();
  };
- input.addEventListener("pointerdown",()=>{if(!host.classList.contains("open"))open();else showPopup()});\n input.addEventListener("focus",()=>{if(!host.classList.contains("open"))open();else showPopup()});
+ input.addEventListener("pointerdown",()=>{if(!host.classList.contains("open"))open();else showPopup()});
+ input.addEventListener("focus",()=>{if(!host.classList.contains("open"))open();else showPopup()});
  input.addEventListener("click",open);
  input.addEventListener("input",()=>{
   host.classList.add("open");

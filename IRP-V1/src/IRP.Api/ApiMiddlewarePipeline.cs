@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using IRP.Api.Modules;
 
 namespace IRP.Api;
 
@@ -13,7 +14,7 @@ internal static class ApiMiddlewarePipeline
         app.UseResponseCompression();
         app.UseCors();
         app.UseAuthentication();
-        var previewAuthBypass = builder.Configuration.GetValue<bool>("IRP_PREVIEW_AUTH_BYPASS");
+        var previewAuthBypass = app.Configuration.GetValue<bool>("IRP_PREVIEW_AUTH_BYPASS");
         app.Use(async (context, next) =>
         {
             if (previewAuthBypass && context.Request.Path.StartsWithSegments("/api"))

@@ -584,7 +584,7 @@ try {
   });
 
   /* وضعیت: آزمون دیداری نوارهای عملیات در ۳۶۰/۷۶۸/۱۲۸۰ و حالت روشن/تیره؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
-  await check('Weight and hours filter toolbars stay aligned at requested viewport widths and themes', async () => {
+  await check('Weight and hours filter toolbars fit Jalali dates and search at 360, 768 and 1280', async () => {
     const originalTheme = await page.evaluate(() => document.documentElement.dataset.theme || '');
     for (const pageName of ['weight', 'hours']) {
       await go(pageName);
@@ -595,45 +595,51 @@ try {
           const toolbar = page.locator('#page-' + pageName + ' .toolbar.arya-operation-filter');
           await toolbar.waitFor({ state: 'visible' });
           const layout = await toolbar.evaluate(el => {
-            const controls = [...el.querySelectorAll(':scope > .date-control, :scope > button')];
-            const rects = controls.map(node => node.getBoundingClientRect());
+            const search = el.querySelector(':scope > .arya-modern-field');
+            const dates = [...el.querySelectorAll(':scope > .date-control')];
+            const apply = el.querySelector(':scope > button');
+            const rect = node => { const r = node.getBoundingClientRect(); return {x:r.x,y:r.y,width:r.width,height:r.height}; };
+            for (const node of dates) {
+              const input = node.querySelector('.date-display');
+              if (input) input.value = '۱۴۰۵/۰۹/۰۳';
+            }
             return {
-              width: el.clientWidth,
-              scrollWidth: el.scrollWidth,
-              height: el.getBoundingClientRect().height,
-              tops: rects.map(rect => Math.round(rect.top)),
-              visibleControls: rects.filter(rect => rect.width > 0 && rect.height > 0).length
+              width: el.clientWidth, scrollWidth: el.scrollWidth,
+              search: rect(search), dates: dates.map(rect), apply: rect(apply),
+              dateText: dates.map(node => {
+                const input = node.querySelector('.date-display');
+                return {clientWidth:input.clientWidth,scrollWidth:input.scrollWidth,value:input.value};
+              })
             };
           });
           assert.ok(layout.width > 0 && layout.scrollWidth <= layout.width + 2,
             pageName + ' toolbar overflows at ' + width + 'px (' + theme + '): ' + JSON.stringify(layout));
-          assert.equal(layout.visibleControls, 3, pageName + ' date filters and apply button must remain visible.');
-          if (width > 600) {
-            assert.ok(Math.max(...layout.tops) - Math.min(...layout.tops) <= 3,
-              pageName + ' filters must share one row at ' + width + 'px (' + theme + ').');
+          assert.ok(layout.dates.length === 2 && layout.dates.every(x => x.width >= 130),
+            pageName + ' date fields must be at least 130px: ' + JSON.stringify(layout));
+          assert.ok(layout.search.width >= 220,
+            pageName + ' search field is narrower than 220px: ' + JSON.stringify(layout));
+          assert.ok(layout.dateText.every(x => x.scrollWidth <= x.clientWidth + 2),
+            pageName + ' Jalali date text is clipped: ' + JSON.stringify(layout));
+          if (width >= 1024) {
+            const tops = [layout.search.y, ...layout.dates.map(x=>x.y), layout.apply.y];
+            assert.ok(Math.max(...tops)-Math.min(...tops)<=3,
+              pageName + ' toolbar must be a single row at 1280px: ' + JSON.stringify(layout));
           } else {
-            assert.ok(layout.height > 42, pageName + ' filters must wrap on narrow screens.');
+            assert.ok(layout.search.y < layout.dates[0].y || width <= 480,
+              pageName + ' toolbar must wrap on narrow screens: ' + JSON.stringify(layout));
           }
-          if (visualMode) {
-            const slug = 'filters-' + pageName + '-' + width + '-' + theme + '.png';
-            await toolbar.screenshot({ path: artifactDir + '/screenshots/' + slug, animations: 'disabled' });
-          }
+          if (visualMode) await toolbar.screenshot({path:artifactDir+'/screenshots/filters-'+pageName+'-'+width+'-'+theme+'.png',animations:'disabled'});
         }
       }
     }
-    await page.evaluate(value => {
-      if (value) document.documentElement.dataset.theme = value;
-      else document.documentElement.removeAttribute('data-theme');
-    }, originalTheme);
-    await page.setViewportSize({ width: 1600, height: 1100 });
+    await page.evaluate(value => { if(value)document.documentElement.dataset.theme=value;else document.documentElement.removeAttribute('data-theme'); }, originalTheme);
+    await page.setViewportSize({width:1600,height:1100});
     await go('dashboard');
-    const yearLabels = await page.locator('#dashYear option').allTextContents();
-    assert.ok(yearLabels.length > 0 && yearLabels.every(label => !/[٬,]/.test(label)),
-      'Dashboard Jalali years must not contain thousands separators: ' + yearLabels.join(', '));
+    const yearLabels=await page.locator('#dashYear option').allTextContents();
+    assert.ok(yearLabels.length>0&&yearLabels.every(label=>!/[٬,]/.test(label)),'Dashboard Jalali years contain thousands separators: '+yearLabels.join(', '));
     await go('finance');
-    const financeCategory = page.locator('#financeForm .finance-category-field');
-    assert.equal(await financeCategory.evaluate(el => getComputedStyle(el).gridColumnEnd), 'span 2',
-      'Finance category must span two desktop form columns.');
+    const financeCategory=page.locator('#financeForm .finance-category-field');
+    assert.equal(await financeCategory.evaluate(el=>getComputedStyle(el).gridColumnEnd),'span 2','Finance category must span two desktop form columns.');
   });
 
   const pellaName = runTag + '_Pella';

@@ -157,6 +157,7 @@ try {
   assert.deepEqual(await single.evaluate(el => [...el.selectedOptions].map(x => x.value)), ['B'], 'Single-select ModernListBox must replace the prior selection');
   const chartResults = await page.evaluate(() => {
     const gauge=document.createElement('div'),donut=document.createElement('div'),line=document.createElement('div');
+    gauge.id='chartGauge';donut.id='chartDonut';line.id='chartLine';
     document.body.append(gauge,donut,line);let selected=-1;
     AryaChartEngine.render(gauge,{type:'gauge',width:300,height:190,max:100,values:true,legend:'none'},{names:['مصرف'],labels:['بنزین'],series:[[65]]});
     AryaChartEngine.render(donut,{type:'donut',width:320,height:220,legend:'none'},{names:['تناژ'],labels:['الف','ب'],series:[[30,70]],onSelect:i=>selected=i});
@@ -171,7 +172,8 @@ try {
   assert.equal(chartResults.selected,1,'Chart selection callback must return the clicked data index');
   const chartSettingsResults = await page.evaluate(() => {
     const buttons = document.querySelectorAll('.arya-chart-settings-trigger').length;
-    const trigger = donut.querySelector(':scope > .arya-chart-settings-trigger');
+    const donut = document.getElementById('chartDonut');
+    const trigger = donut?.querySelector(':scope > .arya-chart-settings-trigger');
     trigger?.click();
     const dialog = document.getElementById('aryaChartSettingsDialog');
     const title = dialog?.querySelector('[data-chart-setting="title"]');

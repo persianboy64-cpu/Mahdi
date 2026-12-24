@@ -483,6 +483,13 @@ try {
     await page.locator('#settingsDetailGeneral').waitFor({ state: 'visible' });
     await page.locator('#settingsCloseDetail').waitFor({ state: 'visible' });
     if (visualMode) await captureVisualScreenshot(artifactDir + '/screenshots/settings-desktop-general.png', false);
+    await page.locator('#monthlyLoadTargetsPanel').waitFor({ state: 'visible' });
+    await page.locator('#targetYear').waitFor({ state: 'visible' });
+    await page.locator('#targetMonth').waitFor({ state: 'visible' });
+    await page.locator('#loadTargetRows [data-load-type]').first().waitFor({ state: 'visible', timeout: 20000 });
+    assert.ok(await page.locator('#loadTargetRows [data-load-type]').count() > 0, 'Manager settings must show one monthly target input per canonical load type');
+    assert.ok(await page.locator('#weightCargoType option').count() > 1, 'Weight entry must use the canonical load type list');
+    if (visualMode) await captureVisualScreenshot(artifactDir + '/screenshots/settings-monthly-load-targets.png', false);
     await page.locator('#companySettingsReadOnlyHint').waitFor({ state: 'visible' });
     assert.equal(await page.locator('#settingCompanyName').isDisabled(), true, 'Preview Manager must see general settings without editing privileges');
     const motion = await page.evaluate(() => ({ mode: document.documentElement.dataset.motion, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches }));
@@ -579,6 +586,13 @@ try {
       const value = document.querySelector('#dkWeight')?.textContent?.trim() || '';
       return value !== '' && value !== '۰' && value !== '0';
     }, null, { timeout: 20000 });
+    await page.waitForFunction(() => ['planRingValue','growthRingValue','fleetRingValue','planBreakdownRows','fleetActivationNote'].every(id => document.getElementById(id)));
+    const monthlyKpiVisual = await page.evaluate(() => ({ columns: getComputedStyle(document.querySelector('.arya-metric-rings')).gridTemplateColumns.split(' ').length, plan: document.querySelector('#planRingValue')?.textContent.trim(), growth: document.querySelector('#growthRingValue')?.textContent.trim(), fleet: document.querySelector('#fleetRingValue')?.textContent.trim(), breakdown: document.querySelector('#planBreakdownRows')?.children.length, activationNote: document.querySelector('#fleetActivationNote')?.textContent || '' }));
+    assert.equal(monthlyKpiVisual.columns, 3, 'Plan, growth and fleet KPI rings must share one row');
+    assert.ok(monthlyKpiVisual.plan && monthlyKpiVisual.growth && monthlyKpiVisual.fleet, 'All three KPI rings must render a value or dash');
+    assert.ok(monthlyKpiVisual.breakdown > 0, 'Per-load-type breakdown must render');
+    assert.ok(monthlyKpiVisual.activationNote.includes('تاریخچه'), 'Fleet KPI must disclose current-state activation limitation');
+    if (visualMode) await captureVisualScreenshot(artifactDir + '/screenshots/dashboard-monthly-kpis.png', false);
     const dashboardLayout = await page.evaluate(() => {
       const side = document.querySelector('#page-dashboard .arya-dashboard-side');
       const main = document.querySelector('#page-dashboard .arya-dashboard-main');

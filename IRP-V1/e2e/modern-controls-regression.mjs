@@ -8,6 +8,8 @@ const html = readFileSync(new URL('../src/IRP.Api/wwwroot/index.html', import.me
 const controls = readFileSync(new URL('../src/IRP.Api/wwwroot/js/modern-controls-v2.js', import.meta.url), 'utf8');
 const controlsCss = readFileSync(new URL('../src/IRP.Api/wwwroot/css/modern-controls-v2.css', import.meta.url), 'utf8');
 const chartEngine = readFileSync(new URL('../src/IRP.Api/wwwroot/js/arya-chart-engine.js', import.meta.url), 'utf8');
+const moduleLoader = readFileSync(new URL('../src/IRP.Api/wwwroot/js/arya-module-loader.js', import.meta.url), 'utf8');
+const moduleManifest = JSON.parse(readFileSync(new URL('../src/IRP.Api/wwwroot/modules/manifest.json', import.meta.url), 'utf8'));
 const managerModule = readFileSync(new URL('../src/IRP.Api/wwwroot/js/arya-list-manager.js', import.meta.url), 'utf8');
 const managerMatch = managerModule.match(/const aryaListManager=(\{[\s\S]*?\n\});/);
 assert.ok(managerMatch, 'Could not extract the actual Arya list manager from its module.');
@@ -27,6 +29,22 @@ assert.match(controlsCss, /@media\(max-width:850px\)\{[\s\S]*?\.toolbar\.arya-op
 const browser = await chromium.launch({ headless: true });
 const errors = [];
 try {
+  const loaderPage = await browser.newPage();
+  await loaderPage.setContent('<!doctype html><html><head></head><body></body></html>');
+  const manifestJson = "{\"version\":\"1.0.0\",\"modules\":{\"modernControls\":{\"version\":\"2.0.5\",\"script\":\"/js/modern-controls-v2.js?v=2.0.5\",\"stylesheet\":\"/css/modern-controls-v2.css?v=2.0.7\"}},\"precache\":[\"/js/modern-controls-v2.js?v=2.0.5\",\"/css/modern-controls-v2.css?v=2.0.7\"]}";
+  await loaderPage.addScriptTag({ content: `
+    window.__moduleWrites=[];
+    window.XMLHttpRequest=class{open(method,url,async){this.method=method;this.url=url;this.async=async}send(){this.status=200;this.responseText=${manifestJson}}};
+    document.write=markup=>window.__moduleWrites.push(markup);
+    ${moduleLoader}
+  `});
+  const moduleWrites = await loaderPage.evaluate(() => window.__moduleWrites);
+  assert.deepEqual(moduleWrites, [
+    '<link rel="stylesheet" href="' + moduleManifest.modules.modernControls.stylesheet + '">',
+    '<script src="' + moduleManifest.modules.modernControls.script + '" defer></script>'
+  ], 'Central module loader must inject the exact manifest-controlled assets.');
+  await loaderPage.close();
+
   const page = await browser.newPage();
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1280, height: 850 });

@@ -1221,7 +1221,21 @@ function go(page){if(page==='users'){openSettingsDetail('security');loadUsers();
 /* وضعیت: دریافت و نمایش نسخه نصب‌شده آریا در ویندوز، وب و PWA؛ منبع نسخه برای هر محیط جداگانه و قابل ردیابی است. */
 let aryaAboutInfo=null;
 function renderAboutInfo(info){aryaAboutInfo=info||{};const set=(id,value)=>{const el=$(id);if(el)el.textContent=value||'نامشخص'};set('aboutInstalledVersion',info?.version||'نامشخص');set('aboutPlatform',info?.platform||'نامشخص');set('aboutBuild',info?.build||info?.informationalVersion||info?.version||'نامشخص');set('aboutShellVersion',info?.shellVersion||'برای این محیط در دسترس نیست');const status=$('aboutInfoStatus');if(status)status.textContent='اطلاعات نسخه با موفقیت دریافت شد.';}
-async function loadAboutInfo(){const status=$('aboutInfoStatus');if(status)status.textContent='در حال دریافت اطلاعات نسخه...';if(window.chrome?.webview){if(aryaAboutInfo)renderAboutInfo(aryaAboutInfo);window.chrome.webview.postMessage({type:'arya-get-application-info'});return;}try{const response=await fetch('/app-info',{cache:'no-store'});if(!response.ok)throw new Error('اطلاعات نسخه از سرور دریافت نشد.');const data=await response.json();let shellVersion='برای این محیط در دسترس نیست';if('serviceWorker' in navigator){try{const registration=await navigator.serviceWorker.getRegistration();const worker=navigator.serviceWorker.controller||registration?.active;if(worker){const result=await new Promise(resolve=>{const channel=new MessageChannel(),timeout=setTimeout(()=>{channel.port1.close();resolve(null)},2500);channel.port1.onmessage=event=>{clearTimeout(timeout);channel.port1.close();resolve(event.data||null)};worker.postMessage({type:'GET_APP_VERSION'},[channel.port2]);});if(result?.shellVersion)shellVersion=result.shellVersion;}}catch{}}const isPwa=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;renderAboutInfo({version:isPwa&&shellVersion!=='برای این محیط در دسترس نیست'?shellVersion:data.version,build:data.informationalVersion||data.version,platform:isPwa?'وب پیش‌رونده نصب‌شده (PWA)':'نسخه وب در مرورگر',shellVersion});}catch(error){if(status)status.textContent=error?.message||'دریافت اطلاعات نسخه ناموفق بود.';const v=$('aboutInstalledVersion');if(v)v.textContent='نامشخص';}}
+async function loadAboutInfo(){
+ const status=$('aboutInfoStatus');if(status)status.textContent='در حال دریافت اطلاعات نسخه...';
+ if(window.chrome?.webview){if(aryaAboutInfo)renderAboutInfo(aryaAboutInfo);window.chrome.webview.postMessage({type:'arya-get-application-info'});return;}
+ const isPwa=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+ const unavailable='برای این محیط در دسترس نیست';let shellVersion=unavailable;
+ if('serviceWorker' in navigator){try{const registration=await navigator.serviceWorker.getRegistration();const worker=navigator.serviceWorker.controller||registration?.active;if(worker){const result=await new Promise(resolve=>{const channel=new MessageChannel(),timeout=setTimeout(()=>{channel.port1.close();resolve(null)},2500);channel.port1.onmessage=event=>{clearTimeout(timeout);channel.port1.close();resolve(event.data||null)};worker.postMessage({type:'GET_APP_VERSION'},[channel.port2]);});if(result?.shellVersion)shellVersion=result.shellVersion;}}catch{}}
+ try{
+  const response=await fetch('/app-info',{cache:'no-store'});if(!response.ok)throw new Error('اطلاعات نسخه از سرور دریافت نشد.');
+  const data=await response.json();
+  renderAboutInfo({version:isPwa&&shellVersion!==unavailable?shellVersion:data.version,build:data.informationalVersion||data.version,platform:isPwa?'وب پیش‌رونده نصب‌شده (PWA)':'نسخه وب در مرورگر',shellVersion});
+ }catch(error){
+  if(isPwa&&shellVersion!==unavailable){renderAboutInfo({version:shellVersion,build:'نسخه سرویس در دسترس نیست',platform:'وب پیش‌رونده نصب‌شده (PWA) — حالت آفلاین',shellVersion});if(status)status.textContent='نسخه پوسته نصب‌شده نمایش داده شد؛ نسخه سرویس به شبکه نیاز دارد.';}
+  else{if(status)status.textContent=error?.message||'دریافت اطلاعات نسخه ناموفق بود.';const v=$('aboutInstalledVersion');if(v)v.textContent='نامشخص';}
+ }
+}
 window.addEventListener('message',event=>{if(event.data?.type==='arya-application-info')renderAboutInfo(event.data);});
 if(window.chrome?.webview)window.chrome.webview.addEventListener('message',event=>{if(event.data?.type==='arya-application-info')renderAboutInfo(event.data);});
 /* وضعیت: بخش «درباره برنامه» اطلاعات نسخه واقعی میزبان و پوسته نصب‌شده را نمایش می‌دهد؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */

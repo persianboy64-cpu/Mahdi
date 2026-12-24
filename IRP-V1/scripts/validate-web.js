@@ -223,6 +223,8 @@ assert.ok(operationsCode.includes('loadRecords(true)') && operationsCode.include
 assert.ok(operationsCode.includes('historyPageSize') && !operationsCode.includes('while(offset<Number(first.total||0))'), 'Audit history must not download every page in one request flow.');
 assert.ok(apiCode.includes('Take(Math.Clamp(take??100,1,500))') && apiCode.includes('OFFSET {offset} LIMIT {pageSize}'), 'Weight, hours and fuel endpoints must enforce bounded pagination.');
 assert.ok(apiCode.includes('MapGet("/operations/weight/{id:long}"') && apiCode.includes('MapGet("/operations/hours/{id:long}"') && apiCode.includes('MapGet("/operations/fuel/{id:long}"'), 'Operation edit forms must fetch a single record by ID.');
+assert.ok(apiCode.includes('MapGet("/fuel/purchases"') && apiCode.includes('Take(Math.Clamp(take??100,1,500))'), 'Fuel purchase history must be paginated.');
+assert.ok(operationsCode.includes("loadFuelPurchases(true)") && operationsCode.includes("renderOperationPager('fuelPurchases','fuelPurchaseRows')"), 'Fuel purchase list pagination UI is missing.');
 
 
 

@@ -10,6 +10,7 @@ internal static class ApplicationDatabaseInitializer
 {
     internal static async Task InitializeAsync(WebApplication app)
     {
+        await using var scope = app.Services.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<IrpDb>();
             var legacyPostgresSchema = await PostgreSqlMigrationBootstrap.IsLegacySchemaAsync(db);
             if (legacyPostgresSchema)

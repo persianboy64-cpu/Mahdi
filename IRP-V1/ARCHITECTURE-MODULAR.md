@@ -121,7 +121,7 @@
 ## تفکیک‌های پیاده‌سازی‌شده در شاخه بازآرایی
 
 - نقطه ورود API در `Program.cs` به هماهنگ‌سازی محدود شده است؛ ثبت سرویس‌ها در `ApiServiceRegistration.cs` و زنجیره middlewareها در `ApiMiddlewarePipeline.cs` قرار دارد.
-- مهاجرت PostgreSQL، سازگاری schema قدیمی و داده‌های اولیه در `ApplicationDatabaseInitializer.cs` مستقل شده است.
+- `ApplicationDatabaseInitializer.cs` فقط هماهنگ‌کننده راه‌اندازی داده است؛ ارتقای schema قدیمی در `LegacyPostgresSchemaUpgrade.cs` و داده‌های اولیه/audit در `ApplicationSeedInitializer.cs` قرار دارند.
 - قراردادهای API در پوشه `Contracts` به حوزه‌های پیمانکار/دستگاه/نرخ، عملیات، سوخت، مالی، هویت، اطلاعات پایه و تنظیمات تفکیک شده‌اند.
 - endpointهای API در پوشه `Modules` و مدل‌ها/نگاشت‌های EF Core در پوشه‌های حوزه‌ای نگهداری می‌شوند.
 - میزبان ویندوز، راه‌اندازی، چرخه‌عمر، WebView، عیب‌یابی، وضعیت و به‌روزرسان را در فایل‌های partial جدا نگه می‌دارد.

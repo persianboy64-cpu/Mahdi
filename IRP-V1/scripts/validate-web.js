@@ -55,7 +55,7 @@ const apiModuleCode = apiModulePaths.map(path => fs.readFileSync(htmlPath.replac
 const apiCode = fs.readFileSync(apiPath, 'utf8') + '\n' + apiModuleCode;
 assert.ok(html.includes('/js/arya-module-loader.js'), 'The application must load the central module loader.');
 assert.doesNotMatch(html, /modern-controls-v2\.(?:js|css)\?v=/, 'The application must not hardcode Modern Controls 2 asset versions.');
-assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.0.6'), 'The central manifest must define the current Modern Controls 2 script version.');
+assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.0.7'), 'The central manifest must define the current Modern Controls 2 script version.');
 assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.0'), 'List manager must be loaded as an independent module after Modern Controls 2.');
 assert.ok(moduleManifest.modules.modernControls.stylesheet.includes('v=2.0.9'), 'The central manifest must define the current Modern Controls 2 stylesheet version.');
 assert.ok(moduleManifest.precache.includes(moduleManifest.modules.modernControls.script) && moduleManifest.precache.includes(moduleManifest.modules.modernControls.stylesheet), 'The manifest must precache the shared controls assets.');
@@ -217,6 +217,7 @@ assert.ok(controlsCode.includes('select[multiple]'), 'Multi-select controls are 
 /* وضعیت: آزمون رگرسیون فهرست کشویی و صفحه‌بندی عملیات؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 assert.ok(controlsCode.includes('popup.setAttribute("popover","manual")'), 'ComboBox popup must use the browser top layer.');
 assert.ok(controlsCode.includes('popup.showPopover()') && controlsCode.includes('popup.hidePopover()'), 'ComboBox must open and close its top-layer popup.');
+assert.ok(controlsCode.includes('style.setProperty("top",top+"px","important")'), 'ComboBox top-layer positioning must override form-level popup rules.');
 assert.ok(controlsCss.includes('.arya-combo-popup:popover-open{display:block!important'), 'Open ComboBox popovers must remain visible.');
 assert.ok(operationsCode.includes('const operationPageSize=100'), 'Operation lists must use bounded page sizes.');
 assert.ok(operationsCode.includes('loadRecords(true)') && operationsCode.includes('loadHours(true)') && operationsCode.includes('loadFuel(true)'), 'Operation list pagination actions are missing.');

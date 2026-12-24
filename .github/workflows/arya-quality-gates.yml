@@ -2,9 +2,9 @@
 name: Arya Quality Gates
 on:
   push:
-    branches: ["database-postgresql-unification"]
+    branches: ["database-postgresql-unification", "feat/arya-controls"]
   pull_request:
-    branches: ["main", "database-postgresql-unification"]
+    branches: ["main", "database-postgresql-unification", "feat/arya-controls"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -63,6 +63,8 @@ jobs:
           Jwt__Issuer: Arya.CI
           Jwt__Audience: Arya.CI.Client
           Jwt__SigningKey: arya-ci-only-signing-key-with-more-than-thirty-two-characters
+          IRP_ADMIN_USERNAME: ci-admin
+          IRP_ADMIN_PASSWORD: Arya-CI-Admin-Password-123!
         run: |
           set -euo pipefail
           dotnet run --no-build --configuration Release --project IRP-V1/src/IRP.Api/IRP.Api.csproj > /tmp/arya-api-ci.log 2>&1 &
@@ -91,6 +93,9 @@ jobs:
             exit 1
           fi
           echo "PostgreSQL API bootstrap and readiness check passed."
+          IRP_BASE_URL=http://127.0.0.1:5189 node IRP-V1/scripts/test-load-planning-api.mjs
+          PGPASSWORD=arya_ci_test_password psql --host 127.0.0.1 --port 5432 --username postgres --dbname arya_ci --set ON_ERROR_STOP=1 --file IRP-V1/scripts/postgresql-load-planning-constraints.sql
+          dotnet test IRP-V1/src/IRP.Api/IRP.Api.csproj --configuration Release --no-build
       - name: Audit PostgreSQL relationship integrity (read-only)
         env:
           PGPASSWORD: arya_ci_test_password

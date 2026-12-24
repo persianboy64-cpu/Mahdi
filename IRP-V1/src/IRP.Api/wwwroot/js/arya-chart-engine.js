@@ -1,6 +1,6 @@
 /* وضعیت: موتور مشترک نمودارهای آریا با تنظیمات عمیق، ذخیره اختصاصی هر نمودار، تنظیمات سراسری و ورود/خروجی پیکربندی؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (()=>{"use strict";
-const defaults={type:'bar',title:'گزارش کارکرد',xTitle:'',yTitle:'',width:640,height:400,font:13,c0:'#2563eb',c1:'#f59e0b',c2:'#10b981',c3:'#ef4444',c4:'#8b5cf6',c5:'#06b6d4',bg:'#ffffff',fg:'#344054',grid:'#e4e7ec',legend:'bottom',showGrid:true,values:false,persian:true,rtl:true,smooth:false,radius:4,gap:25,line:3,dot:4,fill:25,hole:55,low:25,mid:50,min:'',max:'',customPalette:false,customSurface:false};
+const defaults={type:'bar',title:'گزارش کارکرد',xTitle:'',yTitle:'',width:640,height:400,font:13,c0:'#2563eb',c1:'#f59e0b',c2:'#10b981',c3:'#ef4444',c4:'#8b5cf6',c5:'#06b6d4',bg:'#ffffff',fg:'#344054',grid:'#e4e7ec',legend:'bottom',showGrid:true,values:false,persian:true,rtl:true,smooth:false,radius:4,gap:25,line:3,dot:4,fill:25,hole:55,low:25,mid:50,min:'',max:'',customPalette:false,customSurface:false,themeAware:true};
 const latin=s=>String(s??'').replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function parseChartData(input){
@@ -227,6 +227,19 @@ function persistActiveChart(){
  const entry=chartRegistry.get(activeChartTarget);if(entry)renderRegistered(activeChartTarget,entry);
  return true;
 }
+function sanitizeImportedOptions(source){
+ const clean={};
+ if(!source||typeof source!=='object')return clean;
+ const strings=['title','xTitle','yTitle','min','max'];
+ strings.forEach(k=>{if(typeof source[k]==='string')clean[k]=source[k].slice(0,160)});
+ if(Object.prototype.hasOwnProperty.call(chartTypes,source.type))clean.type=source.type;
+ if(['bottom','top','none'].includes(source.legend))clean.legend=source.legend;
+ ['themeAware','customPalette','customSurface','showGrid','values','persian','rtl','smooth'].forEach(k=>{if(typeof source[k]==='boolean')clean[k]=source[k]});
+ ['c0','c1','c2','c3','c4','c5','bg','fg','grid'].forEach(k=>{if(typeof source[k]==='string'&&/^#[0-9a-f]{6}$/i.test(source[k]))clean[k]=source[k]});
+ const ranges={width:[240,2400],height:[200,1600],font:[8,30],radius:[0,30],gap:[0,90],line:[1,12],dot:[0,16],fill:[0,100],hole:[0,90],low:[0,100],mid:[0,100]};
+ Object.keys(ranges).forEach(k=>{const n=Number(source[k]),r=ranges[k];if(Number.isFinite(n))clean[k]=Math.max(r[0],Math.min(r[1],n))});
+ return clean;
+}
 function bindChartSettingsUi(){
  ensureChartSettingsUi();const dialog=document.getElementById('aryaChartSettingsDialog');
  if(dialog.dataset.bound)return;dialog.dataset.bound='true';
@@ -239,6 +252,9 @@ function bindChartSettingsUi(){
  };
  dialog.addEventListener('input',update);dialog.addEventListener('change',update);
  dialog.querySelector('[data-chart-close]').addEventListener('click',()=>dialog.close());
+ dialog.addEventListener('close',()=>{
+  if(activeChartTarget){const entry=chartRegistry.get(activeChartTarget);if(entry)renderRegistered(activeChartTarget,entry)}
+ });
  dialog.querySelector('[data-chart-save]').addEventListener('click',()=>{
   const ok=persistActiveChart();dialog.querySelector('[data-chart-status]').textContent=ok?'تنظیمات این نمودار ذخیره شد.':'ذخیره تنظیمات در این مرورگر ممکن نشد.';
  });
@@ -262,7 +278,9 @@ function bindChartSettingsUi(){
   reader.onload=()=>{
    try{
     const parsed=JSON.parse(String(reader.result||'{}'));if(parsed.version!==1)throw new Error('نسخه فایل تنظیمات پشتیبانی نمی‌شود.');
-    writeJson(globalStorageKey,parsed.global||{});writeJson(chartStorageKey,parsed.charts||{});
+    writeJson(globalStorageKey,sanitizeImportedOptions(parsed.global||{}));
+    const safeCharts={};Object.entries(parsed.charts||{}).forEach(([key,value])=>{if(typeof key==='string'&&key.length<=180)safeCharts[key]=sanitizeImportedOptions(value)});
+    writeJson(chartStorageKey,safeCharts);
     for(const [target,entry] of chartRegistry)if(target.isConnected)renderRegistered(target,entry);
     const all=chartPrefs();activeChartDraft={...chartRegistry.get(activeChartTarget).options,...globalPrefs(),...(all[activeChartKey]||{})};
     refreshChartSettingsForm(activeChartDraft);dialog.querySelector('[data-chart-status]').textContent='تنظیمات وارد و روی نمودارها اعمال شد.';

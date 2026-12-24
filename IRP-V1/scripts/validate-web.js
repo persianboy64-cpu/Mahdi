@@ -227,7 +227,7 @@ const sourceRoot = path.resolve(apiRoot, '..');
 const desktopRoot = path.join(sourceRoot, 'IRP.Desktop');
 const updaterRoot = path.join(sourceRoot, 'IRP.Updater');
 const setupRoot = path.join(sourceRoot, 'IRP.OnlineSetup');
-const lineCount = file => fs.readFileSync(file, 'utf8').split(/\\r?\\n/).length;
+const lineCount = file => fs.readFileSync(file, 'utf8').split(/\r?\n/).length;
 for (const module of [
   'ApiServiceRegistration.cs',
   'ApiMiddlewarePipeline.cs',

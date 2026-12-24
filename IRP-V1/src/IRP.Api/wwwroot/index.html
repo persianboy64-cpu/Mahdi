@@ -308,7 +308,7 @@ button,input,select,textarea{font-family:var(--ui-font)}
 @media(max-width:760px){.arya-trend-series{grid-template-columns:1fr}}
 </style>
 <!-- وضعیت: اتصال پوسته و منطق کنترل‌های مرکزی آریا؛ تغییر نسخه‌ها باید هماهنگ انجام شود. -->
-<link rel="stylesheet" href="/css/modern-controls-v2.css?v=2.0.2">
+<link rel="stylesheet" href="/css/modern-controls-v2.css?v=2.0.3">
 <script src="/js/arya-chart-engine.js?v=1.1.0"></script>
 </head>
 <body>
@@ -458,7 +458,8 @@ button,input,select,textarea{font-family:var(--ui-font)}
     </div><input type="hidden" name="services" value="1"><input type="hidden" name="baseName" value=""><input type="hidden" name="baseCategoryName" value=""><div class="form-actions"><button class="btn" type="submit" id="saveWeightBtn">ثبت و محاسبه عملیات</button><button class="btn secondary" type="button" onclick="resetWeightForm()">پاک کردن فرم</button><button class="btn ghost" type="button" id="cancelWeightEdit" hidden onclick="resetWeightForm()">انصراف از ویرایش</button></div></form>
    </div>
    <div class="panel"><div class="panel-head"><h3>بانک اطلاعات عملیات وزنی</h3><button class="btn ghost" onclick="loadRecords()">↻ دریافت اطلاعات</button></div>
-    <div class="toolbar" style="flex-wrap:wrap"><input id="recordSearch" placeholder="جست‌وجو در دستگاه، مبنا و گروه کاری..." oninput="filterRecords()" style="flex:1;min-width:180px"><span class="date-control"><input type="text" id="recordFromDisplay" class="date-display" data-date-key="recordFrom" readonly placeholder="از تاریخ"><input type="hidden" id="recordFrom" data-date-value="recordFrom"></span><span class="date-control"><input type="text" id="recordToDisplay" class="date-display" data-date-key="recordTo" readonly placeholder="تا تاریخ"><input type="hidden" id="recordTo" data-date-value="recordTo"></span><button class="btn" onclick="loadRecords()">اعمال فیلتر</button></div>
+    <!-- وضعیت: نوار فیلتر عملیات وزنی؛ در دسکتاپ یک‌ردیفه و در نمایشگر باریک چندردیفه است. تغییر بعدی نیازمند تأیید مالک پروژه است. -->
+    <div class="toolbar arya-operation-filter"><input id="recordSearch" placeholder="جست‌وجو در دستگاه، مبنا و گروه کاری..." oninput="filterRecords()" style="flex:1;min-width:180px"><span class="date-control"><input type="text" id="recordFromDisplay" class="date-display" data-date-key="recordFrom" readonly placeholder="از تاریخ"><input type="hidden" id="recordFrom" data-date-value="recordFrom"></span><span class="date-control"><input type="text" id="recordToDisplay" class="date-display" data-date-key="recordTo" readonly placeholder="تا تاریخ"><input type="hidden" id="recordTo" data-date-value="recordTo"></span><button class="btn" onclick="loadRecords()">اعمال فیلتر</button></div>
     <div class="table-wrap"><table class="data-grid"><thead><tr><th>تاریخ</th><th>ساعت</th><th>کد دستگاه</th><th>نوع بار</th><th>وزن</th><th>مبدأ</th><th>پله</th><th>مقصد</th><th>مبلغ</th><th>عملیات</th></tr></thead><tbody id="recordRows"><tr><td colspan="10" class="empty">هنوز اطلاعاتی دریافت نشده است.</td></tr></tbody></table></div>
    </div>
   </section>
@@ -475,7 +476,8 @@ button,input,select,textarea{font-family:var(--ui-font)}
     <div class="field"><label>توضیحات</label><input name="notes" maxlength="1000" placeholder="توضیحات اختیاری"></div>
    </div><div class="form-actions"><button class="btn" type="submit" id="saveHourBtn">ثبت ساعات کارکرد</button><button class="btn secondary" type="button" onclick="resetHourForm()">پاک کردن فرم</button><button class="btn ghost" type="button" id="cancelHourEdit" hidden onclick="resetHourForm()">انصراف از ویرایش</button></div></form><div class="notice" style="margin-top:18px">در نسخه فعلی، ثبت ساعات و نمایش مجموع ساعات فعال است؛ محاسبه مبلغ ساعتی و قواعد اضافه‌کاری هنوز در موتور مالی نهایی نشده است.</div></div>
    <div class="panel"><div class="panel-head"><h3>بانک اطلاعات ساعات کارکرد</h3><button class="btn ghost" onclick="loadHours()">↻ دریافت اطلاعات</button></div>
-    <div class="toolbar" style="flex-wrap:wrap"><input id="hourSearch" placeholder="جست‌وجو بر اساس کد دستگاه..." oninput="filterHourRows()" style="flex:1;min-width:180px"><span class="date-control"><input type="text" id="hourFromDisplay" class="date-display" data-date-key="hourFrom" readonly placeholder="از تاریخ"><input type="hidden" id="hourFrom" data-date-value="hourFrom"></span><span class="date-control"><input type="text" id="hourToDisplay" class="date-display" data-date-key="hourTo" readonly placeholder="تا تاریخ"><input type="hidden" id="hourTo" data-date-value="hourTo"></span><button class="btn" onclick="loadHours()">اعمال فیلتر</button></div>
+    <!-- وضعیت: نوار فیلتر ساعات کارکرد؛ در دسکتاپ یک‌ردیفه و در نمایشگر باریک چندردیفه است. تغییر بعدی نیازمند تأیید مالک پروژه است. -->
+    <div class="toolbar arya-operation-filter"><input id="hourSearch" placeholder="جست‌وجو بر اساس کد دستگاه..." oninput="filterHourRows()" style="flex:1;min-width:180px"><span class="date-control"><input type="text" id="hourFromDisplay" class="date-display" data-date-key="hourFrom" readonly placeholder="از تاریخ"><input type="hidden" id="hourFrom" data-date-value="hourFrom"></span><span class="date-control"><input type="text" id="hourToDisplay" class="date-display" data-date-key="hourTo" readonly placeholder="تا تاریخ"><input type="hidden" id="hourTo" data-date-value="hourTo"></span><button class="btn" onclick="loadHours()">اعمال فیلتر</button></div>
     <div class="table-wrap"><table class="data-grid"><thead><tr><th>تاریخ</th><th>کد دستگاه</th><th>شروع</th><th>پایان</th><th>توقف</th><th>نوع کارکرد</th><th>تأیید</th><th>توضیحات</th><th>مجموع ساعت</th><th>عملیات</th></tr></thead><tbody id="hourRows"><tr><td colspan="10" class="empty">هنوز اطلاعاتی دریافت نشده است.</td></tr></tbody></table></div>
    </div>
   </section>
@@ -596,7 +598,8 @@ button,input,select,textarea{font-family:var(--ui-font)}
    <div class="panel"><h3>ثبت دریافت یا پرداخت</h3><form id="financeForm"><div class="form-grid">
     <div class="field"><label>تاریخ</label><span class="date-control"><input type="text" id="financeDateDisplay" class="date-display" data-date-key="financeDate" readonly placeholder="انتخاب تاریخ" required><input type="hidden" name="transactionDate" data-date-value="financeDate" data-date-required="true"></span></div>
     <div class="field"><label>نوع تراکنش</label><select name="direction"><option value="income">دریافت / درآمد</option><option value="expense">پرداخت / هزینه</option></select></div>
-    <div class="field"><label>دسته‌بندی</label><select name="category"><option>صورت‌وضعیت و درآمد عملیاتی</option><option>سوخت</option><option>تعمیرات و قطعات</option><option>حمل‌ونقل</option><option>پرداخت پیمانکار</option><option>هزینه اداری و عمومی</option><option>سایر</option></select></div>
+    <!-- وضعیت: فیلد دسته‌بندی مالی برای نمایش متن کامل؛ تغییر بعدی نیازمند تأیید مالک پروژه است. -->
+    <div class="field finance-category-field"><label>دسته‌بندی</label><select name="category"><option>صورت‌وضعیت و درآمد عملیاتی</option><option>سوخت</option><option>تعمیرات و قطعات</option><option>حمل‌ونقل</option><option>پرداخت پیمانکار</option><option>هزینه اداری و عمومی</option><option>سایر</option></select></div>
     <div class="field"><label>مبلغ (ریال)</label><input name="amount" type="number" min="1" step="1" required></div>
     <div class="field"><label>طرف حساب</label><input name="party" maxlength="200"></div>
     <div class="field"><label>صندوق / بانک</label><input name="account" maxlength="100" placeholder="صندوق یا نام بانک"></div>
@@ -1359,7 +1362,9 @@ const aryaMonthNames=['فروردین','اردیبهشت','خرداد','تیر',
 function aryaJalaliParts(d){const p=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric',timeZone:'UTC'}).formatToParts(d);return Object.fromEntries(p.filter(x=>x.type!=='literal').map(x=>[x.type,Number(x.value)]))}
 function aryaJalaliRange(y,m){const a=new Date(Date.UTC(y+620,0,1)),b=new Date(Date.UTC(y+622,0,1));let first=null,last=null;for(let t=a.getTime();t<b.getTime();t+=86400000){const d=new Date(t),p=aryaJalaliParts(d);if(p.year===y&&p.month===m){if(!first)first=d;last=d}}return first?{from:first.toISOString().slice(0,10),to:last.toISOString().slice(0,10)}:null}
 function setDataOptions(id,placeholder,items,valueOf,labelOf){const select=$(id);if(!select)return;const current=select.value;const values=(items||[]).map(item=>String(valueOf(item)));select.innerHTML='<option value="">'+esc(placeholder)+'</option>'+(items||[]).map(item=>'<option value="'+esc(valueOf(item))+'">'+esc(labelOf(item))+'</option>').join('');if(values.includes(current))select.value=current;}
-function initDashboardFilters(){const p=aryaJalaliParts(new Date());$('dashYear').innerHTML=[p.year,p.year-1,p.year-2,p.year-3].map(y=>'<option value="'+y+'" '+(y===p.year?'selected':'')+'>'+y.toLocaleString('fa-IR-u-nu-arabext')+'</option>').join('');$('dashMonth').innerHTML='<option value="">همه ماه‌های سال</option>'+aryaMonthNames.map((m,i)=>'<option value="'+(i+1)+'" '+(i+1===p.month?'selected':'')+'>'+m+'</option>').join('');setDataOptions('dashDevice','همه دستگاه‌ها',devices.filter(x=>x.isActive!==false),x=>x.code,x=>x.name||x.code);setDataOptions('dashBase','همه دسته‌بندی‌ها',baseCategories.filter(x=>x.isActive!==false),x=>x.name,x=>x.name);setDataOptions('dashContractor','همه پیمانکاران',contractors.filter(x=>x.isActive!==false),x=>x.id,x=>x.name);$('dashMonth').value=String(p.month);$('todayLabel').textContent=new Intl.DateTimeFormat(dateLocale(),{month:'long',year:'numeric'}).format(new Date())}
+/* وضعیت: سال شمسی بدون جداکننده هزارگان نمایش داده می‌شود؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+function formatJalaliYear(year){return new Intl.NumberFormat('fa-IR-u-nu-arabext',{useGrouping:false}).format(year)}
+function initDashboardFilters(){const p=aryaJalaliParts(new Date());$('dashYear').innerHTML=[p.year,p.year-1,p.year-2,p.year-3].map(y=>'<option value="'+y+'" '+(y===p.year?'selected':'')+'>'+formatJalaliYear(y)+'</option>').join('');$('dashMonth').innerHTML='<option value="">همه ماه‌های سال</option>'+aryaMonthNames.map((m,i)=>'<option value="'+(i+1)+'" '+(i+1===p.month?'selected':'')+'>'+m+'</option>').join('');setDataOptions('dashDevice','همه دستگاه‌ها',devices.filter(x=>x.isActive!==false),x=>x.code,x=>x.name||x.code);setDataOptions('dashBase','همه دسته‌بندی‌ها',baseCategories.filter(x=>x.isActive!==false),x=>x.name,x=>x.name);setDataOptions('dashContractor','همه پیمانکاران',contractors.filter(x=>x.isActive!==false),x=>x.id,x=>x.name);$('dashMonth').value=String(p.month);$('todayLabel').textContent=new Intl.DateTimeFormat(dateLocale(),{month:'long',year:'numeric'}).format(new Date())}
 function resetDashboardFilters(){const p=aryaJalaliParts(new Date());$('dashYear').value=p.year;$('dashMonth').value=p.month;$('dashDevice').value='';$('dashBase').value='';$('dashContractor').value='';loadExecutiveDashboard()}
 function aryaEmpty(t){return '<div class="empty">'+t+'</div>'}
 /* وضعیت: نمودار روند ماهانه با موتور مشترک chart.html؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
@@ -1890,7 +1895,7 @@ function openAryaChartBuilder(){
  window.location.assign('/chart-builder.html');
 }
 </script>
-<script src="/js/modern-controls-v2.js?v=2.0.3" defer></script>
+<script src="/js/modern-controls-v2.js?v=2.0.4" defer></script>
 <script>
 /* وضعیت: مدیر فهرست‌های آریا برای پله، دسته‌بندی، نگاشت مبنا، سوخت، دستگاه و پیمانکار؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 const aryaListManager={

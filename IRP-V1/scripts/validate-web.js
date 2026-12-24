@@ -1,6 +1,7 @@
 // وضعیت: آزمون‌های رگرسیون رابط و کنترل‌های مرکزی آریا؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
+const path = require('node:path');
 
 const htmlPath = process.argv[2];
 if (!htmlPath) throw new Error('Pass the path to index.html.');
@@ -220,3 +221,32 @@ new Function('return (async () => {' + String.fromCharCode(10) + e2eCode + Strin
 assert.ok(e2eCode.includes('.arya-control-add') && e2eCode.includes('.arya-list-edit') && e2eCode.includes('.arya-list-delete'), 'Browser E2E must exercise actual list manager CRUD buttons.');
 assert.ok(e2eCode.includes('.arya-listbox-search'), 'Browser E2E must exercise ListBox search behavior.');
 console.log('Web client, login, modern controls and chart builder checks passed.');
+
+const apiRoot = path.resolve(path.dirname(htmlPath), '..');
+const sourceRoot = path.resolve(apiRoot, '..');
+const desktopRoot = path.join(sourceRoot, 'IRP.Desktop');
+const updaterRoot = path.join(sourceRoot, 'IRP.Updater');
+const setupRoot = path.join(sourceRoot, 'IRP.OnlineSetup');
+const lineCount = file => fs.readFileSync(file, 'utf8').split(/\\r?\\n/).length;
+for (const module of [
+  'ApiServiceRegistration.cs',
+  'ApiMiddlewarePipeline.cs',
+  'ApplicationDatabaseInitializer.cs',
+  'LegacyPostgresSchemaUpgrade.cs',
+  'ApplicationSeedInitializer.cs'
+]) assert.ok(fs.existsSync(path.join(apiRoot, module)), `API infrastructure module ${module} is missing.`);
+assert.ok(!fs.existsSync(path.join(apiRoot, 'Contracts.cs')), 'Monolithic API contracts file must remain removed.');
+assert.ok(fs.readdirSync(path.join(apiRoot, 'Contracts')).filter(file => file.endsWith('.cs')).length >= 7,
+  'API contracts must be separated by domain.');
+assert.ok(lineCount(path.join(apiRoot, 'Program.cs')) < 40, 'API Program.cs must remain a thin composition root.');
+assert.ok(lineCount(path.join(desktopRoot, 'MainWindow.cs')) < 100 &&
+  fs.existsSync(path.join(desktopRoot, 'MainWindow.Startup.cs')),
+  'Windows host startup must remain outside the MainWindow shell.');
+assert.ok(lineCount(path.join(updaterRoot, 'UpdateManagerForm.cs')) < 100 &&
+  ['Ui', 'InstallLocation', 'Transfer', 'Helpers'].every(part =>
+    fs.existsSync(path.join(updaterRoot, `UpdateManagerForm.${part}.cs`))),
+  'Standalone updater responsibilities must remain split into independent partial modules.');
+assert.ok(lineCount(path.join(setupRoot, 'Program.cs')) < 80 &&
+  ['Ui', 'Bridge', 'Install', 'Helpers'].every(part =>
+    fs.existsSync(path.join(setupRoot, `OnlineSetupForm.${part}.cs`))),
+  'Online installer responsibilities must remain split into independent partial modules.');

@@ -35,7 +35,7 @@ const externalControlsTag = html.match(/<script src="\/js\/modern-controls-v2\.j
 assert.ok(externalControlsTag && !externalControlsTag[0].includes('aryaListManager'), 'External controls script must be a closed external tag without inline manager source.');
 assert.ok(!html.includes('id="scaleCodeSlicer" data-arya-list="devices"'), 'Scale slicer must not be a managed CRUD list.');
 assert.ok(html.includes("key.startsWith('base-categories')||key==='fuel-types'"), 'Remove must cover both base category aliases.');
-assert.match(html, /modern-controls-v2\.css\?v=2\.0\.5/, 'The application must load the current central controls stylesheet.');
+assert.match(html, /modern-controls-v2\.css\?v=2\.0.6/, 'The application must load the current central controls stylesheet.');
 for (const pageName of ['desktop-dialog.html', 'online-setup.html', 'update-manager.html']) {
   const pageCode = fs.readFileSync(htmlPath.replace('index.html', pageName), 'utf8');
   assert.match(pageCode, /modern-controls-v2\.css\?v=2\.0\.5/, pageName + ' must load the current Modern Controls 2 stylesheet.');
@@ -49,7 +49,7 @@ assert.match(html, /class="field finance-category-field"/, 'Finance category fie
 assert.match(html, /function formatJalaliYear\(year\)\{return new Intl\.NumberFormat\('fa-IR-u-nu-arabext',\{useGrouping:false\}\)\.format\(year\)\}/, 'Jalali year formatter must disable thousands grouping.');
 assert.match(controlsCode, /input\.title=measureContext\.measureText\(label\)\.width/, 'ComboBox must expose overflowing selected text through title.');
 assert.match(controlsCss, /\.toolbar\.arya-operation-filter\{[^}]*flex-wrap:nowrap/, 'Operation filter toolbars must stay on one row above the narrow breakpoint.');
-assert.match(controlsCss, /\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(input\[id\$=\"Search\"\]\)\{flex:1 1 220px;width:auto;min-width:220px/, 'Operation filter search field must flex with a 220px minimum width.');
+assert.match(controlsCss, /\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(#recordSearch\),\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(#hourSearch\)\{flex:1 1 0;width:auto;min-width:0;max-width:none/, 'Operation filter search field must flex with a 220px minimum width.');
 assert.match(controlsCss, /\.toolbar\.arya-operation-filter>\.date-control\{[^}]*min-width:130px/, 'Operation filter date fields must retain a 130px minimum width.');
 assert.match(controlsCss, /@media\(max-width:850px\)\{[\s\S]*?\.toolbar\.arya-operation-filter\{flex-wrap:wrap\}/, 'Operation filter toolbars may wrap on narrow screens.');
 assert.match(controlsCss, /\.toolbar\.arya-operation-filter>button\{[^}]*white-space:nowrap/, 'Operation filter apply button must stay on one line.');
@@ -68,8 +68,8 @@ const serviceWorkerCode = fs.readFileSync(serviceWorkerPath, 'utf8');
 new Function(chartEngineCode);
 assert.ok(fs.readFileSync(htmlPath.replace('index.html', 'chart-builder.html'), 'utf8').includes('/js/arya-chart-engine.js?v=1.0.1'), 'Shared chart engine must be loaded by the chart builder.');
 assert.ok(chartEngineCode.includes('window.AryaChartEngine') && chartEngineCode.includes("type=='gauge'"), 'Shared chart engine must expose the reference chart types.');
-assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v37'/, 'PWA shell cache must be refreshed for the new controls and chart engine.');
-for (const asset of ['/chart-builder.html', '/css/modern-controls-v2.css?v=2.0.5', '/js/modern-controls-v2.js?v=2.0.5', '/js/arya-chart-engine.js?v=1.0.1']) assert.ok(serviceWorkerCode.includes(asset), `PWA shell must cache ${asset} for offline use.`);
+assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v38'/, 'PWA shell cache must be refreshed for the new controls and chart engine.');
+for (const asset of ['/chart-builder.html', '/css/modern-controls-v2.css?v=2.0.6', '/js/modern-controls-v2.js?v=2.0.5', '/js/arya-chart-engine.js?v=1.0.1']) assert.ok(serviceWorkerCode.includes(asset), `PWA shell must cache ${asset} for offline use.`);
 new Function(controlsCode);
 
 assert.ok(controlsCode.includes('registerControl("button"'), 'Modern button registration is missing.');

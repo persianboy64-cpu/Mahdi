@@ -56,7 +56,7 @@ const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
 assert.equal((html.match(/class="toolbar arya-operation-filter"/g) || []).length, 2, 'Weight and hours filter toolbars must be single-row on desktop.');
 assert.match(html, /class="field finance-category-field"/, 'Finance category field must use the widened layout.');
 /* وضعیت: بخش درباره برنامه و منبع نسخه در آزمون اعتبارسنجی وب، API و PWA پوشش داده می‌شوند. */
-assert.ok(clientCode.includes("openSettingsDetail('about')"), 'Settings must expose the About application section.');
+assert.ok(html.includes("openSettingsDetail('about')"), 'Settings must expose the About application section.');
 assert.ok(html.includes('id="settingsDetailAbout"'), 'About application details panel must exist.');
 assert.ok(html.includes('id="aboutInstalledVersion"'), 'About section must display the installed version.');
 assert.ok(clientCode.includes("fetch('/app-info'"), 'Web and PWA must retrieve their actual server version.');

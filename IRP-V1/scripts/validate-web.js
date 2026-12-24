@@ -22,8 +22,15 @@ const referenceReportsImportCode = readAsset('js/arya-reference-reports-import.j
 const pwaRegistrationCode = readAsset('js/arya-pwa-registration.js');
 const reportChartBridgeCode = readAsset('js/arya-report-chart-bridge.js');
 const listManagerCode = readAsset('js/arya-list-manager.js');
-const clientCode = [appCoreCode, apiRuntimeCode, authSettingsCode, usersDashboardCode, operationsCode, referenceReportsImportCode, pwaRegistrationCode, reportChartBridgeCode, listManagerCode].join('\n');
-for (const moduleCode of [appCoreCode, apiRuntimeCode, authSettingsCode, usersDashboardCode, operationsCode, referenceReportsImportCode, pwaRegistrationCode, reportChartBridgeCode, listManagerCode]) new Function(moduleCode);
+const chartBuilderCode = readAsset('js/arya-chart-builder.js');
+const desktopDialogCode = readAsset('js/arya-desktop-dialog.js');
+const onlineSetupCode = readAsset('js/arya-online-setup.js');
+const updateManagerCode = readAsset('js/arya-update-manager.js');
+const clientCode = [appCoreCode, apiRuntimeCode, authSettingsCode, usersDashboardCode, operationsCode, referenceReportsImportCode, pwaRegistrationCode, reportChartBridgeCode, listManagerCode, chartBuilderCode, desktopDialogCode, onlineSetupCode, updateManagerCode].join('\n');
+for (const moduleCode of [appCoreCode, apiRuntimeCode, authSettingsCode, usersDashboardCode, operationsCode, referenceReportsImportCode, pwaRegistrationCode, reportChartBridgeCode, listManagerCode, chartBuilderCode, desktopDialogCode, onlineSetupCode, updateManagerCode]) new Function(moduleCode);
+const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(m => !m[1].includes('src=') && m[2].trim());
+assert.equal(inlineScripts.length, 0, 'index.html must not contain inline JavaScript.');
+assert.equal((html.match(/<style\b/gi) || []).length, 0, 'index.html must not contain inline styles.');
 new Function(clientCode);
 
 assert.match(clientCode, /function fetchWithTimeout\s*\(/, 'API requests must use a timeout helper.');
@@ -53,10 +60,19 @@ assert.ok(moduleManifest.precache.includes(moduleManifest.modules.modernControls
 assert.ok(!html.includes('id="scaleCodeSlicer" data-arya-list="devices"'), 'Scale slicer must not be a managed CRUD list.');
 assert.ok(listManagerCode.includes("key.startsWith('base-categories')||key==='fuel-types'"), 'Remove must cover both base category aliases.');
 assert.ok(html.includes('/js/arya-module-loader.js'), 'Modern Controls 2 must be loaded through the shared module loader.');
-for (const pageName of ['chart-builder.html', 'desktop-dialog.html', 'online-setup.html', 'update-manager.html']) {
-  const pageCode = readAsset(pageName);
-  assert.ok(pageCode.includes('/js/arya-module-loader.js'), pageName + ' must load the central module loader.');
-  assert.doesNotMatch(pageCode, /modern-controls-v2\.(?:js|css)\?v=/, pageName + ' must not hardcode control versions.');
+const pageModules = [
+  { page: 'chart-builder.html', js: 'js/arya-chart-builder.js?v=1.0.0', css: 'css/arya-chart-builder.css?v=1.0.0' },
+  { page: 'desktop-dialog.html', js: 'js/arya-desktop-dialog.js?v=1.0.0', css: 'css/arya-desktop-dialog.css?v=1.0.0' },
+  { page: 'online-setup.html', js: 'js/arya-online-setup.js?v=1.0.0', css: 'css/arya-online-setup.css?v=1.0.0' },
+  { page: 'update-manager.html', js: 'js/arya-update-manager.js?v=1.0.0', css: 'css/arya-update-manager.css?v=1.0.0' }
+];
+for (const item of pageModules) {
+  const pageCode = readAsset(item.page);
+  assert.ok(pageCode.includes('/js/arya-module-loader.js'), item.page + ' must load the central module loader.');
+  assert.ok(pageCode.includes('/' + item.js) && pageCode.includes('/' + item.css), item.page + ' must load its independent page modules.');
+  assert.doesNotMatch(pageCode, /modern-controls-v2\.(?:js|css)\?v=/, item.page + ' must not hardcode control versions.');
+  assert.equal([...pageCode.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(m => !m[1].includes('src=') && m[2].trim()).length, 0, item.page + ' must not contain inline JavaScript.');
+  assert.equal((pageCode.match(/<style\b/gi) || []).length, 0, item.page + ' must not contain inline styles.');
 }
 const controlsCode = fs.readFileSync(controlsJsPath, 'utf8');
 const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
@@ -94,9 +110,9 @@ const serviceWorkerCode = fs.readFileSync(serviceWorkerPath, 'utf8');
 new Function(chartEngineCode);
 assert.ok(fs.readFileSync(htmlPath.replace('index.html', 'chart-builder.html'), 'utf8').includes('/js/arya-chart-engine.js?v=1.0.1'), 'Shared chart engine must be loaded by the chart builder.');
 assert.ok(chartEngineCode.includes('window.AryaChartEngine') && chartEngineCode.includes("type=='gauge'"), 'Shared chart engine must expose the reference chart types.');
-assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v42'/, 'PWA shell cache must be refreshed for central module loading.');
+assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v43'/, 'PWA shell cache must be refreshed for central module loading.');
 assert.ok(serviceWorkerCode.includes('await cache.addAll(moduleAssets)'), 'PWA activation must not succeed unless all manifest-controlled assets are cached.');
-for (const asset of ['/chart-builder.html', '/modules/manifest.json', '/js/arya-module-loader.js', '/js/arya-chart-engine.js?v=1.0.1', '/css/arya-app.css?v=1.0.0', '/css/arya-app-overrides.css?v=1.0.0', '/js/arya-app-core.js?v=1.0.0', '/js/arya-api-runtime.js?v=1.0.0', '/js/arya-auth-settings.js?v=1.0.0', '/js/arya-users-dashboard.js?v=1.0.0', '/js/arya-operations.js?v=1.0.0', '/js/arya-reference-reports-import.js?v=1.0.0', '/js/arya-pwa-registration.js?v=1.0.0', '/js/arya-report-chart-bridge.js?v=1.0.0', '/js/arya-list-manager.js?v=1.0.0']) assert.ok(serviceWorkerCode.includes(asset), `PWA shell must cache ${asset} for offline use.`);
+for (const asset of ['/chart-builder.html', '/modules/manifest.json', '/js/arya-module-loader.js', '/js/arya-chart-engine.js?v=1.0.1', '/css/arya-app.css?v=1.0.0', '/css/arya-app-overrides.css?v=1.0.0', '/js/arya-app-core.js?v=1.0.0', '/js/arya-api-runtime.js?v=1.0.0', '/js/arya-auth-settings.js?v=1.0.0', '/js/arya-users-dashboard.js?v=1.0.0', '/js/arya-operations.js?v=1.0.0', '/js/arya-reference-reports-import.js?v=1.0.0', '/js/arya-pwa-registration.js?v=1.0.0', '/js/arya-report-chart-bridge.js?v=1.0.0', '/js/arya-list-manager.js?v=1.0.0', '/js/arya-chart-builder.js?v=1.0.0', '/css/arya-chart-builder.css?v=1.0.0', '/js/arya-desktop-dialog.js?v=1.0.0', '/css/arya-desktop-dialog.css?v=1.0.0', '/js/arya-online-setup.js?v=1.0.0', '/css/arya-online-setup.css?v=1.0.0', '/js/arya-update-manager.js?v=1.0.0', '/css/arya-update-manager.css?v=1.0.0']) assert.ok(serviceWorkerCode.includes(asset), `PWA shell must cache ${asset} for offline use.`);
 new Function(controlsCode);
 
 assert.ok(controlsCode.includes('registerControl("button"'), 'Modern button registration is missing.');

@@ -130,6 +130,8 @@ internal static class IdentitySettingsEndpoints
                 baseCategories = await db.BaseCategories.AsNoTracking().ToListAsync(),
                 baseMappings = await db.BaseMappings.AsNoTracking().ToListAsync(),
                 rawScaleRecords = await db.RawScaleRecords.AsNoTracking().ToListAsync(),
+                loadTypes = await db.LoadTypes.AsNoTracking().ToListAsync(),
+                monthlyLoadTargets = await db.MonthlyLoadTargets.AsNoTracking().ToListAsync(),
                 users = await db.Users.AsNoTracking().Select(x => new { x.Id, x.Username, x.Role, x.IsActive }).ToListAsync()
             };
             var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(backup, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });

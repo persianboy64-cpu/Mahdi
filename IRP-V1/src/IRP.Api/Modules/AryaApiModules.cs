@@ -17,6 +17,7 @@ internal static class AryaApiModules
         FinanceEndpoints.Map(api);
         ReportsEndpoints.Map(api);
         ReferenceDataEndpoints.Map(api);
+        LoadPlanningEndpoints.Map(api);
         ImportExportEndpoints.Map(api);
     }
 }

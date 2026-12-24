@@ -627,7 +627,7 @@ try {
       return {engine:window.AryaChartEngine?.version,fuel:!!fuel,fuelPaths:fuel?.querySelectorAll('path').length||0,
         fuelNeedle:[...(fuel?.querySelectorAll('path')||[])].some(x=>x.getAttribute('stroke-width')==='3'&&/^M[^A]+L/.test(x.getAttribute('d')||'')),
         fuelLabels:[...(fuel?.querySelectorAll('text')||[])].map(x=>x.textContent),
-        trend:document.querySelectorAll('#dashTrend svg').length,bases:!!document.querySelector('#dashBaseChart svg'),
+        trend:document.querySelectorAll('#dashTrendWeight > svg,#dashTrendServices > svg').length,bases:!!document.querySelector('#dashBaseChart svg'),
         devices:!!document.querySelector('#dashDeviceChart svg'),daily:!!document.querySelector('#dashDaily svg')};
     });
     assert.equal(charts.engine,'1.2.0','Dashboard must load the shared chart engine with deep settings support');

@@ -5,7 +5,7 @@ using IRP.Api;
 namespace IRP.Api.Migrations;
 [DbContext(typeof(IrpDb))]
 [Migration("20261225210000_AddLoadPlanningAndFleetMetrics")]
-public sealed class AddLoadPlanningAndFleetMetrics : Migration
+public sealed partial class AddLoadPlanningAndFleetMetrics : Migration
 {
  // Existing CargoType values are canonicalized in-place; operational rows are never removed.
  protected override void Up(MigrationBuilder m)

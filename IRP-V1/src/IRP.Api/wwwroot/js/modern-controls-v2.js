@@ -319,7 +319,7 @@ function enhanceCombo(host){
  const clear=document.createElement("button");clear.type="button";clear.className="arya-v2-combo-action";clear.textContent="×";clear.title="خالی کردن";clear.setAttribute("aria-label","خالی کردن");
  field.append(add,input,clear);host.insertBefore(field,face);
  const sync=()=>{
-  const text=selectedText(),empty=!select.value;
+  const text=selectedText(select),empty=!select.value;
   if(document.activeElement!==input)input.value=empty?"":text;
   input.placeholder=empty?(text||"انتخاب کنید"):"";
   input.disabled=select.disabled;add.disabled=select.disabled;clear.disabled=select.disabled;
@@ -347,7 +347,7 @@ function enhanceCombo(host){
  input.addEventListener("focus",()=>{if(!host.classList.contains("open"))open()});
  input.addEventListener("click",open);
  input.addEventListener("input",()=>{
-  const current=selectedText();
+  const current=selectedText(select);
   if(select.value&&input.value!==current){
    if(select.multiple){[...select.options].forEach(o=>o.selected=false)}
    else select.selectedIndex=-1;

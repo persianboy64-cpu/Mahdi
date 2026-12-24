@@ -50,6 +50,8 @@ internal static class ReportsEndpoints
             if (from is not null) q = q.Where(x => x.OperationDate >= from);
             if (to is not null) q = q.Where(x => x.OperationDate <= to);
             if (!string.IsNullOrWhiteSpace(deviceCode)) q = q.Where(x => x.DeviceCode == deviceCode);
+            // جست‌وجوی چندستونه و CountAsync با ایندکس‌های GIN/pg_trgm مهاجرت
+            // OptimizeWeightHistorySearch پشتیبانی می‌شوند؛ قرارداد خروجی total/rows ثابت است.
             if (!string.IsNullOrWhiteSpace(search)) {
                 var pattern = "%" + search.Trim() + "%";
                 q = q.Where(x => EF.Functions.ILike(x.DeviceCode, pattern) || EF.Functions.ILike(x.BaseCategoryName ?? "", pattern) ||

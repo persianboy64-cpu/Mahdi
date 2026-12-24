@@ -23,11 +23,11 @@ internal static class ApplicationSeedInitializer
                             new FuelTypeDefinition { Name = "سوخت آزاد" });
                         await db.SaveChangesAsync();
                     }
-                    var username = app.Configuration["IRP_ADMIN_USERNAME"];
-                    var password = app.Configuration["IRP_ADMIN_PASSWORD"];
+                    var username = configuration["IRP_ADMIN_USERNAME"];
+                    var password = configuration["IRP_ADMIN_PASSWORD"];
                     if (!string.IsNullOrWhiteSpace(username) && !string.IsNullOrWhiteSpace(password) && !await db.Users.AnyAsync()) {
                         var user = new AppUser { Username = username.Trim(), Role = "Admin" };
-                        user.PasswordHash = scope.ServiceProvider.GetRequiredService<IPasswordHasher<AppUser>>().HashPassword(user, password);
+                        user.PasswordHash = services.GetRequiredService<IPasswordHasher<AppUser>>().HashPassword(user, password);
                         db.Users.Add(user); await db.SaveChangesAsync();
                     }
                     if (!await db.OperationAuditEntries.AnyAsync())

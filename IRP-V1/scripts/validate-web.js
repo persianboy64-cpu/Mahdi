@@ -35,7 +35,9 @@ const controlsCssPath = htmlPath.replace('index.html', 'css/modern-controls-v2.c
 const chartEnginePath = htmlPath.replace('index.html', 'js/arya-chart-engine.js');
 const serviceWorkerPath = htmlPath.replace('index.html', 'sw.js');
 const apiPath = htmlPath.replace('wwwroot/index.html', 'Program.cs');
-const apiCode = fs.readFileSync(apiPath, 'utf8');
+const apiModulePaths = ['Modules/ApiEndpointRules.cs', 'Modules/AryaApiModules.cs', 'Modules/DiagnosticsEndpoints.cs', 'Modules/IdentitySettingsEndpoints.cs', 'Modules/ContractorDeviceRateEndpoints.cs', 'Modules/OperationsEndpoints.cs', 'Modules/FuelEndpoints.cs', 'Modules/FinanceEndpoints.cs', 'Modules/ReportsEndpoints.cs', 'Modules/ReferenceDataEndpoints.cs', 'Modules/ImportExportEndpoints.cs'];
+const apiModuleCode = apiModulePaths.map(path => fs.readFileSync(htmlPath.replace('wwwroot/index.html', path), 'utf8')).join('\n');
+const apiCode = fs.readFileSync(apiPath, 'utf8') + '\n' + apiModuleCode;
 assert.ok(html.includes('/js/modern-controls-v2.js?v='), 'Modern controls script must be loaded by the application.');
 assert.ok(html.includes('/css/modern-controls-v2.css?v='), 'Modern controls stylesheet must be loaded by the application.');
 assert.match(html, /modern-controls-v2\.js\?v=2\.0\.5/, 'The application must load the current central controls module.');

@@ -426,7 +426,7 @@ try {
     assert.ok(frame.width >= frame.viewportWidth - 2 && frame.height >= frame.viewportHeight - 2, 'Settings overlay does not cover the viewport');
     await page.locator('#settingsCloseHome').waitFor({ state: 'visible' });
     const labels = await page.locator('.settings-card-copy b').allTextContents();
-    assert.deepEqual(labels, ['عمومی و محاسبات', 'حساب و امنیت', 'ظاهر و تجربه کاربری', 'به‌روزرسانی']);
+    assert.deepEqual(labels, ['عمومی و محاسبات', 'حساب و امنیت', 'ظاهر و تجربه کاربری', 'به‌روزرسانی', 'درباره برنامه']);
     await page.locator('.settings-card-main').filter({ hasText: 'عمومی و محاسبات' }).click();
     await page.locator('#settingsDetailGeneral').waitFor({ state: 'visible' });
     await page.locator('#settingsCloseDetail').waitFor({ state: 'visible' });

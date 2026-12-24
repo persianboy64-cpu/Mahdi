@@ -504,11 +504,12 @@ try {
     const targetUrl = '/api/monthly-load-targets?jalaliYear=' + targetYear + '&jalaliMonth=' + targetMonth;
     const previousTargets = await (await context.request.get(baseURL + targetUrl)).json();
     const firstTargetInput = page.locator('#loadTargetRows [data-load-type]').first();
+    const firstTargetName = await firstTargetInput.getAttribute('data-load-type');
     await firstTargetInput.fill('123.456');
     await page.locator('#saveLoadTargets').click();
     await page.waitForFunction(() => document.querySelector('#loadTargetsStatus')?.textContent.includes('با موفقیت ذخیره'));
     const savedTargets = await (await context.request.get(baseURL + targetUrl)).json();
-    assert.equal(Number(savedTargets.find(x => x.loadType === document.querySelector('#loadTargetRows [data-load-type]')?.dataset.loadType)?.targetTons), 123.456, 'Monthly target must persist through the Manager settings UI');
+    assert.equal(Number(savedTargets.find(x => x.loadType === firstTargetName)?.targetTons), 123.456, 'Monthly target must persist through the Manager settings UI');
     await context.request.put(baseURL + targetUrl, { data: { items: previousTargets.map(x => ({ loadType: x.loadType, targetTons: Number(x.targetTons) })) } });
     await page.evaluate(() => refreshLoadPlanningRows());
     await page.locator('#companySettingsReadOnlyHint').waitFor({ state: 'visible' });

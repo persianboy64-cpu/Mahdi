@@ -1,4 +1,4 @@
-/* وضعیت: انتخابگرهای تنظیمات در آزمون مرورگر، هم کنترل جست‌وجویی و هم select استاندارد را پشتیبانی می‌کنند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: آزمون مرورگر و پاک‌سازی داده‌های عملیات با پاسخ صفحه‌بندی‌شده { total, rows } سازگار است؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
@@ -1015,10 +1015,13 @@ try {
     // Remove only records owned by this unique E2E device before attempting device deletion.
     await page.evaluate(async code => {
       for (const type of ['weight', 'hours', 'fuel']) {
-        const rows = await fetch('/api/operations/' + type + '?deviceCode=' + encodeURIComponent(code)).then(r => {
+        const payload = await fetch('/api/operations/' + type + '?deviceCode=' + encodeURIComponent(code)).then(r => {
           if (!r.ok) throw new Error('load E2E ' + type + ' cleanup rows ' + r.status);
           return r.json();
         });
+        // Operational history endpoints are paginated as { total, rows }; keep
+        // compatibility with array responses for any legacy endpoint.
+        const rows = Array.isArray(payload) ? payload : (Array.isArray(payload?.rows) ? payload.rows : []);
         for (const row of rows.filter(x => x.deviceCode === code)) {
           const response = await fetch('/api/operations/' + type + '/' + row.id, { method: 'DELETE' });
           if (!response.ok && response.status !== 404) throw new Error('delete E2E ' + type + ' row ' + response.status);

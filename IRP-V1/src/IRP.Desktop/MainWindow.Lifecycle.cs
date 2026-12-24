@@ -43,8 +43,9 @@ public sealed partial class MainWindow
 
         private static string NormalizeVersion(string value)
         {
-            var parts = (value ?? "").Split('.');
-            return parts.Length == 3 ? value + ".0" : value;
+            var normalized = value ?? string.Empty;
+            var parts = normalized.Split('.');
+            return parts.Length == 3 ? normalized + ".0" : normalized;
         }
 
         private static bool IsSha256(string value) =>

@@ -50,7 +50,7 @@ const controlsCssPath = htmlPath.replace('index.html', 'css/modern-controls-v2.c
 const chartEnginePath = htmlPath.replace('index.html', 'js/arya-chart-engine.js');
 const serviceWorkerPath = htmlPath.replace('index.html', 'sw.js');
 const apiPath = htmlPath.replace('wwwroot/index.html', 'Program.cs');
-const apiModulePaths = ['Modules/ApiEndpointRules.cs', 'Modules/AryaApiModules.cs', 'Modules/PublicEndpoints.cs', 'Modules/DiagnosticsEndpoints.cs', 'Modules/DiagnosticIngest.cs', 'Modules/IrpDiagnostics.cs', 'Modules/IdentitySettingsEndpoints.cs', 'Modules/ContractorDeviceRateEndpoints.cs', 'Modules/OperationsEndpoints.cs', 'Modules/FuelEndpoints.cs', 'Modules/FinanceEndpoints.cs', 'Modules/ReportsEndpoints.cs', 'Modules/ReferenceDataEndpoints.cs', 'Modules/ImportExportEndpoints.cs'];
+const apiModulePaths = ['ApiServiceRegistration.cs', 'ApiMiddlewarePipeline.cs', 'ApplicationDatabaseInitializer.cs', 'ApplicationSeedInitializer.cs', 'LegacyPostgresSchemaUpgrade.cs', 'Modules/ApiEndpointRules.cs', 'Modules/AryaApiModules.cs', 'Modules/PublicEndpoints.cs', 'Modules/DiagnosticsEndpoints.cs', 'Modules/DiagnosticIngest.cs', 'Modules/IrpDiagnostics.cs', 'Modules/IdentitySettingsEndpoints.cs', 'Modules/ContractorDeviceRateEndpoints.cs', 'Modules/OperationsEndpoints.cs', 'Modules/FuelEndpoints.cs', 'Modules/FinanceEndpoints.cs', 'Modules/ReportsEndpoints.cs', 'Modules/ReferenceDataEndpoints.cs', 'Modules/ImportExportEndpoints.cs'];
 const apiModuleCode = apiModulePaths.map(path => fs.readFileSync(htmlPath.replace('wwwroot/index.html', path), 'utf8')).join('\n');
 const apiCode = fs.readFileSync(apiPath, 'utf8') + '\n' + apiModuleCode;
 assert.ok(html.includes('/js/arya-module-loader.js'), 'The application must load the central module loader.');

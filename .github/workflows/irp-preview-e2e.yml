@@ -60,7 +60,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Validate modern controls and shared chart engine
         run: |
-          node --check IRP-V1/src/IRP.Api/wwwroot/js/modern-controls.js
+          node --check IRP-V1/src/IRP.Api/wwwroot/js/modern-controls-v2.js
+          node --check IRP-V1/src/IRP.Api/wwwroot/js/arya-module-loader.js
           node --check IRP-V1/src/IRP.Api/wwwroot/js/arya-chart-engine.js
           node IRP-V1/scripts/validate-web.js IRP-V1/src/IRP.Api/wwwroot/index.html
       - name: Run ModernControls and chart engine regression

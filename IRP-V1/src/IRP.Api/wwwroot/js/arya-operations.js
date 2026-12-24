@@ -124,14 +124,34 @@ function sortGridRows(rows,type){
   return state.desc?-cmp:cmp;
  });
 }
-function filterHourRows(){
- const term=($('hourSearch')?.value||'').trim().toLowerCase(),from=$('hourFrom')?.value||'',to=$('hourTo')?.value||'';
- renderHourRows(sortGridRows(hourRowsData.filter(x=>(!term||String(x.deviceCode||'').toLowerCase().includes(term))&&(!from||x.operationDate>=from)&&(!to||x.operationDate<=to)),'hours'));
-}
+let hourSearchTimer=null;
+function filterHourRows(){clearTimeout(hourSearchTimer);hourSearchTimer=setTimeout(()=>loadHours(),250)}
 function renderHourRows(rows){
  $('hourRows').innerHTML=rows.map(x=>'<tr><td>'+esc(dateFmt(x.operationDate))+'</td><td>'+esc(x.deviceCode)+'</td><td>'+esc(x.startTime||'—')+'</td><td>'+esc(x.endTime||'—')+'</td><td>'+fmt(x.breakHours)+'</td><td>'+esc(x.workType||'—')+'</td><td>'+(x.isApproved?'تأیید شده':'در انتظار')+'</td><td>'+esc(x.notes||'—')+'</td><td>'+fmt(Number(x.regularHours||0)+Number(x.overtimeHours||0))+'</td><td><button class="btn ghost" onclick="editHourOperation('+x.id+')">ویرایش</button> <button class="btn ghost" onclick="deleteItem(&quot;/api/operations/hours/'+x.id+'&quot;,&quot;ساعات کارکرد&quot;,loadHours)">حذف</button></td></tr>').join('')||emptyRow(10);
 }
-async function loadRecords(){try{const q=new URLSearchParams();if($('recordFrom').value)q.set('from',$('recordFrom').value);if($('recordTo').value)q.set('to',$('recordTo').value);q.set('_refresh',String(Date.now()));records=await api('/api/operations/weight?'+q);filterRecords();return true}catch(e){toast('دریافت دوباره سوابق عملیات ناموفق بود: '+e.message);return false}}
+const operationPageSize=100,operationPages={weight:{page:0,total:0},hours:{page:0,total:0},fuel:{page:0,total:0}};
+function renderOperationPager(type,bodyId){
+ const state=operationPages[type],body=$(bodyId),wrap=body?.closest('.table-wrap');if(!wrap)return;
+ const id=type+'OperationPager';let pager=$(id);
+ if(!pager){pager=document.createElement('div');pager.id=id;pager.className='arya-data-pager';wrap.insertAdjacentElement('afterend',pager)}
+ const pages=Math.max(1,Math.ceil(state.total/operationPageSize)),start=state.total?state.page*operationPageSize+1:0,end=Math.min((state.page+1)*operationPageSize,state.total);
+ pager.innerHTML='<span>نمایش '+fmt(start)+' تا '+fmt(end)+' از '+fmt(state.total)+' رکورد</span><div><button type="button" class="btn ghost" onclick="changeOperationPage(\''+type+'\',-1)" '+(state.page<=0?'disabled':'')+'>قبلی</button><span>صفحه '+fmt(state.page+1)+' از '+fmt(pages)+'</span><button type="button" class="btn ghost" onclick="changeOperationPage(\''+type+'\',1)" '+(state.page+1>=pages?'disabled':'')+'>بعدی</button></div>';
+}
+function changeOperationPage(type,delta){
+ const state=operationPages[type],pages=Math.max(1,Math.ceil(state.total/operationPageSize));
+ state.page=Math.max(0,Math.min(pages-1,state.page+delta));
+ if(type==='weight')loadRecords(true);else if(type==='hours')loadHours(true);else if(type==='fuel')loadFuel(true);
+}
+async function loadRecords(preservePage=false){
+ try{
+  const state=operationPages.weight;if(!preservePage)state.page=0;
+  const q=new URLSearchParams({take:String(operationPageSize),skip:String(state.page*operationPageSize)});
+  if($('recordFrom').value)q.set('from',$('recordFrom').value);if($('recordTo').value)q.set('to',$('recordTo').value);
+  const search=$('recordSearch')?.value?.trim()||'';if(search)q.set('search',search);q.set('_refresh',String(Date.now()));
+  const result=await api('/api/operations/weight?'+q);records=result.rows||[];state.total=Number(result.total||0);
+  renderRecords(sortGridRows(records,'weight'));renderOperationPager('weight','recordRows');return true;
+ }catch(e){toast('دریافت دوباره سوابق عملیات ناموفق بود: '+e.message);return false}
+}
 function renderRecords(rows){
  const body=$('recordRows');
  if(!body)return;
@@ -145,7 +165,7 @@ async function editWeightOperation(id){
  const f=$('weightForm'),controls=[...f.querySelectorAll('input,select,button')];
  f.dataset.loading='true';controls.forEach(el=>el.disabled=true);
  try{
-  const x=await api('/api/operations/weight').then(rows=>rows.find(r=>Number(r.id)===Number(id)));if(!x)return;
+  const x=await api('/api/operations/weight/'+id);if(!x)return;
   editingWeightId=id;go('weight');
   f.elements.operationDate.value=x.operationDate;f.elements.operationTime.value=x.operationTime||'';f.elements.deviceCode.value=x.deviceCode;f.elements.cargoType.value=x.cargoType||x.workGroup||'';f.elements.origin.value=x.origin||'';f.elements.pella.value=x.pella||'';f.elements.destination.value=x.destination||'';
   f.elements.weight.value=Number(companySettings?.weightUnit==='kg'?x.weight*1000:x.weight);
@@ -156,16 +176,20 @@ async function editWeightOperation(id){
 }
 let fuelRows=[],editingFuelId=null;
 function resetFuelForm(){editingFuelId=null;$('fuelForm').reset();$('saveFuelBtn').textContent='ثبت گردش سوخت';$('cancelFuelEdit').style.display='none';refreshDateControls()}
-function filterFuelRows(){const term=$('fuelSearch').value.trim().toLowerCase();renderFuelRows(sortGridRows(fuelRows.filter(x=>((x.deviceCode||'')+' '+(x.fuelType||'')).toLowerCase().includes(term)),'fuel'))}
+let fuelSearchTimer=null;
+function filterFuelRows(){clearTimeout(fuelSearchTimer);fuelSearchTimer=setTimeout(()=>loadFuel(),250)}
 function renderFuelRows(rows){
  $('fuelRows').innerHTML=rows.map(x=>'<tr><td>'+fmt(x.id)+'</td><td>'+esc(dateFmt(x.operationDate))+'</td><td>'+esc(x.deviceCode)+'</td><td>'+esc(x.fuelType||'—')+'</td><td>'+fmt(x.consumption)+'</td><td><button class="btn ghost" onclick="editFuel('+x.id+')">ویرایش</button> <button class="btn ghost" onclick="deleteItem(&quot;/api/operations/fuel/'+x.id+'&quot;,&quot;مصرف سوخت&quot;,loadFuel)">حذف</button></td></tr>').join('')||emptyRow(6);
 }
-async function loadFuel(){
+async function loadFuel(preservePage=false){
  try{
-  const q=new URLSearchParams();if($('fuelFrom').value)q.set('from',$('fuelFrom').value);if($('fuelTo').value)q.set('to',$('fuelTo').value);
-  fuelRows=await api('/api/operations/fuel'+(q.size?'?'+q:''));
-  filterFuelRows();
-  const consumption=fuelRows.reduce((s,x)=>s+Number(x.consumption||0),0);$('fuelTotalConsumption').textContent=fmt(consumption);await loadFuelInventory();
+  const state=operationPages.fuel;if(!preservePage)state.page=0;
+  const q=new URLSearchParams({take:String(operationPageSize),skip:String(state.page*operationPageSize)});
+  if($('fuelFrom').value)q.set('from',$('fuelFrom').value);if($('fuelTo').value)q.set('to',$('fuelTo').value);
+  const search=$('fuelSearch')?.value?.trim()||'';if(search)q.set('search',search);
+  const result=await api('/api/operations/fuel?'+q);fuelRows=result.rows||[];state.total=Number(result.total||0);
+  renderFuelRows(sortGridRows(fuelRows,'fuel'));renderOperationPager('fuel','fuelRows');
+  if(!preservePage)await loadFuelInventory();
  }catch(e){toast('دریافت اطلاعات سوخت ناموفق بود: '+e.message)}
 }
 async function refreshFuel(button){const old=button?.textContent;if(button){button.disabled=true;button.textContent='در حال دریافت...'}try{await loadFuel();}finally{if(button){button.disabled=false;button.textContent=old||'به‌روزرسانی'}}}
@@ -173,7 +197,7 @@ async function editFuel(id){
  const f=$('fuelForm'),controls=[...f.querySelectorAll('input,select,button')];
  f.dataset.loading='true';controls.forEach(el=>el.disabled=true);
  try{
-  const x=await api('/api/operations/fuel').then(rows=>rows.find(r=>Number(r.id)===Number(id)));if(!x)return;
+  const x=await api('/api/operations/fuel/'+id);if(!x)return;
   editingFuelId=id;f.elements.operationDate.value=x.operationDate;f.elements.deviceCode.value=x.deviceCode;f.elements.fuelType.value=x.fuelType||'سوخت دولتی از شرکت نفت';f.elements.consumption.value=x.consumption;
   refreshDateControls();$('saveFuelBtn').textContent='ذخیره تغییرات';$('cancelFuelEdit').style.display='';
   f.scrollIntoView({behavior:'smooth',block:'center'});
@@ -190,13 +214,22 @@ $('fuelPurchaseForm').addEventListener('submit',async e=>{e.preventDefault();con
 async function loadFinance(){try{const [rows,summary,contractors,journal,trialBalance]=await Promise.all([api('/api/finance/transactions'),api('/api/finance/summary'),api('/api/reports/contractor-monthly'),api('/api/finance/journal'),api('/api/finance/trial-balance')]);$('financeJournalRows').innerHTML=journal.map(x=>'<tr><td>'+esc(dateFmt(x.date))+'</td><td>'+esc(x.account)+'</td><td>'+fmtMoney(x.debit)+'</td><td>'+fmtMoney(x.credit)+'</td><td>'+esc(x.description||x.reference||'—')+'</td></tr>').join('')||emptyRow(5);$('financeTrialBalanceRows').innerHTML=trialBalance.map(x=>'<tr><td>'+esc(x.account)+'</td><td>'+fmtMoney(x.debit)+'</td><td>'+fmtMoney(x.credit)+'</td><td>'+fmtMoney(x.balance)+'</td></tr>').join('')||emptyRow(4);$('financeIncome').textContent=fmtMoney(summary.income);$('financeExpense').textContent=fmtMoney(summary.expense);$('financeBalance').textContent=fmtMoney(summary.balance);$('financeGross').textContent=fmtMoney(contractors.reduce((s,x)=>s+Number(x.grossAmount||0),0));$('financeRetention').textContent=fmtMoney(contractors.reduce((s,x)=>s+Number(x.retentionAmount||0),0));$('financeNet').textContent=fmtMoney(contractors.reduce((s,x)=>s+Number(x.netAmount||0),0));$('financeContractorRows').innerHTML=contractors.map(x=>'<tr><td>'+esc(x.contractorName||'—')+'</td><td>'+fmtMoney(x.grossAmount)+'</td><td>'+fmtMoney(x.retentionAmount)+'</td><td>'+fmtMoney(x.netAmount)+'</td></tr>').join('')||emptyRow(4);$('financeRows').innerHTML=rows.map(x=>'<tr><td>'+esc(dateFmt(x.transactionDate))+'</td><td><span class="pill">'+(x.direction==='income'?'دریافت':'پرداخت')+'</span></td><td>'+esc(x.category)+'</td><td>'+fmtMoney(x.amount)+'</td><td>'+esc(x.party||'—')+'</td><td>'+esc(x.account||'—')+'</td><td>'+esc(x.description||'—')+'</td><td><button class="btn ghost" onclick="deleteItem(&quot;/api/finance/transactions/'+x.id+'&quot;,&quot;تراکنش مالی&quot;,loadFinance)">حذف</button></td></tr>').join('')||emptyRow(8)}catch(e){toast(e.message)}}
 $('financeForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target),payload={transactionDate:f.get('transactionDate'),direction:f.get('direction'),category:f.get('category'),amount:Number(f.get('amount')),party:f.get('party'),account:f.get('account'),reference:f.get('reference'),description:f.get('description')};try{await post('/api/finance/transactions',payload);e.target.reset();refreshDateControls();toast('تراکنش مالی ثبت شد.');await loadFinance()}catch(err){toast(err.message)}});
 
-async function loadHours(){try{const q=new URLSearchParams();if($('hourFrom')?.value)q.set('from',$('hourFrom').value);if($('hourTo')?.value)q.set('to',$('hourTo').value);hourRowsData=await api('/api/operations/hours?'+q+'&_refresh='+Date.now());filterHourRows();return true}catch(e){toast('دریافت دوباره ساعات کارکرد ناموفق بود: '+e.message);return false}}
+async function loadHours(preservePage=false){
+ try{
+  const state=operationPages.hours;if(!preservePage)state.page=0;
+  const q=new URLSearchParams({take:String(operationPageSize),skip:String(state.page*operationPageSize)});
+  if($('hourFrom')?.value)q.set('from',$('hourFrom').value);if($('hourTo')?.value)q.set('to',$('hourTo').value);
+  const search=$('hourSearch')?.value?.trim()||'';if(search)q.set('search',search);q.set('_refresh',String(Date.now()));
+  const result=await api('/api/operations/hours?'+q);hourRowsData=result.rows||[];state.total=Number(result.total||0);
+  renderHourRows(sortGridRows(hourRowsData,'hours'));renderOperationPager('hours','hourRows');return true;
+ }catch(e){toast('دریافت دوباره ساعات کارکرد ناموفق بود: '+e.message);return false}
+}
 async function refreshHours(button){const old=button?.textContent;if(button){button.disabled=true;button.textContent='در حال دریافت...'}try{if(await loadHours())toast('سوابق ساعات از سرور به‌روزرسانی شد.')}finally{if(button){button.disabled=false;button.textContent=old||'به‌روزرسانی'}}}
 async function editHourOperation(id){
  const f=$('hoursForm'),controls=[...f.querySelectorAll('input,select,button')];
  f.dataset.loading='true';controls.forEach(el=>el.disabled=true);
  try{
-  const x=await api('/api/operations/hours').then(rows=>rows.find(r=>Number(r.id)===Number(id)));if(!x)return;
+  const x=await api('/api/operations/hours/'+id);if(!x)return;
   editingHourId=id;go('hours');
   f.elements.operationDate.value=x.operationDate;f.elements.deviceCode.value=x.deviceCode;f.elements.startTime.value=x.startTime||'';f.elements.endTime.value=x.endTime||'';f.elements.breakHours.value=x.breakHours||0;f.elements.workType.value=x.workType||'';f.elements.isApproved.value=String(!!x.isApproved);f.elements.notes.value=x.notes||'';
   refreshDateControls();$('saveHourBtn').textContent='ذخیره تغییرات';$('cancelHourEdit').hidden=false;
@@ -204,7 +237,8 @@ async function editHourOperation(id){
  }catch(err){toast(err.message)}
  finally{f.dataset.loading='false';controls.forEach(el=>el.disabled=false)}
 }
-function filterRecords(){const term=($('recordSearch')?.value||'').toLowerCase();renderRecords(sortGridRows(records.filter(x=>(x.deviceCode+' '+(x.baseCategoryName||'')+' '+(x.baseName||'')+' '+x.workGroup+' '+(x.cargoType||'')+' '+(x.origin||'')+' '+(x.pella||'')+' '+(x.destination||'')).toLowerCase().includes(term)),'weight'))}
+let recordsSearchTimer=null;
+function filterRecords(){clearTimeout(recordsSearchTimer);recordsSearchTimer=setTimeout(()=>loadRecords(),250)}
 async function exportXlsx(){try{let q=new URLSearchParams();if($('reportFrom').value)q.set('from',$('reportFrom').value);if($('reportTo').value)q.set('to',$('reportTo').value);const b=await api('/api/export/weight-xlsx?'+q);downloadBlob(b,'گزارش-عملیات-وزنی.xlsx');toast('فایل صفحه‌گسترده آماده شد.')}catch(e){toast(e.message)}}
 
 let pellas=[],baseCategories=[],editingPellaId=null,editingBaseCategoryId=null;

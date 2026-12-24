@@ -81,7 +81,7 @@ internal static class DiagnosticsEndpoints
 
     internal static void MapIngest(WebApplication app)
     {
-        app.MapPost("/diagnostics/ingest", (DiagnosticIngestBatch batch, HttpContext context, ILogger<DiagnosticsEndpoints> logger) =>
+        app.MapPost("/diagnostics/ingest", (DiagnosticIngestBatch batch, HttpContext context, ILogger<global::Program> logger) =>
         {
             var remote = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
             if (!DiagnosticIngestLimiter.TryAcquire(remote))

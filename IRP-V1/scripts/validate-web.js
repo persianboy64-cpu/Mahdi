@@ -57,7 +57,7 @@ assert.ok(html.includes('/js/arya-module-loader.js'), 'The application must load
 assert.doesNotMatch(html, /modern-controls-v2\.(?:js|css)\?v=/, 'The application must not hardcode Modern Controls 2 asset versions.');
 assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.0.5'), 'The central manifest must define the current Modern Controls 2 script version.');
 assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.0'), 'List manager must be loaded as an independent module after Modern Controls 2.');
-assert.ok(moduleManifest.modules.modernControls.stylesheet.includes('v=2.0.7'), 'The central manifest must define the current Modern Controls 2 stylesheet version.');
+assert.ok(moduleManifest.modules.modernControls.stylesheet.includes('v=2.0.8'), 'The central manifest must define the current Modern Controls 2 stylesheet version.');
 assert.ok(moduleManifest.precache.includes(moduleManifest.modules.modernControls.script) && moduleManifest.precache.includes(moduleManifest.modules.modernControls.stylesheet), 'The manifest must precache the shared controls assets.');
 assert.ok(!html.includes('id="scaleCodeSlicer" data-arya-list="devices"'), 'Scale slicer must not be a managed CRUD list.');
 assert.ok(listManagerCode.includes("key.startsWith('base-categories')||key==='fuel-types'"), 'Remove must cover both base category aliases.');
@@ -112,7 +112,7 @@ const serviceWorkerCode = fs.readFileSync(serviceWorkerPath, 'utf8');
 new Function(chartEngineCode);
 assert.ok(fs.readFileSync(htmlPath.replace('index.html', 'chart-builder.html'), 'utf8').includes('/js/arya-chart-engine.js?v=1.1.0'), 'Shared chart engine must be loaded by the chart builder.');
 assert.ok(chartEngineCode.includes('window.AryaChartEngine') && chartEngineCode.includes("type=='gauge'"), 'Shared chart engine must expose the reference chart types.');
-assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v44'/, 'PWA shell cache must be refreshed for central module loading.');
+assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v45'/, 'PWA shell cache must be refreshed for central module loading.');
 assert.ok(serviceWorkerCode.includes('await cache.addAll(moduleAssets)'), 'PWA activation must not succeed unless all manifest-controlled assets are cached.');
 assert.ok(serviceWorkerCode.includes("url.pathname === '/modules/manifest.json'") && serviceWorkerCode.includes("fetch(request, { cache: 'no-store' })"), 'PWA must refresh the shared module manifest on each online load and retain an offline fallback.');
 for (const asset of ['/chart-builder.html', '/modules/manifest.json', '/js/arya-module-loader.js', '/js/arya-chart-engine.js?v=1.1.0', '/css/arya-app.css?v=1.0.0', '/css/arya-app-overrides.css?v=1.0.0', '/js/arya-app-core.js?v=1.0.0', '/js/arya-api-runtime.js?v=1.0.0', '/js/arya-auth-settings.js?v=1.0.0', '/js/arya-users-dashboard.js?v=1.0.0', '/js/arya-operations.js?v=1.0.0', '/js/arya-reference-reports-import.js?v=1.0.0', '/js/arya-pwa-registration.js?v=1.0.0', '/js/arya-report-chart-bridge.js?v=1.0.0', '/js/arya-list-manager.js?v=1.0.0', '/js/arya-chart-builder.js?v=1.0.0', '/css/arya-chart-builder.css?v=1.0.0', '/js/arya-desktop-dialog.js?v=1.0.0', '/css/arya-desktop-dialog.css?v=1.0.0', '/js/arya-online-setup.js?v=1.0.0', '/css/arya-online-setup.css?v=1.0.0', '/js/arya-update-manager.js?v=1.0.0', '/css/arya-update-manager.css?v=1.0.0']) assert.ok(serviceWorkerCode.includes(asset), `PWA shell must cache ${asset} for offline use.`);

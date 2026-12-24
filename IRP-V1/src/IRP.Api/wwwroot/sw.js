@@ -1,5 +1,5 @@
 /* وضعیت: کش پوسته آریا نسخه ۳۹؛ فایل‌های کنترل، موتور نمودار و گزارش نسخه پوسته برای اجرای آفلاین آماده‌اند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
-const CACHE_NAME = 'arya-shell-v44';
+const CACHE_NAME = 'arya-shell-v45';
 const API_CACHE = 'arya-api-v11';
 const DB_NAME = 'arya-offline-queue';
 const DB_VERSION = 2;

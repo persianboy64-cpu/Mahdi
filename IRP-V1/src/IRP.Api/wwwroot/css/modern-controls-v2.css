@@ -616,3 +616,4 @@ input[id$="Search"]{width:100%}
  .arya-v2-combo-field .arya-v2-combo-action,
  .arya-v2-combo-field .arya-control-action{flex-basis:36px;width:36px;min-width:36px;height:40px;min-height:40px}
 }
+html body :not(#_):is(.arya-control-entry,.arya-v2-combo-field,.arya-modern-field) input:not([type=checkbox]):not([type=radio]){border:0!important;box-shadow:none!important;background:transparent!important;height:100%!important;min-height:0!important}

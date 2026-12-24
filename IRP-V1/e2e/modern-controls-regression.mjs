@@ -10,6 +10,12 @@ const chartEngine = readFileSync(new URL('../src/IRP.Api/wwwroot/js/arya-chart-e
 const managerMatch = html.match(/const aryaListManager=(\{[\s\S]*?\n\});/);
 assert.ok(managerMatch, 'Could not extract the actual Arya list manager from index.html');
 const managerSource = managerMatch[1];
+// وضعیت: آزمون چیدمان نوارهای عملیات، متن دسته‌بندی و سال شمسی؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
+assert.equal((html.match(/class="toolbar arya-operation-filter"/g) || []).length, 2, 'Weight and hours filters must use the single-row responsive toolbar.');
+assert.match(html, /class="field finance-category-field"/, 'Finance category must have the widened field layout.');
+assert.match(html, /function formatJalaliYear\(year\)\{return new Intl\.NumberFormat\('fa-IR-u-nu-arabext',\{useGrouping:false\}\)\.format\(year\)\}/, 'Jalali year formatter must disable thousands grouping.');
+assert.match(controls, /input\.title=measureContext\.measureText\(label\)\.width/, 'ComboBox must expose the full selected label as a title when it overflows.');
+
 
 const browser = await chromium.launch({ headless: true });
 const errors = [];
@@ -19,6 +25,7 @@ try {
   await page.setContent(`
     <!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"></head><body>
       <select id="comboPella" data-arya-list="pellas" required><option value="">انتخاب</option><option value="پله یک">پله یک</option></select>
+      <select id="comboLongLabel"><option value="long" selected>صورت‌وضعیت و درآمد عملیاتی بسیار طولانی برای آزمون متن کامل</option></select>
       <select id="listFuel" multiple data-arya-list="fuel-types" required><option value="F1">سوخت یک</option><option value="F2">سوخت دو</option></select>
       <select id="categoryId" data-arya-list="base-categories-id"></select>
       <select id="categoryName" data-arya-list="base-categories-name"></select>
@@ -34,6 +41,11 @@ try {
     </body></html>`);
   await page.addScriptTag({ content: chartEngine });
   await page.addScriptTag({ content: controls });
+  const yearFormatter = html.match(/function formatJalaliYear\\(year\\)\\{[^}]+\\}/)?.[0];
+  assert.ok(yearFormatter, 'Jalali year formatter is missing from the application.');
+  await page.addScriptTag({ content: yearFormatter });
+  assert.equal(await page.evaluate(() => formatJalaliYear(1405)), '۱۴۰۵', 'Jalali year must not contain a thousands separator.');
+  assert.equal(await page.locator('#comboLongLabel').locator('xpath=..').locator('.arya-combo-input').getAttribute('title'), 'صورت‌وضعیت و درآمد عملیاتی بسیار طولانی برای آزمون متن کامل', 'Long ComboBox values must expose their complete title.');
   await page.evaluate(source => {
     window.currentUserRole = 'Admin';
     window.$ = () => ({ value: '' });

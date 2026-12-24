@@ -554,4 +554,4 @@ input[id$="Search"]{width:100%}
 #page-fuel #fuelTypeForm>.arya-modern-field:has(input[name="name"]){display:flex;box-sizing:border-box;width:100%;min-width:0;max-width:100%;flex:none}
 
 /* وضعیت: حداقل فضای متن جست‌وجو فقط در عرض دسکتاپ اعمال می‌شود تا چیدمان موبایل بدون سرریز باقی بماند. */
-@media(min-width:851px){.toolbar.arya-operation-filter>.arya-modern-field:has(#recordSearch),.toolbar.arya-operation-filter>.arya-modern-field:has(#hourSearch){min-width:280px}}
+@media(min-width:851px){.toolbar.arya-operation-filter>.arya-modern-field:has(#recordSearch),.toolbar.arya-operation-filter>.arya-modern-field:has(#hourSearch){min-width:280px}.toolbar.arya-operation-filter>.arya-modern-field:has(#recordSearch) input,.toolbar.arya-operation-filter>.arya-modern-field:has(#hourSearch) input{font-size:11px;letter-spacing:0}}

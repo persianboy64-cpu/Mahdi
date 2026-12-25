@@ -175,7 +175,7 @@ modules.date=function(context){
   window.addEventListener("resize",position);window.addEventListener("scroll",position,true);
   window.visualViewport?.addEventListener("resize",position);window.visualViewport?.addEventListener("scroll",position);
   input.form?.addEventListener("reset",()=>setTimeout(()=>{close();input.setCustomValidity("");input.setAttribute("aria-invalid","false");host.classList.remove("arya-invalid");message.textContent="";syncClear()},0));
-  syncClear();validate();
+  syncClear();validate();input.value=showDigits(input.value,input);
   instances.set(input,{open,close,validate,commit});
  }
  return enhanceDate;

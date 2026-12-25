@@ -37,6 +37,14 @@ jobs:
           npm install --no-save playwright
           npx playwright install chromium
           node IRP-V1/e2e/standalone-controls.mjs
+      - name: Upload responsive standalone control screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: standalone-controls-responsive-screenshots
+          path: artifacts/standalone-controls-*.png
+          if-no-files-found: warn
+          retention-days: 14
       - name: Validate web controls and chart builder
         run: node IRP-V1/scripts/validate-web.js IRP-V1/src/IRP.Api/wwwroot/index.html
       - name: Validate Modern Controls 2 bundle and PWA worker syntax

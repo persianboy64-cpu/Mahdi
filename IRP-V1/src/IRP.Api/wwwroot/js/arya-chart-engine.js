@@ -336,5 +336,5 @@ if(typeof MutationObserver!=='undefined'&&typeof document!=='undefined'){
  });
  themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-skin']});
 }
-window.AryaChartEngine={version:'1.3.0',defaults,render:renderThemedChart};
+window.AryaChartEngine={version:'1.3.1',defaults,render:renderThemedChart};
 })();

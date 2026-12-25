@@ -2,9 +2,9 @@
 /* وضعیت: استایل‌های مخصوص عملیات از کتابخانه مستقل جدا شده‌اند؛ این فایل فقط استایل کنترل‌های مشترک را نگه می‌دارد. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت: C1 نهایی؛ چیدمان پایه TextBox فقط در یک بلوک تعریف شده است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت: تنها چیدمان مجاز ModernTextBox؛ host فلکس، ورودی منعطف و پاک‌کننده بدون هم‌پوشانی. */
-.arya-modern-field{box-sizing:border-box;display:flex;align-items:center;position:relative;min-width:0;width:100%;height:40px;padding:0 4px;border:1px solid var(--arya-control-border,#d0d5dd);border-radius:8px;background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);font:inherit;transition:border-color .15s,box-shadow .15s}
+.arya-modern-field{box-sizing:border-box;display:flex;align-items:center;position:relative;min-width:0;width:100%;height:40px;padding:0 4px;border:1px solid var(--arya-control-border);border-radius:8px;background:var(--arya-control-bg);color:var(--arya-control-ink);font:inherit;transition:border-color .15s,box-shadow .15s}
 
-.arya-modern-field:focus-within{border-color:var(--arya-control-accent,#2563eb);box-shadow:0 0 0 1px color-mix(in srgb,var(--arya-control-accent,#2563eb) 18%,transparent)}
+.arya-modern-field:focus-within{border-color:var(--arya-control-accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--arya-control-accent) 18%,transparent)}
 
 /* وضعیت: ساختار ورودی TextBox در برابر CSS میزبان مقاوم است؛ مقادیر ظاهری مرجع حفظ می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 .arya-modern-field input:not([type=checkbox]):not([type=radio]){box-sizing:border-box!important;flex:1 1 0!important;width:0!important;min-width:0!important;max-width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:0 8px!important;border:0!important;border-radius:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:inherit!important;font:inherit!important;line-height:1.5!important}
@@ -14,39 +14,45 @@
 
 .arya-modern-field input.ltr{direction:ltr;text-align:left}
 
-.arya-modern-field input[readonly],.arya-modern-field input:disabled,.arya-modern-field textarea:disabled{background:transparent;color:var(--arya-control-muted,#667085);opacity:.8}
+.arya-modern-field input[readonly],.arya-modern-field input:disabled,.arya-modern-field textarea:disabled{background:transparent;color:var(--arya-control-muted);opacity:.8}
 
 .arya-clear{
  box-sizing:border-box!important;position:static!important;inset:auto!important;transform:none!important;
  display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 30px!important;
  width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;
  margin:0!important;padding:0!important;border:1px solid transparent!important;border-radius:6px!important;
- background:transparent!important;color:var(--arya-control-ink,#344054)!important;
+ background:transparent!important;color:var(--arya-control-ink)!important;
  font-family:inherit!important;font-size:18px!important;font-weight:400!important;line-height:1!important;cursor:pointer!important;
 }
 
 .arya-clear[hidden]{display:none!important}
 
-.arya-clear:hover:not(:disabled),.arya-clear:focus-visible{border-color:var(--arya-control-muted,#98a2b3)!important;background:var(--arya-control-soft,#f2f4f7)!important;outline:0!important}
+.arya-clear:hover:not(:disabled),.arya-clear:focus-visible{border-color:var(--arya-control-muted)!important;background:var(--arya-control-soft)!important;outline:0!important}
 
 .arya-clear:disabled{opacity:.35!important;cursor:default!important}
 
 .arya-modern-field:has(textarea){height:auto;min-height:64px;align-items:stretch}
 
-.arya-modern-field.arya-invalid{border-color:#d92d20}
+.arya-modern-field.arya-invalid{border-color:var(--arya-control-error)}
 
 
-:root{--arya-control-bg:#fff;--arya-control-ink:#344054;--arya-control-border:#d0d5dd;--arya-control-soft:#f2f4f7;--arya-control-muted:#667085;--arya-control-accent:#2563eb}
+:root{
+ --arya-control-bg:var(--surface,#fff);--arya-control-ink:var(--ink,#17243a);--arya-control-border:var(--line,#d0d5dd);--arya-control-soft:var(--surface-soft,#f2f4f7);
+ --arya-control-muted:#667085;--arya-control-accent:var(--blue,#4778f5);--arya-control-on-accent:#000;--arya-control-error:#b42318;--arya-control-success:#027a48;
+}
+:root[data-theme="light"]{--arya-control-muted:#667085;--arya-control-error:#b42318;--arya-control-success:#027a48}
+:root[data-theme="dark"]{--arya-control-bg:var(--surface,#152235);--arya-control-ink:var(--ink,#e6edf7);--arya-control-border:var(--line,#344256);--arya-control-soft:var(--surface-soft,#202e42);--arya-control-muted:#9aa9bd;--arya-control-error:#f97066;--arya-control-success:#75e0a7}
+:root[data-skin="violet"],:root[data-skin="graphite"]{--arya-control-on-accent:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){--arya-control-bg:#152235;--arya-control-ink:#e6edf7;--arya-control-border:#344256;--arya-control-soft:#202e42;--arya-control-muted:#9aa9bd;--arya-control-error:#f97066;--arya-control-success:#75e0a7}}
+@media(prefers-contrast:more){:root{--arya-control-border:var(--arya-control-ink);--arya-control-muted:var(--arya-control-ink)}}
 
-:root[data-theme="dark"]{--arya-control-bg:var(--input-bg,#152235);--arya-control-ink:var(--ink,#e6edf7);--arya-control-border:var(--line,#344256);--arya-control-soft:var(--surface-soft,#202e42);--arya-control-muted:#9aa9bd;--arya-control-accent:var(--blue,#5b8cff)}
-
-.arya-modern-field.arya-invalid input{border-color:#d92d20}
+.arya-modern-field.arya-invalid input{border-color:var(--arya-control-error)}
 
 
 
 
 /* وضعیت: پیام خطای درون‌فرمی کنترل‌ها مطابق مرجع ModernControls؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
-.arya-field-message{display:block!important;box-sizing:border-box!important;width:100%!important;min-height:18px!important;margin:0!important;padding:0 2px!important;color:#d92d20!important;font-size:12px!important;font-weight:400!important;line-height:18px!important;text-align:right!important;white-space:normal!important}
+.arya-field-message{display:block!important;box-sizing:border-box!important;width:100%!important;min-height:18px!important;margin:0!important;padding:0 2px!important;color:var(--arya-control-error)!important;font-size:12px!important;font-weight:400!important;line-height:18px!important;text-align:right!important;white-space:normal!important}
 
 .arya-field-message:empty{color:transparent!important}
 

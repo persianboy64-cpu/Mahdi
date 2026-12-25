@@ -15,6 +15,8 @@ const managerMatch = managerModule.match(/const aryaListManager=(\{[\s\S]*?\n\})
 assert.ok(managerMatch, 'Could not extract the actual Arya list manager from its module.');
 const managerSource = managerMatch[1];
 const appDashboard = readFileSync(new URL('../src/IRP.Api/wwwroot/js/arya-users-dashboard.js', import.meta.url), 'utf8');
+const applicationPageIds = [...html.matchAll(/id="(page-[^"]+)"/g)].map(match => match[1]);
+assert.ok(applicationPageIds.length >= 10, 'Could not discover all application pages for the clear-button geometry audit.');
 // وضعیت: آزمون چیدمان نوارهای عملیات، متن دسته‌بندی و سال شمسی؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
 assert.equal((html.match(/class="toolbar arya-operation-filter"/g) || []).length, 2, 'Weight and hours filters must use the single-row responsive toolbar.');
 assert.match(html, /class="field finance-category-field"/, 'Finance category must have the widened field layout.');
@@ -219,7 +221,7 @@ try {
 
   // وضعیت: C3؛ هم‌پوشانی دکمه پاک‌کردن و ورودی در همه صفحات و پنجره‌ها، دو جهت نوشتار و دو عرض viewport آزمون می‌شود.
   mkdirSync('artifacts/modern-controls', { recursive: true });
-  await page.evaluate(() => {
+  await page.evaluate(pageIds => {
     const makeField = (id, dir, type, value) => {
       const host = document.createElement('div');
       host.className = 'arya-modern-field has-value';
@@ -227,13 +229,13 @@ try {
       host.innerHTML = '<input data-arya-modern="text" type="' + type + '" value="' + value + '"><button type="button" class="arya-clear" aria-label="پاک کردن">×</button>';
       return host;
     };
-    for (let p = 1; p <= 4; p++) {
+    for (const [index, pageId] of pageIds.entries()) {
       const section = document.createElement('section');
       section.className = 'page';
-      section.id = 'clear-layout-page-' + p;
+      section.id = pageId;
       section.style.cssText = 'display:block;padding:12px;margin:8px;border:1px solid #888';
-      section.innerHTML = '<h3>Page ' + p + '</h3>';
-      section.append(makeField('number-' + p, 'ltr', 'number', '123456.78'), makeField('hex-' + p, 'ltr', 'text', '#2563eb'), makeField('rtl-' + p, 'rtl', 'text', 'مقدار آزمایشی'));
+      section.innerHTML = '<h3>' + pageId + '</h3>';
+      section.append(makeField('number-' + index, 'ltr', 'number', '123456.78'), makeField('hex-' + index, 'ltr', 'text', '#2563eb'), makeField('rtl-' + index, 'rtl', 'text', 'مقدار آزمایشی'));
       document.body.append(section);
     }
     for (let p = 1; p <= 2; p++) {
@@ -245,7 +247,7 @@ try {
       modal.append(makeField('modal-number-' + p, 'ltr', 'number', '98765'), makeField('modal-hex-' + p, 'ltr', 'text', '#563eb1'), makeField('modal-rtl-' + p, 'rtl', 'text', 'آزمون راست‌چین'));
       document.body.append(modal);
     }
-  });
+  }, applicationPageIds);
   const baselineStyle = await page.addStyleTag({ content: '.arya-modern-field .arya-clear{position:absolute!important;left:5px!important;top:50%!important;transform:translateY(-50%)!important;display:grid!important;z-index:2!important}.arya-modern-field input:not([type=checkbox]):not([type=radio]){padding-left:34px!important}' });
   await page.setViewportSize({ width: 390, height: 980 });
   await page.screenshot({ path: 'artifacts/modern-controls/clear-before-390.png', fullPage: true, animations: 'disabled' });
@@ -266,7 +268,7 @@ try {
       const intersects = visible && Math.min(a.right,b.right) > Math.max(a.left,b.left) && Math.min(a.bottom,b.bottom) > Math.max(a.top,b.top);
       return { visible, intersects, position:s.position, flex:s.flex, input:{x:a.x,y:a.y,width:a.width,height:a.height}, clear:{x:b.x,y:b.y,width:b.width,height:b.height}, host:host.id||host.closest('section,dialog')?.id||host.className };
     })).filter(x => x.visible));
-    assert.ok(geometry.length >= 18, 'Expected visible clear buttons across all pages and modals; got ' + geometry.length);
+    assert.ok(geometry.length >= (applicationPageIds.length + 2) * 3, 'Expected visible clear buttons across every application page and modal; got ' + geometry.length);
     for (const item of geometry) {
       assert.equal(item.intersects, false, 'Clear button overlaps its paired input at ' + width + 'px / ' + direction + ': ' + JSON.stringify(item));
       assert.equal(item.position, 'static', 'Clear button must remain a static flex item: ' + JSON.stringify(item));

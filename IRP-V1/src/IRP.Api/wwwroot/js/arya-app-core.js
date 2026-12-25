@@ -213,7 +213,17 @@ const datePopup=$('datePickerPopup')||(()=>{
  (document.body||document.documentElement).appendChild(popup);
  return popup;
 })();function ensureDatePopup(){if(!datePopup.isConnected)(document.body||document.documentElement).appendChild(datePopup);return datePopup}let activeDateInput=null,activeDateMonth=null;
-function refreshDateControls(){document.querySelectorAll('.date-display').forEach(input=>{const hidden=document.querySelector('[data-date-value="'+input.dataset.dateKey+'"]');if(hidden?.value)input.value=jalaliInputValue(hidden.value);else if(!input.matches(':focus'))input.value=''});ensureDatePopup().classList.add('hidden')}
+/* وضعیت: همگام‌سازی مقدار تاریخ برنامه‌ای، اعتبارسنجی سفارشی DatePicker را نیز تازه می‌کند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+function refreshDateControls(){
+ document.querySelectorAll('.date-display').forEach(input=>{
+  const hidden=document.querySelector('[data-date-value="'+input.dataset.dateKey+'"]');
+  if(hidden?.value){
+   input.value=jalaliInputValue(hidden.value);
+   input.dispatchEvent(new Event('change',{bubbles:true}));
+  }else if(!input.matches(':focus'))input.value='';
+ });
+ ensureDatePopup().classList.add('hidden')
+}
 function jalaliInputValue(iso){const p=getCalendarParts(fromIsoDate(iso));return [p.year,p.month,p.day].map(x=>String(x).padStart(2,'0')).join('/')}
 function parseManualDate(value){
  const raw=String(value||'').trim().replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s+/g,'');

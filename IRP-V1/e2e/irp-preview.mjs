@@ -1031,8 +1031,15 @@ try {
     await page.waitForFunction(code => document.querySelector('#weightForm [name=deviceCode]')?.value === code, deviceCode);
     assert.equal(await page.locator('#weightForm [name=operationTime]').inputValue(), '13:45:27',
       'Editing a saved operation after reload must restore its seconds');
-    // Wait for the asynchronous row fetch to populate the edit form before changing its values.
-    await page.waitForFunction(code => document.querySelector('#weightForm [name=deviceCode]')?.value === code, deviceCode);
+    // Programmatic edit hydration must clear stale required/custom validity before submit.
+    const editFormValidity = await page.locator('#weightForm').evaluate(form => ({
+      valid: form.checkValidity(),
+      invalid: [...form.elements].filter(element => !element.checkValidity()).map(element => ({
+        name: element.name || element.id, value: element.value, message: element.validationMessage
+      }))
+    }));
+    assert.equal(editFormValidity.valid, true,
+      'Edited weight form must be valid before update: ' + JSON.stringify(editFormValidity.invalid));
     await page.locator('#weightForm [name=weight]').fill('12');
     const updateResponsePromise = page.waitForResponse(r => r.url().includes('/api/operations/weight/') && r.request().method() === 'PUT');
     await page.locator('#weightForm button[type=submit]').click();

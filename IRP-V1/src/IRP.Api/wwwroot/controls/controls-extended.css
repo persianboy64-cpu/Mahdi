@@ -581,3 +581,79 @@ html body :not(#_):is(.arya-control-entry,.arya-v2-combo-field,.arya-modern-fiel
  min-width:30px!important;
  height:30px!important;
 }
+
+
+/* وضعیت: اصلاح نهایی چیدمان پنل TimePicker؛ سه ستون ساعت/دقیقه/ثانیه و دکمه تأیید در پنجره مستقل، بدون تغییر سایر کنترل‌ها. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-modern-time{position:relative!important;overflow:visible!important}
+.arya-modern-time>.arya-time-panel{
+ display:grid!important;
+ grid-template-columns:repeat(3,minmax(44px,1fr))!important;
+ align-items:stretch!important;
+ justify-items:stretch!important;
+ gap:6px!important;
+ box-sizing:border-box!important;
+ width:min(270px,calc(100vw - 24px))!important;
+ max-width:calc(100vw - 24px)!important;
+ padding:8px!important;
+ position:absolute!important;
+ inset-inline-end:0!important;
+ top:calc(100% + 6px)!important;
+ z-index:2147483647!important;
+ direction:ltr!important;
+}
+.arya-modern-time>.arya-time-panel[hidden]{display:none!important}
+.arya-modern-time .arya-time-column{
+ display:grid!important;
+ grid-template-rows:18px 34px 38px 34px!important;
+ gap:3px!important;
+ width:auto!important;
+ min-width:0!important;
+}
+.arya-modern-time .arya-time-step{
+ display:grid!important;
+ place-items:center!important;
+ width:100%!important;
+ min-width:0!important;
+ min-height:34px!important;
+ padding:0!important;
+ border:1px solid var(--arya-control-border,#d0d5dd)!important;
+ border-radius:6px!important;
+ background:var(--arya-control-soft,#f2f4f7)!important;
+ color:var(--arya-control-ink,#344054)!important;
+ font:inherit!important;
+ font-size:17px!important;
+ line-height:1!important;
+ cursor:pointer!important;
+ touch-action:manipulation;
+}
+.arya-modern-time .arya-time-column output{
+ display:grid!important;
+ place-items:center!important;
+ min-width:0!important;
+ min-height:38px!important;
+ border:1px solid var(--arya-control-border,#d0d5dd)!important;
+ border-radius:6px!important;
+ background:var(--arya-control-bg,#fff)!important;
+ color:var(--arya-control-ink,#344054)!important;
+ font-variant-numeric:tabular-nums!important;
+ font-size:15px!important;
+}
+.arya-modern-time>.arya-time-panel .arya-time-accept{
+ grid-column:1/-1!important;
+ width:100%!important;
+ min-width:0!important;
+ min-height:38px!important;
+ margin-top:2px!important;
+ border:0!important;
+ border-radius:6px!important;
+ background:var(--arya-control-accent,#2563eb)!important;
+ color:#fff!important;
+ font:inherit!important;
+ cursor:pointer!important;
+ touch-action:manipulation;
+}
+@media(pointer:coarse){
+ .arya-modern-time .arya-time-step{min-height:38px!important;font-size:19px!important}
+ .arya-modern-time .arya-time-column{grid-template-rows:18px 38px 42px 38px!important}
+ .arya-modern-time .arya-time-column output{min-height:42px!important}
+}

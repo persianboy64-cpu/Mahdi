@@ -96,7 +96,7 @@ assert.ok(clientCode.includes("fetch('/app-info'"), 'Web and PWA must retrieve t
 assert.ok(apiCode.includes('app.MapGet("/app-info"'), 'API must expose read-only application version metadata.');
 assert.match(clientCode, /GET_APP_VERSION/, 'PWA must request the active installed shell version.');
 assert.ok(clientCode.includes("function formatJalaliYear(year){return new Intl.NumberFormat('fa-IR-u-nu-arabext',{useGrouping:false}).format(year)}"), 'Jalali year formatter must disable thousands grouping.');
-assert.match(controlsCode, /input\.title=measureContext\.measureText\(label\)\.width/, 'ComboBox must expose overflowing selected text through title.');
+assert.match(comboCode, /input\.title=measureContext\.measureText\(label\)\.width/, 'ComboBox must expose overflowing selected text through title.');
 assert.match(appCss, /\.toolbar\.arya-operation-filter\{[^}]*flex-wrap:nowrap/, 'Operation filter toolbars must stay on one row above the narrow breakpoint.');
 assert.match(appCss, /\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(#recordSearch\),\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(#hourSearch\)\{display:flex!important;flex:1 1 0!important;width:auto!important;min-width:280px!important;max-width:none!important/, 'Operation filter search field must take the remaining desktop toolbar width.');
 assert.ok(appCss.includes('min-width:280px!important') && coreCss.includes('font-size:12px!important;font-weight:400!important;line-height:18px!important') && controlsCss.includes('min-width:0!important'), 'Search fields must preserve desktop placeholder space and reset safely on mobile.');
@@ -181,7 +181,7 @@ assert.ok(controlsCode.includes('registerControl("date"'), 'Central date control
 assert.ok(controlsCode.includes('registerControl("time"'), 'Central time control registration is missing.');
 assert.ok(timeCode.includes('function enhanceTime('), 'Shared time picker implementation is missing.');
 assert.ok(timeCode.includes('["ساعت","دقیقه","ثانیه"]'), 'Custom time picker must support hours, minutes and seconds.');
-assert.ok(controlsCode.includes('arya-time-column'), 'Time picker must use the custom button-based spinner.');
+assert.ok(timeCode.includes('arya-time-column'), 'Time picker must use the custom button-based spinner.');
 assert.ok(html.includes('data-arya-list="pellas"') && html.includes('data-arya-list="base-categories-id"') && html.includes('data-arya-list="fuel-types"') && html.includes('data-arya-list="devices"') && html.includes('data-arya-list="contractors"') && html.includes('data-arya-list="base-mappings"'), 'All editable list groups must be connected to the custom controls.');
 assert.ok(apiCode.includes('/fuel/types/manage') && apiCode.includes('/fuel/types/{id:int}/status'), 'Fuel type management API is incomplete.');
 assert.ok(apiCode.includes('AddPolicy("ManagerOrAdmin"') && apiCode.includes('RequireAuthorization("ManagerOrAdmin")'), 'Fuel type management endpoints must require Admin or Manager role.');
@@ -224,7 +224,7 @@ assert.ok(controlsCss.includes('.arya-modern-listbox .arya-listbox-option'), 'Li
 assert.ok(listCode.includes('search.disabled=sel.disabled') && listCode.includes('item.disabled=sel.disabled||option.disabled'), 'ListBox disabled state must follow the native select and its options.');
 assert.ok(listCode.includes('normalizeControlText(search.value)'), 'ListBox search must normalize Persian and Arabic characters.');
 assert.ok(controlsCss.includes('.arya-modern-listbox.disabled') && controlsCss.includes('.arya-modern-listbox.arya-invalid'), 'ListBox disabled and invalid styles are missing.');
-assert.ok(controlsCss.includes('.arya-modern-combo .arya-combo-input') && controlsCode.includes('input.setAttribute("role","combobox")'), 'Direct-search ComboBox presentation is missing.');
+assert.ok(controlsCss.includes('.arya-modern-combo .arya-combo-input') && comboCode.includes('input.setAttribute("role","combobox")'), 'Direct-search ComboBox presentation is missing.');
 assert.ok(controlsCode.includes(':not([data-arya-internal])'), 'Central registry must exclude internal control widgets.');
 
 

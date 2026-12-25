@@ -24,7 +24,7 @@ assert.ok(applicationPageIds.length >= 10, 'Could not discover all application p
 assert.equal((html.match(/class="toolbar arya-operation-filter"/g) || []).length, 2, 'Weight and hours filters must use the single-row responsive toolbar.');
 assert.match(html, /class="field finance-category-field"/, 'Finance category must have the widened field layout.');
 assert.match(appDashboard, /function formatJalaliYear\(year\)\{return new Intl\.NumberFormat\('fa-IR-u-nu-arabext',\{useGrouping:false\}\)\.format\(year\)\}/, 'Jalali year formatter must disable thousands grouping.');
-assert.match(controls, /input\.title=measureContext\.measureText\(label\)\.width/, 'ComboBox must expose the full selected label as a title when it overflows.');
+assert.match(comboModule, /input\.title=measureContext\.measureText\(label\)\.width/, 'ComboBox must expose the full selected label as a title when it overflows.');
 assert.match(appCss, /\.toolbar.arya-operation-filter\{[^}]*flex-wrap:nowrap/, 'Operation filter toolbars must stay on one row at desktop widths.');
 assert.match(appCss, /\.toolbar.arya-operation-filter>\.arya-modern-field:has\(#recordSearch\),\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(#hourSearch\)\{display:flex!important;flex:1 1 0!important;width:auto!important;min-width:280px!important;max-width:none!important/, 'Operation filter search must fill the remaining desktop toolbar width.');
 assert.match(appCss, /\.toolbar.arya-operation-filter>\.date-control\{[^}]*min-width:130px/, 'Operation filter dates must have a 130px minimum width.');

@@ -710,7 +710,7 @@ try {
         devices:!!document.querySelector('#dashDeviceChart svg'),daily:!!document.querySelector('#dashDaily svg')};
     });
     // وضعیت: C2؛ نسخه موتور نمودار پس از اصلاح ارتفاع دیالوگ موبایل به ۱.۳.۲ ارتقا یافته است.
-     assert.equal(charts.engine,'1.3.2','Dashboard must load the shared chart engine with deep settings support');
+     assert.equal(charts.engine,'1.4.0','Dashboard must load the shared chart engine with deep settings support');
     assert.ok(charts.fuel&&charts.fuelPaths>=5&&charts.fuelNeedle,'Fuel gauge must use the shared reference gauge chart');
     assert.ok(charts.fuelLabels.includes('E')&&charts.fuelLabels.includes('F'),'Fuel gauge must show E/F marks');
     assert.equal(charts.trend,1,'Monthly weight and services trends must be merged into one chart.');

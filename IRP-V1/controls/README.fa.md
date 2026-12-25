@@ -11,7 +11,7 @@
 AryaControls.refresh()، AryaControls.modules()، AryaControls.validate(element)، AryaControls.configureDate(adapter)، AryaControls.configureLists(provider) و AryaControls.text.init/get/set/destroy.
 
 ## DatePicker مستقل
-DatePicker بدون Adapter خارجی کار می‌کند: تبدیل و اعتبارسنجی تاریخ شمسی، نمایش ماه‌های فارسی، هفته با شروع شنبه، انتخاب روز، جابه‌جایی ماه، امروز، پاک‌کردن و افزایش/کاهش یک‌روزه در خود ماژول date.js انجام می‌شود. برای تبدیل تاریخ از تقویم Persian در Intl مرورگر استفاده می‌شود؛ به API، فایل یا runtime آریا وابسته نیست.
+DatePicker بدون Adapter خارجی و بدون وابستگی به Intl یا API تقویم مرورگر کار می‌کند: الگوریتم تبدیل شمسی/میلادی، تشخیص کبیسه، اعتبارسنجی روزهای ماه، نمایش ماه‌های فارسی، هفته با شروع شنبه، انتخاب روز، جابه‌جایی ماه، امروز، پاک‌کردن و افزایش/کاهش یک‌روزه همگی در خود ماژول date.js پیاده‌سازی شده‌اند. فقط قابلیت‌های پایه JavaScript و DOM مرورگر برای نمایش و تعامل رابط لازم است؛ هیچ موتور یا سرویس تقویم مرورگر فراخوانی نمی‌شود.
 
 برای اتصال اختیاری به موتور تقویم میزبان می‌توان AryaControls.configureDate(adapter) را فراخوانی کرد. قرارداد Adapter شامل parse(text)، format(canonical) و commit(input) است؛ parse مقدار canonical یا null برمی‌گرداند، format مقدار نمایشی می‌سازد و commit ورودی را اعتبارسنجی و فیلد مخفی متناظر با data-date-value را به‌روزرسانی می‌کند. متد step(input, delta) اختیاری است. اگر Adapter تنظیم نشود، پیاده‌سازی داخلی به‌صورت کامل استفاده می‌شود.
 

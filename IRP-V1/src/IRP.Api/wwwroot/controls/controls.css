@@ -1,8 +1,70 @@
-/* وضعیت: توکن‌ها و استایل پایه کنترل‌های مستقل آریا؛ این فایل بدون وابستگی به پوسته برنامه قابل استفاده است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
-:root{--arya-control-border:#d0d5dd;--arya-control-accent:#2563eb;--arya-control-soft:#f2f4f7;--arya-control-ink:#344054;--arya-control-muted:#667085;--arya-control-bg:#fff}
-.arya-modern-field{box-sizing:border-box!important;display:flex!important;align-items:center!important;position:relative!important;min-width:0!important;width:100%!important;height:40px!important;padding:0 4px!important;border:1px solid var(--arya-control-border)!important;border-radius:8px!important;background:var(--arya-control-bg)!important;color:var(--arya-control-ink)!important;font:inherit!important}
-.arya-modern-field:focus-within{border-color:var(--arya-control-accent)!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--arya-control-accent) 18%,transparent)!important}
-.arya-modern-field input:not([type=checkbox]):not([type=radio]),.arya-modern-field textarea{box-sizing:border-box!important;display:block!important;flex:1 1 0!important;width:0!important;min-width:0!important;max-width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:0 8px!important;border:0!important;border-radius:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:inherit!important;font:inherit!important;line-height:1.5!important}
-.arya-modern-field input:focus,.arya-modern-field textarea:focus{border:0!important;outline:0!important;box-shadow:none!important}.arya-modern-field input.ltr{direction:ltr!important;text-align:left!important}
-button.arya-clear{box-sizing:border-box!important;position:static!important;inset:auto!important;transform:none!important;display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 30px!important;width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;margin:0!important;padding:0!important;border:1px solid transparent!important;border-radius:6px!important;background:transparent!important;color:var(--arya-control-ink)!important;font-family:inherit!important;font-size:18px!important;font-weight:400!important;line-height:1!important;cursor:pointer!important}
-button.arya-clear:hover,button.arya-clear:focus-visible{border-color:var(--arya-control-muted)!important;background:var(--arya-control-soft)!important;outline:0!important}button.arya-clear[hidden]{display:none!important}.arya-field-message{display:block!important;min-height:0!important;margin:4px 2px 0!important;color:#d92d20!important;font-size:11px!important;line-height:1.5!important}.arya-field-message:empty{display:none!important}.arya-modern-field.arya-invalid{border-color:#d92d20!important}.arya-modern-field.arya-invalid:focus-within{box-shadow:0 0 0 1px #d92d2026!important}
+/* وضعیت: استایل و توکن‌های پایه TextBox و پاک‌کننده به هسته مستقل منتقل شده‌اند؛ قوانین ویژه Combo/List/Date/Time در modern-controls-v2.css باقی می‌مانند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: استایل‌های مخصوص عملیات از کتابخانه مستقل جدا شده‌اند؛ این فایل فقط استایل کنترل‌های مشترک را نگه می‌دارد. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: C1 نهایی؛ چیدمان پایه TextBox فقط در یک بلوک تعریف شده است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: تنها چیدمان مجاز ModernTextBox؛ host فلکس، ورودی منعطف و پاک‌کننده بدون هم‌پوشانی. */
+.arya-modern-field{box-sizing:border-box;display:flex;align-items:center;position:relative;min-width:0;width:100%;height:40px;padding:0 4px;border:1px solid var(--arya-control-border,#d0d5dd);border-radius:8px;background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);font:inherit;transition:border-color .15s,box-shadow .15s}
+
+.arya-modern-field:focus-within{border-color:var(--arya-control-accent,#2563eb);box-shadow:0 0 0 1px color-mix(in srgb,var(--arya-control-accent,#2563eb) 18%,transparent)}
+
+.arya-modern-field input:not([type=checkbox]):not([type=radio]),.arya-modern-field textarea{box-sizing:border-box;flex:1 1 0;width:0;min-width:0;max-width:100%;height:100%;min-height:0;margin:0;padding:0 8px;border:0;border-radius:0;outline:0;box-shadow:none;background:transparent;color:inherit;font:inherit;line-height:1.5}
+
+.arya-modern-field input:focus,.arya-modern-field textarea:focus{border:0;outline:0;box-shadow:none}
+
+.arya-modern-field input.ltr{direction:ltr;text-align:left}
+
+.arya-modern-field input[readonly],.arya-modern-field input:disabled,.arya-modern-field textarea:disabled{background:transparent;color:var(--arya-control-muted,#667085);opacity:.8}
+
+.arya-clear{
+ box-sizing:border-box!important;position:static!important;inset:auto!important;transform:none!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 30px!important;
+ width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;
+ margin:0!important;padding:0!important;border:1px solid transparent!important;border-radius:6px!important;
+ background:transparent!important;color:var(--arya-control-ink,#344054)!important;
+ font-family:inherit!important;font-size:18px!important;font-weight:400!important;line-height:1!important;cursor:pointer!important;
+}
+
+.arya-clear[hidden]{display:none!important}
+
+.arya-clear:hover:not(:disabled),.arya-clear:focus-visible{border-color:var(--arya-control-muted,#98a2b3)!important;background:var(--arya-control-soft,#f2f4f7)!important;outline:0!important}
+
+.arya-clear:disabled{opacity:.35!important;cursor:default!important}
+
+.arya-modern-field:has(textarea){height:auto;min-height:64px;align-items:stretch}
+
+.arya-modern-field.arya-invalid{border-color:#d92d20}
+
+
+:root{--arya-control-bg:#fff;--arya-control-ink:#344054;--arya-control-border:#d0d5dd;--arya-control-soft:#f2f4f7;--arya-control-muted:#667085;--arya-control-accent:#2563eb}
+
+:root[data-theme="dark"]{--arya-control-bg:var(--input-bg,#152235);--arya-control-ink:var(--ink,#e6edf7);--arya-control-border:var(--line,#344256);--arya-control-soft:var(--surface-soft,#202e42);--arya-control-muted:#9aa9bd;--arya-control-accent:var(--blue,#5b8cff)}
+
+.arya-modern-field.arya-invalid input{border-color:#d92d20}
+
+
+
+
+/* وضعیت: پیام خطای درون‌فرمی کنترل‌ها مطابق مرجع ModernControls؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-field-message{display:block!important;box-sizing:border-box!important;width:100%!important;min-height:18px!important;margin:0!important;padding:0 2px!important;color:#d92d20!important;font-size:12px!important;font-weight:400!important;line-height:18px!important;text-align:right!important;white-space:normal!important}
+
+.arya-field-message:empty{color:transparent!important}
+
+
+/* وضعیت: دکمه‌ی اختیاری افزودن در ModernTextBox مطابق ShowAdd در مرجع C#؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-modern-field .arya-text-add{flex:0 0 30px;width:30px;height:30px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--arya-control-ink);font:inherit;font-size:18px;cursor:pointer}
+
+.arya-modern-field .arya-text-add:hover:not(:disabled),.arya-modern-field .arya-text-add:focus-visible{border-color:var(--arya-control-muted);background:var(--arya-control-soft)}
+
+.arya-modern-field .arya-text-add:disabled{opacity:.35;cursor:default}
+
+
+
+/* وضعیت: پوسته‌ی یکپارچه‌ی کنترل‌های مدرن نسخه ۲؛ هم‌تراز با ModernControls.cs و controls.html. تغییر این بخش نیازمند تأیید است. */
+:root{
+ --arya-v2-bg:var(--arya-control-bg,#fff);
+ --arya-v2-ink:var(--arya-control-ink,#344054);
+ --arya-v2-line:var(--arya-control-border,#d0d5dd);
+ --arya-v2-soft:var(--arya-control-soft,#f2f4f7);
+ --arya-v2-muted:var(--arya-control-muted,#667085);
+ --arya-v2-accent:var(--arya-control-accent,#2563eb);
+ --arya-v2-error:#d92d20;
+}

@@ -10,12 +10,13 @@ modules.date=function(context){
  const formatter=new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn",{year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"});
  const latin=value=>String(value??"").replace(/[۰-۹٠-٩]/g,c=>{const n=c.charCodeAt(0);return String(n>=0x660&&n<=0x669?n-0x660:n-0x6f0)});
  const utcIso=date=>date.getUTCFullYear()+"-"+String(date.getUTCMonth()+1).padStart(2,"0")+"-"+String(date.getUTCDate()).padStart(2,"0");
+ const localIso=()=>{const d=new Date();return utcIso(new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())))};
  const fromIso=iso=>{const m=String(iso||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return null;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return d.getUTCFullYear()===+m[1]&&d.getUTCMonth()+1===+m[2]&&d.getUTCDate()===+m[3]?d:null};
  const parts=date=>{const p={};formatter.formatToParts(date).forEach(x=>{if(x.type==="year"||x.type==="month"||x.type==="day")p[x.type]=Number(x.value)});return p};
  const jalaliFromIso=iso=>{const date=fromIso(iso);return date?parts(date):null};
  function isoFromJalali(year,month,day){
   if(!Number.isInteger(year)||year<1||year>9377||!Number.isInteger(month)||month<1||month>12||!Number.isInteger(day)||day<1||day>31)return null;
-  const guess=new Date(Date.UTC(year+621,month-1,21));
+  const guess=new Date(Date.UTC(year+621,month+1,21));
   for(let offset=-5;offset<=5;offset++){const d=new Date(guess.getTime()+offset*86400000),p=parts(d);if(p.year===year&&p.month===month&&p.day===day)return utcIso(d)}
   return null;
  }
@@ -27,7 +28,7 @@ modules.date=function(context){
   else{
    const a=raw.split(/[\\/.-]/);
    if(a.some(x=>!/^\d{1,4}$/.test(x)))return null;
-   const today=parts(new Date());
+   const today=jalaliFromIso(localIso());
    if(a.length===1){y=today.year;m=today.month;d=+a[0]}
    else if(a.length===2){y=today.year;d=+a[0];m=+a[1]}
    else if(a.length===3){if(a[0].length===4){y=+a[0];m=+a[1];d=+a[2]}else{d=+a[0];m=+a[1];y=+a[2]}}
@@ -97,7 +98,7 @@ modules.date=function(context){
   const open=()=>{
    if(input.disabled||input.readOnly||externalButton)return;
    if(!popup){popup=document.createElement("div");popup.className="arya-date-popup";popup.hidden=true;popup.setAttribute("role","dialog");popup.setAttribute("aria-label","تقویم شمسی");document.body.appendChild(popup)}
-   anchorIso=selectedIso()||utcIso(new Date());render();popup.hidden=false;closed=false;position();
+   anchorIso=selectedIso()||localIso();render();popup.hidden=false;closed=false;position();
   };
   const select=iso=>{
    const a=adapter(),h=hidden();

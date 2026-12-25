@@ -4,6 +4,11 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 
 const baseURL = (process.env.IRP_BASE_URL || 'https://irp-v1-preview.onrender.com').replace(/\/$/, '');
+const healthResponse = await fetch(baseURL + '/health/ready');
+assert.equal(healthResponse.status, 200, 'Preview API readiness endpoint must return HTTP 200.');
+const healthPayload = await healthResponse.json();
+assert.equal(healthPayload.status, 'ready', 'Preview API must be ready.');
+assert.equal(healthPayload.database, 'connected', 'Preview PostgreSQL must be connected.');
 const runTag = 'E2E_' + Date.now();
 const errors = [];
 const checks = [];
@@ -336,6 +341,7 @@ async function seedPersistentDemoData() {
         deviceCode: device.code,
         baseName: '',
         baseCategoryName: demoCategories[i % demoCategories.length].name,
+        cargoType: prefix + 'نوع_بار_' + String((i % 5) + 1).padStart(2, '0'),
         weight: 18 + (i % 23),
         services: 1 + (i % 3),
         sourceReference

@@ -1,5 +1,5 @@
-/* وضعیت: کش پوسته آریا نسخه ۶۲؛ هسته مشترک و TextBox مستقل در precache ماژول‌ها ثبت شده‌اند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
-const CACHE_NAME = 'arya-shell-v62';
+/* وضعیت: کش پوسته آریا نسخه ۶۳؛ هسته مشترک و TextBox مستقل در precache ماژول‌ها ثبت شده‌اند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+const CACHE_NAME = 'arya-shell-v63';
 const API_CACHE = 'arya-api-v11';
 const DB_NAME = 'arya-offline-queue';
 const DB_VERSION = 2;

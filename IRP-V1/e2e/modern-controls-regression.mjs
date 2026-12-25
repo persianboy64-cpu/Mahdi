@@ -278,9 +278,11 @@ try {
   await verifyClearGeometry(390, 'ltr');
   await page.screenshot({ path: 'artifacts/modern-controls/clear-after-390-ltr.png', fullPage: true, animations: 'disabled' });
   await verifyClearGeometry(390, 'rtl');
+  await page.screenshot({ path: 'artifacts/modern-controls/clear-after-390-rtl.png', fullPage: true, animations: 'disabled' });
   await verifyClearGeometry(1280, 'ltr');
   await page.screenshot({ path: 'artifacts/modern-controls/clear-after-1280-ltr.png', fullPage: true, animations: 'disabled' });
   await verifyClearGeometry(1280, 'rtl');
+  await page.screenshot({ path: 'artifacts/modern-controls/clear-after-1280-rtl.png', fullPage: true, animations: 'disabled' });
   // Include the real chart-settings modal and its Modern Controls-enhanced fields in the same geometry audit.
   await page.evaluate(() => document.querySelector('#chartDonut > .arya-chart-settings-trigger')?.click());
   await page.locator('#aryaChartSettingsDialog[open]').waitFor();

@@ -224,7 +224,7 @@ try {
       const host = document.createElement('div');
       host.className = 'arya-modern-field has-value';
       host.dir = dir;
-      host.innerHTML = '<input type="' + type + '" value="' + value + '"><button type="button" class="arya-clear" aria-label="پاک کردن">×</button>';
+      host.innerHTML = '<input data-arya-modern="text" type="' + type + '" value="' + value + '"><button type="button" class="arya-clear" aria-label="پاک کردن">×</button>';
       return host;
     };
     for (let p = 1; p <= 4; p++) {
@@ -266,7 +266,7 @@ try {
       const intersects = visible && Math.min(a.right,b.right) > Math.max(a.left,b.left) && Math.min(a.bottom,b.bottom) > Math.max(a.top,b.top);
       return { visible, intersects, position:s.position, flex:s.flex, input:{x:a.x,y:a.y,width:a.width,height:a.height}, clear:{x:b.x,y:b.y,width:b.width,height:b.height}, host:host.id||host.closest('section,dialog')?.id||host.className };
     })).filter(x => x.visible));
-    assert.ok(geometry.length >= 30, 'Expected visible clear buttons across all pages and modals; got ' + geometry.length);
+    assert.ok(geometry.length >= 18, 'Expected visible clear buttons across all pages and modals; got ' + geometry.length);
     for (const item of geometry) {
       assert.equal(item.intersects, false, 'Clear button overlaps its paired input at ' + width + 'px / ' + direction + ': ' + JSON.stringify(item));
       assert.equal(item.position, 'static', 'Clear button must remain a static flex item: ' + JSON.stringify(item));

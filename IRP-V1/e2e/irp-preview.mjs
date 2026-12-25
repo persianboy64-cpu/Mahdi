@@ -336,7 +336,6 @@ async function seedPersistentDemoData() {
         deviceCode: device.code,
         baseName: '',
         baseCategoryName: demoCategories[i % demoCategories.length].name,
-        workGroup: ['استخراج', 'بارگیری', 'حمل', 'دپو'][i % 4],
         weight: 18 + (i % 23),
         services: 1 + (i % 3),
         sourceReference

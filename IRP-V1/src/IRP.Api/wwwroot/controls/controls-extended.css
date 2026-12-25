@@ -511,7 +511,7 @@ html body :not(#_):is(.arya-control-entry,.arya-v2-combo-field,.arya-modern-fiel
 
 /* وضعیت: DatePicker شمسی مستقل؛ تقویم گرافیکی، ناوبری ماه، روزهای هفته و حالت انتخاب در کتابخانه کنترل‌ها پیاده‌سازی شده‌اند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 .arya-date-host{position:relative;display:flex;align-items:center;gap:4px;width:100%;min-width:0;height:40px}
-.arya-date-host>.date-display{box-sizing:border-box;flex:1 1 0;width:1%;min-width:0;height:40px;padding:0 8px;border:1px solid var(--arya-control-border,#d0d5dd);border-radius:8px;background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);font:inherit;text-align:center;direction:ltr}
+.arya-date-host>.date-display{box-sizing:border-box;flex:1 1 0;width:1%;min-width:0;height:40px;padding:0 8px 0 36px;border:1px solid var(--arya-control-border,#d0d5dd);border-radius:8px;background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);font:inherit;text-align:right;direction:ltr}
 .arya-date-host>.date-display:focus{outline:0;border-color:var(--arya-control-accent,#2563eb);box-shadow:0 0 0 1px color-mix(in srgb,var(--arya-control-accent,#2563eb) 18%,transparent)}
 .arya-date-host>.arya-date-trigger{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--arya-control-ink,#344054);font-size:19px;cursor:pointer}
 .arya-date-host>.arya-date-trigger:hover,.arya-date-host>.arya-date-trigger:focus-visible{border-color:var(--arya-control-border,#d0d5dd);background:var(--arya-control-soft,#f2f4f7);outline:0}

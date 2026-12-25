@@ -541,7 +541,7 @@ function controlRoot(el){
 }
 function textNodes(root,mode){
  if(!root)return;
- const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&!n.parentElement.closest("script,style,textarea")?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&!n.parentElement.closest("script,style,textarea,select")?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
  let n;while(n=walker.nextNode())n.nodeValue=format(n.nodeValue,mode);
 }
 function formatInput(input,mode){

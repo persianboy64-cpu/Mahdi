@@ -1256,7 +1256,9 @@ try {
 
   await check('Appearance modes, skins and operating-system contrast preferences', async () => {
     const original = await page.evaluate(() => ({ mode: localStorage.getItem('irp_theme_mode') || 'system', skin: localStorage.getItem('irp_theme_skin') || 'ocean' }));
+    await go('weight');
     const dateInput = page.locator('#weightForm .date-display').first();
+    await dateInput.waitFor({state:'visible'});
     const dateOpen = dateInput.locator('xpath=..').locator('.date-open-btn');
     const verifyDateSurface = async label => {
       const expected = await page.evaluate(() => { const probe=document.createElement('span');probe.style.cssText='position:fixed;visibility:hidden;background-color:var(--arya-control-bg);color:var(--arya-control-ink)';document.documentElement.appendChild(probe);const s=getComputedStyle(probe),result={bg:s.backgroundColor,ink:s.color};probe.remove();return result; });

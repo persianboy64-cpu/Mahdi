@@ -1,4 +1,4 @@
-/* وضعیت: DatePicker مستقل؛ parser مشترک تاریخ شمسی، تفسیر D/M/YY با قرن ۱۴۰۰ و جای‌گیری موبایل فعال است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: DatePicker مستقل؛ parser واحد تاریخ شمسی و همگام‌سازی توکن‌های پوسته با Popup تقویم خارج از بدنه میزبان فعال است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (function(){
 "use strict";
 const modules=window.AryaControlModules=window.AryaControlModules||{};
@@ -155,6 +155,7 @@ modules.date=function(context){
   const open=()=>{
    if(input.disabled||input.readOnly||externalButton)return;
    if(!popup){popup=document.createElement("div");popup.className="arya-date-popup";popup.hidden=true;popup.setAttribute("role","dialog");popup.setAttribute("aria-label","تقویم شمسی");document.body.appendChild(popup)}
+   Core?.syncControlTheme?.(input,popup);
    anchorIso=selectedIso()||localIso();render();popup.hidden=false;position();
   };
   const select=iso=>{

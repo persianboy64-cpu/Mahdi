@@ -228,6 +228,7 @@ function aryaDialog(kind,message,options={}){
   ok.onclick=e=>{e.preventDefault();submit()};
   cancel.onclick=()=>{dialog.close();finish(kind==='confirm'?false:null)};
   dialog.onclose=()=>finish(kind==='confirm'?false:null);
+  window.AryaControlsCore?.syncControlTheme?.(document.activeElement,dialog);
   dialog.showModal();
   if(kind==='prompt'){input.focus();input.select()}else ok.focus();
  });

@@ -180,7 +180,7 @@ let storageAdapter=null,controlsAdapter=null;
 function configureChartEngine(options={}){
  if(Object.prototype.hasOwnProperty.call(options,'storage'))storageAdapter=options.storage||null;
  if(Object.prototype.hasOwnProperty.call(options,'controls'))controlsAdapter=options.controls||null;
- return {version:'1.4.0'};
+ return {version:'1.4.1'};
 }
 function activeStorage(){
  if(storageAdapter)return storageAdapter;
@@ -416,5 +416,5 @@ if(typeof MutationObserver!=='undefined'&&typeof document!=='undefined'){
  });
  themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-skin']});
 }
-window.AryaChartEngine={version:'1.4.0',defaults,configure:configureChartEngine,init:renderThemedChart,render:renderThemedChart,get:getChart,set:setChart,updateData:updateChartData,resize:resizeChart,destroy:destroyChart};
+window.AryaChartEngine={version:'1.4.1',defaults,configure:configureChartEngine,init:renderThemedChart,render:renderThemedChart,get:getChart,set:setChart,updateData:updateChartData,resize:resizeChart,destroy:destroyChart};
 })();

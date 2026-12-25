@@ -1,4 +1,4 @@
-/* وضعیت: S2.4 ـ منبع داده کنترل از طریق List Provider میزبان تزریق می‌شود؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: S2.4 ـ ListBox مستقل با حفظ گزینه‌های ثابت HTML و انتخاب‌ها هنگام Refresh؛ منبع داده از طریق List Provider تزریق می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (function(){"use strict";const modules=window.AryaControlModules=window.AryaControlModules||{};modules.listbox=function(context){const {mark,dispatch,Core,createClearButton,attachMessage,latinDigits,normalizeControlText}=context;const listProvider=()=>context.getListProvider?.()||null;
 function enhanceListBox(sel){
  if(sel.hasAttribute(mark))return;
@@ -18,8 +18,30 @@ function enhanceListBox(sel){
  const managerButton=(label,title,cls,fn)=>{const b=document.createElement("button");b.type="button";b.className="arya-list-action "+cls;b.textContent=label;b.title=title;b.setAttribute("aria-label",title);b.setAttribute("data-arya-internal","true");b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();fn()});return b};
  const validate=()=>{const hasSelection=[...sel.selectedOptions].some(x=>x.value!=="");const error=sel.required&&(multi?!hasSelection:!sel.value)?"حداقل یک مورد انتخاب کنید":"";message.textContent=error;host.classList.toggle("arya-invalid",!!error);entry.classList.toggle("arya-invalid",!!error);search.setAttribute("aria-invalid",String(!!error));return !error};
  const sync=()=>{search.disabled=sel.disabled;add.hidden=!managerKey||!listProvider()?.canManage?.();add.disabled=sel.disabled||!search.value.trim();clear.hidden=!search.value&&![...sel.selectedOptions].some(x=>x.value!=="");clear.disabled=sel.disabled;search.setAttribute("aria-disabled",String(sel.disabled));list.setAttribute("aria-disabled",String(sel.disabled));list.hidden=sel.disabled;host.classList.toggle("disabled",sel.disabled);entry.classList.toggle("has-value",!!search.value);validate()};
- /* وضعیت: همگام‌سازی ListBox با API؛ انتخاب‌های قبلی با مقدار یا متن گزینه حفظ می‌شوند تا بازخوانی داده‌ها انتخاب چندگانه را پاک نکند. */
- const refreshManager=async()=>{if(!managerKey||!listProvider())return;const id=++version;const selected=[...sel.selectedOptions].map(x=>({value:String(x.value),label:normalizeControlText(x.textContent)}));const rows=await listProvider().load(managerKey);if(id!==version)return;managerRows=rows||[];const placeholder=sel.querySelector("option[value='']")?.textContent||"";sel.innerHTML=placeholder?'<option value="">'+placeholder+'</option>':'';managerRows.forEach(x=>{const o=document.createElement("option");o.value=String(x.value);o.textContent=x.label;o.disabled=x.disabled===true;const label=normalizeControlText(x.label);o.selected=selected.some(s=>s.value===o.value||(s.label&&s.label===label));sel.appendChild(o)});draw()};
+ /* وضعیت: بازخوانی ListBox فقط گزینه‌های ساخته‌شده از منبع داده را جایگزین می‌کند؛ گزینه‌های ثابت HTML و انتخاب‌های قبلی حفظ می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+ const refreshManager=async()=>{
+  if(!managerKey||!listProvider())return;
+  const id=++version;
+  const selected=[...sel.selectedOptions].map(x=>({value:String(x.value),label:normalizeControlText(x.textContent)}));
+  const rows=await listProvider().load(managerKey);
+  if(id!==version)return;
+  managerRows=rows||[];
+  sel.querySelectorAll("option[data-arya-managed-option]").forEach(option=>option.remove());
+  const existingValues=new Set(Array.from(sel.options,option=>String(option.value)));
+  managerRows.forEach(x=>{
+   const value=String(x.value);
+   if(existingValues.has(value))return;
+   const option=document.createElement("option");
+   option.value=value;option.textContent=String(x.label??"");option.disabled=x.disabled===true;
+   option.setAttribute("data-arya-managed-option","true");
+   sel.appendChild(option);existingValues.add(value);
+  });
+  Array.from(sel.options).forEach(option=>{
+   const value=String(option.value),label=normalizeControlText(option.textContent);
+   option.selected=selected.some(item=>item.value===value&&(value!==""||item.label===label));
+  });
+  draw();
+ };
  const draw=()=>{
   sync();const query=normalizeControlText(search.value);list.replaceChildren();
 

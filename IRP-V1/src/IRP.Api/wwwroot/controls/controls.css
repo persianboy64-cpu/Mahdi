@@ -6,7 +6,9 @@
 
 .arya-modern-field:focus-within{border-color:var(--arya-control-accent,#2563eb);box-shadow:0 0 0 1px color-mix(in srgb,var(--arya-control-accent,#2563eb) 18%,transparent)}
 
-.arya-modern-field input:not([type=checkbox]):not([type=radio]),.arya-modern-field textarea{box-sizing:border-box;flex:1 1 0;width:0;min-width:0;max-width:100%;height:100%;min-height:0;margin:0;padding:0 8px;border:0;border-radius:0;outline:0;box-shadow:none;background:transparent;color:inherit;font:inherit;line-height:1.5}
+/* وضعیت: ساختار ورودی TextBox در برابر CSS میزبان مقاوم است؛ مقادیر ظاهری مرجع حفظ می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-modern-field input:not([type=checkbox]):not([type=radio]){box-sizing:border-box!important;flex:1 1 0!important;width:0!important;min-width:0!important;max-width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:0 8px!important;border:0!important;border-radius:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:inherit!important;font:inherit!important;line-height:1.5!important}
+.arya-modern-field textarea{box-sizing:border-box;flex:1 1 0;width:0;min-width:0;max-width:100%;height:100%;min-height:0;margin:0;padding:0 8px;border:0;border-radius:0;outline:0;box-shadow:none;background:transparent;color:inherit;font:inherit;line-height:1.5}
 
 .arya-modern-field input:focus,.arya-modern-field textarea:focus{border:0;outline:0;box-shadow:none}
 

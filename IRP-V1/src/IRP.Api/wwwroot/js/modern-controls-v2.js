@@ -1,4 +1,4 @@
-/* وضعیت: ماژول ComboBox و ListBox آریا؛ TextBox به controls/text.js منتقل شده و هسته clear/message از controls/core.js دریافت می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: هماهنگ‌کننده رجیستری کنترل‌های آریا؛ ComboBox، ListBox، DatePicker و TimePicker از ماژول‌های مستقل controls/* بارگذاری می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (()=>{
 "use strict";
 const mark="data-arya-modern";
@@ -22,100 +22,7 @@ function scoreControlOption(label,query){
  const at=a.indexOf(q);
  return at>=0?3+at/1000:-1;
 }
-function enhanceSelect(sel){
- if(sel.hasAttribute(mark))return;
- sel.setAttribute(mark,"combo");sel.tabIndex=-1;
- const host=document.createElement("span");host.className="arya-modern-combo";
- sel.parentNode.insertBefore(host,sel);host.appendChild(sel);
- const input=document.createElement("input");input.type="text";input.className="arya-combo-input";
- input.autocomplete="off";input.spellcheck=false;input.placeholder="برای جستجو حروف یا عدد تایپ کنید…";
- input.setAttribute("role","combobox");input.setAttribute("aria-autocomplete","list");input.setAttribute("aria-expanded","false");
- input.setAttribute("aria-label",sel.getAttribute("aria-label")||sel.getAttribute("name")||"جستجو و انتخاب");
- const entry=document.createElement("div");entry.className="arya-control-entry";
- const add=document.createElement("button");add.type="button";add.className="arya-control-action arya-control-add";add.textContent="+";add.title="افزودن";add.setAttribute("aria-label","افزودن مورد");add.setAttribute("data-arya-internal","true");
- const clear=createClearButton("خالی کردن");
- entry.append(add,input,clear);
- const popup=document.createElement("div");popup.className="arya-combo-popup";popup.setAttribute("role","listbox");
- host.append(entry,popup);const message=attachMessage(host);
- const managerKey=sel.dataset.aryaList||"";let managerRows=[],shown=[],active=-1,request=0;
- const managerButton=(label,title,cls,fn)=>{const b=document.createElement("button");b.type="button";b.className="arya-list-action "+cls;b.textContent=label;b.title=title;b.setAttribute("aria-label",title);b.setAttribute("data-arya-internal","true");b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();fn()});return b};
- const selectedText=()=>((sel.options[sel.selectedIndex]||{}).text||"").trim();
- const validate=()=>{const error=sel.required&&!sel.value?"انتخاب این مورد الزامی است":"";message.textContent=error;host.classList.toggle("arya-invalid",!!error);entry.classList.toggle("arya-invalid",!!error);input.setAttribute("aria-invalid",String(!!error));return !error};
- /* وضعیت: متن کامل گزینه انتخاب‌شده هنگام سرریز در راهنمای شناور نمایش داده می‌شود؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
- const measureCanvas=document.createElement("canvas"),measureContext=measureCanvas.getContext("2d");
- const syncTitle=()=>{const label=selectedText();if(!label){input.removeAttribute("title");return}if(!measureContext){input.title=label;return}measureContext.font=getComputedStyle(input).font;input.title=measureContext.measureText(label).width>Math.max(0,input.clientWidth-16)?label:""};
- const sync=()=>{if(document.activeElement!==input&&!host.classList.contains("open"))input.value=selectedText();syncTitle();input.disabled=sel.disabled;add.hidden=!managerKey||!window.AryaModernControls?.listProvider?.canManage?.();add.disabled=sel.disabled||!input.value.trim();clear.hidden=!input.value&&!sel.value;clear.disabled=sel.disabled;entry.classList.toggle("has-value",!!input.value);input.setAttribute("aria-required",String(sel.required));input.setAttribute("aria-disabled",String(sel.disabled));if(input.getAttribute("aria-invalid")==="true")validate();};
- const close=()=>{host.classList.remove("open");input.setAttribute("aria-expanded","false");active=-1;};
- const choose=index=>{const item=shown[index];if(!item)return;sel.selectedIndex=item.index;dispatch(sel,"input");dispatch(sel,"change");input.value=selectedText();close();input.focus();};
- const render=()=>{
-  const query=input.value,options=Array.from(sel.options).map((o,index)=>({o,index,label:o.textContent.trim(),managed:managerRows.find(x=>String(x.value)===String(o.value))})).filter(x=>(managerKey||!x.o.disabled)&&x.label);
-  shown=(query?options.map(x=>({...x,rank:scoreControlOption(x.label,query)})).filter(x=>x.rank>=0).sort((a,b)=>a.rank-b.rank||a.index-b.index):options).slice(0,100);
-  popup.replaceChildren();active=-1;
-  if(!shown.length){const empty=document.createElement("div");empty.className="arya-combo-empty";empty.textContent="موردی پیدا نشد";popup.appendChild(empty);return;}
-  shown.forEach((item,index)=>{
-   const row=document.createElement("div");row.className="arya-combo-row";
-   const button=document.createElement("button");button.type="button";button.className="arya-combo-option";button.textContent=item.label;button.setAttribute("role","option");button.setAttribute("aria-selected",String(item.o.selected));
-   button.addEventListener("mousedown",event=>event.preventDefault());button.addEventListener("click",()=>choose(index));
-   button.addEventListener("keydown",event=>{if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();const next=Math.max(0,Math.min(shown.length-1,index+(event.key==="ArrowDown"?1:-1)));popup.querySelectorAll(".arya-combo-option")[next]?.focus()}else if(event.key==="Escape"){event.preventDefault();close();sync();input.focus()}});
-   row.appendChild(button);
-   const itemData=item.managed;
-   if(managerKey&&itemData&&window.AryaModernControls?.listProvider?.canManage?.()){
-    if(itemData.canEdit)row.appendChild(managerButton("✎","ویرایش","arya-list-edit",()=>Promise.resolve(window.AryaModernControls.listProvider.edit(managerKey,itemData)).then(refreshManager).catch(window.AryaModernControls.listProvider.error||(()=>{}))));
-    if(itemData.canDelete)row.appendChild(managerButton("×","حذف","arya-list-delete",()=>Promise.resolve(window.AryaModernControls.listProvider.remove(managerKey,itemData)).then(refreshManager).catch(window.AryaModernControls.listProvider.error||(()=>{}))));
-    if(itemData.canRestore)row.appendChild(managerButton("↶","فعال‌سازی","arya-list-restore",()=>Promise.resolve(window.AryaModernControls.listProvider.restore(managerKey,itemData)).then(refreshManager).catch(window.AryaModernControls.listProvider.error||(()=>{}))));
-   }
-   popup.appendChild(row);
-  });
- };
- const refreshManager=async()=>{
-  if(!managerKey||!window.AryaModernControls?.listProvider)return;
-  const version=++request;
-  const rows=await window.AryaModernControls.listProvider.load(managerKey);
-  if(version!==request)return;
-  managerRows=rows||[];
-  const current=sel.value,placeholder=sel.querySelector("option[value='']")?.textContent||"انتخاب کنید";
-  sel.innerHTML='<option value="">'+placeholder.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</option>';
-  managerRows.forEach(x=>{const o=document.createElement("option");o.value=String(x.value);o.textContent=x.label;o.disabled=x.disabled===true;sel.appendChild(o)});
-  if([...sel.options].some(o=>o.value===current))sel.value=current;
-  render();sync();
- };
- const open=async(preserveQuery=false)=>{if(sel.disabled)return;host.classList.add("open");input.setAttribute("aria-expanded","true");if(!preserveQuery)input.value="";if(managerKey&&window.AryaModernControls?.listProvider)await refreshManager();else render();sync();};
- /* وضعیت: افزودن در ModernCombo پس از ثبت، فهرست را باز نگه می‌دارد و جستجوی هم‌زمان کاربر را حفظ می‌کند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
- const addItem=async()=>{
-  const name=input.value.trim();if(!managerKey||!name||!window.AryaModernControls?.listProvider?.canManage?.())return;
-  add.disabled=true;
-  try{
-   await window.AryaModernControls.listProvider.add(managerKey,name);
-   await refreshManager();
-   const found=managerRows.find(x=>normalizeControlText(x.label)===normalizeControlText(name));
-   if(found){
-    sel.value=String(found.value);dispatch(sel,"input");dispatch(sel,"change");
-    if(normalizeControlText(input.value)===normalizeControlText(name))input.value=selectedText();
-   }else if(normalizeControlText(input.value)===normalizeControlText(name))input.value="";
-   host.classList.add("open");input.setAttribute("aria-expanded","true");render();input.focus();
-  }catch(e){window.AryaModernControls.listProvider.error?.(e)}
-  finally{sync()}
- };
- add.addEventListener("mousedown",e=>e.preventDefault());add.addEventListener("click",addItem);
- clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",()=>{sel.value="";dispatch(sel,"input");dispatch(sel,"change");input.value="";sync();open(true);input.focus()});
- input.addEventListener("focus",()=>open());
- input.addEventListener("blur",()=>{setTimeout(()=>{if(!host.contains(document.activeElement)){close();sync()}},0)});
- input.addEventListener("click",()=>{if(!host.classList.contains("open"))open()});
- input.addEventListener("input",()=>{sync();if(!host.classList.contains("open")){open(true);return}render()});
- input.addEventListener("keydown",event=>{
-  if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();if(!host.classList.contains("open"))open();if(!shown.length)return;active=(active+(event.key==="ArrowDown"?1:-1)+shown.length)%shown.length;popup.querySelectorAll(".arya-combo-option").forEach((b,i)=>{b.classList.toggle("active",i===active);if(i===active)b.focus()})}
-  else if(event.key==="Enter"&&host.classList.contains("open")){event.preventDefault();if(active<0&&shown.length===1)active=0;if(active>=0)choose(active)}
-  else if(event.key==="Escape"){close();input.value=selectedText();sync()}
-  else if(event.key==="Tab")close();
- });
- sel.addEventListener("change",()=>{sync();if(host.classList.contains("open"))render()});sel.addEventListener("change",()=>validate());sel.addEventListener("input",sync);
- sel.addEventListener("focus",()=>input.focus());sel.addEventListener("invalid",()=>{validate();input.focus()});
- sel.addEventListener("keydown",event=>{if(event.key==="Escape")close();if(event.key==="ArrowDown"&&!host.classList.contains("open")){event.preventDefault();open()}});
- document.addEventListener("pointerdown",event=>{if(!host.contains(event.target)){close();sync()}});
- const observer=new MutationObserver(()=>{sync();if(host.classList.contains("open")&&!managerKey)render()});observer.observe(sel,{childList:true,subtree:true,attributes:true,characterData:true});
- sel.form?.addEventListener("reset",()=>setTimeout(()=>{sync();if(host.classList.contains("open"))render()},0));
- sync();
-}
+
 /* وضعیت: هسته مرکزی کنترل‌های آریا؛ تمام فرم‌ها فقط از این رجیستری استفاده می‌کنند.
    تغییر پیاده‌سازی هر کنترل باید فقط در ماژول متناظر همین فایل انجام شود. */
 const controlModules=new Map();
@@ -123,121 +30,17 @@ function registerControl(name,selector,enhance){
  if(!name||typeof selector!=="string"||typeof enhance!=="function")throw new TypeError("تعریف ماژول کنترل نامعتبر است");
  controlModules.set(name,{selector,enhance});
 }
-function enhanceListBox(sel){
- if(sel.hasAttribute(mark))return;
- sel.setAttribute(mark,"listbox");
- const multi=sel.multiple;
- const host=document.createElement("div");host.className="arya-modern-listbox";
- sel.parentNode.insertBefore(host,sel);host.appendChild(sel);sel.tabIndex=-1;
- const search=document.createElement("input");search.type="text";search.inputMode="search";search.className="arya-listbox-search";
- search.placeholder="مورد جدید یا جستجو";search.setAttribute("aria-label","جستجو در فهرست");search.setAttribute("data-arya-internal","true");
- const entry=document.createElement("div");entry.className="arya-control-entry";
- const add=document.createElement("button");add.type="button";add.className="arya-control-action arya-control-add";add.textContent="+";add.title="افزودن";add.setAttribute("aria-label","افزودن مورد");add.setAttribute("data-arya-internal","true");
- const clear=createClearButton("خالی کردن جستجو و انتخاب‌ها");
- entry.append(add,search,clear);
- const list=document.createElement("div");list.className="arya-listbox-options";list.setAttribute("role","listbox");list.setAttribute("aria-multiselectable",String(multi));
- host.append(entry,list);const message=attachMessage(host);
- const managerKey=sel.dataset.aryaList||"";let managerRows=[],version=0;
- const managerButton=(label,title,cls,fn)=>{const b=document.createElement("button");b.type="button";b.className="arya-list-action "+cls;b.textContent=label;b.title=title;b.setAttribute("aria-label",title);b.setAttribute("data-arya-internal","true");b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();fn()});return b};
- const validate=()=>{const hasSelection=[...sel.selectedOptions].some(x=>x.value!=="");const error=sel.required&&(multi?!hasSelection:!sel.value)?"حداقل یک مورد انتخاب کنید":"";message.textContent=error;host.classList.toggle("arya-invalid",!!error);entry.classList.toggle("arya-invalid",!!error);search.setAttribute("aria-invalid",String(!!error));return !error};
- const sync=()=>{search.disabled=sel.disabled;add.hidden=!managerKey||!window.AryaModernControls?.listProvider?.canManage?.();add.disabled=sel.disabled||!search.value.trim();clear.hidden=!search.value&&![...sel.selectedOptions].some(x=>x.value!=="");clear.disabled=sel.disabled;search.setAttribute("aria-disabled",String(sel.disabled));list.setAttribute("aria-disabled",String(sel.disabled));list.hidden=sel.disabled;host.classList.toggle("disabled",sel.disabled);entry.classList.toggle("has-value",!!search.value);validate()};
- /* وضعیت: همگام‌سازی ListBox با API؛ انتخاب‌های قبلی با مقدار یا متن گزینه حفظ می‌شوند تا بازخوانی داده‌ها انتخاب چندگانه را پاک نکند. */
- const refreshManager=async()=>{if(!managerKey||!window.AryaModernControls?.listProvider)return;const id=++version;const selected=[...sel.selectedOptions].map(x=>({value:String(x.value),label:normalizeControlText(x.textContent)}));const rows=await window.AryaModernControls.listProvider.load(managerKey);if(id!==version)return;managerRows=rows||[];const placeholder=sel.querySelector("option[value='']")?.textContent||"";sel.innerHTML=placeholder?'<option value="">'+placeholder+'</option>':'';managerRows.forEach(x=>{const o=document.createElement("option");o.value=String(x.value);o.textContent=x.label;o.disabled=x.disabled===true;const label=normalizeControlText(x.label);o.selected=selected.some(s=>s.value===o.value||(s.label&&s.label===label));sel.appendChild(o)});draw()};
- const draw=()=>{
-  sync();const query=normalizeControlText(search.value);list.replaceChildren();
 
-  [...sel.options].forEach((option,index)=>{
-   if(query&&!normalizeControlText(option.textContent).includes(query))return;
-   const row=document.createElement("div");row.className="arya-listbox-row";
-   const item=document.createElement("button");item.type="button";item.className="arya-listbox-option";item.disabled=sel.disabled||option.disabled;item.setAttribute("role","option");item.setAttribute("aria-selected",String(option.selected));
-   const markBox=document.createElement("span");markBox.className="arya-listbox-check";markBox.setAttribute("aria-hidden","true");
-   const label=document.createElement("span");label.className="arya-listbox-label";label.textContent=option.textContent;item.append(markBox,label);
-   /* وضعیت: انتخاب تکی در ListBox مانند ModernListBox دسکتاپ قابل برداشتن است؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
-   item.addEventListener("click",()=>{if(item.disabled)return;if(multi)option.selected=!option.selected;else{const wasSelected=option.selected;sel.selectedIndex=-1;if(!wasSelected)option.selected=true}dispatch(sel,"input");dispatch(sel,"change");draw();search.focus()});
-   item.addEventListener("keydown",event=>{if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();const enabled=[...list.querySelectorAll(".arya-listbox-option:not(:disabled)")];const current=enabled.indexOf(item),next=Math.max(0,Math.min(enabled.length-1,current+(event.key==="ArrowDown"?1:-1)));enabled[next]?.focus()}});
-   row.appendChild(item);
-   const managed=managerRows.find(x=>String(x.value)===String(option.value));
-   if(managerKey&&managed&&window.AryaModernControls?.listProvider?.canManage?.()){
-    if(managed.canEdit)row.appendChild(managerButton("✎","ویرایش","arya-list-edit",()=>Promise.resolve(window.AryaModernControls.listProvider.edit(managerKey,managed)).then(refreshManager).catch(window.AryaModernControls.listProvider.error||(()=>{}))));
-    if(managed.canDelete)row.appendChild(managerButton("×","حذف","arya-list-delete",()=>Promise.resolve(window.AryaModernControls.listProvider.remove(managerKey,managed)).then(refreshManager).catch(window.AryaModernControls.listProvider.error||(()=>{}))));
-    if(managed.canRestore)row.appendChild(managerButton("↶","فعال‌سازی","arya-list-restore",()=>Promise.resolve(window.AryaModernControls.listProvider.restore(managerKey,managed)).then(refreshManager).catch(window.AryaModernControls.listProvider.error||(()=>{}))));
-   }
-   list.append(row);
-  });
-  if(!list.querySelector(".arya-listbox-row")){const empty=document.createElement("div");empty.className="arya-listbox-empty";empty.textContent="موردی یافت نشد";list.append(empty)}
- };
- search.addEventListener("focus",()=>{if(managerKey)refreshManager()});
- const addItem=async()=>{const name=search.value.trim();if(!managerKey||!name||!window.AryaModernControls?.listProvider?.canManage?.())return;add.disabled=true;try{await window.AryaModernControls.listProvider.add(managerKey,name);await refreshManager();search.value="";draw()}catch(e){window.AryaModernControls.listProvider.error?.(e)}finally{sync()}};
- add.addEventListener("mousedown",e=>e.preventDefault());add.addEventListener("click",addItem);
- clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",()=>{search.value="";[...sel.options].forEach(option=>option.selected=false);dispatch(sel,"input");dispatch(sel,"change");draw();search.focus()});
- search.addEventListener("input",draw);
- search.addEventListener("keydown",event=>{if(event.key==="ArrowDown"){event.preventDefault();list.querySelector(".arya-listbox-option:not(:disabled)")?.focus()}else if(event.key==="Escape"){search.value="";draw();search.blur()}else if(event.key==="Enter"){event.preventDefault();if(managerKey&&search.value.trim())addItem();else list.querySelector(".arya-listbox-option:not(:disabled)")?.click()}});
- sel.addEventListener("change",draw);sel.addEventListener("change",()=>validate());sel.addEventListener("input",draw);sel.addEventListener("invalid",()=>{validate();search.focus()});
- const observer=new MutationObserver(()=>{if(!managerKey)draw()});observer.observe(sel,{childList:true,subtree:true,attributes:true,characterData:true});
- sel.form?.addEventListener("reset",()=>setTimeout(draw,0));draw();
-}
 
-registerControl("combo",'select:not([multiple]):not([data-arya-listbox]):not([data-arya-modern]):not([data-arya-internal])',enhanceSelect);
-registerControl("listbox",'select[multiple]:not([data-arya-modern]):not([data-arya-internal]),select[data-arya-listbox]:not([data-arya-modern]):not([data-arya-internal])',enhanceListBox);
+const controlContext={mark,dispatch,Core,createClearButton,attachMessage,latinDigits,normalizeControlText,scoreControlOption};
+const modules=window.AryaControlModules||{};
+for(const name of ["combo","listbox","date","time"])if(typeof modules[name]!=="function")throw new Error("ماژول مستقل کنترل "+name+" بارگذاری نشده است.");
+registerControl("combo",'select:not([multiple]):not([data-arya-listbox]):not([data-arya-modern]):not([data-arya-internal])',modules.combo(controlContext));
+registerControl("listbox",'select[multiple]:not([data-arya-modern]):not([data-arya-internal]),select[data-arya-listbox]:not([data-arya-modern]):not([data-arya-internal])',modules.listbox(controlContext));
 /* وضعیت: کنترل زمان مرکزی؛ ستون‌های ساعت/دقیقه/ثانیه از چپ به راست، با برچسب فارسی و حفظ ثانیه‌ها. تغییر بعدی نیازمند تأیید مالک پروژه است.
    تاریخ از موتور تقویم تنظیمات فعلی آریا استفاده می‌کند؛ ساعت از کنترل ساعت مشترک همین ماژول. */
-function enhanceDate(el){
- if(el.hasAttribute(mark))return;
- el.setAttribute(mark,"date");el.setAttribute("autocomplete","off");
- const wrap=el.parentElement;if(!wrap)return;const message=attachMessage(wrap);
- const validate=()=>{const valid=typeof parseManualDate==="function"?!!parseManualDate(el.value):/^\d{4}[\/-]\d{1,2}[\/-]\d{1,2}$/.test(latinDigits(el.value));const error=el.required&&!el.value?"تاریخ الزامی است":el.value&&!valid?"تاریخ شمسی نادرست است":"";el.setCustomValidity(error);el.setAttribute("aria-invalid",String(!!error));wrap.classList.toggle("arya-invalid",!!error);message.textContent=error;return !error};
- let clear=wrap.querySelector(".arya-clear");
- if(!clear){clear=createClearButton("خالی کردن تاریخ","overlay-left");wrap.appendChild(clear)}
- const hidden=()=>[...document.querySelectorAll("[data-date-value]")].find(x=>x.dataset.dateValue===el.dataset.dateKey);
- el.maxLength=10;
- const sync=()=>{clear.hidden=!el.value||el.disabled;clear.disabled=el.disabled};
- clear.addEventListener("mousedown",e=>e.preventDefault());
- clear.addEventListener("click",()=>{const value=hidden();if(value){value.value="";dispatch(value,"change")}el.value="";el.setCustomValidity("");el.setAttribute("aria-invalid","false");dispatch(el,"input");dispatch(el,"change");sync();el.focus()});
- el.addEventListener("input",sync);
- const commit=()=>{if(typeof commitManualDateInput==="function")commitManualDateInput(el);sync();validate()};
- el.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key==="Tab")commit()});
- el.addEventListener("keydown",event=>{if(event.key!=="ArrowUp"&&event.key!=="ArrowDown")return;const field=hidden(),iso=field?.value||parseManualDate?.(el.value);if(!iso)return;const date=new Date(iso+"T12:00:00Z");if(Number.isNaN(date.getTime()))return;date.setUTCDate(date.getUTCDate()+(event.key==="ArrowUp"?1:-1));const next=date.toISOString().slice(0,10);if(field){field.value=next;dispatch(field,"change")}if(typeof jalaliInputValue==="function")el.value=jalaliInputValue(next);dispatch(el,"input");dispatch(el,"change");event.preventDefault()});
- el.addEventListener("change",commit);el.addEventListener("blur",commit);
- el.form?.addEventListener("reset",()=>setTimeout(()=>{sync();el.setCustomValidity("");el.setAttribute("aria-invalid","false");el.parentElement.classList.remove("arya-invalid");message.textContent=""},0));sync();
-}
-function enhanceTime(el){
- if(el.hasAttribute(mark))return;
- el.setAttribute(mark,"time");el.dataset.aryaOriginalType="time";el.type="text";el.inputMode="numeric";el.autocomplete="off";el.spellcheck=false;el.placeholder="ساعت:دقیقه:ثانیه";el.classList.add("ltr");
- const host=document.createElement("span");host.className="arya-modern-time";el.parentNode.insertBefore(host,el);host.appendChild(el);const message=attachMessage(host);
- const field=document.createElement("span");field.className="arya-modern-field";host.insertBefore(field,el);field.appendChild(el);
- const clear=createClearButton("خالی کردن");field.appendChild(clear);
- const trigger=document.createElement("button");trigger.type="button";trigger.className="arya-time-trigger";trigger.textContent="◷";trigger.title="انتخاب ساعت";trigger.setAttribute("aria-label","انتخاب ساعت");trigger.setAttribute("aria-expanded","false");trigger.setAttribute("data-arya-internal","true");field.insertBefore(trigger,el);
- const panel=document.createElement("div");panel.className="arya-time-panel";panel.dir="ltr";panel.style.direction="ltr";panel.hidden=true;panel.setAttribute("role","dialog");panel.setAttribute("aria-label","انتخاب ساعت");host.appendChild(panel);
- const two=n=>String(n).padStart(2,"0");
- const parse=value=>{
-  const raw=latinDigits(value).trim().replace(/[٫.]/g,":");let m=raw.match(/^(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?$/);
-  if(!m){const d=raw.replace(/\D/g,"");if(d.length===1||d.length===2)m=[null,d,"0","0"];else if(d.length===3||d.length===4)m=[null,d.slice(0,-2),d.slice(-2),"0"];else if(d.length===5||d.length===6)m=[null,d.slice(0,-4),d.slice(-4,-2),d.slice(-2)]}
-  if(!m)return null;const p=[Number(m[1]),Number(m[2]),Number(m[3]||0)];
-  return p[0]>=0&&p[0]<=23&&p[1]>=0&&p[1]<=59&&p[2]>=0&&p[2]<=59?p:null;
- };
- const formatted=p=>p.map(two).join(":");let parts=[0,0,0];
- const refresh=()=>{field.classList.toggle("has-value",!!el.value&&!el.disabled&&!el.readOnly);clear.hidden=!el.value;clear.disabled=el.disabled||el.readOnly;trigger.disabled=el.disabled};
- const write=(notify=true)=>{el.value=formatted(parts);el.setCustomValidity("");el.setAttribute("aria-invalid","false");host.classList.remove("arya-invalid");refresh();if(notify){dispatch(el,"input");dispatch(el,"change")}};
- const read=()=>{parts=parse(el.value)||(()=>{const n=new Date();return[n.getHours(),n.getMinutes(),0]})()};
- const close=()=>{panel.hidden=true;trigger.setAttribute("aria-expanded","false")};
- const change=(i,d)=>{const max=[24,60,60];parts[i]=(parts[i]+d+max[i])%max[i];draw()};
- const makeButton=(txt,label,fn,cls="")=>{const b=document.createElement("button");b.type="button";b.className="arya-time-step "+cls;b.textContent=txt;b.title=label;b.setAttribute("aria-label",label);b.setAttribute("data-arya-internal","true");b.addEventListener("click",fn);return b};
- function draw(){
-  panel.replaceChildren();
-  ["ساعت","دقیقه","ثانیه"].forEach((label,i)=>{const col=document.createElement("div");col.className="arya-time-column";const heading=document.createElement("span");heading.className="arya-time-label";heading.textContent=label;col.appendChild(heading);col.appendChild(makeButton("▲",label+" بیشتر",()=>change(i,1)));const out=document.createElement("output");out.textContent=two(parts[i]);out.setAttribute("aria-live","polite");col.appendChild(out);col.appendChild(makeButton("▼",label+" کمتر",()=>change(i,-1)));panel.appendChild(col)});
-  panel.appendChild(makeButton("تأیید","تأیید ساعت",()=>{write();close();el.focus()},"arya-time-accept"));
- }
- const validate=()=>{const v=el.value.trim(),p=v?parse(v):null,error=el.required&&!v?"این فیلد الزامی است":v&&!p?"ساعت نادرست است":"";el.setCustomValidity(error);el.setAttribute("aria-invalid",String(!!error));host.classList.toggle("arya-invalid",!!error);message.textContent=error;if(v&&p&&document.activeElement!==el)el.value=formatted(p);refresh();return !error};
- trigger.addEventListener("click",()=>{if(panel.hidden){read();draw();panel.hidden=false;trigger.setAttribute("aria-expanded","true")}else close()});
- clear.addEventListener("click",()=>{el.value="";el.setCustomValidity("");host.classList.remove("arya-invalid");refresh();dispatch(el,"input");dispatch(el,"change");el.focus()});
- el.addEventListener("input",()=>{el.value=latinDigits(el.value).replace(/[^\d:٫.]/g,"").slice(0,8);refresh();if(el.getAttribute("aria-invalid")==="true")validate()});
- el.addEventListener("change",validate);el.addEventListener("blur",validate);el.addEventListener("focus",refresh);el.addEventListener("invalid",()=>{host.classList.add("arya-invalid");el.focus()});
- el.addEventListener("keydown",event=>{if(event.key==="Escape"){close();return}if(event.key==="ArrowUp"||event.key==="ArrowDown"){const max=[24,60,60],current=parse(el.value)||[0,0,0],i=event.altKey?0:event.shiftKey?2:1;parts=current.slice();parts[i]=(parts[i]+(event.key==="ArrowUp"?1:-1)+max[i])%max[i];write();event.preventDefault()}});
- document.addEventListener("pointerdown",event=>{if(!host.contains(event.target))close()});
- el.form?.addEventListener("reset",()=>setTimeout(()=>{el.setCustomValidity("");host.classList.remove("arya-invalid");refresh();close()},0));refresh();
-}
-registerControl("date",".date-display:not([data-arya-modern]):not([data-arya-internal])",enhanceDate);
-registerControl("time","input[type=time]:not([data-arya-modern]):not([data-arya-internal])",enhanceTime);
+registerControl("date",".date-display:not([data-arya-modern]):not([data-arya-internal])",modules.date(controlContext));
+registerControl("time","input[type=time]:not([data-arya-modern]):not([data-arya-internal])",modules.time(controlContext));
 
 /* وضعیت: ماژول‌های دکمه، انتخاب‌گرها و بارگذاری فایل در رجیستری مرکزی آریا؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 function enhanceButton(el){
@@ -410,7 +213,7 @@ else apply();
 new MutationObserver(records=>{
  for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1)apply(node);
 }).observe(document.documentElement,{childList:true,subtree:true});
-window.AryaModernControlsV2={refresh:apply,version:"2.0.7"};
+window.AryaModernControlsV2={refresh:apply,version:"2.0.9"};
 })();;
 
 /* وضعیت: آزمون مرورگری نسخه جاری برای کنترل‌های ComboBox و صفحه‌بندی؛ این یادداشت تغییری در رفتار اجرایی ایجاد نمی‌کند. */

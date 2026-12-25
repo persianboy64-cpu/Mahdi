@@ -366,7 +366,7 @@ async function seedPersistentDemoData() {
     }
   }
   hours = await getPagedRows('/api/operations/hours?search=DEMO_');
-  const demoHours = hours.filter(x => String(x.deviceCode || '').startsWith(prefix));
+  const demoHours = hours.filter(x => String(x.deviceCode || '').startsWith(prefix) && String(x.operationDate || '').startsWith('2026-11-'));
   assert.equal(demoHours.length, 40, 'Expected exactly 40 persistent DEMO_ hours records');
 
   let fuelPurchases = await getPagedRows('/api/fuel/purchases');
@@ -391,8 +391,26 @@ async function seedPersistentDemoData() {
     }
   }
   fuel = await getPagedRows('/api/operations/fuel?search=DEMO_');
-  const demoFuel = fuel.filter(x => String(x.deviceCode || '').startsWith(prefix));
+  const demoFuel = fuel.filter(x => String(x.deviceCode || '').startsWith(prefix) && String(x.operationDate || '').startsWith('2026-11-'));
   assert.equal(demoFuel.length, 45, 'Expected exactly 45 persistent DEMO_ fuel records');
+  // Keep the dashboard's current Jalali month populated independently of the fixed historical demo set.
+  const currentOperationDate = new Date().toISOString().slice(0, 10);
+  const currentDevice = demoDevices[0];
+  const currentWeightReference = 'DEMO_CURRENT_MONTH_WEIGHT';
+  if (!weights.some(x => x.sourceReference === currentWeightReference)) {
+    await post('/api/operations/weight', {
+      operationDate: currentOperationDate, deviceCode: currentDevice.code, baseName: '',
+      baseCategoryName: demoCategories[0].name, cargoType: 'E2E_LOAD_TYPE',
+      weight: 10, services: 1, sourceReference: currentWeightReference
+    });
+  }
+  if (!hours.some(x => x.deviceCode === currentDevice.code && x.operationDate === currentOperationDate)) {
+    await post('/api/operations/hours', { operationDate: currentOperationDate, deviceCode: currentDevice.code, regularHours: 1, overtimeHours: 0 });
+  }
+  if (!fuel.some(x => x.deviceCode === currentDevice.code && x.operationDate === currentOperationDate)) {
+    await post('/api/operations/fuel', { operationDate: currentOperationDate, deviceCode: currentDevice.code, fuelType: 'سوخت دولتی از شرکت نفت', purchase: 0, consumption: 1 });
+  }
+
 
   const counts = {
     contractors: demoContractors.length, pellas: demoPellas.length,

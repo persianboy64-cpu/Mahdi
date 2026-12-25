@@ -523,3 +523,66 @@ window.AryaModernControlsV2={refresh:apply,version:"2.0.7"};
 /* وضعیت: آزمون E2E داده‌های DEMO را بر اساس شناسه مرجع یکتا می‌کند تا اجرای تکراری داده تکراری نسازد؛ رفتار کنترل‌ها تغییر نکرده است. */
 
 /* وضعیت: آزمون مرورگری عملیات و ComboBox از خطای قدیمی چیدمان Finance مستقل اجرا می‌شود؛ ماژول Finance تغییر نکرده است. */
+
+/* وضعیت: نمایش ارقام فارسی/لاتین به‌صورت مستقل برای تمام کنترل‌ها؛ فقط لایه نمایش تغییر می‌کند و مقدار داده/منطق کنترل حفظ می‌شود. تغییر این بخش نیازمند تأیید مالک پروژه است. */
+(()=>{"use strict";
+const latin=value=>String(value??"").replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)>=0x660&&c.charCodeAt(0)<=0x669?c.charCodeAt(0)-0x660:c.charCodeAt(0)-0x6f0));
+const persian=value=>String(value??"").replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
+const format=(value,mode)=>mode==="en"?latin(value):persian(value);
+const roots=new WeakMap();
+function controlRoot(el){
+ const kind=el.getAttribute("data-arya-modern")||"";
+ if(kind==="combo"||kind==="listbox")return el.parentElement;
+ if(kind==="time")return el.closest(".arya-modern-time")||el.parentElement;
+ if(kind==="date")return el.parentElement;
+ if(kind==="file")return el.closest(".arya-modern-file")||el.parentElement;
+ if(kind==="checkbox"||kind==="radio")return el.labels?.length?null:el.parentElement;
+ return el;
+}
+function textNodes(root,mode){
+ if(!root)return;
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&!n.parentElement.closest("script,style,textarea")?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
+ let n;while(n=walker.nextNode())n.nodeValue=format(n.nodeValue,mode);
+}
+function formatInput(input,mode){
+ if(!input||!("value" in input))return;
+ if(input.matches('input[type="checkbox"],input[type="radio"],input[type="file"],input[type="hidden"]'))return;
+ if(input===document.activeElement)return;
+ input.value=format(input.value,mode);
+}
+function apply(el,mode){
+ const root=controlRoot(el);
+ if(el.getAttribute("data-arya-modern")==="listbox"){
+  el.dataset.aryaDigitMode=mode;
+  el.dispatchEvent(new Event("change",{bubbles:true}));
+ }
+ if(root){
+  textNodes(root,mode);
+  root.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),textarea').forEach(x=>formatInput(x,mode));
+ }
+ if(el.labels)for(const label of el.labels)textNodes(label,mode);
+ if(el.tagName==="BUTTON")textNodes(el,mode);
+}
+function setDigitMode(el,mode){
+ if(typeof el==="string")el=document.querySelector(el);
+ if(!el||!["fa","en"].includes(mode))return false;
+ el.dataset.aryaDigitMode=mode;
+ if(!roots.has(el)){
+  const onFocus=()=>{const root=controlRoot(el);if(root)root.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),textarea').forEach(x=>{x.value=latin(x.value)});if(el.matches("input,textarea"))el.value=latin(el.value)};
+  const onBlur=()=>apply(el,el.dataset.aryaDigitMode||"fa");
+  el.addEventListener("focus",onFocus,true);el.addEventListener("blur",onBlur,true);
+  el.addEventListener("input",()=>{if(el.dataset.aryaDigitMode==="fa"&&document.activeElement!==el)apply(el,"fa")});
+  roots.set(el,true);
+ }
+ apply(el,mode);return true;
+}
+function applyDefaults(root=document){
+ root.querySelectorAll("[data-arya-modern]").forEach(el=>{if(!el.dataset.aryaDigitMode)setDigitMode(el,"fa");else apply(el,el.dataset.aryaDigitMode)});
+}
+const previous=window.AryaModernControls||{};
+previous.setDigitMode=setDigitMode;
+previous.applyDigitModes=applyDefaults;
+window.AryaModernControls=previous;
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>applyDefaults(),{once:true});else applyDefaults();
+new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.("[data-arya-modern]"))setDigitMode(n,n.dataset.aryaDigitMode||"fa");applyDefaults(n)}}))).observe(document.documentElement,{childList:true,subtree:true});
+})();

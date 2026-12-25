@@ -286,6 +286,22 @@ try {
   // Include the real chart-settings modal and its Modern Controls-enhanced fields in the same geometry audit.
   await page.evaluate(() => document.querySelector('#chartDonut > .arya-chart-settings-trigger')?.click());
   await page.locator('#aryaChartSettingsDialog[open]').waitFor();
+  // وضعیت: C2؛ در ۳۹۰×۸۴۴ نوار دکمه‌ها باید کامل داخل viewport باشد و فقط بدنه تنظیمات اسکرول شود.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileDialogLayout = await page.evaluate(() => {
+    const dialog=document.querySelector('#aryaChartSettingsDialog');
+    const body=dialog?.querySelector('.arya-chart-settings-body');
+    const footer=dialog?.querySelector('.arya-chart-settings-footer');
+    const d=dialog.getBoundingClientRect(),f=footer.getBoundingClientRect();
+    const buttons=[...footer.querySelectorAll('button')].map(button=>{const r=button.getBoundingClientRect();return {text:button.textContent.trim(),top:r.top,bottom:r.bottom,height:r.height}});
+    return {viewport:{width:innerWidth,height:innerHeight},dialog:{top:d.top,bottom:d.bottom,height:d.height},footer:{top:f.top,bottom:f.bottom,height:f.height},buttons,body:{clientHeight:body.clientHeight,scrollHeight:body.scrollHeight,overflowY:getComputedStyle(body).overflowY,minHeight:getComputedStyle(body).minHeight,flex:getComputedStyle(body).flex}};
+  });
+  assert.ok(mobileDialogLayout.dialog.top>=0&&mobileDialogLayout.dialog.bottom<=844,'Chart settings dialog must fit within the 390×844 viewport: '+JSON.stringify(mobileDialogLayout));
+  assert.ok(mobileDialogLayout.footer.top>=0&&mobileDialogLayout.footer.bottom<=844,'Chart settings footer must remain fully visible: '+JSON.stringify(mobileDialogLayout));
+  assert.ok(mobileDialogLayout.buttons.length>=4&&mobileDialogLayout.buttons.every(button=>button.top>=0&&button.bottom<=844&&button.height>0),'Every chart settings footer button must be fully inside the viewport: '+JSON.stringify(mobileDialogLayout));
+  assert.equal(mobileDialogLayout.body.minHeight,'0px','Chart settings body must allow flex shrinking.');
+  assert.ok(['auto','scroll'].includes(mobileDialogLayout.body.overflowY)&&mobileDialogLayout.body.scrollHeight>mobileDialogLayout.body.clientHeight,'Chart settings body must scroll independently of its visible footer: '+JSON.stringify(mobileDialogLayout));
+  await page.screenshot({path:'artifacts/modern-controls/chart-settings-mobile-390x844.png',fullPage:true,animations:'disabled'});
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 1100 });
     for (const direction of ['ltr', 'rtl']) {

@@ -58,7 +58,7 @@ assert.ok(html.includes('/js/arya-module-loader.js'), 'The application must load
 assert.doesNotMatch(html, /modern-controls-v2\.(?:js|css)\?v=/, 'The application must not hardcode Modern Controls 2 asset versions.');
 assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.0.7'), 'The central manifest must define the current Modern Controls 2 script version.');
 assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.0'), 'List manager must be loaded as an independent module after Modern Controls 2.');
-assert.ok(moduleManifest.modules.modernControls.stylesheet.includes('v=2.0.9'), 'The central manifest must define the current Modern Controls 2 stylesheet version.');
+assert.ok(moduleManifest.modules.modernControls.stylesheet.includes('v=2.0.10'), 'The central manifest must define the current Modern Controls 2 stylesheet version.');
 assert.ok(moduleManifest.precache.includes(moduleManifest.modules.modernControls.script) && moduleManifest.precache.includes(moduleManifest.modules.modernControls.stylesheet), 'The manifest must precache the shared controls assets.');
 assert.ok(!html.includes('id="scaleCodeSlicer" data-arya-list="devices"'), 'Scale slicer must not be a managed CRUD list.');
 assert.ok(listManagerCode.includes("key.startsWith('base-categories')||key==='fuel-types'"), 'Remove must cover both base category aliases.');
@@ -109,15 +109,20 @@ assert.match(controlsCss, /#page-fuel #fuelTypeForm>\.arya-modern-field:has\(inp
 assert.match(controlsCss, /\.finance-category-field\{grid-column:span 2/, 'Finance category field must be widened.');
 
 const chartEngineCode = fs.readFileSync(chartEnginePath, 'utf8');
+assert.equal((controlsCss.match(/(^|\\n)\\.arya-modern-field\\{/g) || []).length, 1, 'ModernTextBox must have exactly one base host layout.');
+assert.match(controlsCss, /\\.arya-modern-field\\{[^}]*display:flex/, 'ModernTextBox host must use flex layout.');
+assert.match(controlsCss, /\\.arya-modern-field input:not\\(\\[type=checkbox\\]\\):not\\(\\[type=radio\\]\\),\\.arya-modern-field textarea\\{[^}]*flex:1 1 0[^}]*min-width:0/, 'ModernTextBox input must flex and shrink safely.');
+assert.match(controlsCss, /\\.arya-modern-field \\.arya-clear\\{[^}]*position:static[^}]*flex:0 0 30px/, 'Clear button must be a static flex item, never an overlay.');
+assert.doesNotMatch(chartEngineCode, /\\.arya-modern-field \\.arya-clear|\\.arya-modern-field input|\\.arya-combo-input\\{/, 'Chart engine must not style Modern Controls internals.');
 const serviceWorkerCode = fs.readFileSync(serviceWorkerPath, 'utf8');
 new Function(chartEngineCode);
-assert.ok(fs.readFileSync(htmlPath.replace('index.html', 'chart-builder.html'), 'utf8').includes('/js/arya-chart-engine.js?v=1.3.0'), 'Shared chart engine must be loaded by the chart builder.');
+assert.ok(fs.readFileSync(htmlPath.replace('index.html', 'chart-builder.html'), 'utf8').includes('/js/arya-chart-engine.js?v=1.3.1'), 'Shared chart engine must be loaded by the chart builder.');
 assert.ok(chartEngineCode.includes('window.AryaChartEngine') && chartEngineCode.includes("type=='gauge'"), 'Shared chart engine must expose the reference chart types.');
 assert.ok(chartEngineCode.includes("gradient:true") && chartEngineCode.includes("check('gradient'"), 'Shared chart engine must expose gradient settings for every chart.');
-assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v59'/, 'PWA shell cache must be refreshed for central module loading.');
+assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v60'/, 'PWA shell cache must be refreshed for central module loading.');
 assert.ok(serviceWorkerCode.includes('await cache.addAll(moduleAssets)'), 'PWA activation must not succeed unless all manifest-controlled assets are cached.');
 assert.ok(serviceWorkerCode.includes("url.pathname === '/modules/manifest.json'") && serviceWorkerCode.includes("fetch(request, { cache: 'no-store' })"), 'PWA must refresh the shared module manifest on each online load and retain an offline fallback.');
-for (const asset of ['/chart-builder.html', '/modules/manifest.json', '/js/arya-module-loader.js', '/js/arya-chart-engine.js?v=1.3.0', '/css/arya-app.css?v=1.0.2', '/css/arya-app-overrides.css?v=1.0.3', '/js/arya-app-core.js?v=1.0.0', '/js/arya-api-runtime.js?v=1.0.0', '/js/arya-auth-settings.js?v=1.0.0', '/js/arya-load-planning.js?v=1.0.5', '/js/arya-users-dashboard.js?v=1.3.1', '/js/arya-operations.js?v=1.0.2', '/js/arya-reference-reports-import.js?v=1.0.0', '/js/arya-pwa-registration.js?v=1.0.0', '/js/arya-report-chart-bridge.js?v=1.0.0', '/js/arya-list-manager.js?v=1.0.0', '/js/arya-chart-builder.js?v=1.0.0', '/css/arya-chart-builder.css?v=1.0.0', '/js/arya-desktop-dialog.js?v=1.0.0', '/css/arya-desktop-dialog.css?v=1.0.0', '/js/arya-online-setup.js?v=1.0.0', '/css/arya-online-setup.css?v=1.0.0', '/js/arya-update-manager.js?v=1.0.0', '/css/arya-update-manager.css?v=1.0.0']) assert.ok(serviceWorkerCode.includes(asset), `PWA shell must cache ${asset} for offline use.`);
+for (const asset of ['/chart-builder.html', '/modules/manifest.json', '/js/arya-module-loader.js', '/js/arya-chart-engine.js?v=1.3.1', '/css/arya-app.css?v=1.0.2', '/css/arya-app-overrides.css?v=1.0.3', '/js/arya-app-core.js?v=1.0.0', '/js/arya-api-runtime.js?v=1.0.0', '/js/arya-auth-settings.js?v=1.0.0', '/js/arya-load-planning.js?v=1.0.5', '/js/arya-users-dashboard.js?v=1.3.1', '/js/arya-operations.js?v=1.0.2', '/js/arya-reference-reports-import.js?v=1.0.0', '/js/arya-pwa-registration.js?v=1.0.0', '/js/arya-report-chart-bridge.js?v=1.0.0', '/js/arya-list-manager.js?v=1.0.0', '/js/arya-chart-builder.js?v=1.0.0', '/css/arya-chart-builder.css?v=1.0.0', '/js/arya-desktop-dialog.js?v=1.0.0', '/css/arya-desktop-dialog.css?v=1.0.0', '/js/arya-online-setup.js?v=1.0.0', '/css/arya-online-setup.css?v=1.0.0', '/js/arya-update-manager.js?v=1.0.0', '/css/arya-update-manager.css?v=1.0.0']) assert.ok(serviceWorkerCode.includes(asset), `PWA shell must cache ${asset} for offline use.`);
 new Function(loadPlanningCode);
 
 assert.ok(html.includes('id="monthlyLoadTargetsPanel"') && html.includes('id="loadTargetRows"'), 'Monthly load targets settings UI is missing.');

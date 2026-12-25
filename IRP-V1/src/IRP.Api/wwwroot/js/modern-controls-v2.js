@@ -32,7 +32,7 @@ function registerControl(name,selector,enhance){
 }
 
 
-let configuredListProvider=null,configuredDateAdapter=null;
+let configuredListProvider=null,configuredDateAdapter=window.AryaDateAdapter||null;
 const controlContext={mark,dispatch,Core,createClearButton,attachMessage,latinDigits,normalizeControlText,scoreControlOption,getListProvider:()=>configuredListProvider,getDateAdapter:()=>configuredDateAdapter};
 const modules=window.AryaControlModules||{};
 for(const name of ["combo","listbox","date","time"])if(typeof modules[name]!=="function")throw new Error("ماژول مستقل کنترل "+name+" بارگذاری نشده است.");

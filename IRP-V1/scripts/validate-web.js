@@ -260,6 +260,14 @@ assert.ok(apiCode.includes('startSeconds=input.StartTime.Value.Hour*3600') && ap
 assert.ok(comboCode.includes('listProvider().remove(managerKey,itemData)') && listCode.includes('listProvider().remove(managerKey,managed)'), 'Combo/listbox CRUD actions are missing.');
 
 assert.ok(dateCode.includes('function enhanceDate('), 'Shared date adapter is missing.');
+assert.ok(dateCode.includes('window.AryaControlsDateParser=Object.freeze({parse:parseBuiltin})'),
+  'The shared DatePicker module must expose its built-in parser for the application adapter.');
+assert.ok(dateCode.includes('a[2].length===2?1400+Number(a[2])'),
+  'The shared parser must interpret D/M/YY as Jalali year 14YY.');
+assert.doesNotMatch(appCoreCode, /function\\s+parseManualDate\\s*\\(/,
+  'The application must not keep a duplicate manual date parser.');
+assert.ok(appCoreCode.includes('window.AryaControlsDateParser?.parse'),
+  'The application DatePicker adapter must delegate parsing to the shared library parser.');
 assert.ok(controlsCode.includes('input[type=time]'), 'Time inputs are not routed through the shared registry.');
 assert.ok(textCode.includes('function validNationalCode('), 'Iranian national code validation is missing.');
 assert.ok(textCode.includes('el.setCustomValidity(error)'), 'Custom validation must block invalid form submissions.');

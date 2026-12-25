@@ -4,11 +4,11 @@
     "modernControls": {
       "version": "2.0.7",
       "script": "/js/modern-controls-v2.js?v=2.0.7",
-      "stylesheet": "/css/modern-controls-v2.css?v=2.0.9"
+      "stylesheet": "/css/modern-controls-v2.css?v=2.0.10"
     }
   },
   "precache": [
     "/js/modern-controls-v2.js?v=2.0.7",
-    "/css/modern-controls-v2.css?v=2.0.9"
+    "/css/modern-controls-v2.css?v=2.0.10"
   ]
 }

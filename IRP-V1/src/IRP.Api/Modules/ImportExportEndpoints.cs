@@ -187,11 +187,10 @@ internal static class ImportExportEndpoints
                     UnitRate = rate?.Amount ?? 0m, Amount = totalWeight * (rate?.Amount ?? 0m), SourceReference = "SCALE_IMPORT"
                 });
             }
-            await using var tx = await db.Database.BeginTransactionAsync();
             db.RawScaleRecords.AddRange(raw);
             db.WeightOperations.AddRange(operations);
+            // EF Core SaveChanges wraps both sets in one atomic transaction and remains compatible with Npgsql retry execution strategy.
             await db.SaveChangesAsync();
-            await tx.CommitAsync();
             return Results.Ok(new { imported = raw.Count, totalWeight = raw.Sum(x => x.Weight), totalServices = raw.Count, summaries = operations.Count });
         }).DisableAntiforgery();
         api.MapGet("/import/weight-template-xlsx",()=>{using var book=new XLWorkbook();var ws=book.Worksheets.Add("اطلاعات باسکول");var headers=new[]{"نوع بار","وزن","ساعت","تاریخ","پلاک","پله","بارگیری"};for(int i=0;i<headers.Length;i++)ws.Cell(1,i+1).Value=headers[i];ws.Cell(2,1).Value="کلینکر";ws.Cell(2,2).Value=0;ws.Cell(2,3).Value="08:30:00";ws.Cell(2,4).Value="2026-12-08";ws.Cell(2,5).Value="12 ب 345 ایران 67";ws.Columns().AdjustToContents();using var ms=new MemoryStream();book.SaveAs(ms);return Results.File(ms.ToArray(),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","IRP-Scale-Import-Template.xlsx");});

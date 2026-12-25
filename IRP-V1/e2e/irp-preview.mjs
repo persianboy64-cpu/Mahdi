@@ -884,6 +884,7 @@ try {
     await page.locator('.arya-combo-popup .arya-combo-option').filter({ hasText: managedPellaName }).waitFor({ state: 'visible' });
     const managedRow = page.locator('.arya-combo-popup .arya-combo-row').filter({ hasText: managedPellaName });
     await managedRow.hover();
+    await managedRow.locator('.arya-list-edit').waitFor({state:'visible'});
     await managedRow.locator('.arya-list-edit').click();
     await page.locator('#aryaCustomDialog').waitFor({ state: 'visible' });
     await page.locator('#aryaCustomDialog .arya-dialog-input').fill(managedPellaEdited);

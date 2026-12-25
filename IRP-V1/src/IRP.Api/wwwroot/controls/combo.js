@@ -1,19 +1,19 @@
-/* وضعیت: S2.4 ـ منبع داده کنترل از طریق List Provider میزبان تزریق می‌شود؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: S2.4 ـ Combo مستقل؛ Popup، موقعیت‌دهی، رویدادهای باز و بسته‌شدن و منبع داده همگی در همین ماژول مدیریت می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (function(){"use strict";const modules=window.AryaControlModules=window.AryaControlModules||{};modules.combo=function(context){const {mark,dispatch,Core,createClearButton,attachMessage,latinDigits,normalizeControlText,scoreControlOption}=context;const listProvider=()=>context.getListProvider?.()||null;
 function enhanceSelect(sel){
  if(sel.hasAttribute(mark))return;
  sel.setAttribute(mark,"combo");sel.tabIndex=-1;
- const host=document.createElement("span");host.className="arya-modern-combo";
+ const host=document.createElement("span");host.className="arya-modern-combo arya-v2-combo";host.dataset.aryaV2Combo="1";
  sel.parentNode.insertBefore(host,sel);host.appendChild(sel);
- const input=document.createElement("input");input.type="text";input.className="arya-combo-input";
+ const input=document.createElement("input");input.type="text";input.className="arya-combo-input arya-v2-combo-input";
  input.autocomplete="off";input.spellcheck=false;input.placeholder="برای جستجو حروف یا عدد تایپ کنید…";
  input.setAttribute("role","combobox");input.setAttribute("aria-autocomplete","list");input.setAttribute("aria-expanded","false");
  input.setAttribute("aria-label",sel.getAttribute("aria-label")||sel.getAttribute("name")||"جستجو و انتخاب");
- const entry=document.createElement("div");entry.className="arya-control-entry";
- const add=document.createElement("button");add.type="button";add.className="arya-control-action arya-control-add";add.textContent="+";add.title="افزودن";add.setAttribute("aria-label","افزودن مورد");add.setAttribute("data-arya-internal","true");
+ const entry=document.createElement("div");entry.className="arya-control-entry arya-v2-combo-field";
+ const add=document.createElement("button");add.type="button";add.className="arya-control-action arya-control-add arya-v2-combo-action";add.textContent="+";add.title="افزودن";add.setAttribute("aria-label","افزودن مورد");add.setAttribute("data-arya-internal","true");
  const clear=createClearButton("خالی کردن");
  entry.append(add,input,clear);
- const popup=document.createElement("div");popup.className="arya-combo-popup";popup.setAttribute("role","listbox");
+ const popup=document.createElement("div");popup.className="arya-combo-popup";popup.setAttribute("role","listbox");popup.setAttribute("popover","manual");
  host.append(entry,popup);const message=attachMessage(host);
  const managerKey=sel.dataset.aryaList||"";let managerRows=[],shown=[],active=-1,request=0;
  const managerButton=(label,title,cls,fn)=>{const b=document.createElement("button");b.type="button";b.className="arya-list-action "+cls;b.textContent=label;b.title=title;b.setAttribute("aria-label",title);b.setAttribute("data-arya-internal","true");b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();fn()});return b};
@@ -23,7 +23,48 @@ function enhanceSelect(sel){
  const measureCanvas=document.createElement("canvas"),measureContext=measureCanvas.getContext("2d");
  const syncTitle=()=>{const label=selectedText();if(!label){input.removeAttribute("title");return}if(!measureContext){input.title=label;return}measureContext.font=getComputedStyle(input).font;input.title=measureContext.measureText(label).width>Math.max(0,input.clientWidth-16)?label:""};
  const sync=()=>{if(document.activeElement!==input&&!host.classList.contains("open"))input.value=selectedText();syncTitle();input.disabled=sel.disabled;add.hidden=!managerKey||!listProvider()?.canManage?.();add.disabled=sel.disabled||!input.value.trim();clear.hidden=!input.value&&!sel.value;clear.disabled=sel.disabled;entry.classList.toggle("has-value",!!input.value);input.setAttribute("aria-required",String(sel.required));input.setAttribute("aria-disabled",String(sel.disabled));if(input.getAttribute("aria-invalid")==="true")validate();};
- const close=()=>{host.classList.remove("open");input.setAttribute("aria-expanded","false");active=-1;};
+  const positionPopup=()=>{
+   if(!host.classList.contains("open"))return;
+   const rect=entry.getBoundingClientRect(),gap=4,pad=8;
+   const below=Math.max(0,window.innerHeight-rect.bottom-pad),above=Math.max(0,rect.top-pad);
+   const placeAbove=below<150&&above>below;
+   const maxHeight=Math.max(96,Math.min(280,placeAbove?above:below));
+   const width=Math.min(rect.width,window.innerWidth-pad*2);
+   const left=Math.max(pad,Math.min(rect.left,window.innerWidth-width-pad));
+   const top=placeAbove?Math.max(pad,rect.top-maxHeight-gap):Math.min(window.innerHeight-maxHeight-pad,rect.bottom+gap);
+   popup.style.setProperty("position","fixed","important");
+   popup.style.setProperty("inset","auto","important");
+   popup.style.setProperty("margin","0","important");
+   popup.style.setProperty("left",left+"px","important");
+   popup.style.setProperty("top",top+"px","important");
+   popup.style.setProperty("width",width+"px","important");
+   popup.style.setProperty("max-height",maxHeight+"px","important");
+   popup.style.setProperty("z-index","2147483647","important");
+  };
+  const popupScrollHandler=event=>{
+   if(popup.contains(event.target)||host.contains(event.target))return;
+   positionPopup();
+  };
+  let popupPositioning=false;
+  const showPopup=()=>{
+   positionPopup();
+   if(typeof popup.showPopover==="function"&&!popup.matches(":popover-open")){try{popup.showPopover()}catch{}}
+   positionPopup();
+   if(!popupPositioning){
+    window.addEventListener("resize",positionPopup,{passive:true});
+    document.addEventListener("scroll",popupScrollHandler,true);
+    popupPositioning=true;
+   }
+  };
+  const hidePopup=()=>{
+   if(typeof popup.hidePopover==="function"&&popup.matches(":popover-open")){try{popup.hidePopover()}catch{}}
+   if(popupPositioning){
+    window.removeEventListener("resize",positionPopup);
+    document.removeEventListener("scroll",popupScrollHandler,true);
+    popupPositioning=false;
+   }
+  };
+  const close=()=>{host.classList.remove("open");input.setAttribute("aria-expanded","false");active=-1;hidePopup();};
  const choose=index=>{const item=shown[index];if(!item)return;sel.selectedIndex=item.index;dispatch(sel,"input");dispatch(sel,"change");input.value=selectedText();close();input.focus();};
  const render=()=>{
   const query=input.value,options=Array.from(sel.options).map((o,index)=>({o,index,label:o.textContent.trim(),managed:managerRows.find(x=>String(x.value)===String(o.value))})).filter(x=>(managerKey||!x.o.disabled)&&x.label);
@@ -65,7 +106,7 @@ function enhanceSelect(sel){
   if(Array.from(sel.options).some(option=>String(option.value)===current))sel.value=current;
   render();sync();
  };
- const open=async(preserveQuery=false)=>{if(sel.disabled)return;host.classList.add("open");input.setAttribute("aria-expanded","true");if(!preserveQuery)input.value="";if(managerKey&&listProvider())await refreshManager();else render();sync();};
+ const open=async(preserveQuery=false)=>{if(sel.disabled)return;host.classList.add("open");input.setAttribute("aria-expanded","true");if(!preserveQuery)input.value="";showPopup();if(managerKey&&listProvider())await refreshManager();else render();sync();positionPopup();};
  /* وضعیت: افزودن در ModernCombo پس از ثبت، فهرست را باز نگه می‌دارد و جستجوی هم‌زمان کاربر را حفظ می‌کند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
  const addItem=async()=>{
   const name=input.value.trim();if(!managerKey||!name||!listProvider()?.canManage?.())return;
@@ -78,7 +119,7 @@ function enhanceSelect(sel){
     sel.value=String(found.value);dispatch(sel,"input");dispatch(sel,"change");
     if(normalizeControlText(input.value)===normalizeControlText(name))input.value=selectedText();
    }else if(normalizeControlText(input.value)===normalizeControlText(name))input.value="";
-   host.classList.add("open");input.setAttribute("aria-expanded","true");render();input.focus();
+   host.classList.add("open");input.setAttribute("aria-expanded","true");showPopup();render();input.focus();positionPopup();
   }catch(e){listProvider().error?.(e)}
   finally{sync()}
  };

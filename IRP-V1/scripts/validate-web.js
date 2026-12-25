@@ -57,7 +57,7 @@ const apiModuleCode = apiModulePaths.map(path => fs.readFileSync(htmlPath.replac
 const apiCode = fs.readFileSync(apiPath, 'utf8') + '\n' + apiModuleCode;
 assert.ok(html.includes('/js/arya-module-loader.js'), 'The application must load the central module loader.');
 assert.doesNotMatch(html, /modern-controls-v2\.(?:js|css)\?v=/, 'The application must not hardcode Modern Controls 2 asset versions.');
-assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.0.12'), 'The central manifest must define the current Modern Controls 2 script version.');
+assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.0.13'), 'The central manifest must define the current Modern Controls 2 script version.');
 assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.0'), 'List manager must be loaded as an independent module after Modern Controls 2.');
 assert.ok(moduleManifest.modules.modernControls.stylesheet.includes('v=2.0.11'), 'The central manifest must define the current Modern Controls 2 stylesheet version.');
 assert.ok([moduleManifest.modules.modernControls.coreScript,moduleManifest.modules.modernControls.textScript,moduleManifest.modules.modernControls.comboScript,moduleManifest.modules.modernControls.listScript,moduleManifest.modules.modernControls.dateScript,moduleManifest.modules.modernControls.timeScript,moduleManifest.modules.modernControls.buttonScript,moduleManifest.modules.modernControls.checkboxScript,moduleManifest.modules.modernControls.radioScript,moduleManifest.modules.modernControls.fileScript,moduleManifest.modules.modernControls.coreStylesheet,moduleManifest.modules.modernControls.script,moduleManifest.modules.modernControls.stylesheet].every(x=>moduleManifest.precache.includes(x)), 'Manifest precaches all shared controls assets.');
@@ -123,12 +123,12 @@ assert.match(controlsCss, /\.arya-clear\[data-arya-clear-placement="overlay-left
 assert.doesNotMatch(chartEngineCode, /\.arya-modern-field \.arya-clear|\.arya-modern-field input|\.arya-combo-input\{/, 'Chart engine must not style Modern Controls internals.');
 const serviceWorkerCode = fs.readFileSync(serviceWorkerPath, 'utf8');
 assert.ok(html.includes('/js/arya-app-core.js?v=1.0.3') && serviceWorkerCode.includes('/js/arya-app-core.js?v=1.0.3'), 'The app core asset version loaded by index.html must match the service worker cache.');
-assert.ok(moduleManifest.modules.modernControls.comboScript.includes('v=1.0.2') && moduleManifest.modules.modernControls.listScript.includes('v=1.0.3'), 'Updated Combo and ListBox modules must use refreshed asset versions.');
+assert.ok(moduleManifest.modules.modernControls.comboScript.includes('v=1.0.3') && moduleManifest.modules.modernControls.listScript.includes('v=1.0.4'), 'Updated Combo and ListBox modules must use refreshed asset versions.');
 new Function(chartEngineCode);
 assert.ok(fs.readFileSync(htmlPath.replace('index.html', 'chart-builder.html'), 'utf8').includes('/js/arya-chart-engine.js?v=1.3.2'), 'Shared chart engine must be loaded by the chart builder.');
 assert.ok(chartEngineCode.includes('window.AryaChartEngine') && chartEngineCode.includes("type=='gauge'"), 'Shared chart engine must expose the reference chart types.');
 assert.ok(chartEngineCode.includes("gradient:true") && chartEngineCode.includes("check('gradient'"), 'Shared chart engine must expose gradient settings for every chart.');
-assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v68'/, 'PWA shell cache must be refreshed for central module loading.');
+assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v69'/, 'PWA shell cache must be refreshed for central module loading.');
 assert.ok(serviceWorkerCode.includes('await cache.addAll(moduleAssets)'), 'PWA activation must not succeed unless all manifest-controlled assets are cached.');
 assert.ok(serviceWorkerCode.includes("url.pathname === '/modules/manifest.json'") && serviceWorkerCode.includes("fetch(request, { cache: 'no-store' })"), 'PWA must refresh the shared module manifest on each online load and retain an offline fallback.');
 for (const asset of ['/chart-builder.html', '/modules/manifest.json', '/js/arya-module-loader.js', '/js/arya-chart-engine.js?v=1.3.2', '/css/arya-app.css?v=1.0.2', '/css/arya-app-overrides.css?v=1.0.3', '/js/arya-app-core.js?v=1.0.3', '/js/arya-api-runtime.js?v=1.0.0', '/js/arya-auth-settings.js?v=1.0.0', '/js/arya-load-planning.js?v=1.0.6', '/js/arya-users-dashboard.js?v=1.3.1', '/js/arya-operations.js?v=1.0.2', '/js/arya-reference-reports-import.js?v=1.0.0', '/js/arya-pwa-registration.js?v=1.0.0', '/js/arya-report-chart-bridge.js?v=1.0.0', '/js/arya-list-manager.js?v=1.0.0', '/js/arya-chart-builder.js?v=1.0.0', '/css/arya-chart-builder.css?v=1.0.0', '/js/arya-desktop-dialog.js?v=1.0.0', '/css/arya-desktop-dialog.css?v=1.0.0', '/js/arya-online-setup.js?v=1.0.0', '/css/arya-online-setup.css?v=1.0.0', '/js/arya-update-manager.js?v=1.0.0', '/css/arya-update-manager.css?v=1.0.0']) assert.ok(serviceWorkerCode.includes(asset), `PWA shell must cache ${asset} for offline use.`);
@@ -144,6 +144,9 @@ assert.ok(apiCode.includes('PersianCalendar') && apiCode.includes('fleetProducti
 assert.ok(apiCode.includes('CK_monthly_load_targets_jalali_month') && apiCode.includes('CK_monthly_load_targets_target_tons'), 'Monthly target database constraints are missing.');
 assert.ok(apiCode.includes('LoadTypes') && apiCode.includes('canonicalLoadType'), 'Canonical load type registry enforcement is missing.');
 new Function(controlsCode);
+assert.doesNotMatch(controlsCode, /AryaModernControlsV2|function enhanceCombo\\(host\\)|function enhanceListBox\\(host\\)/, 'The legacy second controls enhancer must be removed.');
+assert.ok(comboCode.includes('showPopover') && comboCode.includes('positionPopup'), 'Combo module must own popup positioning and visibility.');
+assert.ok(comboCode.includes('arya-v2-combo') && listCode.includes('arya-v2-combo-field') && listCode.includes('aryaV2List'), 'Control styling hooks must be applied by the independent modules.');
 const repoRoot = path.resolve(htmlPath, '../../../../../');
 const forbiddenLegacyFieldFiles = [];
 const legacyFieldPattern = new RegExp(['Work', 'Group'].join('') + '|' + ['work', 'group'].join('') + '|گروه کاری|کارگروه', 'i');

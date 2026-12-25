@@ -1,14 +1,14 @@
-/* وضعیت: S2.4 ـ ListBox مستقل؛ گزینه ثابت با شناسه یا متن به منبع داده نگاشت می‌شود و Refresh انتخاب و مقدار اصلی را حفظ می‌کند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: S2.4 ـ ListBox مستقل؛ نگاشت گزینه‌های native و کلاس‌های سازگاری ظاهری در خود ماژول مدیریت می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (function(){"use strict";const modules=window.AryaControlModules=window.AryaControlModules||{};modules.listbox=function(context){const {mark,dispatch,Core,createClearButton,attachMessage,latinDigits,normalizeControlText}=context;const listProvider=()=>context.getListProvider?.()||null;
 function enhanceListBox(sel){
  if(sel.hasAttribute(mark))return;
  sel.setAttribute(mark,"listbox");
  const multi=sel.multiple;
- const host=document.createElement("div");host.className="arya-modern-listbox";
+ const host=document.createElement("div");host.className="arya-modern-listbox";host.dataset.aryaV2List="1";
  sel.parentNode.insertBefore(host,sel);host.appendChild(sel);sel.tabIndex=-1;
- const search=document.createElement("input");search.type="text";search.inputMode="search";search.className="arya-listbox-search";
+ const search=document.createElement("input");search.type="text";search.inputMode="search";search.className="arya-listbox-search arya-v2-combo-input";
  search.placeholder="مورد جدید یا جستجو";search.setAttribute("aria-label","جستجو در فهرست");search.setAttribute("data-arya-internal","true");
- const entry=document.createElement("div");entry.className="arya-control-entry";
+ const entry=document.createElement("div");entry.className="arya-control-entry arya-v2-combo-field";
  const add=document.createElement("button");add.type="button";add.className="arya-control-action arya-control-add";add.textContent="+";add.title="افزودن";add.setAttribute("aria-label","افزودن مورد");add.setAttribute("data-arya-internal","true");
  const clear=createClearButton("خالی کردن جستجو و انتخاب‌ها");
  entry.append(add,search,clear);

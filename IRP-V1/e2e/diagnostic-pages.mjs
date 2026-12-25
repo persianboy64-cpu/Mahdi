@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 const browser = await chromium.launch({ headless: true });
 const run = process.env.GITHUB_RUN_NUMBER || 'local';
 const pages = [
+  'all-controls-digit-mode-diagnostic.html',
   'controls-diagnostic.html',
   'datepicker-mobile-diagnostic.html',
   'timepicker-diagnostic.html'

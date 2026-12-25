@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>آزمایش کنترل‌های آریا و انتخاب ارقام</title>
+<link rel="stylesheet" href="../../src/IRP.Api/wwwroot/controls/controls.css">
+<link rel="stylesheet" href="../../src/IRP.Api/wwwroot/controls/controls-extended.css">
+<style>
+body{font-family:Tahoma,Arial,sans-serif;background:#f4f6f9;color:#202938;margin:0;padding:16px}
+main{max-width:760px;margin:auto}.card{background:white;border:1px solid #dce2e9;border-radius:14px;padding:14px;margin:12px 0}
+h1{font-size:21px}h2{font-size:16px;margin:0 0 10px}.field{display:grid;grid-template-columns:1fr 145px;gap:10px;align-items:center;margin:10px 0}
+input,select,button{font:inherit;max-width:100%;padding:9px;border:1px solid #b9c3cf;border-radius:8px}
+button{cursor:pointer}.hint{font-size:12px;color:#667085}.status{white-space:pre-wrap;background:#eef3f8;border-radius:8px;padding:10px}
+@media(max-width:480px){.field{grid-template-columns:1fr}.field select{width:100%}}
+</style>
+<script defer src="../../src/IRP.Api/wwwroot/controls/core.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/combo.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/listbox.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/date.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/time.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/button.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/checkbox.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/radio.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/file.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/standalone.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/text.js"></script>
+</head>
+<body>
+<main>
+<h1>آزمایش کنترل‌های مستقل آریا</h1>
+<p class="hint">حالت ارقام هر کنترل جداگانه تنظیم می‌شود. تغییر یک انتخاب، تنظیم سایر کنترل‌ها را تغییر نمی‌دهد. مقدارهای داخلی تاریخ و ساعت برای پردازش به قالب استاندارد لاتین نرمال می‌شوند.</p>
+<section class="card">
+<h2>TextBox</h2><div class="field"><input id="d-text" type="text" value="14051225" data-arya-digit-mode="fa" aria-label="نمونه تکست‌باکس"><select data-mode-for="d-text"><option value="fa">ارقام فارسی</option><option value="en">ارقام لاتین</option></select></div>
+</section>
+<section class="card">
+<h2>ComboBox</h2><div class="field"><select id="d-combo" data-arya-digit-mode="fa"><option value="1405">سال 1405</option><option value="1406">سال 1406</option><option value="1407">سال 1407</option></select><select data-mode-for="d-combo"><option value="fa">ارقام فارسی</option><option value="en">ارقام لاتین</option></select></div>
+</section>
+<section class="card">
+<h2>ListBox</h2><div class="field"><select id="d-list" multiple size="3" data-arya-digit-mode="fa"><option value="1">دستگاه ۱۲۳</option><option value="2">دستگاه ۲۴۵</option><option value="3">دستگاه ۳۶۷</option></select><select data-mode-for="d-list"><option value="fa">ارقام فارسی</option><option value="en">ارقام لاتین</option></select></div>
+</section>
+<section class="card">
+<h2>DatePicker</h2><div class="field"><input id="d-date" class="date-display" type="text" value="1405/01/01" data-arya-digit-mode="fa" aria-label="تاریخ شمسی"><select data-mode-for="d-date"><option value="fa">ارقام فارسی</option><option value="en">ارقام لاتین</option></select></div>
+</section>
+<section class="card">
+<h2>TimePicker</h2><div class="field"><input id="d-time" type="time" value="13:45" data-arya-digit-mode="fa" aria-label="ساعت"><select data-mode-for="d-time"><option value="fa">ارقام فارسی</option><option value="en">ارقام لاتین</option></select></div>
+</section>
+<section class="card">
+<h2>Button</h2><div class="field"><button id="d-button" type="button" data-arya-digit-mode="fa">ثبت عدد ۱۴۰۵</button><select data-mode-for="d-button"><option value="fa">ارقام فارسی</option><option value="en">ارقام لاتین</option></select></div>
+</section>
+<section class="card">
+<h2>Checkbox</h2><div class="field"><label id="d-check-label" data-arya-digit-mode="fa"><input id="d-check" type="checkbox" checked> گزینه شماره ۱۲۳</label><select data-mode-for="d-check-label"><option value="fa">ارقام فارسی</option><option value="en">ارقام لاتین</option></select></div>
+</section>
+<section class="card">
+<h2>Radio</h2><div class="field"><label id="d-radio-label" data-arya-digit-mode="fa"><input id="d-radio" type="radio" name="sample-radio" checked> انتخاب شماره ۴۵۶</label><select data-mode-for="d-radio-label"><option value="fa">ارقام فارسی</option><option value="en">ارقام لاتین</option></select></div>
+</section>
+<section class="card">
+<h2>FilePicker</h2><div class="field"><label id="d-file-label" data-arya-digit-mode="fa">فایل شماره ۷۸۹ <input id="d-file" type="file"></label><select data-mode-for="d-file-label"><option value="fa">ارقام فارسی</option><option value="en">ارقام لاتین</option></select></div>
+</section>
+<section class="card"><h2>گزارش عیب‌یابی</h2><button id="run-check" type="button">بررسی کنترل‌ها</button><p id="result" class="status">در انتظار بررسی</p></section>
+</main>
+<script>
+document.addEventListener("DOMContentLoaded",()=>{
+ const get=id=>document.getElementById(id);
+ document.querySelectorAll("[data-mode-for]").forEach(select=>{
+  const target=get(select.dataset.modeFor);
+  if(target)select.addEventListener("change",()=>window.AryaControls.setDigitMode(target,select.value));
+ });
+ document.querySelectorAll("[data-arya-digit-mode]").forEach(el=>window.AryaControls.setDigitMode(el,el.dataset.aryaDigitMode));
+ get("run-check").addEventListener("click",()=>{
+  const names=["TextBox","ComboBox","ListBox","DatePicker","TimePicker","Button","Checkbox","Radio","FilePicker"];
+  const checks=[
+   !!window.AryaControls.text,
+   get("d-combo").parentElement.classList.contains("arya-modern-combo"),
+   get("d-list").parentElement.classList.contains("arya-modern-listbox"),
+   !!get("d-date").parentElement,
+   !!get("d-time").closest(".arya-modern-time"),
+   get("d-button").dataset.aryaDigitMode==="fa",
+   get("d-check").getAttribute("data-arya-modern")==="checkbox",
+   get("d-radio").getAttribute("data-arya-modern")==="radio",
+   !!get("d-file").parentElement.querySelector(".arya-file-trigger")
+  ];
+  get("result").textContent=names.map((n,i)=>(checks[i]?"✓ ":"✗ ")+n).join("\n")+"\nAPI setDigitMode: "+(typeof window.AryaControls.setDigitMode);
+ });
+});
+</script>
+</body></html>

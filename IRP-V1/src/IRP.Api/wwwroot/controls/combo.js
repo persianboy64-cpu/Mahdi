@@ -51,10 +51,18 @@ function enhanceSelect(sel){
   const rows=await listProvider().load(managerKey);
   if(version!==request)return;
   managerRows=rows||[];
-  const current=sel.value,placeholder=sel.querySelector("option[value='']")?.textContent||"انتخاب کنید";
-  sel.innerHTML='<option value="">'+placeholder.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</option>';
-  managerRows.forEach(x=>{const o=document.createElement("option");o.value=String(x.value);o.textContent=x.label;o.disabled=x.disabled===true;sel.appendChild(o)});
-  if([...sel.options].some(o=>o.value===current))sel.value=current;
+  const current=sel.value;
+  sel.querySelectorAll("option[data-arya-managed-option]").forEach(option=>option.remove());
+  const existingValues=new Set(Array.from(sel.options,option=>String(option.value)));
+  managerRows.forEach(x=>{
+   const value=String(x.value);
+   if(existingValues.has(value))return;
+   const o=document.createElement("option");
+   o.value=value;o.textContent=String(x.label??"");o.disabled=x.disabled===true;
+   o.setAttribute("data-arya-managed-option","true");
+   sel.appendChild(o);existingValues.add(value);
+  });
+  if(Array.from(sel.options).some(option=>String(option.value)===current))sel.value=current;
   render();sync();
  };
  const open=async(preserveQuery=false)=>{if(sel.disabled)return;host.classList.add("open");input.setAttribute("aria-expanded","true");if(!preserveQuery)input.value="";if(managerKey&&listProvider())await refreshManager();else render();sync();};

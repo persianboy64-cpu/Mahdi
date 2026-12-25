@@ -115,10 +115,10 @@ assert.match(controlsCss, /#page-fuel #fuelTypeForm>\.arya-modern-field:has\(inp
 assert.match(controlsCss, /\.finance-category-field\{grid-column:span 2/, 'Finance category field must be widened.');
 
 const chartEngineCode = fs.readFileSync(chartEnginePath, 'utf8');
-assert.equal((controlsCss.match(/(^|\n)\.arya-modern-field\{/g) || []).length, 1, 'ModernTextBox must have exactly one base host layout.');
-assert.match(controlsCss, /\.arya-modern-field\{[^}]*display:flex/, 'ModernTextBox host must use flex layout.');
-assert.match(controlsCss, /\.arya-modern-field input:not\(\[type=checkbox\]\):not\(\[type=radio\]\),\.arya-modern-field textarea\{[^}]*flex:1 1 0[^}]*min-width:0/, 'ModernTextBox input must flex and shrink safely.');
-assert.match(controlsCss, /\.arya-clear\{[^}]*position:static[^}]*flex:0 0 30px/, 'Shared clear button must use one static base flex layout.');
+assert.equal((coreCss.match(/(^|\n)\.arya-modern-field\{/g) || []).length, 1, 'ModernTextBox must have exactly one base host layout.');
+assert.match(coreCss, /\.arya-modern-field\{[^}]*display:flex/, 'ModernTextBox host must use flex layout.');
+assert.match(coreCss, /\.arya-modern-field input:not\(\[type=checkbox\]\):not\(\[type=radio\]\),\.arya-modern-field textarea\{[^}]*flex:1 1 0[^}]*min-width:0/, 'ModernTextBox input must flex and shrink safely.');
+assert.match(coreCss, /button\.arya-clear\{[^}]*position:static[^}]*flex:0 0 30px/, 'Shared clear button must use one static base flex layout.');
 assert.match(controlsCss, /\.arya-clear\[data-arya-clear-placement="overlay-left"\]\{position:absolute/, 'Only the explicit date placement may overlay its control.');
 assert.doesNotMatch(chartEngineCode, /\.arya-modern-field \.arya-clear|\.arya-modern-field input|\.arya-combo-input\{/, 'Chart engine must not style Modern Controls internals.');
 const serviceWorkerCode = fs.readFileSync(serviceWorkerPath, 'utf8');
@@ -167,14 +167,14 @@ assert.ok(controlsCode.includes('registerControl("checkbox"'), 'Modern checkbox 
 assert.ok(controlsCode.includes('registerControl("radio"'), 'Modern radio registration is missing.');
 assert.ok(controlsCode.includes('registerControl("file"'), 'Modern file picker registration is missing.');
 assert.ok(controlsCss.includes('arya-modern-button') && controlsCss.includes('arya-modern-choice') && controlsCss.includes('arya-modern-file'), 'Remaining modern control styles are missing.');
-assert.ok(controlsCode.includes('attachMessage=host=>') && controlsCode.includes('message.textContent=error') && controlsCss.includes('.arya-field-message'), 'Inline validation messages are missing from modern controls.');
+assert.ok(coreCode.includes('function attachMessage(') && textCode.includes('message.textContent=error') && coreCss.includes('.arya-field-message'), 'Inline validation messages are missing from modern controls.');
 assert.doesNotMatch(clientCode, /(?<![\w$.])(?:alert|confirm|prompt)\s*\(/, 'Native browser dialogs must not be used by the application.');
 
-assert.ok(controlsCode.includes('data-arya-add') && controlsCode.includes('arya:add'), 'ModernTextBox ShowAdd action is missing.');
-assert.ok(controlsCode.includes('function enhanceText('), 'Modern text input control is missing.');
+assert.ok(textCode.includes('data-arya-add') && textCode.includes('arya:add'), 'ModernTextBox ShowAdd action is missing.');
+assert.ok(textCode.includes('function init(el, options={})'), 'Modern text input control is missing.');
 assert.ok(controlsCode.includes('function enhanceSelect('), 'Modern combo control is missing.');
 assert.ok(controlsCode.includes('function enhanceListBox('), 'Modern listbox control is missing.');
-assert.ok(controlsCode.includes('registerControl("text"'), 'Central text control registration is missing.');
+assert.ok(textCode.includes('window.AryaControls.text') && textCode.includes('init,get,set,destroy'), 'Central text control registration is missing.');
 assert.ok(controlsCode.includes('registerControl("combo"'), 'Central combo control registration is missing.');
 assert.ok(controlsCode.includes('registerControl("listbox"'), 'Central listbox control registration is missing.');
 assert.ok(controlsCode.includes('registerControl("date"'), 'Central date control registration is missing.');
@@ -194,11 +194,11 @@ assert.ok(controlsCode.includes('listProvider.remove(managerKey,itemData)'), 'Co
 
 assert.ok(controlsCode.includes('function enhanceDate('), 'Shared date adapter is missing.');
 assert.ok(controlsCode.includes('input[type=time]'), 'Time inputs are not routed through the shared registry.');
-assert.ok(controlsCode.includes('function validNationalCode('), 'Iranian national code validation is missing.');
-assert.ok(controlsCode.includes('el.setCustomValidity(error)'), 'Custom validation must block invalid form submissions.');
+assert.ok(textCode.includes('function validNationalCode('), 'Iranian national code validation is missing.');
+assert.ok(textCode.includes('el.setCustomValidity(error)'), 'Custom validation must block invalid form submissions.');
 
-assert.ok(controlsCode.includes('mode==="mobile"') && controlsCode.includes('mode==="decimal"'), 'Mobile and decimal input modes are missing.');
-assert.ok(controlsCode.includes('el.type==="number"?(el.step==="1"?"integer":"decimal")'), 'Integer and decimal modes must be inferred from native number input steps.');
+assert.ok(textCode.includes('mode==="mobile"') && textCode.includes('mode==="decimal"'), 'Mobile and decimal input modes are missing.');
+assert.ok(textCode.includes('el.type==="number"?(el.step==="1"?"integer":"decimal")'), 'Integer and decimal modes must be inferred from native number input steps.');
 
 assert.match(html, /name="nationalId"[^>]*data-arya-mode="nationalCode"/, 'Contractor national code field is not connected to the shared validator.');
 
@@ -206,7 +206,7 @@ assert.ok(controlsCode.includes('modules:()=>[...controlModules.keys()]'), 'Shar
 assert.ok(controlsCode.includes('select[multiple]'), 'Modern multi-select controls are not registered.');
 assert.ok(controlsCode.includes('event.key==="ArrowDown"'), 'Modern combo keyboard navigation is missing.');
 assert.ok(controlsCode.includes('new MutationObserver'), 'Dynamically created controls must also be enhanced.');
-assert.ok(controlsCss.includes('arya-modern-field'), 'Modern text input styles are missing.');
+assert.ok(coreCss.includes('arya-modern-field'), 'Modern text input styles are missing.');
 assert.ok(controlsCss.includes('arya-modern-combo'), 'Modern combo styles are missing.');
 assert.ok(controlsCss.includes('arya-modern-listbox'), 'Modern listbox styles are missing.');
 assert.ok(controlsCss.includes('arya-modern-time'), 'Modern time control styles are missing.');
@@ -215,11 +215,11 @@ assert.ok(controlsCss.includes(':root[data-theme="dark"]') && controlsCss.includ
 assert.ok(controlsCode.includes('input.disabled=sel.disabled'), 'Combo disabled state must follow the native select.');
 assert.ok(controlsCode.includes('data-arya-internal'), 'Internal picker controls must not be enhanced recursively.');
 assert.ok(controlsCode.includes('function normalizeControlText(') && controlsCode.includes('function scoreControlOption('), 'Persian-aware combo search and ranking are missing.');
-assert.ok(controlsCode.includes('c.charCodeAt(0)>=0x660&&c.charCodeAt(0)<=0x669'), 'Arabic zero digit normalization is missing.');
-assert.ok(controlsCode.includes('mode==="money"') && controlsCode.includes('mode==="mobile"') && controlsCode.includes('mode==="nationalcode"'), 'Reference text modes are incomplete.');
-assert.ok(controlsCode.includes('function jalaliDateIsValid('), 'Shamsi date validation adapter is missing.');
+assert.ok(coreCode.includes('normalizeDigits=value') && coreCode.includes('n-0x660'), 'Arabic zero digit normalization is missing.');
+assert.ok(textCode.includes('mode==="money"') && textCode.includes('mode==="mobile"') && textCode.includes('mode==="nationalcode"'), 'Reference text modes are incomplete.');
+assert.ok(textCode.includes('function jalaliDateIsValid('), 'Shamsi date validation adapter is missing.');
 assert.ok(controlsCss.includes('height:40px') && controlsCss.includes('align-items:center'), 'Reference-sized text controls are missing.');
-assert.ok(controlsCss.includes('.arya-clear{') && controlsCss.includes('position:static'), 'Clear button must stay in the field layout.');
+assert.ok(coreCss.includes('button.arya-clear{') && coreCss.includes('position:static'), 'Clear button must stay in the field layout.');
 assert.ok(controlsCss.includes('.arya-modern-listbox .arya-listbox-option'), 'ListBox reference styles are incomplete.');
 assert.ok(controlsCode.includes('search.disabled=sel.disabled') && controlsCode.includes('item.disabled=sel.disabled||option.disabled'), 'ListBox disabled state must follow the native select and its options.');
 assert.ok(controlsCode.includes('normalizeControlText(search.value)'), 'ListBox search must normalize Persian and Arabic characters.');
@@ -250,9 +250,9 @@ assert.ok(chartEngineCode.includes("o.rtl") && chartEngineCode.includes("o.persi
 assert.ok(chartBuilderCode.includes("function parse()") && chartBuilderCode.includes("function draw()"), 'Chart data parsing or rendering is missing.');
 assert.ok(html.includes('dir="rtl"') && html.includes('lang="fa"'), 'Arya UI must remain Persian RTL.');
 assert.ok(clientCode.includes('function openAryaChartBuilder()'), 'Report chart launch action is missing.');
-assert.ok(controlsCode.includes('textTypes') && controlsCode.includes('textarea'), 'Text input and textarea coverage is missing.');
+assert.ok(textCode.includes('textTypes') && textCode.includes('textarea'), 'Text input and textarea coverage is missing.');
 assert.ok(controlsCode.includes('window.AryaModernControlsV2') && controlsCode.includes('arya-v2-combo-field'), 'Modern Controls 2 combo bridge is missing.');
-assert.ok(controlsCss.includes('arya-v2-combo-field') && controlsCss.includes('.arya-clear{'), 'Modern Controls 2 visual layer is missing.');
+assert.ok(controlsCss.includes('arya-v2-combo-field') && coreCss.includes('button.arya-clear{'), 'Modern Controls 2 visual layer is missing.');
 assert.doesNotMatch(html, /\/js\/modern-controls\.js\?v=/, 'Legacy controls script must not be loaded.');
 assert.doesNotMatch(html, /\/css\/modern-controls\.css\?v=/, 'Legacy controls stylesheet must not be loaded.');
 

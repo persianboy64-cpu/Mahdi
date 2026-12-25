@@ -211,14 +211,14 @@ assert.ok(controlsCss.includes('arya-modern-combo'), 'Modern combo styles are mi
 assert.ok(controlsCss.includes('arya-modern-listbox'), 'Modern listbox styles are missing.');
 assert.ok(controlsCss.includes('arya-modern-time'), 'Modern time control styles are missing.');
 assert.ok(controlsCss.includes('arya-time-panel'), 'Time picker panel styles are missing.');
-assert.ok(controlsCss.includes(':root[data-theme="dark"]') && controlsCss.includes('--arya-control-bg'), 'Modern controls must follow Arya dark theme tokens.');
+assert.ok(coreCss.includes(':root[data-theme="dark"]') && coreCss.includes('--arya-control-bg'), 'Modern controls must follow Arya dark theme tokens.');
 assert.ok(controlsCode.includes('input.disabled=sel.disabled'), 'Combo disabled state must follow the native select.');
 assert.ok(controlsCode.includes('data-arya-internal'), 'Internal picker controls must not be enhanced recursively.');
 assert.ok(controlsCode.includes('function normalizeControlText(') && controlsCode.includes('function scoreControlOption('), 'Persian-aware combo search and ranking are missing.');
 assert.ok(coreCode.includes('normalizeDigits=value') && coreCode.includes('n-0x660'), 'Arabic zero digit normalization is missing.');
 assert.ok(textCode.includes('mode==="money"') && textCode.includes('mode==="mobile"') && textCode.includes('mode==="nationalcode"'), 'Reference text modes are incomplete.');
 assert.ok(textCode.includes('function jalaliDateIsValid('), 'Shamsi date validation adapter is missing.');
-assert.ok(controlsCss.includes('height:40px') && controlsCss.includes('align-items:center'), 'Reference-sized text controls are missing.');
+assert.ok(coreCss.includes('height:40px') && coreCss.includes('align-items:center'), 'Reference-sized text controls are missing.');
 assert.ok(coreCss.includes('button.arya-clear{') && coreCss.includes('position:static'), 'Clear button must stay in the field layout.');
 assert.ok(controlsCss.includes('.arya-modern-listbox .arya-listbox-option'), 'ListBox reference styles are incomplete.');
 assert.ok(controlsCode.includes('search.disabled=sel.disabled') && controlsCode.includes('item.disabled=sel.disabled||option.disabled'), 'ListBox disabled state must follow the native select and its options.');

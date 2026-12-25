@@ -363,7 +363,6 @@ const modules=window.AryaControlModules=window.AryaControlModules||{};
 modules.date=function(context){
  const {mark,dispatch,createClearButton,attachMessage,formatDigits}=context;
  const instances=new WeakMap();
- const latin=value=>String(value??"").replace(/[۰-۹٠-٩]/g,c=>{const n=c.charCodeAt(0);return String(n>=0x660&&n<=0x669?n-0x660:n-0x6f0)});
  const showDigits=(value,input)=>formatDigits?formatDigits(value,input?.dataset.aryaDigitMode||"en"):value;
  const months=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
  const weekdays=["ش","ی","د","س","چ","پ","ج"];

@@ -66,7 +66,7 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.5;cursor:not-a
 .arya-modern-listbox .arya-listbox-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .arya-modern-listbox .arya-listbox-empty{padding:12px;text-align:center;color:var(--arya-control-muted,#667085);font-size:12px}
 
-/* وضعیت: ماژول مشترک انتخاب ساعت؛ ظاهر و رفتار تمام فیلدهای زمان از این بخش کنترل می‌شود. */
+/* وضعیت: ماژول مشترک انتخاب ساعت؛ ترتیب LTR، برچسب‌های فارسی و ثانیه‌ها در این بخش کنترل می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 .arya-modern-time{position:relative;display:flex;align-items:center;gap:5px;width:100%;min-width:0}
 .arya-modern-time>input[type=time]{flex:1;min-width:0;min-height:38px;padding:7px 10px;border:1px solid var(--arya-control-border,#d0d5dd);border-radius:8px;background:var(--input-bg,#fff);color:var(--ink,#344054);font:inherit;direction:ltr}
 .arya-modern-time>input[type=time]:focus{outline:0;border-color:var(--arya-control-accent,#2563eb);box-shadow:0 0 0 2px #2563eb18}
@@ -249,11 +249,13 @@ input.arya-modern-choice:disabled{opacity:.5;cursor:not-allowed}
 .arya-modern-time .arya-time-trigger:disabled{opacity:.35!important;cursor:not-allowed!important}
 .arya-time-panel{
  position:absolute!important;z-index:11000!important;inset-inline-end:0!important;top:calc(100% + 6px)!important;display:flex!important;align-items:center!important;gap:6px!important;
+ direction:ltr!important;
  width:max-content!important;max-width:min(100%,340px)!important;padding:8px!important;border:1px solid var(--arya-control-border,#d0d5dd)!important;border-radius:8px!important;
  background:var(--arya-control-bg,#fff)!important;color:var(--arya-control-ink,#344054)!important;box-shadow:0 12px 30px #10182826!important;direction:ltr!important;
 }
 .arya-time-panel[hidden]{display:none!important}
-.arya-time-column{display:grid!important;grid-template-rows:28px 38px 28px!important;gap:3px!important;width:48px!important;text-align:center!important}
+.arya-time-column{display:grid!important;grid-template-rows:18px 28px 38px 28px!important;gap:3px!important;width:52px!important;text-align:center!important;direction:ltr!important}
+.arya-time-label{display:block!important;direction:rtl!important;white-space:nowrap!important;color:var(--arya-control-muted,#667085)!important;font-size:10px!important;font-weight:600!important;line-height:18px!important;text-align:center!important}
 .arya-time-step{display:grid!important;place-items:center!important;width:100%!important;min-width:0!important;min-height:28px!important;padding:0 4px!important;border:1px solid transparent!important;border-radius:6px!important;background:transparent!important;color:inherit!important;font:inherit!important;cursor:pointer!important}
 .arya-time-step:hover,.arya-time-step:focus-visible{border-color:var(--arya-control-muted,#98a2b3)!important;background:var(--arya-control-soft,#f2f4f7)!important;outline:0!important}
 .arya-time-column output{display:grid!important;place-items:center!important;border:1px solid var(--arya-control-border,#d0d5dd)!important;border-radius:6px!important;background:var(--arya-control-bg,#fff)!important;font-variant-numeric:tabular-nums!important;font-size:15px!important}

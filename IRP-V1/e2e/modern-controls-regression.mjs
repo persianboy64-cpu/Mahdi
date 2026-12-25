@@ -416,6 +416,17 @@ function jalaliInputValue(iso){const p=getCalendarParts(fromIsoDate(iso));return
   // Native browser time and number chrome must be replaced by the custom TextBox modules.
   const time = page.locator('#modernTime');
   assert.equal(await time.getAttribute('type'), 'text', 'Time input must not expose the native browser picker');
+  assert.equal(await time.getAttribute('placeholder'), 'ساعت:دقیقه:ثانیه', 'Time input must show the full HH:MM:SS placeholder');
+  await time.click();
+  await time.press('Control+A');
+  await time.pressSequentially('010000');
+  assert.equal(await time.inputValue(), '010000', 'Six-digit quick time entry must remain intact while typing');
+  await time.press('Tab');
+  assert.equal(await time.inputValue(), '01:00:00', 'Six-digit quick time entry must commit as HH:MM:SS');
+  await time.click();
+  await time.press('Control+A');
+  await time.pressSequentially('08:30');
+  await time.press('Tab');
   assert.equal(await time.evaluate(el => el.parentElement.classList.contains('arya-modern-field')), true, 'Time must use the modern TextBox shell');
   const timeSlots = await time.evaluate(el => {
     const field = el.parentElement, input = el.getBoundingClientRect();
@@ -428,10 +439,26 @@ function jalaliInputValue(iso){const p=getCalendarParts(fromIsoDate(iso));return
   assert.ok(timeSlots.inputRight <= timeSlots.triggerLeft + 1,
     'Time picker trigger must remain on the right without overlapping digits: ' + JSON.stringify(timeSlots));
   await page.locator('.arya-time-trigger').click();
+  const timePanelLayout = await page.evaluate(() => {
+    const panel = document.querySelector('.arya-time-panel');
+    const columns = [...panel.querySelectorAll('.arya-time-column')];
+    return { direction: getComputedStyle(panel).direction,
+      labels: columns.map(col => col.querySelector('.arya-time-label')?.textContent),
+      x: columns.map(col => col.getBoundingClientRect().left) };
+  });
+  assert.equal(timePanelLayout.direction, 'ltr', 'Time picker panel must force LTR direction');
+  assert.deepEqual(timePanelLayout.labels, ['ساعت','دقیقه','ثانیه'], 'Time picker must show all three Persian column labels');
+  assert.ok(timePanelLayout.x[0] < timePanelLayout.x[1] && timePanelLayout.x[1] < timePanelLayout.x[2],
+    'Time columns must be ordered left-to-right HH, MM, SS: ' + JSON.stringify(timePanelLayout));
   assert.equal(await page.locator('.arya-time-panel select').count(), 0, 'Time picker must not contain native select controls');
   await page.locator('.arya-time-panel .arya-time-column:first-child .arya-time-step').first().click();
   await page.locator('.arya-time-panel .arya-time-accept').click();
   assert.equal(await time.inputValue(), '09:30:00', 'Time spinner must update the bound field');
+  await time.click();
+  await time.press('Control+A');
+  await time.pressSequentially('13:45:27');
+  await time.press('Tab');
+  assert.equal(await time.inputValue(), '13:45:27', 'Time control must retain non-zero seconds after commit');
   await time.locator('xpath=..').locator('.arya-clear').click();
   assert.equal(await time.evaluate(el => el.parentElement.parentElement.nextElementSibling.textContent), 'این فیلد الزامی است', 'Time TextBox must show its inline required message');
 

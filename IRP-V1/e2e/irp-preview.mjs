@@ -1010,7 +1010,7 @@ try {
       'Opening and using the date picker must not produce a pageerror');
     const date = new Date().toISOString().slice(0, 10);
     await setDate('#weightForm input[name=operationDate]', date);
-    await page.locator('#weightForm [name=operationTime]').fill('08:30');
+    await page.locator('#weightForm [name=operationTime]').fill('13:45:27');
     await selectDropdown('#weightCargoType', cargoType);
     await page.locator('#weightForm [name=origin]').fill('E2E مبدأ');
     await page.locator('#weightForm [name=destination]').fill('E2E مقصد');
@@ -1019,7 +1019,18 @@ try {
     await page.locator('#page-weight button[onclick="loadRecords()"]').filter({ hasText: 'دریافت اطلاعات' }).click();
     await waitRow('#recordRows', deviceCode);
     const row = page.locator('#recordRows tr').filter({ hasText: deviceCode });
-    await row.getByRole('button', { name: 'ویرایش' }).click();
+    assert.equal((await row.locator('td').nth(1).textContent()).trim(), '13:45:27', 'Saved operation seconds must appear in the record row');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('#shell').waitFor({ state: 'visible', timeout: 30000 });
+    await go('weight');
+    await page.locator('#page-weight button[onclick="loadRecords()"]').filter({ hasText: 'دریافت اطلاعات' }).click();
+    await waitRow('#recordRows', deviceCode);
+    assert.equal((await page.locator('#recordRows tr').filter({ hasText: deviceCode }).locator('td').nth(1).textContent()).trim(), '13:45:27',
+      'Non-zero operation seconds must persist after a full page reload');
+    await page.locator('#recordRows tr').filter({ hasText: deviceCode }).getByRole('button', { name: 'ویرایش' }).click();
+    await page.waitForFunction(code => document.querySelector('#weightForm [name=deviceCode]')?.value === code, deviceCode);
+    assert.equal(await page.locator('#weightForm [name=operationTime]').inputValue(), '13:45:27',
+      'Editing a saved operation after reload must restore its seconds');
     // Wait for the asynchronous row fetch to populate the edit form before changing its values.
     await page.waitForFunction(code => document.querySelector('#weightForm [name=deviceCode]')?.value === code, deviceCode);
     await page.locator('#weightForm [name=weight]').fill('12');

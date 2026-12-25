@@ -1,4 +1,4 @@
-/* وضعیت: DatePicker مستقل؛ جای‌گیری موبایل حفظ شده، نمایش ارقام فارسی/لاتین مستقل و جلوگیری از بازشدن صفحه‌کلید با دکمه Picker اعمال شده است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: DatePicker مستقل؛ parser مشترک تاریخ شمسی، تفسیر D/M/YY با قرن ۱۴۰۰ و جای‌گیری موبایل فعال است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (function(){
 "use strict";
 const modules=window.AryaControlModules=window.AryaControlModules||{};
@@ -70,11 +70,12 @@ modules.date=function(context){
    const today=jalaliFromIso(localIso());
    if(a.length===1){y=today.year;m=today.month;d=+a[0]}
    else if(a.length===2){y=today.year;d=+a[0];m=+a[1]}
-   else if(a.length===3){if(a[0].length===4){y=+a[0];m=+a[1];d=+a[2]}else{d=+a[0];m=+a[1];y=+a[2]}}
+   else if(a.length===3){if(a[0].length===4){y=+a[0];m=+a[1];d=+a[2]}else{d=+a[0];m=+a[1];y=a[2].length===2?1400+Number(a[2]):+a[2]}}
    else return null;
   }
   return isoFromJalali(y,m,d);
  }
+ window.AryaControlsDateParser=Object.freeze({parse:parseBuiltin});
  const builtinAdapter={parse:parseBuiltin,format(iso){const p=jalaliFromIso(iso);return p?[p.year,p.month,p.day].map(x=>String(x).padStart(2,"0")).join("/"):""},commit(input){const raw=String(input.value||"").trim(),hidden=findHidden(input);if(!raw){input.setCustomValidity("");if(hidden&&hidden.value){hidden.value="";dispatch(hidden,"change")}return true}const iso=parseBuiltin(raw);if(!iso){input.setCustomValidity("تاریخ معتبر نیست؛ نمونه: ۱۴۰۵/۰۱/۰۱");return false}input.setCustomValidity("");input.value=this.format(iso);if(hidden&&hidden.value!==iso){hidden.value=iso;dispatch(hidden,"change")}return true},step(input,delta){const hidden=findHidden(input),iso=parseBuiltin(input.value)||hidden?.value,date=iso&&fromIso(iso);if(!date)return null;date.setUTCDate(date.getUTCDate()+delta);const next=utcIso(date);if(hidden&&hidden.value!==next){hidden.value=next;dispatch(hidden,"change")}return this.format(next)}};
  function adapter(){return context.getDateAdapter?.()||builtinAdapter}
  function findHidden(input){const key=input.dataset.dateKey;if(!key)return null;return [...document.querySelectorAll("[data-date-value]")].find(x=>x.dataset.dateValue===key)||null}

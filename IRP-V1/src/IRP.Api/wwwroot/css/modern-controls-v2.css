@@ -321,7 +321,7 @@ input.arya-modern-choice:disabled{opacity:.5;cursor:not-allowed}
 
 
 /* وضعیت: تثبیت اندازه و چیدمان کنترل‌های سفارشی در فرم‌های واکنش‌گرا؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
-.field>.arya-modern-field,.field>.arya-modern-combo,.field>.arya-modern-listbox,.field>.arya-modern-time,.field>.arya-modern-file{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.field>.arya-modern-combo,.field>.arya-modern-listbox,.field>.arya-modern-time,.field>.arya-modern-file{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
 .field .arya-modern-field input,.field .arya-modern-time input,.field .arya-modern-combo .arya-combo-input,.field .arya-modern-listbox .arya-listbox-search{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
 .field>.arya-modern-combo .arya-control-entry,.field>.arya-modern-listbox .arya-control-entry{width:100%;min-width:0}
 .toolbar>.arya-modern-combo,.toolbar>.arya-modern-field,.toolbar>.arya-modern-time{width:auto;min-width:150px;max-width:min(260px,100%);flex:0 1 220px}

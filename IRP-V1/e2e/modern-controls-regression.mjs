@@ -238,7 +238,7 @@ function jalaliInputValue(iso){const p=getCalendarParts(fromIsoDate(iso));return
     donut.querySelector('[data-chart-index="1"]')?.dispatchEvent(new MouseEvent('click',{bubbles:true}));
     return {version:AryaChartEngine.version,gaugeText:[...gauge.querySelectorAll('text')].map(x=>x.textContent),gaugePaths:gauge.querySelectorAll('path').length,donutSlices:donut.querySelectorAll('[data-chart-index]').length,linePoints:line.querySelectorAll('[data-chart-index]').length,selected};
   });
-  assert.equal(chartResults.version,'1.3.2','Shared chart engine version mismatch');
+  assert.equal(chartResults.version,'1.4.0','Shared chart engine version mismatch');
   assert.ok(chartResults.gaugePaths>=5&&chartResults.gaugeText.includes('E')&&chartResults.gaugeText.includes('F'),'Reference fuel gauge did not render');
   assert.equal(chartResults.donutSlices,2,'Donut chart must render each category as a selectable slice');
   assert.equal(chartResults.linePoints,2,'Line chart must render each data point');
@@ -280,6 +280,34 @@ function jalaliInputValue(iso){const p=getCalendarParts(fromIsoDate(iso));return
   assert.deepEqual(chartSettingsResults.modernControls,{text:'text',color:'text',combo:'combo',comboValue:chartSettingsResults.modernControls.selectedType,selectedType:chartSettingsResults.modernControls.selectedType,checkbox:'checkbox',checkboxAria:'false',gradient:'checkbox',gradientAria:'true'},'Chart settings must use the shared Modern Controls modules and synchronize saved values.');
   assert.equal(chartSettingsResults.savedTitle,'نمودار شخصی‌سازی‌شده','Per-chart title customization must persist for that chart: ' + JSON.stringify(chartSettingsResults));
   assert.equal(typeof chartSettingsResults.savedFont,'number','Per-chart typography settings must be persisted.');
+
+  const chartLifecycle = await page.evaluate(() => {
+    const target=document.createElement('div');target.id='chartLifecycle';document.body.appendChild(target);
+    const memory=new Map();
+    AryaChartEngine.configure({storage:{getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,value)}});
+    AryaChartEngine.init(target,{type:'bar',title:'چرخه نمودار',width:320,height:200,legend:'none'},{names:['سری'],labels:['الف'],series:[[10]]});
+    const initial=AryaChartEngine.get(target);
+    const isolated=AryaChartEngine.get(target);isolated.options.title='نباید ذخیره شود';
+    const cloneIsolated=AryaChartEngine.get(target).options.title==='چرخه نمودار';
+    AryaChartEngine.set(target,{title:'عنوان به‌روزشده'});
+    const afterSet=AryaChartEngine.get(target);
+    AryaChartEngine.updateData(target,{names:['سری'],labels:['الف','ب'],series:[[15,25]]});
+    const afterData=AryaChartEngine.get(target);
+    AryaChartEngine.resize(target,360,240);
+    const afterResize=target.querySelector('svg')?.getAttribute('viewBox');
+    const destroyed=AryaChartEngine.destroy(target);
+    const afterDestroy=AryaChartEngine.get(target);
+    AryaChartEngine.configure({storage:null,controls:null});
+    return {initialTitle:initial.options.title,cloneIsolated,afterSet:afterSet.options.title,dataLabels:afterData.data.labels,afterResize,destroyed,afterDestroy,children:target.children.length};
+  });
+  assert.equal(chartLifecycle.initialTitle,'چرخه نمودار','Chart init must preserve initial options.');
+  assert.equal(chartLifecycle.cloneIsolated,true,'Chart get must return isolated option snapshots.');
+  assert.equal(chartLifecycle.afterSet,'عنوان به‌روزشده','Chart set must update options.');
+  assert.deepEqual(chartLifecycle.dataLabels,['الف','ب'],'Chart updateData must replace chart data.');
+  assert.equal(chartLifecycle.afterResize,'0 0 360 240','Chart resize must rerender using the requested dimensions.');
+  assert.equal(chartLifecycle.destroyed,true,'Chart destroy must release a registered instance.');
+  assert.equal(chartLifecycle.afterDestroy,null,'Destroyed chart instances must no longer be readable.');
+  assert.equal(chartLifecycle.children,0,'Chart destroy must remove rendered SVG and settings controls.');
 
   // وضعیت: C3؛ هم‌پوشانی دکمه پاک‌کردن و ورودی در همه صفحات و پنجره‌ها، دو جهت نوشتار و دو عرض viewport آزمون می‌شود.
   mkdirSync('artifacts/modern-controls', { recursive: true });

@@ -1,4 +1,4 @@
-/* وضعیت: موتور مشترک نمودارهای آریا؛ دکمه و فرم تنظیمات به Modern Controls 2 متصل، گرادیانت برای همه انواع نمودار فعال، تنظیمات اختصاصی/سراسری پایدار. تغییر این ماژول نیازمند تأیید مالک پروژه است. */
+/* وضعیت: موتور مستقل نمودارهای آریا؛ API چرخه‌عمر init/get/set/updateData/resize/destroy و ذخیره‌سازی/کنترل قابل تزریق؛ سازگاری render قبلی حفظ شده است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (()=>{"use strict";
 const defaults={type:'bar',title:'گزارش کارکرد',xTitle:'',yTitle:'',width:640,height:400,font:13,c0:'#2563eb',c1:'#f59e0b',c2:'#10b981',c3:'#ef4444',c4:'#8b5cf6',c5:'#06b6d4',bg:'#ffffff',fg:'#344054',grid:'#e4e7ec',legend:'bottom',showGrid:true,values:false,persian:true,rtl:true,smooth:false,radius:4,gap:25,line:3,dot:4,fill:25,hole:55,low:25,mid:50,min:'',max:'',customPalette:false,customSurface:false,themeAware:false,gradient:true};
 let chartGradientSequence=0;
@@ -151,8 +151,25 @@ const chartStorageKey='arya.chart.settings.charts.v1';
 const chartTypes={bar:'ستونی',stacked:'ستونی انباشته',hbar:'میله‌ای افقی',line:'خطی',area:'مساحتی',scatter:'نقطه‌ای',pie:'دایره‌ای',donut:'حلقه‌ای',radar:'راداری',gauge:'گیج'};
 const globalKeys=['font','c0','c1','c2','c3','c4','c5','bg','fg','grid','legend','showGrid','values','persian','rtl','smooth','radius','gap','line','dot','fill','hole','low','mid','customPalette','customSurface','themeAware','gradient'];
 let generatedChartId=0;
-function readJson(key,fallback){try{return JSON.parse(localStorage.getItem(key)||'null')||fallback}catch(e){return fallback}}
-function writeJson(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch(e){return false}}
+let storageAdapter=null,controlsAdapter=null;
+function configureChartEngine(options={}){
+ if(Object.prototype.hasOwnProperty.call(options,'storage'))storageAdapter=options.storage||null;
+ if(Object.prototype.hasOwnProperty.call(options,'controls'))controlsAdapter=options.controls||null;
+ return {version:'1.4.0'};
+}
+function activeStorage(){
+ if(storageAdapter)return storageAdapter;
+ try{return typeof localStorage!=='undefined'?localStorage:null}catch(e){return null}
+}
+function readJson(key,fallback){try{const storage=activeStorage();return JSON.parse(storage?.getItem?.(key)||'null')||fallback}catch(e){return fallback}}
+function writeJson(key,value){try{const storage=activeStorage();if(!storage?.setItem)return false;storage.setItem(key,JSON.stringify(value));return true}catch(e){return false}}
+function refreshChartControls(dialog){
+ if(typeof controlsAdapter?.refresh==='function'){controlsAdapter.refresh(dialog);return}
+ if(typeof window!=='undefined'){
+  window.AryaModernControls?.refresh?.(dialog);
+  window.AryaModernControlsV2?.refresh?.(dialog);
+ }
+}
 function chartKey(target){if(target.id)return target.id;if(!target.dataset.aryaChartId)target.dataset.aryaChartId='chart-'+(++generatedChartId);return target.dataset.aryaChartId}
 function chartPrefs(){return readJson(chartStorageKey,{})}
 function globalPrefs(){return readJson(globalStorageKey,{})}
@@ -244,8 +261,7 @@ function downloadJson(value,name){
 function openChartSettings(target,key){
  ensureChartSettingsUi();activeChartTarget=target;activeChartKey=key;
  const settingsDialog=document.getElementById('aryaChartSettingsDialog');
- window.AryaModernControls?.refresh?.(settingsDialog);
- if(window.AryaModernControlsV2?.refresh)window.AryaModernControlsV2.refresh(settingsDialog);
+ refreshChartControls(settingsDialog);
  const entry=chartRegistry.get(target),all=chartPrefs();
  activeChartDraft={...defaults,...entry.options,...globalPrefs(),...(all[key]||{})};
  refreshChartSettingsForm(activeChartDraft);
@@ -328,6 +344,43 @@ function renderThemedChart(target,options={},inputData=''){
  const key=chartKey(target),entry={options:{...options},inputData};chartRegistry.set(target,entry);
  bindChartSettingsUi();return renderRegistered(target,entry);
 }
+function cloneChartValue(value){
+ if(Array.isArray(value))return value.map(cloneChartValue);
+ if(value&&typeof value==='object'){const copy={};Object.keys(value).forEach(key=>copy[key]=cloneChartValue(value[key]));return copy}
+ return value;
+}
+function getChart(target){
+ const entry=chartRegistry.get(target);
+ return entry?{options:cloneChartValue(entry.options),data:cloneChartValue(entry.inputData)}:null;
+}
+function setChart(target,patch={}){
+ const entry=chartRegistry.get(target);if(!entry||!patch||typeof patch!=='object')return null;
+ const next={...entry.options};
+ Object.keys(defaults).forEach(key=>{if(patch[key]!==undefined&&typeof patch[key]!=='function')next[key]=patch[key]});
+ if(typeof patch.onSelect==='function')next.onSelect=patch.onSelect;
+ entry.options=next;return renderRegistered(target,entry);
+}
+function updateChartData(target,data){
+ const entry=chartRegistry.get(target);if(!entry)return null;
+ entry.inputData=data;return renderRegistered(target,entry);
+}
+function resizeChart(target,width,height){
+ const entry=chartRegistry.get(target);if(!entry)return null;
+ const patch={};
+ if(Number.isFinite(Number(width))&&Number(width)>0)patch.width=Number(width);
+ if(Number.isFinite(Number(height))&&Number(height)>0)patch.height=Number(height);
+ return setChart(target,patch);
+}
+function destroyChart(target){
+ if(!target||!chartRegistry.has(target))return false;
+ if(activeChartTarget===target){
+  activeChartTarget=null;activeChartKey=null;activeChartDraft=null;
+  const dialog=document.getElementById('aryaChartSettingsDialog');if(dialog?.open)dialog.close();
+ }
+ target.querySelector(':scope > .arya-chart-settings-trigger')?.remove();
+ chartRegistry.delete(target);themedCharts.delete(target);target.replaceChildren();
+ return true;
+}
 if(typeof MutationObserver!=='undefined'&&typeof document!=='undefined'){
  const themeObserver=new MutationObserver(records=>{
   if(!records.some(r=>r.attributeName==='data-theme'||r.attributeName==='data-skin'))return;
@@ -338,5 +391,5 @@ if(typeof MutationObserver!=='undefined'&&typeof document!=='undefined'){
  });
  themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-skin']});
 }
-window.AryaChartEngine={version:'1.3.2',defaults,render:renderThemedChart};
+window.AryaChartEngine={version:'1.4.0',defaults,configure:configureChartEngine,init:renderThemedChart,render:renderThemedChart,get:getChart,set:setChart,updateData:updateChartData,resize:resizeChart,destroy:destroyChart};
 })();

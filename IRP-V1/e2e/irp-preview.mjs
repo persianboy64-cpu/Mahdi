@@ -496,10 +496,13 @@ try {
       const createdLoadType = await context.request.post(baseURL + '/api/load-types', { data: { name: 'E2E_LOAD_TYPE' } });
       assert.equal(createdLoadType.status(), 201, 'Preview Manager must be able to define a canonical load type');
     }
-    await go('settings');
+    const monthlyTargetRequests=[];
+     const captureMonthlyTargetRequest=request=>{if(request.method()==='GET'&&request.url().includes('/api/monthly-load-targets?'))monthlyTargetRequests.push(request.url());};
+     page.on('request',captureMonthlyTargetRequest);
+     await go('settings');
     const planningAsset = await page.locator('script[src*="arya-load-planning.js"]').getAttribute('src');
     const dashboardAsset = await page.locator('script[src*="arya-users-dashboard.js"]').getAttribute('src');
-    assert.equal(planningAsset, '/js/arya-load-planning.js?v=1.0.5', 'Monthly planning script must bypass stale browser cache');
+    assert.equal(planningAsset, '/js/arya-load-planning.js?v=1.0.6', 'Monthly planning script must bypass stale browser cache');
     assert.equal(dashboardAsset, '/js/arya-users-dashboard.js?v=1.3.1', 'Monthly KPI script must bypass stale browser cache');
     if (visualMode) await captureVisualScreenshot(artifactDir + '/screenshots/settings-desktop-home.png', false);
     const frame = await page.locator('#page-settings').evaluate(el => {
@@ -519,6 +522,8 @@ try {
     await page.locator('#targetYear').waitFor({ state: 'visible' });
     await page.locator('#targetMonth').waitFor({ state: 'visible' });
     await page.locator('#loadTargetRows [data-load-type]').first().waitFor({ state: 'visible', timeout: 20000 });
+     page.off('request',captureMonthlyTargetRequest);
+     assert.equal(monthlyTargetRequests.length,1,'Opening monthly planning settings must issue one target refresh, not overlapping requests: '+JSON.stringify(monthlyTargetRequests));
     assert.ok(await page.locator('#loadTargetRows [data-load-type]').count() > 0, 'Manager settings must show one monthly target input per canonical load type');
     assert.ok(await page.locator('#weightCargoType option').count() > 1, 'Weight entry must use the canonical load type list');
     if (visualMode) await captureVisualScreenshot(artifactDir + '/screenshots/settings-monthly-load-targets.png', false);
@@ -531,6 +536,7 @@ try {
     const firstTargetInput = page.locator('#loadTargetRows [data-load-type]').first();
     const firstTargetName = await firstTargetInput.getAttribute('data-load-type');
     await firstTargetInput.fill('123.456');
+     assert.equal(await firstTargetInput.inputValue(),'123.456','Monthly target input must retain the exact edited decimal before save.');
     await page.locator('#saveLoadTargets').click();
     await page.waitForFunction(() => document.querySelector('#loadTargetsStatus')?.textContent.includes('با موفقیت ذخیره'));
     const savedTargets = await (await context.request.get(baseURL + targetUrl)).json();

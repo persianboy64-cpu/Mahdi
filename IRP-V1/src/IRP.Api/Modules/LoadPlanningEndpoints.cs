@@ -20,9 +20,9 @@ internal static class LoadPlanningEndpoints
    await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE \"RawScaleRecords\" SET \"CargoType\"={name} WHERE \"CargoType\"={oldName}");
    await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE \"BaseMappings\" SET \"CargoType\"={name} WHERE \"CargoType\"={oldName}");
    await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE monthly_load_targets SET load_type={name} WHERE load_type={oldName}");
-   entity.Name=name;await db.SaveChangesAsync();
+   await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE \"LoadTypes\" SET \"Name\"={name} WHERE \"Id\"={id}");db.Entry(entity).State=EntityState.Detached;
    await db.Database.ExecuteSqlRawAsync("ALTER TABLE monthly_load_targets ADD CONSTRAINT \"FK_monthly_load_targets_LoadTypes_load_type\" FOREIGN KEY (load_type) REFERENCES \"LoadTypes\" (\"Name\") ON UPDATE RESTRICT ON DELETE RESTRICT");
-   await tx.CommitAsync();return Results.Ok(new{entity.Id,entity.Name,entity.IsActive});
+   await tx.CommitAsync();return Results.Ok(new{entity.Id,Name=name,entity.IsActive});
   }).RequireAuthorization("ManagerOrAdmin");
   api.MapPut("/load-types/{id:int}/status",async(int id,DeviceStatusInput input,IrpDb db)=>{var entity=await db.LoadTypes.FindAsync(id);if(entity is null)return Results.NotFound();entity.IsActive=input.IsActive;await db.SaveChangesAsync();return Results.Ok(new{entity.Id,entity.Name,entity.IsActive});}).RequireAuthorization("ManagerOrAdmin");
   api.MapGet("/monthly-load-targets",async(int jalaliYear,int jalaliMonth,IrpDb db)=>{if(jalaliYear<1300||jalaliYear>1600||jalaliMonth is <1 or >12)return Results.BadRequest("سال یا ماه شمسی معتبر نیست.");return Results.Ok(await db.MonthlyLoadTargets.AsNoTracking().Where(x=>x.JalaliYear==jalaliYear&&x.JalaliMonth==jalaliMonth).OrderBy(x=>x.LoadType).ToListAsync());});

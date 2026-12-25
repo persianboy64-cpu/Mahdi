@@ -32,7 +32,7 @@ assert.equal((core.match(/className="arya-clear"/g)||[]).length,1,'One clear cla
 assert.doesNotMatch(controls,/arya-control-clear|arya-date-clear|arya-v2-list-clear/,'Legacy clear variants must not be created.');
 assert.doesNotMatch(controlsCss,/arya-control-clear|arya-date-clear|arya-v2-list-clear/,'Legacy clear CSS variants must be removed.');
 
-assert.match(controlsCss, /@media\(max-width:850px\)\{[\s\S]*?\.toolbar\.arya-operation-filter\{flex-wrap:wrap\}/, 'Operation filter toolbars may wrap on narrow screens.');
+assert.match(appCss, /@media\(max-width:850px\)\{[\s\S]*?\.toolbar\.arya-operation-filter\{flex-wrap:wrap\}/, 'Operation filter toolbars may wrap on narrow screens.');
 
 
 const browser = await chromium.launch({ headless: true });

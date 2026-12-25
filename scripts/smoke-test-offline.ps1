@@ -97,7 +97,7 @@ try {
     $operatorOperationAllowed = $false
     try {
         Invoke-Api POST "/api/operations/weight" $operatorToken @{
-            operationDate = "2026-12-09"; deviceCode = "UNKNOWN"; baseName = "Smoke"; workGroup = "Test"; weight = 1; services = 1
+            operationDate = "2026-12-09"; deviceCode = "UNKNOWN"; baseName = "Smoke"; weight = 1; services = 1
         } | Out-Null
     } catch {
         $status = [int]$_.Exception.Response.StatusCode
@@ -114,7 +114,7 @@ try {
 
     $validOperation = Invoke-Api POST "/api/operations/weight" $operatorToken @{
         operationDate = "2026-12-09"; operationTime = "08:30"; deviceCode = "SMOKE-TRUCK";
-        baseName = "Smoke Base"; workGroup = "Test"; cargoType = "کلینکر";
+        baseName = "Smoke Base"; cargoType = "کلینکر";
         origin = "معدن"; pella = "پله آزمایشی"; destination = "کارخانه"; weight = 2; services = 1
     }
     if ($validOperation.StatusCode -ne 201 -or ($validOperation.Content | ConvertFrom-Json).destination -ne "کارخانه") { throw "Operator could not create a valid weight operation with the new fields." }

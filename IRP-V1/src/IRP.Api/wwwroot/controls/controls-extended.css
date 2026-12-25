@@ -517,7 +517,7 @@ html body :not(#_):is(.arya-control-entry,.arya-v2-combo-field,.arya-modern-fiel
 .arya-date-host>.arya-date-trigger:hover,.arya-date-host>.arya-date-trigger:focus-visible{border-color:var(--arya-control-border,#d0d5dd);background:var(--arya-control-soft,#f2f4f7);outline:0}
 .arya-date-host>.arya-date-trigger:disabled{opacity:.45;cursor:not-allowed}
 .arya-date-host.arya-invalid>.date-display{border-color:#d92d20}
-.arya-date-popup{position:fixed;z-index:2147483647;box-sizing:border-box;width:238px;padding:8px;border:1px solid var(--arya-control-border,#d0d5dd);border-radius:9px;background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);box-shadow:0 12px 30px #10182826;direction:rtl;font:13px/1.4 inherit;user-select:none}
+.arya-date-popup{position:fixed;z-index:2147483647;box-sizing:border-box;width:238px;padding:8px;border:1px solid var(--arya-control-border,#d0d5dd);border-radius:9px;background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);box-shadow:0 12px 30px #10182826;direction:rtl;font-family:inherit;font-size:13px;line-height:1.4;user-select:none}
 .arya-date-popup[hidden]{display:none!important}
 .arya-date-head{display:grid;grid-template-columns:32px minmax(0,1fr) 32px;align-items:center;gap:5px;min-height:32px;margin-bottom:5px;text-align:center}
 .arya-date-head strong{font-size:13px;font-weight:700;white-space:nowrap}

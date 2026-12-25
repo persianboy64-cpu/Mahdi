@@ -94,12 +94,15 @@ modules.date=function(context){
   const hidden=()=>findHidden(input);
   const selectedIso=()=>adapter().parse(input.value)||hidden()?.value||null;
   const syncClear=()=>{clear.hidden=!input.value||input.disabled;clear.disabled=input.disabled||input.readOnly};
-  const validate=()=>{
+  let validationRequested=false;
+  const validate=(force=false)=>{
+   if(force)validationRequested=true;
+   if(!validationRequested){input.setCustomValidity("");input.setAttribute("aria-invalid","false");host.classList.remove("arya-invalid");message.textContent="";return true;}
    const value=String(input.value||"").trim(),a=adapter();let valid=!value||!!a.parse(value);
    const error=input.required&&!value?"تاریخ الزامی است":value&&!valid?"تاریخ معتبر نیست؛ نمونه: ۱۴۰۵/۰۱/۰۱":"";
    input.setCustomValidity(error);input.setAttribute("aria-invalid",String(!!error));host.classList.toggle("arya-invalid",!!error);message.textContent=error;return !error;
   };
-  const commit=()=>{const ok=adapter().commit(input);validate();syncClear();return ok};
+  const commit=()=>{validationRequested=true;const ok=adapter().commit(input);validate();syncClear();return ok};
   const close=()=>{if(!popup)return;popup.hidden=true;};
   const render=()=>{
    if(!popup||!anchorIso)return;
@@ -154,14 +157,15 @@ modules.date=function(context){
    anchorIso=selectedIso()||localIso();render();popup.hidden=false;position();
   };
   const select=iso=>{
+   validationRequested=true;
    const a=adapter(),h=hidden();
    if(h&&h.value!==iso){h.value=iso;dispatch(h,"change")}
    input.value=showDigits(iso?a.format(iso):"",input);input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();close();input.value=showDigits(input.value,input);
   };
-  const clearValue=()=>{const h=hidden();if(h&&h.value){h.value="";dispatch(h,"change")}input.value="";input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();input.focus()};
+  const clearValue=()=>{validationRequested=true;const h=hidden();if(h&&h.value){h.value="";dispatch(h,"change")}input.value="";input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();input.focus()};
   clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",clearValue);
   const preventPickerFocus=e=>e.preventDefault();[ownButton,externalButton].filter(Boolean).forEach(button=>["pointerdown","mousedown"].forEach(type=>button.addEventListener(type,preventPickerFocus,{passive:false})));ownButton?.addEventListener("click",open);
-  input.addEventListener("input",()=>{syncClear();if(input.getAttribute("aria-invalid")==="true")validate()});
+  input.addEventListener("input",()=>{validationRequested=true;syncClear();if(input.getAttribute("aria-invalid")==="true")validate()});
   input.addEventListener("change",()=>{commit();input.value=showDigits(input.value,input)});input.addEventListener("blur",()=>{commit();input.value=showDigits(input.value,input)});input.addEventListener("focus",()=>{input.value=latin(input.value)});
   input.addEventListener("keydown",event=>{
    if(event.key==="Escape"){close();return}
@@ -174,8 +178,10 @@ modules.date=function(context){
   document.addEventListener("keydown",event=>{if(event.key==="Escape")close()});
   window.addEventListener("resize",position);window.addEventListener("scroll",position,true);
   window.visualViewport?.addEventListener("resize",position);window.visualViewport?.addEventListener("scroll",position);
-  input.form?.addEventListener("reset",()=>setTimeout(()=>{close();input.setCustomValidity("");input.setAttribute("aria-invalid","false");host.classList.remove("arya-invalid");message.textContent="";syncClear()},0));
-  syncClear();validate();input.value=showDigits(input.value,input);
+  input.addEventListener("invalid",()=>{validationRequested=true;validate()});
+  input.form?.addEventListener("submit",()=>{validationRequested=true;validate()},true);
+  input.form?.addEventListener("reset",()=>setTimeout(()=>{close();validationRequested=false;input.setCustomValidity("");input.setAttribute("aria-invalid","false");host.classList.remove("arya-invalid");message.textContent="";syncClear()},0));
+  syncClear();input.setAttribute("aria-invalid","false");input.value=showDigits(input.value,input);
   instances.set(input,{open,close,validate,commit});
  }
  return enhanceDate;

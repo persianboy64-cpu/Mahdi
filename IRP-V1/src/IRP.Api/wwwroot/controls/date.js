@@ -7,18 +7,56 @@ modules.date=function(context){
  const instances=new WeakMap();
  const months=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
  const weekdays=["ش","ی","د","س","چ","پ","ج"];
- const formatter=new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn",{year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"});
+ const jalaliBreaks=[-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];
+ const div=(a,b)=>Math.floor(a/b),mod=(a,b)=>a-div(a,b)*b;
+ function jalaliCalendar(year){
+  if(year<jalaliBreaks[0]||year>=jalaliBreaks[jalaliBreaks.length-1])return null;
+  const gy=year+621;let leapJ=-14,jp=jalaliBreaks[0],jm=0,jump=0;
+  for(let i=1;i<jalaliBreaks.length;i++){jm=jalaliBreaks[i];jump=jm-jp;if(year<jm)break;leapJ+=div(jump,33)*8+div(mod(jump,33),4);jp=jm}
+  let n=year-jp;leapJ+=div(n,33)*8+div(mod(n,33)+3,4);
+  if(mod(jump,33)===4&&jump-n===4)leapJ++;
+  const leapG=div(gy,4)-div((div(gy,100)+1)*3,4)-150,march=20+leapJ-leapG;
+  if(jump-n<6)n=n-jump+div(jump+4,33)*33;
+  let leap=mod(mod(n+1,33)-1,4);if(leap===-1)leap=4;
+  return{gy,march,leap};
+ }
+ function gregorianDayNumber(gy,gm,gd){
+  let d=div((gy+div(gm-8,6)+100100)*1461,4)+div(153*mod(gm+9,12)+2,5)+gd-34840408;
+  d-=div(div(gy+100100+div(gm-8,6),100)*3,4)-752;
+  return d;
+ }
+ function jalaliDayNumber(jy,jm,jd){
+  const cal=jalaliCalendar(jy);if(!cal)return null;
+  return gregorianDayNumber(cal.gy,3,cal.march)+(jm-1)*31-div(jm,7)*(jm-7)+jd-1;
+ }
+ function gregorianFromDayNumber(jdn){
+  let j=4*jdn+139361631;
+  j+=div(div(4*jdn+183187720,146097)*3,4)*4-3908;
+  const i=div(mod(j,1461),4)*5+308,gd=div(mod(i,153),5)+1,gm=mod(div(i,153),12)+1;
+  const gy=div(j,1461)-100100+div(8-gm,6);
+  return{year:gy,month:gm,day:gd};
+ }
+ function jalaliFromDayNumber(jdn){
+  const g=gregorianFromDayNumber(jdn);let jy=g.year-621;const cal=jalaliCalendar(jy);
+  if(!cal)return null;
+  const first=gregorianDayNumber(g.year,3,cal.march);let k=jdn-first,jm,jd;
+  if(k>=0){if(k<=185){jm=1+div(k,31);jd=mod(k,31)+1;return{year:jy,month:jm,day:jd}}k-=186}
+  else{jy--;k+=179;if(cal.leap===1)k++}
+  jm=7+div(k,30);jd=mod(k,30)+1;return{year:jy,month:jm,day:jd};
+ }
  const latin=value=>String(value??"").replace(/[۰-۹٠-٩]/g,c=>{const n=c.charCodeAt(0);return String(n>=0x660&&n<=0x669?n-0x660:n-0x6f0)});
  const utcIso=date=>String(date.getUTCFullYear()).padStart(4,"0")+"-"+String(date.getUTCMonth()+1).padStart(2,"0")+"-"+String(date.getUTCDate()).padStart(2,"0");
  const localIso=()=>{const d=new Date();return utcIso(new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())))};
  const fromIso=iso=>{const m=String(iso||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return null;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return d.getUTCFullYear()===+m[1]&&d.getUTCMonth()+1===+m[2]&&d.getUTCDate()===+m[3]?d:null};
- const parts=date=>{const p={};formatter.formatToParts(date).forEach(x=>{if(x.type==="year"||x.type==="month"||x.type==="day")p[x.type]=Number(x.value)});return p};
+ const parts=date=>{const p=jalaliFromDayNumber(gregorianDayNumber(date.getUTCFullYear(),date.getUTCMonth()+1,date.getUTCDate()));return p?{year:p.year,month:p.month,day:p.day}:{};};
  const jalaliFromIso=iso=>{const date=fromIso(iso);return date?parts(date):null};
  function isoFromJalali(year,month,day){
-  if(!Number.isInteger(year)||year<1||year>9377||!Number.isInteger(month)||month<1||month>12||!Number.isInteger(day)||day<1||day>31)return null;
-  const guess=new Date(Date.UTC(year+621,month+1,day+20));
-  for(let offset=-5;offset<=5;offset++){const d=new Date(guess.getTime()+offset*86400000),p=parts(d);if(p.year===year&&p.month===month&&p.day===day)return utcIso(d)}
-  return null;
+  if(!Number.isInteger(year)||year<1||year>3177||!Number.isInteger(month)||month<1||month>12||!Number.isInteger(day)||day<1)return null;
+  const cal=jalaliCalendar(year);if(!cal)return null;
+  const maxDay=month<=6?31:month<=11?30:cal.leap===0?30:29;
+  if(day>maxDay)return null;
+  const g=gregorianFromDayNumber(jalaliDayNumber(year,month,day));
+  return utcIso(new Date(Date.UTC(g.year,g.month-1,g.day)));
  }
  function parseBuiltin(value){
   const raw=latin(value).replace(/[\s\u200e\u200f]/g,"");

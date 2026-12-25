@@ -1,12 +1,12 @@
 {
-  "version": "1.0.4",
+  "version": "1.0.5",
   "modules": {
     "modernControls": {
-      "version": "2.0.11",
+      "version": "2.0.12",
       "coreScript": "/controls/core.js?v=1.0.0",
       "textScript": "/controls/text.js?v=1.0.0",
       "coreStylesheet": "/controls/controls.css?v=1.0.0",
-      "script": "/js/modern-controls-v2.js?v=2.0.11",
+      "script": "/js/modern-controls-v2.js?v=2.0.12",
       "stylesheet": "/css/modern-controls-v2.css?v=2.0.11",
       "comboScript": "/controls/combo.js?v=1.0.1",
       "listScript": "/controls/listbox.js?v=1.0.1",
@@ -26,7 +26,7 @@
     "/controls/date.js?v=1.0.1",
     "/controls/time.js?v=1.0.0",
     "/controls/controls.css?v=1.0.0",
-    "/js/modern-controls-v2.js?v=2.0.11",
+    "/js/modern-controls-v2.js?v=2.0.12",
     "/css/modern-controls-v2.css?v=2.0.11",
     "/controls/button.js?v=1.0.0",
     "/controls/checkbox.js?v=1.0.0",

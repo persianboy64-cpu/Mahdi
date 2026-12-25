@@ -1,4 +1,4 @@
-/* وضعیت: S2.4 ـ بسته مستقل کنترل‌های آریا؛ بدون وابستگی به رجیستری برنامه. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: S2.4 ـ بسته مستقل کنترل‌های آریا؛ بدون وابستگی به رجیستری برنامه. اصلاح سه ایراد DatePicker موبایل فقط در controls-extended.css انجام شده است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت: اصلاح تداخل DatePicker نهایی؛ پاک‌کننده در جریان flex قرار می‌گیرد و روی دکمه بازکردن تقویم قرار نمی‌گیرد. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 .arya-date-host>.arya-clear[data-arya-clear-placement="overlay-left"]{position:static!important;inset:auto!important;top:auto!important;left:auto!important;right:auto!important;transform:none!important;z-index:auto!important;flex:0 0 30px!important;order:2!important}
 .arya-date-host>.arya-date-trigger{order:3!important}
@@ -542,3 +542,42 @@ html body :not(#_):is(.arya-control-entry,.arya-v2-combo-field,.arya-modern-fiel
 .arya-date-action:hover,.arya-date-action:focus-visible{outline:0;background:var(--arya-control-soft,#f2f4f7)}
 @media(max-width:420px){.arya-date-popup{width:min(238px,calc(100vw - 16px))}}
 @media(prefers-reduced-motion:reduce){.arya-date-popup *{scroll-behavior:auto!important;transition:none!important}}
+
+
+/* وضعیت: اصلاح سه مورد ظاهری DatePicker موبایل؛ دکمه تقویم راست، پاک‌کننده چپ و ورودی درون قاب. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-date-host{
+ box-sizing:border-box!important;
+ border:1px solid var(--arya-control-border,#d0d5dd)!important;
+ border-radius:8px!important;
+ background:var(--arya-control-bg,#fff)!important;
+ padding:0 4px!important;
+ direction:rtl!important;
+}
+.arya-date-host>.date-display{
+ order:1!important;
+ flex:1 1 0!important;
+ width:0!important;
+ min-width:0!important;
+ height:36px!important;
+ padding:0 8px!important;
+ border:0!important;
+ border-radius:0!important;
+ background:transparent!important;
+ box-shadow:none!important;
+}
+.arya-date-host>.arya-date-trigger{
+ order:0!important;
+ flex:0 0 30px!important;
+ width:30px!important;
+ height:30px!important;
+}
+.arya-date-host>.arya-clear[data-arya-clear-placement="overlay-left"]{
+ order:2!important;
+ position:static!important;
+ inset:auto!important;
+ transform:none!important;
+ flex:0 0 30px!important;
+ width:30px!important;
+ min-width:30px!important;
+ height:30px!important;
+}

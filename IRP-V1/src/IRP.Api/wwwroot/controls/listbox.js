@@ -1,4 +1,4 @@
-/* وضعیت: S2.4 ـ ListBox مستقل؛ نگاشت گزینه‌های native و کلاس‌های سازگاری ظاهری در خود ماژول مدیریت می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: S2.4 ـ ListBox مستقل؛ نگاشت گزینه‌های native و کلاس‌های سازگاری ظاهری در خود ماژول مدیریت می‌شوند. نمایش مستقل ارقام فارسی/لاتین در گزینه‌ها نیز پشتیبانی می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (function(){"use strict";const modules=window.AryaControlModules=window.AryaControlModules||{};modules.listbox=function(context){const {mark,dispatch,Core,createClearButton,attachMessage,latinDigits,normalizeControlText}=context;const listProvider=()=>context.getListProvider?.()||null;
 function enhanceListBox(sel){
  if(sel.hasAttribute(mark))return;

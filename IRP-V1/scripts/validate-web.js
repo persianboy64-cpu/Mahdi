@@ -109,11 +109,11 @@ assert.match(controlsCss, /#page-fuel #fuelTypeForm>\.arya-modern-field:has\(inp
 assert.match(controlsCss, /\.finance-category-field\{grid-column:span 2/, 'Finance category field must be widened.');
 
 const chartEngineCode = fs.readFileSync(chartEnginePath, 'utf8');
-assert.equal((controlsCss.match(/(^|\\n)\\.arya-modern-field\\{/g) || []).length, 1, 'ModernTextBox must have exactly one base host layout.');
-assert.match(controlsCss, /\\.arya-modern-field\\{[^}]*display:flex/, 'ModernTextBox host must use flex layout.');
-assert.match(controlsCss, /\\.arya-modern-field input:not\\(\\[type=checkbox\\]\\):not\\(\\[type=radio\\]\\),\\.arya-modern-field textarea\\{[^}]*flex:1 1 0[^}]*min-width:0/, 'ModernTextBox input must flex and shrink safely.');
-assert.match(controlsCss, /\\.arya-modern-field \\.arya-clear\\{[^}]*position:static[^}]*flex:0 0 30px/, 'Clear button must be a static flex item, never an overlay.');
-assert.doesNotMatch(chartEngineCode, /\\.arya-modern-field \\.arya-clear|\\.arya-modern-field input|\\.arya-combo-input\\{/, 'Chart engine must not style Modern Controls internals.');
+assert.equal((controlsCss.match(/(^|\n)\.arya-modern-field\{/g) || []).length, 1, 'ModernTextBox must have exactly one base host layout.');
+assert.match(controlsCss, /\.arya-modern-field\{[^}]*display:flex/, 'ModernTextBox host must use flex layout.');
+assert.match(controlsCss, /\.arya-modern-field input:not\(\[type=checkbox\]\):not\(\[type=radio\]\),\.arya-modern-field textarea\{[^}]*flex:1 1 0[^}]*min-width:0/, 'ModernTextBox input must flex and shrink safely.');
+assert.match(controlsCss, /\.arya-modern-field \.arya-clear\{[^}]*position:static[^}]*flex:0 0 30px/, 'Clear button must be a static flex item, never an overlay.');
+assert.doesNotMatch(chartEngineCode, /\.arya-modern-field \.arya-clear|\.arya-modern-field input|\.arya-combo-input\{/, 'Chart engine must not style Modern Controls internals.');
 const serviceWorkerCode = fs.readFileSync(serviceWorkerPath, 'utf8');
 new Function(chartEngineCode);
 assert.ok(fs.readFileSync(htmlPath.replace('index.html', 'chart-builder.html'), 'utf8').includes('/js/arya-chart-engine.js?v=1.3.1'), 'Shared chart engine must be loaded by the chart builder.');

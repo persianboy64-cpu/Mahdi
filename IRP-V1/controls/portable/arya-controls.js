@@ -83,6 +83,7 @@ function init(el, options={}){
  listen(el,"focus",refresh);
  listen(clear,"click",()=>{el.value="";dispatch(el,"input");dispatch(el,"change");validate();el.focus();refresh()});
  formatInput();
+ el.value=displayDigits(el.value);
  refresh();
  const instance={get(){return latin(el.value);},set(value){el.value=latin(String(value??""));formatInput();el.value=displayDigits(el.value);refresh();validate();dispatch(el,"input");dispatch(el,"change");return latin(el.value);},setDigitMode(value){if(value!=="fa"&&value!=="en")throw TypeError("digitMode must be fa or en");el.dataset.aryaDigitMode=value;el.value=displayDigits(latin(el.value));return value;},destroy(){destroyed.add(el);controller.abort();host.replaceWith(el);message.remove();for(const n of [...el.getAttributeNames()])el.removeAttribute(n);for(const [n,v] of originalAttributes)el.setAttribute(n,v);instances.delete(el);}};
  instances.set(el,instance);return instance;
@@ -533,7 +534,7 @@ modules.date=function(context){
   window.addEventListener("resize",position);window.addEventListener("scroll",position,true);
   window.visualViewport?.addEventListener("resize",position);window.visualViewport?.addEventListener("scroll",position);
   input.form?.addEventListener("reset",()=>setTimeout(()=>{close();input.setCustomValidity("");input.setAttribute("aria-invalid","false");host.classList.remove("arya-invalid");message.textContent="";syncClear()},0));
-  syncClear();validate();
+  syncClear();validate();input.value=showDigits(input.value,input);
   instances.set(input,{open,close,validate,commit});
  }
  return enhanceDate;
@@ -578,7 +579,7 @@ function enhanceTime(el){
  el.addEventListener("change",validate);el.addEventListener("blur",()=>{validate();el.value=showDigits(latinDigits(el.value))});el.addEventListener("focus",()=>{el.value=latinDigits(el.value);refresh()});el.addEventListener("invalid",()=>{host.classList.add("arya-invalid");el.focus()});
  el.addEventListener("keydown",event=>{if(event.key==="Escape"){close();return}if(event.key==="ArrowUp"||event.key==="ArrowDown"){const max=[24,60,60],current=parse(el.value)||[0,0,0],i=event.altKey?0:event.shiftKey?2:1;parts=current.slice();parts[i]=(parts[i]+(event.key==="ArrowUp"?1:-1)+max[i])%max[i];write();event.preventDefault()}});
  document.addEventListener("pointerdown",event=>{if(!host.contains(event.target))close()});
- el.form?.addEventListener("reset",()=>setTimeout(()=>{el.setCustomValidity("");host.classList.remove("arya-invalid");refresh();close()},0));refresh();
+ el.form?.addEventListener("reset",()=>setTimeout(()=>{el.setCustomValidity("");host.classList.remove("arya-invalid");refresh();close()},0));el.value=showDigits(latinDigits(el.value));refresh();
 }
 
 return enhanceTime;

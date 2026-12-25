@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- وضعیت: صفحه آزمایش یک مرحله قدیمی‌تر از abe1022؛ فقط برای ارزیابی ظاهر و رفتار. سورس‌ها ثابت و تغییر بعدی نیازمند تأیید مالک پروژه است. -->
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>آزمایش کنترل‌های آریا - نسخه قدیمی‌تر</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/persianboy64-cpu/Mahdi@201d23df186f035d9285ba71ed2d1c87ea470826/IRP-V1/src/IRP.Api/wwwroot/css/modern-controls-v2.css">
+<style>body{font-family:Tahoma,Arial,sans-serif;background:#f4f6f9;color:#202938;margin:0;padding:16px}main{max-width:760px;margin:auto}.card{background:#fff;border:1px solid #dce2e9;border-radius:12px;padding:14px;margin:12px 0}h1{font-size:21px}h2{font-size:16px;margin:0 0 12px}.field{display:grid;gap:8px}input,select,button{font:inherit;max-width:100%}.status{white-space:pre-wrap;padding:12px;background:#eef3f8;border-radius:8px}</style>
+<script defer src="https://cdn.jsdelivr.net/gh/persianboy64-cpu/Mahdi@201d23df186f035d9285ba71ed2d1c87ea470826/IRP-V1/src/IRP.Api/wwwroot/js/modern-controls-v2.js"></script>
+</head><body><main><h1>آزمایش کنترل‌های آریا</h1><p>نسخه یک مرحله قدیمی‌تر از abe1022 · commit: 201d23d</p>
+<section class="card"><h2>۱. TextBox</h2><input id="t" value="14051225"></section>
+<section class="card"><h2>۲. ComboBox</h2><select id="c"><option>سال 1405</option><option>سال 1406</option></select></section>
+<section class="card"><h2>۳. ListBox</h2><select id="l" multiple size="3"><option>دستگاه 123</option><option>دستگاه 245</option><option>دستگاه 367</option></select></section>
+<section class="card"><h2>۴. DatePicker</h2><input id="d" type="text" value="1405/01/01" data-jalali="true"></section>
+<section class="card"><h2>۵. TimePicker</h2><input id="tm" type="time" value="13:45"></section>
+<section class="card"><h2>۶. Button</h2><button type="button">ثبت</button></section>
+<section class="card"><h2>۷. Checkbox</h2><label><input type="checkbox" checked> گزینه آزمایشی</label></section>
+<section class="card"><h2>۸. Radio</h2><label><input type="radio" name="r" checked> انتخاب آزمایشی</label></section>
+<section class="card"><h2>۹. FilePicker</h2><input type="file"></section>
+<section class="card"><h2>گزارش</h2><button id="test" type="button">بررسی فعال‌سازی</button><pre id="out" class="status">برای بررسی بزنید.</pre></section>
+</main><script>document.getElementById("test").addEventListener("click",()=>{const es=[...document.querySelectorAll("input,select,button")];document.getElementById("out").textContent="تعداد کنترل‌ها: "+es.length+"\nاسکریپت کنترل‌ها: "+(!!window.AryaModernControls||!!window.AryaControls)});</script></body></html>

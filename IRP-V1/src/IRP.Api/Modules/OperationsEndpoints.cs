@@ -57,7 +57,7 @@ internal static class OperationsEndpoints
             var device=await db.Devices.Include(x=>x.Contractor).SingleOrDefaultAsync(x=>x.Code==input.DeviceCode);
             if(device is null)return Results.BadRequest("دستگاه یافت نشد.");
             if(device.Contractor is not null&&!await ContractorAllowsOperationAsync(db,device.Contractor,input.OperationDate))return Results.BadRequest("پیمانکار در تاریخ عملیات مجاز نیست.");
-            var before = new { entity.OperationDate, entity.OperationTime, entity.DeviceCode, entity.BaseName, entity.BaseCategoryName, , entity.CargoType, entity.Origin, entity.Pella, entity.Destination, entity.Weight, entity.Services, entity.UnitRate, entity.Amount, entity.SourceReference };
+            var before = new { entity.OperationDate, entity.OperationTime, entity.DeviceCode, entity.BaseName, entity.BaseCategoryName, entity.CargoType, entity.Origin, entity.Pella, entity.Destination, entity.Weight, entity.Services, entity.UnitRate, entity.Amount, entity.SourceReference };
             var cargoInput = input.CargoType?.Trim();
             if (string.IsNullOrWhiteSpace(cargoInput)) return Results.BadRequest("نوع بار الزامی است.");
             var canonicalLoadType = await db.LoadTypes.Where(x => x.IsActive && x.Name.ToLower() == cargoInput.ToLower()).Select(x => x.Name).SingleOrDefaultAsync();

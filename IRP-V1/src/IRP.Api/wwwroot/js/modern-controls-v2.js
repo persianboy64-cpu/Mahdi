@@ -13,6 +13,7 @@ function createClearButton(label="پاک کردن",placement="inline"){
 const attachMessage=host=>{const message=document.createElement("small");message.className="arya-field-message";message.setAttribute("aria-live","polite");host.after(message);return message};
 const textTypes=new Set(["text","number","email","tel","search","date","url","password"]);
 const latinDigits=value=>String(value??"").replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)>=0x660&&c.charCodeAt(0)<=0x669?c.charCodeAt(0)-0x660:c.charCodeAt(0)-0x6f0));
+const persianDigits=value=>String(value??"").replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
 function validNationalCode(value){
  const code=latinDigits(value).replace(/\D/g,"");
  if(!/^\d{10}$/.test(code)||/^(\d)\1{9}$/.test(code))return false;
@@ -249,7 +250,7 @@ function enhanceListBox(sel){
    const row=document.createElement("div");row.className="arya-listbox-row";
    const item=document.createElement("button");item.type="button";item.className="arya-listbox-option";item.disabled=sel.disabled||option.disabled;item.setAttribute("role","option");item.setAttribute("aria-selected",String(option.selected));
    const markBox=document.createElement("span");markBox.className="arya-listbox-check";markBox.setAttribute("aria-hidden","true");
-   const label=document.createElement("span");label.className="arya-listbox-label";label.textContent=option.textContent;item.append(markBox,label);
+   const label=document.createElement("span");label.className="arya-listbox-label";label.textContent=sel.dataset.aryaDigitMode==="en"?latinDigits(option.textContent):persianDigits(option.textContent);item.append(markBox,label);
    /* وضعیت: انتخاب تکی در ListBox مانند ModernListBox دسکتاپ قابل برداشتن است؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
    item.addEventListener("click",()=>{if(item.disabled)return;if(multi)option.selected=!option.selected;else{const wasSelected=option.selected;sel.selectedIndex=-1;if(!wasSelected)option.selected=true}dispatch(sel,"input");dispatch(sel,"change");draw();search.focus()});
    item.addEventListener("keydown",event=>{if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();const enabled=[...list.querySelectorAll(".arya-listbox-option:not(:disabled)")];const current=enabled.indexOf(item),next=Math.max(0,Math.min(enabled.length-1,current+(event.key==="ArrowDown"?1:-1)));enabled[next]?.focus()}});

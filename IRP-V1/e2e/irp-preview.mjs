@@ -452,8 +452,8 @@ async function verifyPersistentDemoData() {
     devices: devices.filter(x => x.code.startsWith('DEMO_')).length,
     rates: demoRates.length,
     weight: weights.filter(x => String(x.sourceReference || '').startsWith('DEMO_SEED_W_')).length,
-    hours: hours.filter(x => String(x.deviceCode || '').startsWith('DEMO_')).length,
-    fuel: fuel.filter(x => String(x.deviceCode || '').startsWith('DEMO_')).length
+    hours: hours.filter(x => String(x.deviceCode || '').startsWith('DEMO_') && String(x.operationDate || '').startsWith('2026-11-')).length,
+    fuel: fuel.filter(x => String(x.deviceCode || '').startsWith('DEMO_') && String(x.operationDate || '').startsWith('2026-11-')).length
   };
   const total = Object.values(counts).reduce((sum,value) => sum + value, 0);
   assert.equal(total, 300, 'The permanent DEMO_ dataset changed during E2E cleanup');

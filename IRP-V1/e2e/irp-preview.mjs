@@ -481,7 +481,7 @@ try {
     await go('settings');
     const planningAsset = await page.locator('script[src*="arya-load-planning.js"]').getAttribute('src');
     const dashboardAsset = await page.locator('script[src*="arya-users-dashboard.js"]').getAttribute('src');
-    assert.equal(planningAsset, '/js/arya-load-planning.js?v=1.0.4', 'Monthly planning script must bypass stale browser cache');
+    assert.equal(planningAsset, '/js/arya-load-planning.js?v=1.0.5', 'Monthly planning script must bypass stale browser cache');
     assert.equal(dashboardAsset, '/js/arya-users-dashboard.js?v=1.3.1', 'Monthly KPI script must bypass stale browser cache');
     if (visualMode) await captureVisualScreenshot(artifactDir + '/screenshots/settings-desktop-home.png', false);
     const frame = await page.locator('#page-settings').evaluate(el => {

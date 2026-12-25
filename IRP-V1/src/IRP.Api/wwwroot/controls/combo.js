@@ -156,7 +156,7 @@ function enhanceSelect(sel){
   else if(event.key==="Escape"){close();input.value=selectedText();sync()}
   else if(event.key==="Tab")close();
  });
- sel.addEventListener("change",()=>{sync();if(host.classList.contains("open"))render()});sel.addEventListener("change",()=>validate());sel.addEventListener("input",sync);
+ sel.addEventListener("change",()=>{sync();if(host.classList.contains("open"))render()});sel.addEventListener("arya:digit-mode",()=>render());sel.addEventListener("change",()=>validate());sel.addEventListener("input",sync);
  sel.addEventListener("focus",()=>input.focus());sel.addEventListener("invalid",()=>{validate();input.focus()});
  sel.addEventListener("keydown",event=>{if(event.key==="Escape")close();if(event.key==="ArrowDown"&&!host.classList.contains("open")){event.preventDefault();open()}});
  document.addEventListener("pointerdown",event=>{if(!host.contains(event.target)){close();sync()}});

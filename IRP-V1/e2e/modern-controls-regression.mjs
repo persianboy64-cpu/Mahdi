@@ -142,6 +142,7 @@ function commitManualDateInput(input){
 }
 function jalaliInputValue(iso){const p=getCalendarParts(fromIsoDate(iso));return [p.year,p.month,p.day].map(x=>String(x).padStart(2,'0')).join('/')}
   ` });
+  await page.evaluate(() => window.AryaModernControls.configureDate({parse:parseManualDate,format:jalaliInputValue,commit:commitManualDateInput}));
   await page.evaluate(() => document.querySelectorAll('[data-date-value]').forEach(el => {
     el.dataset.changeCount = '0';
     el.addEventListener('change', () => { el.dataset.changeCount = String(Number(el.dataset.changeCount || 0) + 1); });

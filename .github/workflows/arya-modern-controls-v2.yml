@@ -5,6 +5,7 @@ on:
     branches: ["integration/modern-controls-v2-arya"]
     paths:
       - "IRP-V1/src/IRP.Api/wwwroot/**"
+      - "IRP-V1/e2e/**"
       - "IRP-V1/src/IRP.Desktop/**"
       - "IRP-V1/src/IRP.Updater/**"
       - "IRP-V1/src/IRP.OnlineSetup/**"
@@ -13,6 +14,7 @@ on:
   pull_request:
     paths:
       - "IRP-V1/src/IRP.Api/wwwroot/**"
+      - "IRP-V1/e2e/**"
       - "IRP-V1/src/IRP.Desktop/**"
       - "IRP-V1/src/IRP.Updater/**"
       - "IRP-V1/src/IRP.OnlineSetup/**"
@@ -30,6 +32,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Install Playwright and test standalone controls
+        run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+          node IRP-V1/e2e/standalone-controls.mjs
       - name: Validate web controls and chart builder
         run: node IRP-V1/scripts/validate-web.js IRP-V1/src/IRP.Api/wwwroot/index.html
       - name: Validate Modern Controls 2 bundle and PWA worker syntax

@@ -155,7 +155,7 @@ modules.date=function(context){
   const open=()=>{
    if(input.disabled||input.readOnly||externalButton)return;
    if(!popup){popup=document.createElement("div");popup.className="arya-date-popup";popup.hidden=true;popup.setAttribute("role","dialog");popup.setAttribute("aria-label","تقویم شمسی");document.body.appendChild(popup)}
-   Core?.syncControlTheme?.(input,popup);
+   window.AryaControlsCore?.syncControlTheme?.(input,popup);
    anchorIso=selectedIso()||localIso();render();popup.hidden=false;position();
   };
   const select=iso=>{

@@ -63,6 +63,7 @@ internal static class ImportExportEndpoints
             var required = new[] { "نوع بار", "وزن", "ساعت", "تاریخ", "پلاک" };
             var missing = required.Where(x => Col(x) is null).ToArray();
             if (missing.Length > 0) return Results.BadRequest(new { message = "ستون‌های الزامی فایل موجود نیست.", missing });
+            var activeLoadTypes = await db.LoadTypes.AsNoTracking().Where(x => x.IsActive).ToDictionaryAsync(x => x.Name, StringComparer.OrdinalIgnoreCase);
             var maps = await db.BaseMappings.AsNoTracking().ToDictionaryAsync(x => x.MatchKey, x => x);
             var activePellas = await db.Pellas.AsNoTracking().Where(x=>x.IsActive).Select(x=>x.Name).ToListAsync();
             var activeDevices = await db.Devices.AsNoTracking().Where(x => x.IsActive).ToListAsync();
@@ -84,6 +85,8 @@ internal static class ImportExportEndpoints
                 decimal weight = 0; DateOnly date = default; TimeOnly time = default;
                 var errors = new List<string>();
                 if (string.IsNullOrWhiteSpace(cargo)) errors.Add("نوع بار خالی است.");
+                else if (!activeLoadTypes.ContainsKey(cargo)) errors.Add("نوع بار در فهرست انواع بار فعال ثبت نشده است.");
+                else cargo = activeLoadTypes[cargo].Name;
                 if (dateCell.TryGetValue<DateTime>(out var dt)) date = DateOnly.FromDateTime(dt);
                 else if (!DateOnly.TryParse(dateCell.GetString().Trim(), out date)) errors.Add("تاریخ نامعتبر یا خالی است.");
                 if (timeCell.TryGetValue<DateTime>(out var tm)) time = TimeOnly.FromDateTime(tm);
@@ -130,6 +133,7 @@ internal static class ImportExportEndpoints
             if (input.Rows is null || input.Rows.Count == 0) return Results.BadRequest("ردیفی برای ثبت وجود ندارد.");
             if (input.Rows.Count > 10000) return Results.BadRequest("حداکثر ۱۰ هزار ردیف در هر بار قابل ثبت است.");
             var settings = await db.CompanySettings.AsNoTracking().SingleAsync(x => x.Id == 1);
+            var activeLoadTypes = await db.LoadTypes.AsNoTracking().Where(x => x.IsActive).ToDictionaryAsync(x => x.Name, StringComparer.OrdinalIgnoreCase);
             var maps = await db.BaseMappings.AsNoTracking().ToDictionaryAsync(x => x.MatchKey, x => x);
             var activePellas = await db.Pellas.AsNoTracking().Where(x=>x.IsActive).Select(x=>x.Name).ToListAsync();
             var carrierCodes = input.Rows.Select(x => x.CarrierDeviceCode).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().ToArray();
@@ -140,6 +144,8 @@ internal static class ImportExportEndpoints
             {
                 if (string.IsNullOrWhiteSpace(row.CargoType) || string.IsNullOrWhiteSpace(row.VehiclePlate) || row.Weight <= 0)
                     return Results.BadRequest("نوع بار، وزن و پلاک برای تمام ردیف‌ها الزامی است.");
+                if (!activeLoadTypes.TryGetValue(row.CargoType.Trim(), out var canonicalLoadType))
+                    return Results.BadRequest($"نوع بار «{row.CargoType}» ثبت نشده یا غیرفعال است.");
                 if (row.OperationDate == default || row.OperationTime == default)
                     return Results.BadRequest("تاریخ و ساعت برای تمام ردیف‌ها الزامی است.");
                 if (!devices.TryGetValue(row.CarrierDeviceCode, out var carrier)) return Results.BadRequest($"دستگاه متناظر با پلاک {row.VehiclePlate} فعال نیست.");
@@ -158,14 +164,14 @@ internal static class ImportExportEndpoints
                 var baseCategoryName = mapping is null ? "" : await db.BaseCategories.Where(c=>c.Id==mapping.BaseCategoryId).Select(c=>c.Name).FirstOrDefaultAsync() ?? "";
                 raw.Add(new RawScaleRecord
                 {
-                    ServiceNumber = row.ServiceNumber, CargoType = row.CargoType.Trim(), OperationDate = row.OperationDate,
+                    ServiceNumber = row.ServiceNumber, CargoType = canonicalLoadType.Name, OperationDate = row.OperationDate,
                     OperationTime = row.OperationTime, Weight = row.Weight, VehiclePlate = row.VehiclePlate.Trim(),
                     VehiclePlateNormalized = DevicePlateNormalizer.Normalize(row.VehiclePlate), Pella = row.Pella?.Trim() ?? "",
                     BaseName = baseName, BaseCategoryName = baseCategoryName, CarrierDeviceCode = carrier.Code, LoadingDeviceCode = row.LoadingDeviceCode?.Trim() ?? ""
                 });
             }
             var grouped = raw.Select(x => new {
-                x.OperationDate, DeviceCode = x.CarrierDeviceCode, x.BaseName, x.BaseCategoryName, x.LoadingDeviceCode,
+                x.OperationDate, DeviceCode = x.CarrierDeviceCode, x.CargoType, x.BaseName, x.BaseCategoryName, x.LoadingDeviceCode,
                 Weight = settings.WeightUnit == "kg" ? x.Weight / 1000m : x.Weight
             }).GroupBy(x => new { x.OperationDate, x.DeviceCode, x.BaseName, x.BaseCategoryName, x.LoadingDeviceCode });
             var operations = new List<WeightOperation>();
@@ -177,7 +183,7 @@ internal static class ImportExportEndpoints
                 var totalWeight = group.Sum(x => x.Weight);
                 operations.Add(new WeightOperation {
                     OperationDate = group.Key.OperationDate, DeviceCode = group.Key.DeviceCode, LoadingDeviceCode = group.Key.LoadingDeviceCode,
-                    BaseName = group.Key.BaseName, BaseCategoryName = group.Key.BaseCategoryName, WorkGroup = "", Weight = totalWeight, Services = group.Count(),
+                    CargoType = group.Key.CargoType, BaseName = group.Key.BaseName, BaseCategoryName = group.Key.BaseCategoryName, WorkGroup = "", Weight = totalWeight, Services = group.Count(),
                     UnitRate = rate?.Amount ?? 0m, Amount = totalWeight * (rate?.Amount ?? 0m), SourceReference = "SCALE_IMPORT"
                 });
             }

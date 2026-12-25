@@ -1,10 +1,10 @@
-/* وضعیت: DatePicker موبایل؛ اصلاح جای‌گیری دکمه تقویم در راست، ضربدر در چپ و جهت فلش‌های پیمایش ماه. منطق تقویم و ثبت تاریخ بدون تغییر است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: DatePicker مستقل؛ جای‌گیری موبایل حفظ شده، نمایش ارقام فارسی/لاتین مستقل و جلوگیری از بازشدن صفحه‌کلید با دکمه Picker اعمال شده است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (function(){
 "use strict";
 const modules=window.AryaControlModules=window.AryaControlModules||{};
 modules.date=function(context){
- const {mark,dispatch,createClearButton,attachMessage}=context;
- const instances=new WeakMap();
+ const {mark,dispatch,createClearButton,attachMessage,formatDigits}=context;
+ const instances=new WeakMap();\n const latin=value=>String(value??"").replace(/[۰-۹٠-٩]/g,c=>{const n=c.charCodeAt(0);return String(n>=0x660&&n<=0x669?n-0x660:n-0x6f0)});\n const showDigits=(value,input)=>formatDigits?formatDigits(value,input?.dataset.aryaDigitMode||"en"):value;
  const months=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
  const weekdays=["ش","ی","د","س","چ","پ","ج"];
  const jalaliBreaks=[-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];
@@ -108,14 +108,14 @@ modules.date=function(context){
    popup.replaceChildren();
    const head=document.createElement("div");head.className="arya-date-head";
    const previous=makeButton("‹","arya-date-nav","ماه قبل"),title=document.createElement("strong"),following=makeButton("›","arya-date-nav","ماه بعد");
-   title.textContent=months[p.month-1]+" "+p.year;previous.addEventListener("click",()=>{anchorIso=monthMove(anchorIso,-1);render()});following.addEventListener("click",()=>{anchorIso=monthMove(anchorIso,1);render()});head.append(previous,title,following);popup.appendChild(head);
+   title.textContent=months[p.month-1]+" "+showDigits(String(p.year),input);previous.addEventListener("click",()=>{anchorIso=monthMove(anchorIso,-1);render()});following.addEventListener("click",()=>{anchorIso=monthMove(anchorIso,1);render()});head.append(previous,title,following);popup.appendChild(head);
    const grid=document.createElement("div");grid.className="arya-date-grid";
    weekdays.forEach(day=>{const w=document.createElement("span");w.className="arya-date-weekday";w.textContent=day;grid.appendChild(w)});
    for(let i=0;i<42;i++){
     const day=i-offset+1,b=makeButton("","arya-date-day");
     if(day<1||day>count){b.disabled=true;b.tabIndex=-1;b.classList.add("empty")}
     else{
-     const iso=utcIso(new Date(first.getTime()+(day-1)*86400000));b.textContent=String(day);b.dataset.dateIso=iso;
+     const iso=utcIso(new Date(first.getTime()+(day-1)*86400000));b.textContent=showDigits(String(day),input);b.dataset.dateIso=iso;
      if(iso===selected)b.classList.add("selected");if(iso===today)b.classList.add("today");if((i%7)===6)b.classList.add("friday");
      b.addEventListener("click",()=>select(iso));
     }
@@ -155,13 +155,13 @@ modules.date=function(context){
   const select=iso=>{
    const a=adapter(),h=hidden();
    if(h&&h.value!==iso){h.value=iso;dispatch(h,"change")}
-   input.value=iso?a.format(iso):"";input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();close();input.focus();
+   input.value=showDigits(iso?a.format(iso):"",input);input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();close();
   };
   const clearValue=()=>{const h=hidden();if(h&&h.value){h.value="";dispatch(h,"change")}input.value="";input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();input.focus()};
   clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",clearValue);
-  ownButton?.addEventListener("mousedown",e=>e.preventDefault());ownButton?.addEventListener("click",open);
+  const preventPickerFocus=e=>e.preventDefault();[ownButton,externalButton].filter(Boolean).forEach(button=>["pointerdown","touchstart","mousedown"].forEach(type=>button.addEventListener(type,preventPickerFocus,{passive:false})));ownButton?.addEventListener("click",open);
   input.addEventListener("input",()=>{syncClear();if(input.getAttribute("aria-invalid")==="true")validate()});
-  input.addEventListener("change",()=>{commit()});input.addEventListener("blur",()=>{commit()});
+  input.addEventListener("change",()=>{commit();input.value=showDigits(input.value,input)});input.addEventListener("blur",()=>{commit();input.value=showDigits(input.value,input)});input.addEventListener("focus",()=>{input.value=latin(input.value)});
   input.addEventListener("keydown",event=>{
    if(event.key==="Escape"){close();return}
    if(event.key==="ArrowUp"||event.key==="ArrowDown"){

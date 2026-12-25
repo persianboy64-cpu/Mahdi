@@ -11,3 +11,17 @@ $('loadTypeForm')?.addEventListener('submit',addCanonicalLoadType);$('reloadLoad
 async function saveCanonicalLoadType(id,row){const name=row.querySelector('.arya-load-type-name')?.value?.trim();if(!name)return toast('نام نوع بار الزامی است.');try{await api('/api/load-types/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});await loadCanonicalLoadTypes();await refreshLoadPlanningRows();toast('نام نوع بار و تمام ارجاعات آن به‌روزرسانی شد.');}catch(e){toast(e.message);}}
 async function deactivateCanonicalLoadType(id){if(!(await aryaConfirm('این نوع بار غیرفعال شود؟ سوابق و اهداف آن حفظ می‌شوند.')))return;try{await api('/api/load-types/'+id+'/status',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({isActive:false})});await loadCanonicalLoadTypes();await refreshLoadPlanningRows();toast('نوع بار غیرفعال شد.');}catch(e){toast(e.message);}}
 $('loadTargetRows')?.addEventListener('click',event=>{const save=event.target.closest('[data-load-type-save]');const deactivate=event.target.closest('[data-load-type-deactivate]');if(save)saveCanonicalLoadType(Number(save.dataset.loadTypeSave),save.closest('tr'));if(deactivate)deactivateCanonicalLoadType(Number(deactivate.dataset.loadTypeDeactivate));});
+
+async function aryaConfirm(message){
+ return new Promise(resolve=>{
+  const overlay=document.createElement('div');overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');
+  Object.assign(overlay.style,{position:'fixed',inset:'0',zIndex:'10000',background:'rgba(8,18,35,.58)',display:'grid',placeItems:'center',padding:'20px'});
+  const panel=document.createElement('div');Object.assign(panel.style,{width:'min(420px,100%)',background:'var(--panel-bg,#fff)',color:'var(--text,#172033)',borderRadius:'16px',padding:'22px',boxShadow:'0 18px 60px rgba(0,0,0,.28)',fontFamily:'inherit'});
+  const text=document.createElement('p');text.textContent=message;text.style.lineHeight='1.9';text.style.margin='0 0 18px';
+  const actions=document.createElement('div');Object.assign(actions.style,{display:'flex',gap:'10px',justifyContent:'flex-start'});
+  const finish=value=>{overlay.remove();resolve(value);};
+  const cancel=document.createElement('button');cancel.type='button';cancel.className='btn ghost';cancel.textContent='انصراف';cancel.addEventListener('click',()=>finish(false));
+  const ok=document.createElement('button');ok.type='button';ok.className='btn';ok.textContent='تأیید';ok.addEventListener('click',()=>finish(true));
+  actions.append(cancel,ok);panel.append(text,actions);overlay.append(panel);overlay.addEventListener('click',e=>{if(e.target===overlay)finish(false)});document.addEventListener('keydown',function onKey(e){if(e.key==='Escape'){document.removeEventListener('keydown',onKey);finish(false)}},{once:true});document.body.append(overlay);ok.focus();
+ });
+}

@@ -1,4 +1,4 @@
-/* وضعیت: اصلاح نمایش واکنش‌گرای تقویم DatePicker در موبایل؛ جای‌گذاری با فضای دید، بازشدن بالا/پایین، محدودیت ارتفاع و اسکرول داخلی. موتور شمسی و رفتار ثبت مقدار بدون تغییر. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: DatePicker موبایل؛ اصلاح جای‌گیری دکمه تقویم در راست، ضربدر در چپ و جهت فلش‌های پیمایش ماه. منطق تقویم و ثبت تاریخ بدون تغییر است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (function(){
 "use strict";
 const modules=window.AryaControlModules=window.AryaControlModules||{};
@@ -107,7 +107,7 @@ modules.date=function(context){
    const next=fromIso(monthMove(utcIso(first),1));const count=Math.round((next-first)/86400000),offset=(first.getUTCDay()+1)%7,selected=selectedIso(),today=localIso();
    popup.replaceChildren();
    const head=document.createElement("div");head.className="arya-date-head";
-   const previous=makeButton("›","arya-date-nav","ماه قبل"),title=document.createElement("strong"),following=makeButton("‹","arya-date-nav","ماه بعد");
+   const previous=makeButton("‹","arya-date-nav","ماه قبل"),title=document.createElement("strong"),following=makeButton("›","arya-date-nav","ماه بعد");
    title.textContent=months[p.month-1]+" "+p.year;previous.addEventListener("click",()=>{anchorIso=monthMove(anchorIso,-1);render()});following.addEventListener("click",()=>{anchorIso=monthMove(anchorIso,1);render()});head.append(previous,title,following);popup.appendChild(head);
    const grid=document.createElement("div");grid.className="arya-date-grid";
    weekdays.forEach(day=>{const w=document.createElement("span");w.className="arya-date-weekday";w.textContent=day;grid.appendChild(w)});

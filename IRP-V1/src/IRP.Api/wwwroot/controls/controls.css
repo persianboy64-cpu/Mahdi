@@ -55,16 +55,3 @@
 .arya-modern-field .arya-text-add:hover:not(:disabled),.arya-modern-field .arya-text-add:focus-visible{border-color:var(--arya-control-muted);background:var(--arya-control-soft)}
 
 .arya-modern-field .arya-text-add:disabled{opacity:.35;cursor:default}
-
-
-
-/* وضعیت: پوسته‌ی یکپارچه‌ی کنترل‌های مدرن نسخه ۲؛ هم‌تراز با ModernControls.cs و controls.html. تغییر این بخش نیازمند تأیید است. */
-:root{
- --arya-v2-bg:var(--arya-control-bg,#fff);
- --arya-v2-ink:var(--arya-control-ink,#344054);
- --arya-v2-line:var(--arya-control-border,#d0d5dd);
- --arya-v2-soft:var(--arya-control-soft,#f2f4f7);
- --arya-v2-muted:var(--arya-control-muted,#667085);
- --arya-v2-accent:var(--arya-control-accent,#2563eb);
- --arya-v2-error:#d92d20;
-}

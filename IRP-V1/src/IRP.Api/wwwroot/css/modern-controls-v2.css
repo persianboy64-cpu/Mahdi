@@ -490,3 +490,20 @@ html body :not(#_):is(.arya-control-entry,.arya-v2-combo-field,.arya-modern-fiel
 .arya-data-pager .btn{min-height:32px;padding:5px 12px}
 @media(max-width:480px){.arya-data-pager{align-items:stretch}.arya-data-pager>div{justify-content:space-between;width:100%}}
 
+
+
+/* وضعیت: توکن‌های اختصاصی لایه Modern Controls 2؛ توکن‌های پایه در controls/controls.css باقی می‌مانند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+
+
+
+
+/* وضعیت: پوسته‌ی یکپارچه‌ی کنترل‌های مدرن نسخه ۲؛ هم‌تراز با ModernControls.cs و controls.html. تغییر این بخش نیازمند تأیید است. */
+:root{
+ --arya-v2-bg:var(--arya-control-bg,#fff);
+ --arya-v2-ink:var(--arya-control-ink,#344054);
+ --arya-v2-line:var(--arya-control-border,#d0d5dd);
+ --arya-v2-soft:var(--arya-control-soft,#f2f4f7);
+ --arya-v2-muted:var(--arya-control-muted,#667085);
+ --arya-v2-accent:var(--arya-control-accent,#2563eb);
+ --arya-v2-error:#d92d20;
+}

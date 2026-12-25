@@ -1,50 +1,36 @@
-# بسته قابل‌انتقال کنترل‌های آریا
+# کنترل‌های آریا — منبع واحد
 
-<!-- وضعیت: بسته مستقل نسخه ۱.۰.۰؛ تغییر قرارداد عمومی یا رفتار کنترل‌ها نیازمند تأیید مالک پروژه است. -->
+<!-- وضعیت: فایل‌های منبع کنترل‌ها فقط در wwwroot/controls نگهداری می‌شوند؛ تغییر رفتار یا API نیازمند تأیید مالک پروژه است. -->
 
-**نسخه:** ۱.۰.۰  
-**وضعیت:** بسته‌بندی اولیه برای استفاده در پروژه‌های وب و WebView2  
-**مبدأ:** شاخه `feat/arya-controls` مخزن Mahdi
+منبع معتبر JavaScript کنترل‌ها فقط این مسیر است:
 
-## محتویات
+`IRP-V1/src/IRP.Api/wwwroot/controls/`
 
-- `arya-controls.js`: هسته و ۹ کنترل (TextBox، ComboBox، ListBox، DatePicker، TimePicker، Button، Checkbox، Radio و FilePicker) در یک فایل.
-- `arya-controls.css`: استایل پایه و تکمیلی کنترل‌ها.
-- `controls-diagnostic.html`: نمونه خودبسنده آفلاین با بررسی‌های اولیه و گزارش خطا در صفحه.
+صفحه‌های تشخیصی این پوشه مستقیماً همین ماژول‌ها را بارگذاری می‌کنند. هیچ نسخهٔ کپی‌شده یا bundle دستی از منطق کنترل‌ها نگهداری نمی‌شود.
 
-## راه‌اندازی در پروژه میزبان
+## ترتیب وابستگی
 
-۱. دو فایل `arya-controls.js` و `arya-controls.css` را در پروژه خود قرار دهید.  
-۲. CSS را در بخش `head` بارگذاری کنید.  
-۳. فایل JavaScript را بعد از عناصر فرم یا با ویژگی `defer` بارگذاری کنید:
+1. `core.js`
+2. `text.js`
+3. `combo.js`
+4. `listbox.js`
+5. `date.js`
+6. `time.js`
+7. `button.js`
+8. `checkbox.js`
+9. `radio.js`
+10. `file.js`
+11. `standalone.js`
 
-```html
-<link rel="stylesheet" href="./controls/arya-controls.css">
-<script defer src="./controls/arya-controls.js"></script>
-```
-
-کنترل‌های فرم با بارگذاری خودکار شناسایی می‌شوند. برای TextBox می‌توان از `data-arya-mode="integer"`، `decimal`، `money`، `mobile` یا `nationalcode` استفاده کرد. برای تاریخ شمسی، عنصر ورودی باید کلاس `date-display` و کلید همسان روی ورودی مخفی `data-date-value` داشته باشد؛ نمونه کامل در فایل تشخیصی قرار دارد.
-
-## API عمومی
-
-- `window.AryaControls.refresh(root?)`: اسکن یا تازه‌سازی کنترل‌ها.
-- `window.AryaControls.modules()`: نام هشت ماژول رجیستری (TextBox API جداگانه است).
-- `window.AryaControls.validate(element?)`: اعتبارسنجی کنترل/فرم.
-- `window.AryaControls.text.init/get/set/destroy`: API اختصاصی TextBox.
-- `configureDate(adapter)` و `configureLists(provider)`: اتصال اختیاری به میزبان؛ برای اجرای نمونه پایه لازم نیستند.
-
-## استقلال و محدودیت‌ها
-
-- وابستگی به API، دیتابیس، سرویس‌ها و runtime برنامه آریا وجود ندارد.
-- موتور تقویم شمسی DatePicker داخلی است و برای نمایش تقویم به `Intl.DateTimeFormat` متکی نیست.
-- اجرای رابط به مرورگر دارای DOM، JavaScript و CSS نیاز دارد؛ این بسته کنترل بومی WPF یا بسته NuGet نیست.
-- Provider فهرست‌ها و Adapter تاریخ اختیاری‌اند؛ برای فهرست‌های HTML معمولی و تقویم داخلی لازم نیستند.
-- فایل JavaScript به‌صورت bundle تجمیع شده و minify نشده است تا عیب‌یابی و بررسی منبع آسان بماند.
+در صفحات تشخیصی، مسیرها به‌صورت مستقیم به همین فایل‌ها اشاره می‌کنند. API و رفتار فقط در ماژول‌های اصلی تغییر می‌کند.
 
 ## آزمون
 
-فایل `controls-diagnostic.html` را مستقیماً در مرورگر باز کنید. نمونه شامل هر ۹ کنترل، داده‌های نمایشی و گزارش بررسی‌های راه‌اندازی است. این آزمون، جایگزین آزمون سازگاری در مرورگرها و آزمون یکپارچه‌سازی در پروژه مقصد نیست.
+از ریشه مخزن اجرا شود:
 
-## سیاست تغییر
+```sh
+node IRP-V1/scripts/validate-web.js IRP-V1/src/IRP.Api/wwwroot/index.html
+for f in IRP-V1/e2e/*.mjs; do node "$f"; done
+```
 
-این بسته snapshot نسخه ۱.۰.۰ از کنترل‌های تأییدشده است. هر تغییر در API عمومی یا رفتار کنترل‌ها باید با تأیید مالک پروژه انجام شود. اصلاحات بعدی باید با نسخه جدید منتشر شوند و نسخه قبلی بدون تغییر باقی بماند.
+آزمون‌های وابسته به سرویس پیش‌نمایش به متغیر `IRP_BASE_URL` و محیط Playwright نیاز دارند.

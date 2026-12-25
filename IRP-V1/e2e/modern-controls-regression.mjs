@@ -1,4 +1,4 @@
-// وضعیت: آزمون مستقل رگرسیون ModernControls و موتور نمودار ۱.۳.۰؛ دکمه تنظیمات، کنترل‌های سفارشی، گرادیانت و ذخیره اختصاصی نمودار کنترل می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است.
+// وضعیت: آزمون رگرسیون ModernControls؛ مقدار اصلی گزینه‌های native در نگاشت به داده‌های مدیریتی حفظ می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -415,7 +415,9 @@ function jalaliInputValue(iso){const p=getCalendarParts(fromIsoDate(iso));return
   await listHost.locator('.arya-listbox-search').fill('سوخت یک');
   await page.waitForFunction(() => document.querySelector('#listFuel')?.parentElement?.querySelectorAll('.arya-listbox-row').length === 1);
   assert.equal(await list.locator('option').count(), listCount, 'ListBox search must not remove native options');
-  assert.deepEqual(await list.evaluate(el => [...el.selectedOptions].map(x => x.value)), ['سوخت دو'], 'ListBox search must preserve multi-selection');
+  assert.deepEqual(await list.evaluate(el => [...el.selectedOptions].map(x => x.value)), ['F2'], 'ListBox must preserve the original native option value when the provider uses a different value.');
+  assert.equal(await list.locator('option[value="F2"]').textContent(), 'سوخت دو', 'Provider metadata must map to the native option without replacing its value.');
+  assert.equal(await list.locator('option[value="سوخت دو"]').count(), 0, 'ListBox must not append a duplicate provider option for an existing native label.');
   assert.equal(await listHost.locator('.arya-listbox-row').count(), 1, 'ListBox must filter rendered rows only');
 
   await listHost.locator('.arya-listbox-search').fill('سوخت تازه');

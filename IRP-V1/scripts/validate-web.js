@@ -123,7 +123,7 @@ new Function(loadPlanningCode);
 assert.ok(html.includes('id="monthlyLoadTargetsPanel"') && html.includes('id="loadTargetRows"'), 'Monthly load targets settings UI is missing.');
 assert.ok(html.includes('id="planRing"') && html.includes('id="growthRing"') && html.includes('id="fleetRing"'), 'Monthly plan, growth and fleet rings are missing.');
 assert.ok(readAsset('css/arya-app-overrides.css').includes('grid-template-columns:repeat(3,minmax(0,1fr))'), 'Monthly KPI rings must share one three-column row.');
-assert.ok(html.includes('id="weightCargoType"') && html.includes('/js/arya-load-planning.js?v=1.0.4'), 'Weight entry must use the canonical load type list.');
+assert.ok(html.includes('id="weightCargoType"') && html.includes('/js/arya-load-planning.js?v=1.0.5'), 'Weight entry must use the canonical load type list.');
 assert.ok(clientCode.includes('renderMonthlyKpis(k)') && clientCode.includes('fleetBaseCategoryNote'), 'Monthly KPI dashboard binding is missing.');
 assert.ok(apiCode.includes('monthly-load-targets') && apiCode.includes('RequireAuthorization("ManagerOrAdmin")'), 'Monthly targets API authorization is missing.');
 assert.ok(apiCode.includes('PersianCalendar') && apiCode.includes('fleetProductivityPercent') && apiCode.includes('tonnageGrowthPercent') && apiCode.includes('Distinct().CountAsync()'), 'Server-side Jalali fleet KPI aggregation is missing.');

@@ -515,7 +515,7 @@ modules.date=function(context){
   const select=iso=>{
    const a=adapter(),h=hidden();
    if(h&&h.value!==iso){h.value=iso;dispatch(h,"change")}
-   input.value=showDigits(iso?a.format(iso):"",input);input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();close();
+   input.value=showDigits(iso?a.format(iso):"",input);input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();close();input.value=showDigits(input.value,input);
   };
   const clearValue=()=>{const h=hidden();if(h&&h.value){h.value="";dispatch(h,"change")}input.value="";input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();input.focus()};
   clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",clearValue);
@@ -571,7 +571,7 @@ function enhanceTime(el){
   ["ساعت","دقیقه","ثانیه"].forEach((label,i)=>{const col=document.createElement("div");col.className="arya-time-column";const heading=document.createElement("span");heading.className="arya-time-label";heading.textContent=label;col.appendChild(heading);col.appendChild(makeButton("▲",label+" بیشتر",()=>change(i,1)));const out=document.createElement("output");out.textContent=showDigits(two(parts[i]));out.setAttribute("aria-live","polite");col.appendChild(out);col.appendChild(makeButton("▼",label+" کمتر",()=>change(i,-1)));panel.appendChild(col)});
   panel.appendChild(makeButton("تأیید","تأیید ساعت",()=>{write();close()},"arya-time-accept"));
  }
- const validate=()=>{const v=el.value.trim(),p=v?parse(v):null,error=el.required&&!v?"این فیلد الزامی است":v&&!p?"ساعت نادرست است":"";el.setCustomValidity(error);el.setAttribute("aria-invalid",String(!!error));host.classList.toggle("arya-invalid",!!error);message.textContent=error;if(v&&p&&document.activeElement!==el)el.value=formatted(p);refresh();return !error};
+ const validate=()=>{const v=el.value.trim(),p=v?parse(v):null,error=el.required&&!v?"این فیلد الزامی است":v&&!p?"ساعت نادرست است":"";el.setCustomValidity(error);el.setAttribute("aria-invalid",String(!!error));host.classList.toggle("arya-invalid",!!error);message.textContent=error;if(v&&p&&document.activeElement!==el)el.value=showDigits(formatted(p));refresh();return !error};
  const preventPickerFocus=e=>e.preventDefault();["pointerdown","mousedown"].forEach(type=>trigger.addEventListener(type,preventPickerFocus,{passive:false}));
  trigger.addEventListener("click",()=>{if(panel.hidden){read();draw();panel.hidden=false;trigger.setAttribute("aria-expanded","true")}else close()});
  clear.addEventListener("click",()=>{el.value="";el.setCustomValidity("");host.classList.remove("arya-invalid");refresh();dispatch(el,"input");dispatch(el,"change");el.focus()});

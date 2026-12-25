@@ -1259,7 +1259,7 @@ try {
     const dateInput = page.locator('#weightForm .date-display').first();
     const dateOpen = dateInput.locator('xpath=..').locator('.date-open-btn');
     const verifyDateSurface = async label => {
-      const expected = await page.evaluate(() => { const s=getComputedStyle(document.documentElement); return { bg:s.getPropertyValue('--arya-control-bg').trim(), ink:s.getPropertyValue('--arya-control-ink').trim() }; });
+      const expected = await page.evaluate(() => { const probe=document.createElement('span');probe.style.cssText='position:fixed;visibility:hidden;background-color:var(--arya-control-bg);color:var(--arya-control-ink)';document.documentElement.appendChild(probe);const s=getComputedStyle(probe),result={bg:s.backgroundColor,ink:s.color};probe.remove();return result; });
       await dateOpen.click();
       const actual = await page.locator('#datePickerPopup').evaluate(el => {
         const s=getComputedStyle(el),rgb=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number),lum=v=>{const [r,g,b]=rgb(v).map(x=>{x/=255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b},a=lum(s.backgroundColor),b=lum(s.color);
@@ -1290,7 +1290,7 @@ try {
       await page.evaluate(value=>setAppearanceSkin(value),skin);
       const colors=await page.evaluate(()=>{const s=getComputedStyle(document.documentElement);return{accent:s.getPropertyValue('--arya-control-accent').trim(),blue:s.getPropertyValue('--blue').trim(),onAccent:s.getPropertyValue('--arya-control-on-accent').trim()}});
       assert.equal(colors.accent,colors.blue,'Control accent token must follow selected skin: '+skin);
-      const accentContrast=await page.evaluate(()=>{const root=getComputedStyle(document.documentElement),a=root.getPropertyValue('--arya-control-accent').trim(),b=root.getPropertyValue('--arya-control-on-accent').trim(),rgb=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number),lum=v=>{const [r,g,b]=rgb(v).map(x=>{x/=255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b},x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)});
+      const accentContrast=await page.evaluate(()=>{const root=getComputedStyle(document.documentElement),a=root.getPropertyValue('--arya-control-accent').trim(),b=root.getPropertyValue('--arya-control-on-accent').trim(),rgb=v=>{if(v.startsWith('#')){let h=v.slice(1);if(h.length===3)h=h.split('').map(x=>x+x).join('');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]}return v.match(/[0-9.]+/g).slice(0,3).map(Number)},lum=v=>{const [r,g,b]=rgb(v).map(x=>{x/=255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b},x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)});
       assert.ok(accentContrast>=4.5,'Selected skin must keep accent text contrast >=4.5:1: '+skin);
     }
     const beforeUnsupported=await page.evaluate(()=>localStorage.getItem('irp_theme_mode'));

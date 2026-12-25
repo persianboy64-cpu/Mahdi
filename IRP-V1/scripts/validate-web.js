@@ -130,6 +130,24 @@ assert.ok(apiCode.includes('PersianCalendar') && apiCode.includes('fleetProducti
 assert.ok(apiCode.includes('CK_monthly_load_targets_jalali_month') && apiCode.includes('CK_monthly_load_targets_target_tons'), 'Monthly target database constraints are missing.');
 assert.ok(apiCode.includes('LoadTypes') && apiCode.includes('canonicalLoadType'), 'Canonical load type registry enforcement is missing.');
 new Function(controlsCode);
+const repoRoot = path.resolve(htmlPath, '../../../../../');
+const forbiddenWorkGroupFiles = [];
+function scanWorkGroupRemoval(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      if (['.git','node_modules','bin','obj','.vs','.idea','artifacts','package'].includes(entry.name)) continue;
+      scanWorkGroupRemoval(path.join(dir, entry.name));
+    } else if (/\\.(?:cs|js|mjs|ps1|md|html|json|css|sql|yml|yaml|txt|xml)$/i.test(entry.name)) {
+      const file = path.join(dir, entry.name);
+      const relative = path.relative(repoRoot, file).replaceAll('\\\\','/');
+      const source = fs.readFileSync(file, 'utf8');
+      if (/WorkGroup|workgroup|گروه کاری|کارگروه/i.test(source) && !relative.startsWith('IRP-V1/src/IRP.Api/Migrations/')) forbiddenWorkGroupFiles.push(relative);
+    }
+  }
+}
+scanWorkGroupRemoval(repoRoot);
+assert.deepEqual(forbiddenWorkGroupFiles, [], 'WorkGroup references may remain only in historical/new migration files.');
+
 
 assert.ok(controlsCode.includes('registerControl("button"'), 'Modern button registration is missing.');
 assert.ok(controlsCode.includes('registerControl("checkbox"'), 'Modern checkbox registration is missing.');

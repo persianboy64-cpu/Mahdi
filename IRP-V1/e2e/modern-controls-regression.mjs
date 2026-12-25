@@ -238,7 +238,7 @@ function jalaliInputValue(iso){const p=getCalendarParts(fromIsoDate(iso));return
     donut.querySelector('[data-chart-index="1"]')?.dispatchEvent(new MouseEvent('click',{bubbles:true}));
     return {version:AryaChartEngine.version,gaugeText:[...gauge.querySelectorAll('text')].map(x=>x.textContent),gaugePaths:gauge.querySelectorAll('path').length,donutSlices:donut.querySelectorAll('[data-chart-index]').length,linePoints:line.querySelectorAll('[data-chart-index]').length,selected};
   });
-  assert.equal(chartResults.version,'1.4.0','Shared chart engine version mismatch');
+  assert.equal(chartResults.version,'1.4.1','Shared chart engine version mismatch');
   assert.ok(chartResults.gaugePaths>=5&&chartResults.gaugeText.includes('E')&&chartResults.gaugeText.includes('F'),'Reference fuel gauge did not render');
   assert.equal(chartResults.donutSlices,2,'Donut chart must render each category as a selectable slice');
   assert.equal(chartResults.linePoints,2,'Line chart must render each data point');
@@ -308,6 +308,25 @@ function jalaliInputValue(iso){const p=getCalendarParts(fromIsoDate(iso));return
   assert.equal(chartLifecycle.destroyed,true,'Chart destroy must release a registered instance.');
   assert.equal(chartLifecycle.afterDestroy,null,'Destroyed chart instances must no longer be readable.');
   assert.equal(chartLifecycle.children,0,'Chart destroy must remove rendered SVG and settings controls.');
+
+  const chartCoverage = await page.evaluate(() => {
+    const types=['bar','stacked','hbar','line','area','scatter','pie','donut','radar','gauge'];
+    const data={names:['سری اول','سری دوم'],labels:['الف','ب','ج'],series:[[10,20,30],[3,6,9]]};
+    const rendered=types.map(type=>{
+      const host=document.createElement('div');document.body.appendChild(host);
+      const svg=AryaChartEngine.init(host,{type,width:320,height:220,legend:'none'},data);
+      const result={type,rendered:!!svg&&svg.tagName.toLowerCase()==='svg',invalidNumber:/NaN|Infinity/.test(svg?.outerHTML||'')};
+      AryaChartEngine.destroy(host);return result;
+    });
+    const hostile=document.createElement('div');document.body.appendChild(hostile);
+    const svg=AryaChartEngine.render(hostile,{type:'bar',title:'<img src=x onerror=alert(1)>',c0:'#123456" onload="alert(1)',bg:'#ffffff" onload="alert(1)'},{names:['<script>'],labels:['<img src=x>'],series:[[Infinity,NaN]]});
+    const hostileResult={svg:!!svg,script:!!hostile.querySelector('script'),image:!!hostile.querySelector('img'),eventAttribute:!!hostile.querySelector('[onload],[onerror]'),invalidNumber:/NaN|Infinity/.test(svg?.outerHTML||'')};
+    AryaChartEngine.destroy(hostile);
+    return {rendered,hostileResult};
+  });
+  assert.deepEqual(chartCoverage.rendered.map(x=>x.type),['bar','stacked','hbar','line','area','scatter','pie','donut','radar','gauge'],'All ten chart types must be covered.');
+  assert.ok(chartCoverage.rendered.every(x=>x.rendered&&!x.invalidNumber),'Every chart type must render finite SVG geometry: '+JSON.stringify(chartCoverage.rendered));
+  assert.deepEqual(chartCoverage.hostileResult,{svg:true,script:false,image:false,eventAttribute:false,invalidNumber:false},'Chart options and labels must be sanitized before SVG rendering.');
 
   // وضعیت: C3؛ هم‌پوشانی دکمه پاک‌کردن و ورودی در همه صفحات و پنجره‌ها، دو جهت نوشتار و دو عرض viewport آزمون می‌شود.
   mkdirSync('artifacts/modern-controls', { recursive: true });

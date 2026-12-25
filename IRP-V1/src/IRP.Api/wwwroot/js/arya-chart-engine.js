@@ -1,19 +1,44 @@
-/* وضعیت: موتور مستقل نمودارهای آریا؛ API چرخه‌عمر init/get/set/updateData/resize/destroy و ذخیره‌سازی/کنترل قابل تزریق؛ سازگاری render قبلی حفظ شده است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: موتور مستقل نمودارهای آریا؛ API چرخه‌عمر، ذخیره‌سازی قابل تزریق، اعتبارسنجی گزینه‌ها و داده‌ها و جلوگیری از تزریق SVG. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (()=>{"use strict";
 const defaults={type:'bar',title:'گزارش کارکرد',xTitle:'',yTitle:'',width:640,height:400,font:13,c0:'#2563eb',c1:'#f59e0b',c2:'#10b981',c3:'#ef4444',c4:'#8b5cf6',c5:'#06b6d4',bg:'#ffffff',fg:'#344054',grid:'#e4e7ec',legend:'bottom',showGrid:true,values:false,persian:true,rtl:true,smooth:false,radius:4,gap:25,line:3,dot:4,fill:25,hole:55,low:25,mid:50,min:'',max:'',customPalette:false,customSurface:false,themeAware:false,gradient:true};
 let chartGradientSequence=0;
 function gradientTint(hex,amount=.38){const m=/^#([0-9a-f]{6})$/i.exec(String(hex||''));if(!m)return String(hex||'#2563eb');const n=parseInt(m[1],16),r=n>>16,g=n>>8&255,b=n&255;return '#'+[r,g,b].map(v=>Math.round(v+(255-v)*amount).toString(16).padStart(2,'0')).join('')}
 const latin=s=>String(s??'').replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const chartTypesAllowed=['bar','stacked','hbar','line','area','scatter','pie','donut','radar','gauge'];
+const chartColorKeys=['c0','c1','c2','c3','c4','c5','bg','fg','grid'];
+const chartBooleanKeys=['showGrid','values','persian','rtl','smooth','customPalette','customSurface','themeAware','gradient'];
+const chartNumberRanges={width:[240,2400],height:[200,1600],font:[8,30],radius:[0,30],gap:[0,90],line:[1,12],dot:[0,16],fill:[0,100],hole:[0,90],low:[0,100],mid:[0,100]};
+function normalizeChartOptions(source={}){
+ const o={...defaults,...(source&&typeof source==='object'?source:{})};
+ if(!chartTypesAllowed.includes(o.type))o.type=defaults.type;
+ if(!['bottom','top','none'].includes(o.legend))o.legend=defaults.legend;
+ chartColorKeys.forEach(key=>{if(typeof o[key]!=='string'||!/^#[0-9a-f]{6}$/i.test(o[key]))o[key]=defaults[key]});
+ chartBooleanKeys.forEach(key=>{if(typeof o[key]!=='boolean')o[key]=defaults[key]});
+ Object.entries(chartNumberRanges).forEach(([key,[min,max]])=>{const value=Number(o[key]);o[key]=Number.isFinite(value)?Math.max(min,Math.min(max,value)):defaults[key]});
+ ['title','xTitle','yTitle'].forEach(key=>{o[key]=typeof o[key]==='string'?o[key].slice(0,160):defaults[key]});
+ ['min','max'].forEach(key=>{if(o[key]==='')return;const value=Number(latin(String(o[key])));o[key]=Number.isFinite(value)?String(value):defaults[key]});
+ if(typeof o.onSelect!=='function')delete o.onSelect;
+ return o;
+}
+const chartNumber=value=>{const number=Number(latin(String(value??'')));return Number.isFinite(number)?number:0};
 function parseChartData(input){
- if(input&&typeof input==='object'&&Array.isArray(input.labels)&&Array.isArray(input.series))return {names:Array.isArray(input.names)?input.names:input.series.map((_,i)=>'سری '+(i+1)),labels:input.labels.map(x=>String(x??'')),series:input.series.map(row=>row.map(v=>Number(latin(String(v??'')))||0)),displaySeries:Array.isArray(input.displaySeries)?input.displaySeries.map(row=>row.map(v=>Number(latin(String(v??'')))||0)):input.series.map(row=>row.map(v=>Number(latin(String(v??'')))||0))};
+ if(input&&typeof input==='object'&&Array.isArray(input.labels)&&Array.isArray(input.series)){
+  const labels=input.labels.slice(0,100).map(x=>String(x??''));
+  const rawSeries=input.series.slice(0,6);
+  const series=rawSeries.map(row=>(Array.isArray(row)?row.slice(0,labels.length):[]).map(chartNumber));
+  const names=Array.isArray(input.names)?input.names.slice(0,6).map(x=>String(x??'')):series.map((_,i)=>'سری '+(i+1));
+  const displaySeries=Array.isArray(input.displaySeries)?input.displaySeries.slice(0,6).map(row=>(Array.isArray(row)?row.slice(0,labels.length):[]).map(chartNumber)):series.map(row=>row.slice());
+  return {names,labels,series,displaySeries};
+ }
  const rows=String(input??'').trim().split('\n').filter(Boolean).map(r=>r.split(/[\t,،]/).map(c=>c.trim()));
  if(rows.length<2)return {names:[],labels:[],series:[]};
  const names=rows[0].slice(1,7),body=rows.slice(1,101);
- const series=names.map((_,s)=>body.map(r=>Number(latin(r[s+1]||''))||0));return {names,labels:body.map(r=>r[0]||''),series,displaySeries:series};
+ const series=names.map((_,s)=>body.map(r=>chartNumber(r[s+1]||'')));
+ return {names,labels:body.map(r=>r[0]||''),series,displaySeries:series.map(row=>row.slice())};
 }
 function renderChart(target,options={},inputData=''){
- const o={...defaults,...options};
+ const o=normalizeChartOptions(options);
  const gradientPrefix='arya-chart-gradient-'+(++chartGradientSequence)+'-';
  if(o.themeAware&&typeof document!=='undefined'){
   const css=getComputedStyle(document.documentElement),read=(name,fallback)=>css.getPropertyValue(name).trim()||fallback;

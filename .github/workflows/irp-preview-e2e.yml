@@ -70,17 +70,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p artifacts
           for test in IRP-V1/e2e/*.mjs; do
             echo "=== $test ==="
-            node "$test"
+            if [[ "$test" == "IRP-V1/e2e/irp-preview.mjs" ]]; then
+              xvfb-run -a --server-args="-screen 0 1600x1200x24" node "$test" 2>&1 | tee artifacts/run.log
+            else
+              node "$test"
+            fi
           done
-      - name: Run headed Chromium acceptance and capture visual evidence
-        shell: bash
-        run: |
-          set -o pipefail
-          mkdir -p artifacts
-          xvfb-run -a --server-args="-screen 0 1600x1200x24" \
-            node IRP-V1/e2e/irp-preview.mjs 2>&1 | tee artifacts/run.log
       - name: Upload screenshots, video, trace and logs
         if: always()
         uses: actions/upload-artifact@v4

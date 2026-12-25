@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- وضعیت: صفحه آزمایش مبنای کنترل‌های آریا پیش از افزودن قابلیت انتخاب ارقام فارسی/لاتین. سورس کنترل‌ها بدون تغییر؛ تغییر بعدی نیازمند تأیید مالک پروژه است. -->
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>آزمایش مبنای کنترل‌های آریا</title>
+<link rel="stylesheet" href="../../src/IRP.Api/wwwroot/controls/controls.css">
+<link rel="stylesheet" href="../../src/IRP.Api/wwwroot/controls/controls-extended.css">
+<style>
+body{font-family:Tahoma,Arial,sans-serif;background:#f4f6f9;color:#202938;margin:0;padding:16px}main{max-width:760px;margin:auto}
+.card{background:#fff;border:1px solid #dce2e9;border-radius:12px;padding:14px;margin:12px 0}
+h1{font-size:21px}h2{font-size:16px;margin:0 0 12px}.field{display:grid;grid-template-columns:1fr;gap:8px}
+input,select,button{font:inherit;max-width:100%}.status{white-space:pre-wrap;padding:12px;background:#eef3f8;border-radius:8px}
+</style>
+<script defer src="../../src/IRP.Api/wwwroot/controls/core.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/combo.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/listbox.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/date.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/time.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/button.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/checkbox.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/radio.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/file.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/standalone.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/text.js"></script>
+</head><body><main>
+<h1>آزمایش مبنای ۹ کنترل آریا</h1>
+<p>این نسخه مربوط به قبل از قابلیت انتخاب مستقل ارقام فارسی/لاتین است. هیچ انتخابگر تغییر حالت ارقام در این صفحه وجود ندارد.</p>
+<section class="card"><h2>۱. TextBox</h2><div class="field"><input id="t" type="text" value="14051225"></div></section>
+<section class="card"><h2>۲. ComboBox</h2><div class="field"><select id="c"><option value="1405">سال 1405</option><option value="1406">سال 1406</option><option value="1407">سال 1407</option></select></div></section>
+<section class="card"><h2>۳. ListBox</h2><div class="field"><select id="l" multiple size="3"><option>دستگاه 123</option><option>دستگاه 245</option><option>دستگاه 367</option></select></div></section>
+<section class="card"><h2>۴. DatePicker</h2><div class="field"><input id="d" class="date-display" type="text" value="1405/01/01"></div></section>
+<section class="card"><h2>۵. TimePicker</h2><div class="field"><input id="tm" type="time" value="13:45"></div></section>
+<section class="card"><h2>۶. Button</h2><div class="field"><button id="b" type="button">ثبت</button></div></section>
+<section class="card"><h2>۷. Checkbox</h2><div class="field"><label><input id="ch" type="checkbox" checked> گزینه آزمایشی</label></div></section>
+<section class="card"><h2>۸. Radio</h2><div class="field"><label><input id="r" type="radio" name="r" checked> انتخاب آزمایشی</label></div></section>
+<section class="card"><h2>۹. FilePicker</h2><div class="field"><input id="f" type="file"></div></section>
+<section class="card"><h2>گزارش</h2><button id="test" type="button">بررسی فعال‌سازی کنترل‌ها</button><pre id="out" class="status">برای شروع بررسی بزنید.</pre></section>
+</main><script>
+document.addEventListener("DOMContentLoaded",()=>{
+ document.getElementById("test").addEventListener("click",()=>{
+ const items=[["TextBox",document.getElementById("t")],["ComboBox",document.getElementById("c")],["ListBox",document.getElementById("l")],["DatePicker",document.getElementById("d")],["TimePicker",document.getElementById("tm")],["Button",document.getElementById("b")],["Checkbox",document.getElementById("ch")],["Radio",document.getElementById("r")],["FilePicker",document.getElementById("f")]];
+ document.getElementById("out").textContent=items.map(([n,e])=>n+": "+(e.hasAttribute("data-arya-modern")?"فعال":"نشانگر فعال‌سازی یافت نشد")).join("\n")+"\nAPI مستقل: "+(!!window.AryaControls);
+ });
+});
+</script></body></html>

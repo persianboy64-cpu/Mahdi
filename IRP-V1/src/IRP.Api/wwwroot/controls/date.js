@@ -50,7 +50,7 @@ modules.date=function(context){
   const externalButton=host.querySelector(".date-open-btn");
   if(!externalButton)host.classList.add("arya-date-host");
   const ownButton=externalButton?null:makeButton("▦","arya-date-trigger","باز کردن تقویم شمسی");
-  if(ownButton)host.appendChild(ownButton);
+  if(ownButton){ownButton.disabled=input.disabled||input.readOnly;host.appendChild(ownButton);}
   let popup=null,anchorIso=null;
   const hidden=()=>findHidden(input);
   const selectedIso=()=>adapter().parse(input.value)||hidden()?.value||null;

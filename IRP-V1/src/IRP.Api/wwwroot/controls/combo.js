@@ -1,4 +1,4 @@
-/* وضعیت: S2.4 ـ Combo مستقل؛ Refresh داده‌ها گزینه‌های native و مقدار انتخاب‌شده را حفظ می‌کند و رکوردها با شناسه، مقدار یا متن نگاشت می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: S2.4 ـ Combo مستقل؛ Refresh داده‌ها گزینه‌های native و مقدار انتخاب‌شده را حفظ می‌کند و رکوردها با شناسه، مقدار یا متن نگاشت می‌شوند. نمایش مستقل ارقام فارسی/لاتین در گزینه‌ها نیز پشتیبانی می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (function(){"use strict";const modules=window.AryaControlModules=window.AryaControlModules||{};modules.combo=function(context){const {mark,dispatch,Core,createClearButton,attachMessage,latinDigits,normalizeControlText,scoreControlOption}=context;const listProvider=()=>context.getListProvider?.()||null;
 function enhanceSelect(sel){
  if(sel.hasAttribute(mark))return;

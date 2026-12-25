@@ -8,7 +8,7 @@ modules.date=function(context){
  const months=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
  const weekdays=["ش","ی","د","س","چ","پ","ج"];
  const jalaliBreaks=[-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];
- const div=(a,b)=>Math.floor(a/b),mod=(a,b)=>a-div(a,b)*b;
+ const div=(a,b)=>Math.trunc(a/b),mod=(a,b)=>a-div(a,b)*b;
  function jalaliCalendar(year){
   if(year<jalaliBreaks[0]||year>=jalaliBreaks[jalaliBreaks.length-1])return null;
   const gy=year+621;let leapJ=-14,jp=jalaliBreaks[0],jm=0,jump=0;

@@ -189,12 +189,12 @@ assert.ok(timeCode.includes('arya-time-column'), 'Time picker must use the custo
 assert.ok(html.includes('data-arya-list="pellas"') && html.includes('data-arya-list="base-categories-id"') && html.includes('data-arya-list="fuel-types"') && html.includes('data-arya-list="devices"') && html.includes('data-arya-list="contractors"') && html.includes('data-arya-list="base-mappings"'), 'All editable list groups must be connected to the custom controls.');
 assert.ok(apiCode.includes('/fuel/types/manage') && apiCode.includes('/fuel/types/{id:int}/status'), 'Fuel type management API is incomplete.');
 assert.ok(apiCode.includes('AddPolicy("ManagerOrAdmin"') && apiCode.includes('RequireAuthorization("ManagerOrAdmin")'), 'Fuel type management endpoints must require Admin or Manager role.');
-assert.ok(comboCode.includes('listProvider.load(managerKey);'), 'Managed controls must load the full option set.');
+assert.ok(comboCode.includes('listProvider().load(managerKey);'), 'Managed controls must load the full option set.');
 assert.ok(comboCode.includes('input.addEventListener("input",()=>{sync();if(!host.classList.contains("open")){open(true);return}render()});'), 'Combo search must filter rendered rows only, preserve the current selection and keep the first typed character.');
 assert.ok(listCode.includes('search.addEventListener("input",draw);'), 'ListBox search must filter rendered rows only.');
 assert.ok(apiCode.includes('startSeconds=input.StartTime.Value.Hour*3600') && apiCode.includes('endSeconds=input.EndTime.Value.Hour*3600'), 'Hour duration calculations must preserve seconds precision.');
 
-assert.ok(comboCode.includes('listProvider.remove(managerKey,itemData)') && listCode.includes('listProvider.remove(managerKey,managed)'), 'Combo/listbox CRUD actions are missing.');
+assert.ok(comboCode.includes('listProvider().remove(managerKey,itemData)') && listCode.includes('listProvider().remove(managerKey,managed)'), 'Combo/listbox CRUD actions are missing.');
 
 assert.ok(dateCode.includes('function enhanceDate('), 'Shared date adapter is missing.');
 assert.ok(controlsCode.includes('input[type=time]'), 'Time inputs are not routed through the shared registry.');

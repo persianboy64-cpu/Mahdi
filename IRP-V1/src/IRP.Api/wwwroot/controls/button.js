@@ -1,0 +1,2 @@
+/* وضعیت: ماژول مستقل Button آریا؛ فقط ثبت نشانگر و کلاس ظاهری فعلی را انجام می‌دهد. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+(function(){ "use strict";const modules=window.AryaControlModules=window.AryaControlModules||{};modules.button=function(context){const mark=context.mark;return function enhanceButton(el){if(el.hasAttribute(mark))return;el.setAttribute(mark,"button");el.classList.add("arya-modern-button");};};})();

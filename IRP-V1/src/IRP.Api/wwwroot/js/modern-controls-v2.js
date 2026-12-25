@@ -42,33 +42,12 @@ registerControl("listbox",'select[multiple]:not([data-arya-modern]):not([data-ar
 registerControl("date",".date-display:not([data-arya-modern]):not([data-arya-internal])",modules.date(controlContext));
 registerControl("time","input[type=time]:not([data-arya-modern]):not([data-arya-internal])",modules.time(controlContext));
 
-/* وضعیت: ماژول‌های دکمه، انتخاب‌گرها و بارگذاری فایل در رجیستری مرکزی آریا؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
-function enhanceButton(el){
- if(el.hasAttribute(mark))return;
- el.setAttribute(mark,"button");el.classList.add("arya-modern-button");
-}
-function enhanceChoice(el){
- if(el.hasAttribute(mark))return;
- el.setAttribute(mark,el.type==="radio"?"radio":"checkbox");el.classList.add("arya-modern-choice");
- el.setAttribute("aria-checked",String(!!el.checked));
- const sync=()=>el.setAttribute("aria-checked",String(!!el.checked));
- el.addEventListener("change",sync);el.addEventListener("input",sync);
-}
-function enhanceFile(el){
- if(el.hasAttribute(mark))return;
- el.setAttribute(mark,"file");
- const host=document.createElement("span");host.className="arya-modern-file";
- el.parentNode.insertBefore(host,el);host.appendChild(el);
- const button=document.createElement("button");button.type="button";button.className="arya-file-trigger arya-modern-button";button.textContent="انتخاب فایل";
- const name=document.createElement("span");name.className="arya-file-name";name.textContent="فایلی انتخاب نشده است";
- host.append(button,name);
- const sync=()=>{button.disabled=el.disabled;host.classList.toggle("disabled",el.disabled);name.textContent=el.files?.length?[...el.files].map(f=>f.name).join("، "):"فایلی انتخاب نشده است"};
- button.addEventListener("click",()=>{if(!el.disabled)el.click()});el.addEventListener("change",sync);el.form?.addEventListener("reset",()=>setTimeout(sync,0));sync();
-}
-registerControl("button",'button:not([data-arya-modern]):not([data-arya-internal])',enhanceButton);
-registerControl("checkbox",'input[type="checkbox"]:not([data-arya-modern]):not([data-arya-internal])',enhanceChoice);
-registerControl("radio",'input[type="radio"]:not([data-arya-modern]):not([data-arya-internal])',enhanceChoice);
-registerControl("file",'input[type="file"]:not([data-arya-modern]):not([data-arya-internal])',enhanceFile);
+/* وضعیت: ثبت کنترل‌های Button، Checkbox، Radio و File از ماژول‌های مستقل؛ رفتار موجود بدون تغییر حفظ شده است. */
+for(const name of ["button","checkbox","radio","file"])if(typeof modules[name]!=="function")throw new Error("ماژول مستقل کنترل "+name+" بارگذاری نشده است.");
+registerControl("button",'button:not([data-arya-modern]):not([data-arya-internal])',modules.button(controlContext));
+registerControl("checkbox",'input[type="checkbox"]:not([data-arya-modern]):not([data-arya-internal])',modules.checkbox(controlContext));
+registerControl("radio",'input[type="radio"]:not([data-arya-modern]):not([data-arya-internal])',modules.radio(controlContext));
+registerControl("file",'input[type="file"]:not([data-arya-modern]):not([data-arya-internal])',modules.file(controlContext));
 
 function scan(root=document){
  for(const module of controlModules.values())root.querySelectorAll(module.selector).forEach(module.enhance);
@@ -78,7 +57,7 @@ function scan(root=document){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(),{once:true});else scan();
 new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.("input,textarea,select,button,.date-display"))scan(n.parentNode||document);else scan(n)}}))).observe(document.documentElement,{childList:true,subtree:true});
-window.AryaModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),register:registerControl,modules:()=>[...controlModules.keys()],listProvider:null,configureLists(provider){this.listProvider=provider;return this.listProvider},version:"2.3.1"};
+window.AryaModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),register:registerControl,modules:()=>[...controlModules.keys()],listProvider:null,configureLists(provider){this.listProvider=provider;return this.listProvider},version:"2.3.2"};
 })();
 
 /* وضعیت: لایه‌ی یکپارچه‌سازی Modern Controls 2 نسخه ۲.۰.۲؛ هماهنگ با ساختار واقعی enhanceSelect و enhanceListBox و اصلاح همگام‌سازی متن انتخاب‌شده. منطق مرجع ModernControls.cs و هسته کنترل‌ها تغییر نکرده‌اند. تغییر بعدی این بخش نیازمند تأیید مالک پروژه است. */
@@ -213,7 +192,7 @@ else apply();
 new MutationObserver(records=>{
  for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1)apply(node);
 }).observe(document.documentElement,{childList:true,subtree:true});
-window.AryaModernControlsV2={refresh:apply,version:"2.0.9"};
+window.AryaModernControlsV2={refresh:apply,version:"2.0.10"};
 })();;
 
 /* وضعیت: آزمون مرورگری نسخه جاری برای کنترل‌های ComboBox و صفحه‌بندی؛ این یادداشت تغییری در رفتار اجرایی ایجاد نمی‌کند. */

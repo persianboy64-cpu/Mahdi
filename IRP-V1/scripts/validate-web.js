@@ -47,7 +47,7 @@ const loginCode = clientCode.slice(loginStart, logoutStart);
 assert.doesNotMatch(loginCode, /await\s+boot\s*\(/, 'Login must not wait for dashboard loading.');
 
 const controlsJsPath = htmlPath.replace('index.html', 'js/modern-controls-v2.js');
-const coreJsPath = htmlPath.replace('index.html', 'controls/core.js');const textJsPath = htmlPath.replace('index.html', 'controls/text.js');const comboJsPath=htmlPath.replace('index.html','controls/combo.js');const listJsPath=htmlPath.replace('index.html','controls/listbox.js');const dateJsPath=htmlPath.replace('index.html','controls/date.js');const timeJsPath=htmlPath.replace('index.html','controls/time.js');const coreCssPath = htmlPath.replace('index.html', 'controls/controls.css');const appCssPath = htmlPath.replace('index.html', 'css/arya-app.css');
+const coreJsPath = htmlPath.replace('index.html', 'controls/core.js');const textJsPath = htmlPath.replace('index.html', 'controls/text.js');const comboJsPath=htmlPath.replace('index.html','controls/combo.js');const listJsPath=htmlPath.replace('index.html','controls/listbox.js');const dateJsPath=htmlPath.replace('index.html','controls/date.js');const timeJsPath=htmlPath.replace('index.html','controls/time.js');const buttonJsPath=htmlPath.replace('index.html','controls/button.js');const checkboxJsPath=htmlPath.replace('index.html','controls/checkbox.js');const radioJsPath=htmlPath.replace('index.html','controls/radio.js');const fileJsPath=htmlPath.replace('index.html','controls/file.js');const coreCssPath = htmlPath.replace('index.html', 'controls/controls.css');const appCssPath = htmlPath.replace('index.html', 'css/arya-app.css');
 const controlsCssPath = htmlPath.replace('index.html', 'css/modern-controls-v2.css');
 const chartEnginePath = htmlPath.replace('index.html', 'js/arya-chart-engine.js');
 const serviceWorkerPath = htmlPath.replace('index.html', 'sw.js');
@@ -57,10 +57,10 @@ const apiModuleCode = apiModulePaths.map(path => fs.readFileSync(htmlPath.replac
 const apiCode = fs.readFileSync(apiPath, 'utf8') + '\n' + apiModuleCode;
 assert.ok(html.includes('/js/arya-module-loader.js'), 'The application must load the central module loader.');
 assert.doesNotMatch(html, /modern-controls-v2\.(?:js|css)\?v=/, 'The application must not hardcode Modern Controls 2 asset versions.');
-assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.0.9'), 'The central manifest must define the current Modern Controls 2 script version.');
+assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.0.10'), 'The central manifest must define the current Modern Controls 2 script version.');
 assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.0'), 'List manager must be loaded as an independent module after Modern Controls 2.');
 assert.ok(moduleManifest.modules.modernControls.stylesheet.includes('v=2.0.11'), 'The central manifest must define the current Modern Controls 2 stylesheet version.');
-assert.ok([moduleManifest.modules.modernControls.coreScript,moduleManifest.modules.modernControls.textScript,moduleManifest.modules.modernControls.comboScript,moduleManifest.modules.modernControls.listScript,moduleManifest.modules.modernControls.dateScript,moduleManifest.modules.modernControls.timeScript,moduleManifest.modules.modernControls.coreStylesheet,moduleManifest.modules.modernControls.script,moduleManifest.modules.modernControls.stylesheet].every(x=>moduleManifest.precache.includes(x)), 'Manifest precaches all shared controls assets.');
+assert.ok([moduleManifest.modules.modernControls.coreScript,moduleManifest.modules.modernControls.textScript,moduleManifest.modules.modernControls.comboScript,moduleManifest.modules.modernControls.listScript,moduleManifest.modules.modernControls.dateScript,moduleManifest.modules.modernControls.timeScript,moduleManifest.modules.modernControls.buttonScript,moduleManifest.modules.modernControls.checkboxScript,moduleManifest.modules.modernControls.radioScript,moduleManifest.modules.modernControls.fileScript,moduleManifest.modules.modernControls.coreStylesheet,moduleManifest.modules.modernControls.script,moduleManifest.modules.modernControls.stylesheet].every(x=>moduleManifest.precache.includes(x)), 'Manifest precaches all shared controls assets.');
 
 assert.ok(!html.includes('id="scaleCodeSlicer" data-arya-list="devices"'), 'Scale slicer must not be a managed CRUD list.');
 assert.ok(listManagerCode.includes("key.startsWith('base-categories')||key==='fuel-types'"), 'Remove must cover both base category aliases.');
@@ -80,7 +80,7 @@ for (const item of pageModules) {
   assert.equal((pageCode.match(/<style\b/gi) || []).length, 0, item.page + ' must not contain inline styles.');
 }
 const controlsCode = fs.readFileSync(controlsJsPath, 'utf8');
-const coreCode = fs.readFileSync(coreJsPath, 'utf8');const textCode = fs.readFileSync(textJsPath, 'utf8');const comboCode=fs.readFileSync(comboJsPath,'utf8');const listCode=fs.readFileSync(listJsPath,'utf8');const dateCode=fs.readFileSync(dateJsPath,'utf8');const timeCode=fs.readFileSync(timeJsPath,'utf8');const coreCss = fs.readFileSync(coreCssPath, 'utf8');const appCss = fs.readFileSync(appCssPath, 'utf8');new Function(coreCode);new Function(textCode);for(const code of [comboCode,listCode,dateCode,timeCode])new Function(code);
+const coreCode = fs.readFileSync(coreJsPath, 'utf8');const textCode = fs.readFileSync(textJsPath, 'utf8');const comboCode=fs.readFileSync(comboJsPath,'utf8');const listCode=fs.readFileSync(listJsPath,'utf8');const dateCode=fs.readFileSync(dateJsPath,'utf8');const timeCode=fs.readFileSync(timeJsPath,'utf8');const buttonCode=fs.readFileSync(buttonJsPath,'utf8');const checkboxCode=fs.readFileSync(checkboxJsPath,'utf8');const radioCode=fs.readFileSync(radioJsPath,'utf8');const fileCode=fs.readFileSync(fileJsPath,'utf8');const coreCss = fs.readFileSync(coreCssPath, 'utf8');const appCss = fs.readFileSync(appCssPath, 'utf8');new Function(coreCode);new Function(textCode);for(const code of [buttonCode,checkboxCode,radioCode,fileCode])new Function(code);for(const code of [comboCode,listCode,dateCode,timeCode,buttonCode,checkboxCode,radioCode,fileCode])new Function(code);
 const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
 assert.match(coreCode,/function createClearButton\(/);assert.match(coreCode,/function attachMessage\(/);assert.match(textCode,/function init\(el, options=\{\}\)/);assert.match(textCode,/function get\(el\)/);assert.match(textCode,/function set\(el,value\)/);assert.match(textCode,/function destroy\(el\)/);assert.doesNotMatch(controlsCode,/function enhanceText\(/);assert.match(controlsCode,/Core\.createClearButton/);assert.match(coreCss,/--arya-control-ink:/);
 new Function(coreCode);new Function(textCode);
@@ -126,7 +126,7 @@ new Function(chartEngineCode);
 assert.ok(fs.readFileSync(htmlPath.replace('index.html', 'chart-builder.html'), 'utf8').includes('/js/arya-chart-engine.js?v=1.3.2'), 'Shared chart engine must be loaded by the chart builder.');
 assert.ok(chartEngineCode.includes('window.AryaChartEngine') && chartEngineCode.includes("type=='gauge'"), 'Shared chart engine must expose the reference chart types.');
 assert.ok(chartEngineCode.includes("gradient:true") && chartEngineCode.includes("check('gradient'"), 'Shared chart engine must expose gradient settings for every chart.');
-assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v63'/, 'PWA shell cache must be refreshed for central module loading.');
+assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v64'/, 'PWA shell cache must be refreshed for central module loading.');
 assert.ok(serviceWorkerCode.includes('await cache.addAll(moduleAssets)'), 'PWA activation must not succeed unless all manifest-controlled assets are cached.');
 assert.ok(serviceWorkerCode.includes("url.pathname === '/modules/manifest.json'") && serviceWorkerCode.includes("fetch(request, { cache: 'no-store' })"), 'PWA must refresh the shared module manifest on each online load and retain an offline fallback.');
 for (const asset of ['/chart-builder.html', '/modules/manifest.json', '/js/arya-module-loader.js', '/js/arya-chart-engine.js?v=1.3.2', '/css/arya-app.css?v=1.0.2', '/css/arya-app-overrides.css?v=1.0.3', '/js/arya-app-core.js?v=1.0.0', '/js/arya-api-runtime.js?v=1.0.0', '/js/arya-auth-settings.js?v=1.0.0', '/js/arya-load-planning.js?v=1.0.6', '/js/arya-users-dashboard.js?v=1.3.1', '/js/arya-operations.js?v=1.0.2', '/js/arya-reference-reports-import.js?v=1.0.0', '/js/arya-pwa-registration.js?v=1.0.0', '/js/arya-report-chart-bridge.js?v=1.0.0', '/js/arya-list-manager.js?v=1.0.0', '/js/arya-chart-builder.js?v=1.0.0', '/css/arya-chart-builder.css?v=1.0.0', '/js/arya-desktop-dialog.js?v=1.0.0', '/css/arya-desktop-dialog.css?v=1.0.0', '/js/arya-online-setup.js?v=1.0.0', '/css/arya-online-setup.css?v=1.0.0', '/js/arya-update-manager.js?v=1.0.0', '/css/arya-update-manager.css?v=1.0.0']) assert.ok(serviceWorkerCode.includes(asset), `PWA shell must cache ${asset} for offline use.`);
@@ -162,10 +162,14 @@ scanLegacyFieldRemoval(repoRoot);
 assert.deepEqual(forbiddenLegacyFieldFiles, [], 'Legacy field references may remain only in migration files.');
 
 
-assert.ok(controlsCode.includes('registerControl("button"'), 'Modern button registration is missing.');
-assert.ok(controlsCode.includes('registerControl("checkbox"'), 'Modern checkbox registration is missing.');
-assert.ok(controlsCode.includes('registerControl("radio"'), 'Modern radio registration is missing.');
-assert.ok(controlsCode.includes('registerControl("file"'), 'Modern file picker registration is missing.');
+assert.ok(buttonCode.includes('modules.button=function(context)'), 'Independent Button module is missing.');
+assert.ok(checkboxCode.includes('modules.checkbox=function(context)'), 'Independent Checkbox module is missing.');
+assert.ok(radioCode.includes('modules.radio=function(context)'), 'Independent Radio module is missing.');
+assert.ok(fileCode.includes('modules.file=function(context)'), 'Independent File module is missing.');
+assert.ok(controlsCode.includes('registerControl("button"') && controlsCode.includes('modules.button(controlContext)'), 'Modern button registry binding is missing.');
+assert.ok(controlsCode.includes('registerControl("checkbox"') && controlsCode.includes('modules.checkbox(controlContext)'), 'Modern checkbox registry binding is missing.');
+assert.ok(controlsCode.includes('registerControl("radio"') && controlsCode.includes('modules.radio(controlContext)'), 'Modern radio registry binding is missing.');
+assert.ok(controlsCode.includes('registerControl("file"') && controlsCode.includes('modules.file(controlContext)'), 'Modern file registry binding is missing.');
 assert.ok(controlsCss.includes('arya-modern-button') && controlsCss.includes('arya-modern-choice') && controlsCss.includes('arya-modern-file'), 'Remaining modern control styles are missing.');
 assert.ok(coreCode.includes('function attachMessage(') && textCode.includes('message.textContent=error') && coreCss.includes('.arya-field-message'), 'Inline validation messages are missing from modern controls.');
 assert.doesNotMatch(clientCode, /(?<![\w$.])(?:alert|confirm|prompt)\s*\(/, 'Native browser dialogs must not be used by the application.');

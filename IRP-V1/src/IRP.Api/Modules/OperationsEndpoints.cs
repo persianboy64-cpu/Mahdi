@@ -80,7 +80,7 @@ internal static class OperationsEndpoints
             var entity = await db.WeightOperations.SingleOrDefaultAsync(x => x.Id == id);
             if (entity is null) return Results.NotFound();
             db.OperationAuditEntries.Add(OperationAudit.Create("weight", entity.Id, "delete", principal.Identity?.Name,
-                new { entity.OperationDate, entity.OperationTime, entity.DeviceCode, entity.BaseName, entity.BaseCategoryName, , entity.CargoType, entity.Origin, entity.Pella, entity.Destination, entity.Weight, entity.Services, entity.UnitRate, entity.Amount, entity.SourceReference }, null));
+                new { entity.OperationDate, entity.OperationTime, entity.DeviceCode, entity.BaseName, entity.BaseCategoryName, entity.CargoType, entity.Origin, entity.Pella, entity.Destination, entity.Weight, entity.Services, entity.UnitRate, entity.Amount, entity.SourceReference }, null));
             db.WeightOperations.Remove(entity);
             await db.SaveChangesAsync();
             return Results.NoContent();

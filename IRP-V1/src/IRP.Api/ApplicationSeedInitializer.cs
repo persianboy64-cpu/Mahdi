@@ -35,7 +35,7 @@ internal static class ApplicationSeedInitializer
             var legacyEvents = new List<OperationAuditEntry>();
             foreach (var x in await db.WeightOperations.AsNoTracking().ToListAsync())
                 legacyEvents.Add(OperationAudit.Create("weight", x.Id, "legacy", "system", null,
-                    new { x.OperationDate, x.DeviceCode, x.BaseName, x.BaseCategoryName, x.WorkGroup, x.Weight, x.Services, x.UnitRate, x.Amount, x.SourceReference }, x.CreatedAtUtc));
+                    new { x.OperationDate, x.DeviceCode, x.BaseName, x.BaseCategoryName, x.Weight, x.Services, x.UnitRate, x.Amount, x.SourceReference }, x.CreatedAtUtc));
             foreach (var x in await db.HourOperations.AsNoTracking().ToListAsync())
                 legacyEvents.Add(OperationAudit.Create("hours", x.Id, "legacy", "system", null,
                     new { x.OperationDate, x.DeviceCode, x.RegularHours, x.OvertimeHours, x.Amount }, x.CreatedAtUtc));

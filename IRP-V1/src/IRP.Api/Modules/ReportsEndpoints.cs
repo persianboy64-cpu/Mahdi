@@ -55,7 +55,7 @@ internal static class ReportsEndpoints
             if (!string.IsNullOrWhiteSpace(search)) {
                 var pattern = "%" + search.Trim() + "%";
                 q = q.Where(x => EF.Functions.ILike(x.DeviceCode, pattern) || EF.Functions.ILike(x.BaseCategoryName ?? "", pattern) ||
-                    EF.Functions.ILike(x.BaseName ?? "", pattern) || EF.Functions.ILike(x.WorkGroup ?? "", pattern) ||
+                    EF.Functions.ILike(x.BaseName ?? "", pattern) ||
                     EF.Functions.ILike(x.CargoType ?? "", pattern) || EF.Functions.ILike(x.Origin ?? "", pattern) ||
                     EF.Functions.ILike(x.Pella ?? "", pattern) || EF.Functions.ILike(x.Destination ?? "", pattern));
             }

@@ -188,7 +188,6 @@ internal static class AryaTestDataSeeder
                     LoadingDeviceCode = loader.Code,
                     BaseName = BaseName,
                     BaseCategoryName = BaseCategoryName,
-                    WorkGroup = "حمل مواد معدنی",
                     Weight = weight,
                     Services = 1,
                     UnitRate = 0m,

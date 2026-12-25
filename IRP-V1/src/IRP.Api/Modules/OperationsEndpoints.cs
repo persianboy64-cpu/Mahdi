@@ -45,10 +45,10 @@ internal static class OperationsEndpoints
             var unitRate = rate?.Amount ?? 0m;
             var companySettings = await db.CompanySettings.AsNoTracking().SingleAsync(x => x.Id == 1);
             var storedWeight = companySettings.WeightUnit == "kg" ? input.Weight / 1000m : input.Weight;
-            var entity = new WeightOperation { OperationDate = input.OperationDate, OperationTime = input.OperationTime, DeviceCode = input.DeviceCode, BaseName = string.IsNullOrWhiteSpace(mappedCategory) ? resolvedBaseName : "", BaseCategoryName = mappedCategory, WorkGroup = input.WorkGroup?.Trim() ?? "", CargoType = canonicalLoadType, Origin = input.Origin?.Trim() ?? "", Pella = input.Pella?.Trim() ?? "", Destination = input.Destination?.Trim() ?? "", Weight = storedWeight, Services = input.Services, UnitRate = unitRate, Amount = storedWeight * unitRate, SourceReference = input.SourceReference };
+            var entity = new WeightOperation { OperationDate = input.OperationDate, OperationTime = input.OperationTime, DeviceCode = input.DeviceCode, BaseName = string.IsNullOrWhiteSpace(mappedCategory) ? resolvedBaseName : "", BaseCategoryName = mappedCategory, CargoType = canonicalLoadType, Origin = input.Origin?.Trim() ?? "", Pella = input.Pella?.Trim() ?? "", Destination = input.Destination?.Trim() ?? "", Weight = storedWeight, Services = input.Services, UnitRate = unitRate, Amount = storedWeight * unitRate, SourceReference = input.SourceReference };
             db.WeightOperations.Add(entity); await db.SaveChangesAsync();
             db.OperationAuditEntries.Add(OperationAudit.Create("weight", entity.Id, "create", principal.Identity?.Name,
-                null, new { entity.OperationDate, entity.OperationTime, entity.DeviceCode, entity.BaseName, entity.BaseCategoryName, entity.WorkGroup, entity.CargoType, entity.Origin, entity.Pella, entity.Destination, entity.Weight, entity.Services, entity.UnitRate, entity.Amount, entity.SourceReference }, entity.CreatedAtUtc));
+                null, new { entity.OperationDate, entity.OperationTime, entity.DeviceCode, entity.BaseName, entity.BaseCategoryName, entity.CargoType, entity.Origin, entity.Pella, entity.Destination, entity.Weight, entity.Services, entity.UnitRate, entity.Amount, entity.SourceReference }, entity.CreatedAtUtc));
             await db.SaveChangesAsync(); return Results.Created($"/api/operations/weight/{entity.Id}", entity);
         });
 
@@ -57,7 +57,7 @@ internal static class OperationsEndpoints
             var device=await db.Devices.Include(x=>x.Contractor).SingleOrDefaultAsync(x=>x.Code==input.DeviceCode);
             if(device is null)return Results.BadRequest("دستگاه یافت نشد.");
             if(device.Contractor is not null&&!await ContractorAllowsOperationAsync(db,device.Contractor,input.OperationDate))return Results.BadRequest("پیمانکار در تاریخ عملیات مجاز نیست.");
-            var before = new { entity.OperationDate, entity.OperationTime, entity.DeviceCode, entity.BaseName, entity.BaseCategoryName, entity.WorkGroup, entity.CargoType, entity.Origin, entity.Pella, entity.Destination, entity.Weight, entity.Services, entity.UnitRate, entity.Amount, entity.SourceReference };
+            var before = new { entity.OperationDate, entity.OperationTime, entity.DeviceCode, entity.BaseName, entity.BaseCategoryName, , entity.CargoType, entity.Origin, entity.Pella, entity.Destination, entity.Weight, entity.Services, entity.UnitRate, entity.Amount, entity.SourceReference };
             var cargoInput = input.CargoType?.Trim();
             if (string.IsNullOrWhiteSpace(cargoInput)) return Results.BadRequest("نوع بار الزامی است.");
             var canonicalLoadType = await db.LoadTypes.Where(x => x.IsActive && x.Name.ToLower() == cargoInput.ToLower()).Select(x => x.Name).SingleOrDefaultAsync();
@@ -71,7 +71,7 @@ internal static class OperationsEndpoints
             var rate=await db.Rates.Where(x=>x.EffectiveDate<=input.OperationDate&&x.RateType=="وزنی"&&(x.DeviceCode==input.DeviceCode||x.DeviceCode=="")).OrderByDescending(x=>x.EffectiveDate).ThenByDescending(x=>x.DeviceCode!="").FirstOrDefaultAsync();
             var settings=await db.CompanySettings.AsNoTracking().SingleAsync(x=>x.Id==1);
             var weight=settings.WeightUnit=="kg"?input.Weight/1000m:input.Weight;
-            entity.OperationDate=input.OperationDate;entity.OperationTime=input.OperationTime;entity.DeviceCode=input.DeviceCode;entity.BaseName=string.IsNullOrWhiteSpace(mappedCategory)?resolvedBaseName:"";entity.BaseCategoryName=mappedCategory;entity.WorkGroup=input.WorkGroup?.Trim()??"";entity.CargoType=canonicalLoadType;entity.Origin=input.Origin?.Trim()??"";entity.Pella=input.Pella?.Trim()??"";entity.Destination=input.Destination?.Trim()??"";entity.Weight=weight;entity.Services=input.Services;entity.UnitRate=rate?.Amount??0m;entity.Amount=weight*entity.UnitRate;entity.SourceReference=input.SourceReference;
+            entity.OperationDate=input.OperationDate;entity.OperationTime=input.OperationTime;entity.DeviceCode=input.DeviceCode;entity.BaseName=string.IsNullOrWhiteSpace(mappedCategory)?resolvedBaseName:"";entity.BaseCategoryName=mappedCategory;entity.CargoType=canonicalLoadType;entity.Origin=input.Origin?.Trim()??"";entity.Pella=input.Pella?.Trim()??"";entity.Destination=input.Destination?.Trim()??"";entity.Weight=weight;entity.Services=input.Services;entity.UnitRate=rate?.Amount??0m;entity.Amount=weight*entity.UnitRate;entity.SourceReference=input.SourceReference;
             db.OperationAuditEntries.Add(OperationAudit.Create("weight", entity.Id, "update", principal.Identity?.Name, before,
                 new { entity.OperationDate, entity.OperationTime, entity.DeviceCode, entity.BaseName, entity.BaseCategoryName, entity.WorkGroup, entity.CargoType, entity.Origin, entity.Pella, entity.Destination, entity.Weight, entity.Services, entity.UnitRate, entity.Amount, entity.SourceReference }));
             await db.SaveChangesAsync();return Results.Ok(entity);

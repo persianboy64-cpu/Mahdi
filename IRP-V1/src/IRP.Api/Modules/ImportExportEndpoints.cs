@@ -183,7 +183,7 @@ internal static class ImportExportEndpoints
                 var totalWeight = group.Sum(x => x.Weight);
                 operations.Add(new WeightOperation {
                     OperationDate = group.Key.OperationDate, DeviceCode = group.Key.DeviceCode, LoadingDeviceCode = group.Key.LoadingDeviceCode,
-                    CargoType = group.Key.CargoType, BaseName = group.Key.BaseName, BaseCategoryName = group.Key.BaseCategoryName, WorkGroup = "", Weight = totalWeight, Services = group.Count(),
+                    CargoType = group.Key.CargoType, BaseName = group.Key.BaseName, BaseCategoryName = group.Key.BaseCategoryName, Weight = totalWeight, Services = group.Count(),
                     UnitRate = rate?.Amount ?? 0m, Amount = totalWeight * (rate?.Amount ?? 0m), SourceReference = "SCALE_IMPORT"
                 });
             }
@@ -202,9 +202,9 @@ internal static class ImportExportEndpoints
             var rows = await q.OrderBy(x => x.OperationDate).ToListAsync();
             var settings = await db.CompanySettings.AsNoTracking().SingleAsync(x => x.Id == 1);
             using var book = new XLWorkbook(); var ws = book.Worksheets.Add("عملیات وزنی");
-            var headers = new[] { "تاریخ", "کد دستگاه", "مبنا", "دسته‌بندی مبنا", "گروه کاری", "وزن", "خدمات", "نرخ", "مبلغ" };
+            var headers = new[] { "تاریخ", "کد دستگاه", "مبنا", "دسته‌بندی مبنا", "وزن", "خدمات", "نرخ", "مبلغ" };
             for (var i=0;i<headers.Length;i++) ws.Cell(1,i+1).Value = headers[i];
-            for (var i=0;i<rows.Count;i++) { var x=rows[i]; ws.Cell(i+2,1).Value=x.OperationDate.ToString("yyyy-MM-dd"); ws.Cell(i+2,2).Value=x.DeviceCode; ws.Cell(i+2,3).Value=x.BaseName; ws.Cell(i+2,4).Value=x.BaseCategoryName; ws.Cell(i+2,5).Value=x.WorkGroup; ws.Cell(i+2,6).Value=settings.WeightUnit == "kg" ? x.Weight * 1000m : x.Weight; ws.Cell(i+2,7).Value=x.Services; ws.Cell(i+2,8).Value=settings.CurrencyUnit == "toman" ? x.UnitRate / 10m : x.UnitRate; ws.Cell(i+2,9).Value=settings.CurrencyUnit == "toman" ? x.Amount / 10m : x.Amount; }
+            for (var i=0;i<rows.Count;i++) { var x=rows[i]; ws.Cell(i+2,1).Value=x.OperationDate.ToString("yyyy-MM-dd"); ws.Cell(i+2,2).Value=x.DeviceCode; ws.Cell(i+2,3).Value=x.BaseName; ws.Cell(i+2,4).Value=x.BaseCategoryName; ws.Cell(i+2,5).Value=settings.WeightUnit == "kg" ? x.Weight * 1000m : x.Weight; ws.Cell(i+2,6).Value=x.Services; ws.Cell(i+2,7).Value=settings.CurrencyUnit == "toman" ? x.UnitRate / 10m : x.UnitRate; ws.Cell(i+2,8).Value=settings.CurrencyUnit == "toman" ? x.Amount / 10m : x.Amount; }
             ws.Columns().AdjustToContents(); using var ms = new MemoryStream(); book.SaveAs(ms);
             return Results.File(ms.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "IRP-Weight-Operations.xlsx");
         });

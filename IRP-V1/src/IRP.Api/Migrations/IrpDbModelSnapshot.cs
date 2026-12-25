@@ -811,10 +811,6 @@ namespace IRP.Api.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("numeric(18,3)");
 
-                    b.Property<string>("WorkGroup")
-                        .IsRequired()
-                        .HasColumnType("text");
-
                     b.HasKey("Id");
 
                     b.HasIndex("OperationDate", "DeviceCode", "BaseName");

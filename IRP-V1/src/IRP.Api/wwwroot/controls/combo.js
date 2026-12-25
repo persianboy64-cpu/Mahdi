@@ -5,7 +5,7 @@ function enhanceSelect(sel){
  sel.setAttribute(mark,"combo");sel.tabIndex=-1;
  const host=document.createElement("span");host.className="arya-modern-combo arya-v2-combo";host.dataset.aryaV2Combo="1";
  sel.parentNode.insertBefore(host,sel);host.appendChild(sel);
- const input=document.createElement("input");input.type="text";input.className="arya-combo-input arya-v2-combo-input";
+ const input=document.createElement("input");input.type="text";input.className="arya-combo-input arya-v2-combo-input";input.setAttribute("data-arya-internal","true");
  input.autocomplete="off";input.spellcheck=false;input.placeholder="برای جستجو حروف یا عدد تایپ کنید…";
  input.setAttribute("role","combobox");input.setAttribute("aria-autocomplete","list");input.setAttribute("aria-expanded","false");
  input.setAttribute("aria-label",sel.getAttribute("aria-label")||sel.getAttribute("name")||"جستجو و انتخاب");

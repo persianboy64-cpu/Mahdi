@@ -123,12 +123,12 @@ assert.match(controlsCss, /\.arya-clear\[data-arya-clear-placement="overlay-left
 assert.doesNotMatch(chartEngineCode, /\.arya-modern-field \.arya-clear|\.arya-modern-field input|\.arya-combo-input\{/, 'Chart engine must not style Modern Controls internals.');
 const serviceWorkerCode = fs.readFileSync(serviceWorkerPath, 'utf8');
 assert.ok(html.includes('/js/arya-app-core.js?v=1.0.3') && serviceWorkerCode.includes('/js/arya-app-core.js?v=1.0.3'), 'The app core asset version loaded by index.html must match the service worker cache.');
-assert.ok(moduleManifest.modules.modernControls.comboScript.includes('v=1.0.3') && moduleManifest.modules.modernControls.listScript.includes('v=1.0.4'), 'Updated Combo and ListBox modules must use refreshed asset versions.');
+assert.ok(moduleManifest.modules.modernControls.comboScript.includes('v=1.0.4') && moduleManifest.modules.modernControls.listScript.includes('v=1.0.4'), 'Updated Combo and ListBox modules must use refreshed asset versions.');
 new Function(chartEngineCode);
 assert.ok(fs.readFileSync(htmlPath.replace('index.html', 'chart-builder.html'), 'utf8').includes('/js/arya-chart-engine.js?v=1.3.2'), 'Shared chart engine must be loaded by the chart builder.');
 assert.ok(chartEngineCode.includes('window.AryaChartEngine') && chartEngineCode.includes("type=='gauge'"), 'Shared chart engine must expose the reference chart types.');
 assert.ok(chartEngineCode.includes("gradient:true") && chartEngineCode.includes("check('gradient'"), 'Shared chart engine must expose gradient settings for every chart.');
-assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v69'/, 'PWA shell cache must be refreshed for central module loading.');
+assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v70'/, 'PWA shell cache must be refreshed for central module loading.');
 assert.ok(serviceWorkerCode.includes('await cache.addAll(moduleAssets)'), 'PWA activation must not succeed unless all manifest-controlled assets are cached.');
 assert.ok(serviceWorkerCode.includes("url.pathname === '/modules/manifest.json'") && serviceWorkerCode.includes("fetch(request, { cache: 'no-store' })"), 'PWA must refresh the shared module manifest on each online load and retain an offline fallback.');
 for (const asset of ['/chart-builder.html', '/modules/manifest.json', '/js/arya-module-loader.js', '/js/arya-chart-engine.js?v=1.3.2', '/css/arya-app.css?v=1.0.2', '/css/arya-app-overrides.css?v=1.0.3', '/js/arya-app-core.js?v=1.0.3', '/js/arya-api-runtime.js?v=1.0.0', '/js/arya-auth-settings.js?v=1.0.0', '/js/arya-load-planning.js?v=1.0.6', '/js/arya-users-dashboard.js?v=1.3.1', '/js/arya-operations.js?v=1.0.2', '/js/arya-reference-reports-import.js?v=1.0.0', '/js/arya-pwa-registration.js?v=1.0.0', '/js/arya-report-chart-bridge.js?v=1.0.0', '/js/arya-list-manager.js?v=1.0.0', '/js/arya-chart-builder.js?v=1.0.0', '/css/arya-chart-builder.css?v=1.0.0', '/js/arya-desktop-dialog.js?v=1.0.0', '/css/arya-desktop-dialog.css?v=1.0.0', '/js/arya-online-setup.js?v=1.0.0', '/css/arya-online-setup.css?v=1.0.0', '/js/arya-update-manager.js?v=1.0.0', '/css/arya-update-manager.css?v=1.0.0']) assert.ok(serviceWorkerCode.includes(asset), `PWA shell must cache ${asset} for offline use.`);
@@ -146,6 +146,7 @@ assert.ok(apiCode.includes('LoadTypes') && apiCode.includes('canonicalLoadType')
 new Function(controlsCode);
 assert.doesNotMatch(controlsCode, /function enhanceCombo\\(host\\)|function enhanceListBox\\(host\\)/, 'The legacy second controls enhancer must be removed; only the compatibility bridge may remain.');
 assert.ok(comboCode.includes('showPopover') && comboCode.includes('positionPopup'), 'Combo module must own popup positioning and visibility.');
+assert.ok(comboCode.includes('data-arya-internal') && listCode.includes('data-arya-internal'), 'Internal Combo and ListBox inputs must not be enhanced again as TextBoxes.');
 assert.ok(comboCode.includes('arya-v2-combo') && listCode.includes('arya-v2-combo-field') && listCode.includes('aryaV2List'), 'Control styling hooks must be applied by the independent modules.');
 const repoRoot = path.resolve(htmlPath, '../../../../../');
 const forbiddenLegacyFieldFiles = [];
@@ -268,9 +269,9 @@ assert.doesNotMatch(html, /\/css\/modern-controls\.css\?v=/, 'Legacy controls st
 assert.ok(controlsCode.includes('select[multiple]'), 'Multi-select controls are not registered.');
 
 /* وضعیت: آزمون رگرسیون فهرست کشویی و صفحه‌بندی عملیات؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
-assert.ok(controlsCode.includes('popup.setAttribute("popover","manual")'), 'ComboBox popup must use the browser top layer.');
-assert.ok(controlsCode.includes('popup.showPopover()') && controlsCode.includes('popup.hidePopover()'), 'ComboBox must open and close its top-layer popup.');
-assert.ok(controlsCode.includes('style.setProperty("top",top+"px","important")'), 'ComboBox top-layer positioning must override form-level popup rules.');
+assert.ok(comboCode.includes('popup.setAttribute("popover","manual")'), 'ComboBox popup must use the browser top layer.');
+assert.ok(comboCode.includes('popup.showPopover()') && comboCode.includes('popup.hidePopover()'), 'ComboBox must open and close its top-layer popup.');
+assert.ok(comboCode.includes('style.setProperty("top",top+"px","important")'), 'ComboBox top-layer positioning must override form-level popup rules.');
 assert.ok(controlsCss.includes('.arya-combo-popup:popover-open{display:block!important'), 'Open ComboBox popovers must remain visible.');
 assert.ok(operationsCode.includes('const operationPageSize=100'), 'Operation lists must use bounded page sizes.');
 assert.ok(operationsCode.includes('loadRecords(true)') && operationsCode.includes('loadHours(true)') && operationsCode.includes('loadFuel(true,false)'), 'Operation list pagination actions are missing.');

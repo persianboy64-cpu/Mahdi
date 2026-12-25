@@ -264,7 +264,7 @@ assert.ok(dateCode.includes('window.AryaControlsDateParser=Object.freeze({parse:
   'The shared DatePicker module must expose its built-in parser for the application adapter.');
 assert.ok(dateCode.includes('a[2].length===2?1400+Number(a[2])'),
   'The shared parser must interpret D/M/YY as Jalali year 14YY.');
-assert.doesNotMatch(appCoreCode, /function\\s+parseManualDate\\s*\\(/,
+assert.doesNotMatch(appCoreCode, /function\s+parseManualDate\s*\(/,
   'The application must not keep a duplicate manual date parser.');
 assert.ok(appCoreCode.includes('window.AryaControlsDateParser?.parse'),
   'The application DatePicker adapter must delegate parsing to the shared library parser.');

@@ -16,7 +16,7 @@ modules.date=function(context){
  const jalaliFromIso=iso=>{const date=fromIso(iso);return date?parts(date):null};
  function isoFromJalali(year,month,day){
   if(!Number.isInteger(year)||year<1||year>9377||!Number.isInteger(month)||month<1||month>12||!Number.isInteger(day)||day<1||day>31)return null;
-  const guess=new Date(Date.UTC(year+621,month+1,21));
+  const guess=new Date(Date.UTC(year+621,month+1,day+20));
   for(let offset=-5;offset<=5;offset++){const d=new Date(guess.getTime()+offset*86400000),p=parts(d);if(p.year===year&&p.month===month&&p.day===day)return utcIso(d)}
   return null;
  }

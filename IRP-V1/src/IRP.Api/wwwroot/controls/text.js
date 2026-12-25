@@ -1,4 +1,4 @@
-/* وضعیت: ماژول مستقل TextBox آریا؛ API عمومی init/get/set/destroy و تشخیص خودکار ورودی‌های متنی. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: ماژول مستقل TextBox آریا؛ API عمومی init/get/set/destroy و انتخاب مستقل ارقام فارسی/لاتین برای هر ورودی. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (function(){"use strict";const Core=window.AryaControlsCore;if(!Core)throw new Error("هسته مشترک کنترل‌های آریا بارگذاری نشده است.");const mark="data-arya-modern",textTypes=new Set(["text","number","email","tel","search","date","url","password"]),instances=new WeakMap(),destroyed=new WeakSet();const dispatch=(el,type)=>el.dispatchEvent(new Event(type,{bubbles:true}));function validNationalCode(value){const code=Core.normalizeDigits(value).replace(/\D/g,"");if(!/^\d{10}$/.test(code)||/^(\d)\1{9}$/.test(code))return false;let sum=0;for(let i=0;i<9;i++)sum+=Number(code[i])*(10-i);const r=sum%11;return Number(code[9])===(r<2?r:11-r)}function jalaliDateIsValid(value){const m=String(value||"").match(/^(1[34]\d{2})\/(\d{1,2})\/(\d{1,2})$/);if(!m)return false;const [y,mo,d]=m.slice(1).map(Number);if(mo<1||mo>12||d<1||d>(mo<=6?31:30))return false;try{const fmt=new Intl.DateTimeFormat("en-US-u-ca-persian",{year:"numeric",month:"numeric",day:"numeric"}),base=new Date(y+621,2,20,12);for(let n=-3;n<=3;n++){const date=new Date(base);date.setDate(date.getDate()+n);const p={};fmt.formatToParts(date).forEach(x=>p[x.type]=Number(x.value));if(p.year===y&&p.month===mo&&p.day===d)return true}}catch{}return false}
 function init(el, options={}){
  destroyed.delete(el);
@@ -26,7 +26,7 @@ function init(el, options={}){
  const clear=Core.createClearButton(options.clearLabel||"پاک کردن");host.appendChild(clear);
  const add=el.hasAttribute("data-arya-add")?document.createElement("button"):null;
  if(add){add.type="button";add.className="arya-text-add";add.textContent="+";add.title=options.addLabel||el.dataset.aryaAddLabel||"افزودن";add.setAttribute("aria-label",options.addLabel||el.dataset.aryaAddLabel||"افزودن");add.setAttribute("data-arya-internal","true");host.appendChild(add);listen(add,"mousedown",e=>e.preventDefault());listen(add,"click",()=>{if(!add.disabled)el.dispatchEvent(new CustomEvent("arya:add",{bubbles:true,detail:{value:el.value,control:el}}))})}
- const latin=value=>Core.normalizeDigits(value);
+ const latin=value=>Core.normalizeDigits(value);const digitMode=()=>el.dataset.aryaDigitMode||options.digitMode||'en';const displayDigits=value=>Core.formatDigits(value,digitMode());
  const digits=value=>latin(value).replace(/\D/g,"");
  const setValue=value=>{
   const pos=el.selectionStart;
@@ -67,12 +67,12 @@ function init(el, options={}){
  };
  listen(el,"input",()=>{formatInput();refresh();if(el.getAttribute("aria-invalid")==="true")validate()});
  listen(el,"change",()=>{refresh();validate()});
- listen(el,"blur",()=>{if(mode==="money"&&el.value)el.value=digits(el.value).replace(/\B(?=(\d{3})+(?!\d))/g,",");validate();refresh()});
+ listen(el,"blur",()=>{if(mode==="money"&&el.value)el.value=digits(el.value).replace(/\B(?=(\d{3})+(?!\d))/g,",");validate();el.value=displayDigits(el.value);refresh()});listen(el,"focus",()=>{el.value=latin(el.value);refresh()});
  listen(el,"focus",refresh);
  listen(clear,"click",()=>{el.value="";dispatch(el,"input");dispatch(el,"change");validate();el.focus();refresh()});
  formatInput();
  refresh();
- const instance={get(){return el.value;},set(value){el.value=String(value??"");formatInput();refresh();validate();dispatch(el,"input");dispatch(el,"change");return el.value;},destroy(){destroyed.add(el);controller.abort();host.replaceWith(el);message.remove();for(const n of [...el.getAttributeNames()])el.removeAttribute(n);for(const [n,v] of originalAttributes)el.setAttribute(n,v);instances.delete(el);}};
+ const instance={get(){return latin(el.value);},set(value){el.value=latin(String(value??""));formatInput();el.value=displayDigits(el.value);refresh();validate();dispatch(el,"input");dispatch(el,"change");return latin(el.value);},setDigitMode(value){if(value!=="fa"&&value!=="en")throw TypeError("digitMode must be fa or en");el.dataset.aryaDigitMode=value;el.value=displayDigits(latin(el.value));return value;},destroy(){destroyed.add(el);controller.abort();host.replaceWith(el);message.remove();for(const n of [...el.getAttributeNames()])el.removeAttribute(n);for(const [n,v] of originalAttributes)el.setAttribute(n,v);instances.delete(el);}};
  instances.set(el,instance);return instance;
 }
 function get(el){return instances.get(el)?.get()??(el?el.value:undefined)}function set(el,value){const x=instances.get(el);if(x)return x.set(value);if(el)el.value=String(value??"");return el?.value}function destroy(el){instances.get(el)?.destroy()}window.AryaControls=window.AryaControls||{};window.AryaControls.text=Object.freeze({init,get,set,destroy});const selector='input:not([data-arya-modern]):not([data-arya-internal]),textarea:not([data-arya-modern]):not([data-arya-internal])';function scan(root=document){if(root.matches?.(selector)&&!destroyed.has(root))init(root);root.querySelectorAll?.(selector).forEach(el=>{if(!destroyed.has(el))init(el)})}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(),{once:true});else scan();new MutationObserver(rs=>rs.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1)scan(n)}))).observe(document.documentElement,{childList:true,subtree:true})})();

@@ -83,10 +83,8 @@ button{font:inherit;cursor:pointer}
  const context={
   mark:"data-arya-modern",
   dispatch:(el,type)=>el.dispatchEvent(new Event(type,{bubbles:true})),
-  createClearButton:(label,placement)=>{
-   const b=document.createElement("button");b.type="button";b.className="arya-clear";b.textContent="×";b.title=label;b.setAttribute("aria-label",label);if(placement)b.dataset.aryaClearPlacement=placement;return b;
-  },
-  attachMessage:host=>{const m=document.createElement("small");m.className="arya-field-message";m.setAttribute("aria-live","polite");host.after(m);return m;}
+  createClearButton:window.AryaControlsCore.createClearButton,
+  attachMessage:window.AryaControlsCore.attachMessage
  };
  const enhance=window.AryaControlModules.date(context);
  const input=document.getElementById("diag-date");

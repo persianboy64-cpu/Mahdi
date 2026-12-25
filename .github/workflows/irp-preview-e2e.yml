@@ -60,6 +60,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Run standalone controls portability test
         run: node IRP-V1/e2e/portable-controls.mjs
+      - name: Run standalone chart portability test
+        run: node IRP-V1/e2e/portable-charts.mjs
       - name: Validate modern controls and shared chart engine
         run: |
           node --check IRP-V1/src/IRP.Api/wwwroot/js/modern-controls-v2.js

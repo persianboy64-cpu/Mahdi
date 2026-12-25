@@ -117,7 +117,7 @@ assert.match(controlsCss, /\.finance-category-field\{grid-column:span 2/, 'Finan
 const chartEngineCode = fs.readFileSync(chartEnginePath, 'utf8');
 assert.equal((coreCss.match(/(^|\n)\.arya-modern-field\{/g) || []).length, 1, 'ModernTextBox must have exactly one base host layout.');
 assert.match(coreCss, /\.arya-modern-field\{[^}]*display:flex/, 'ModernTextBox host must use flex layout.');
-assert.match(coreCss, /\.arya-modern-field input:not\(\[type=checkbox\]\):not\(\[type=radio\]\),\.arya-modern-field textarea\{[^}]*flex:1 1 0[^}]*min-width:0/, 'ModernTextBox input must flex and shrink safely.');
+assert.match(coreCss, /\.arya-modern-field input:not\(\[type=checkbox\]\):not\(\[type=radio\]\)\{[^}]*flex:1 1 0!important[^}]*min-width:0!important/, 'ModernTextBox input must flex and shrink safely.');
 assert.match(coreCss, /\.arya-clear\{[^}]*position:static[^}]*flex:0 0 30px/, 'Shared clear button must use one static base flex layout.');
 assert.match(controlsCss, /\.arya-clear\[data-arya-clear-placement="overlay-left"\]\{position:absolute/, 'Only the explicit date placement may overlay its control.');
 assert.doesNotMatch(chartEngineCode, /\.arya-modern-field \.arya-clear|\.arya-modern-field input|\.arya-combo-input\{/, 'Chart engine must not style Modern Controls internals.');

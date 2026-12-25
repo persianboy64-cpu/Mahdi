@@ -61,7 +61,7 @@ assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.0.8'), 'The
 assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.0'), 'List manager must be loaded as an independent module after Modern Controls 2.');
 assert.ok(moduleManifest.modules.modernControls.stylesheet.includes('v=2.0.11'), 'The central manifest must define the current Modern Controls 2 stylesheet version.');
 assert.ok([moduleManifest.modules.modernControls.coreScript,moduleManifest.modules.modernControls.textScript,moduleManifest.modules.modernControls.coreStylesheet,moduleManifest.modules.modernControls.script,moduleManifest.modules.modernControls.stylesheet].every(x=>moduleManifest.precache.includes(x)), 'Manifest precaches all shared controls assets.');
-assert.match(coreCode,/function createClearButton\(/);assert.match(coreCode,/function attachMessage\(/);assert.match(textCode,/function init\(el, options=\{\}\)/);assert.match(textCode,/function get\(el\)/);assert.match(textCode,/function set\(el,value\)/);assert.match(textCode,/function destroy\(el\)/);assert.doesNotMatch(controlsCode,/function enhanceText\(/);assert.match(controlsCode,/Core\.createClearButton/);assert.match(coreCss,/--arya-control-ink:/);
+
 assert.ok(!html.includes('id="scaleCodeSlicer" data-arya-list="devices"'), 'Scale slicer must not be a managed CRUD list.');
 assert.ok(listManagerCode.includes("key.startsWith('base-categories')||key==='fuel-types'"), 'Remove must cover both base category aliases.');
 assert.ok(html.includes('/js/arya-module-loader.js'), 'Modern Controls 2 must be loaded through the shared module loader.');
@@ -82,6 +82,8 @@ for (const item of pageModules) {
 const controlsCode = fs.readFileSync(controlsJsPath, 'utf8');
 const coreCode = fs.readFileSync(coreJsPath, 'utf8');const textCode = fs.readFileSync(textJsPath, 'utf8');const coreCss = fs.readFileSync(coreCssPath, 'utf8');const appCss = fs.readFileSync(appCssPath, 'utf8');new Function(coreCode);new Function(textCode);
 const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
+assert.match(coreCode,/function createClearButton\(/);assert.match(coreCode,/function attachMessage\(/);assert.match(textCode,/function init\(el, options=\{\}\)/);assert.match(textCode,/function get\(el\)/);assert.match(textCode,/function set\(el,value\)/);assert.match(textCode,/function destroy\(el\)/);assert.doesNotMatch(controlsCode,/function enhanceText\(/);assert.match(controlsCode,/Core\.createClearButton/);assert.match(coreCss,/--arya-control-ink:/);
+new Function(coreCode);new Function(textCode);
 assert.doesNotMatch(controlsCss,/\.toolbar\.arya-operation-filter/);
 /* وضعیت: کنترل‌های F1 تا F3 در اعتبارسنجی وب؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 assert.equal((html.match(/class="toolbar arya-operation-filter"/g) || []).length, 2, 'Weight and hours filter toolbars must be single-row on desktop.');

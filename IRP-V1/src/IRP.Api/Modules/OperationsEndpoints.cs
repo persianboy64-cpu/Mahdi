@@ -29,7 +29,7 @@ internal static class OperationsEndpoints
             if (device is null) return Results.BadRequest("دستگاه فعال با این کد یافت نشد.");
             if (device.Contractor is not null && !await ContractorAllowsOperationAsync(db, device.Contractor, input.OperationDate))
                 return Results.BadRequest("پیمانکار این دستگاه در تاریخ انتخاب‌شده فعال نیست یا قرارداد او اعتبار ندارد.");
-            var cargoInput = input.CargoType?.Trim();
+            var cargoInput = NormalizeLoadType(input.CargoType);
             if (string.IsNullOrWhiteSpace(cargoInput)) return Results.BadRequest("نوع بار الزامی است.");
             var canonicalLoadType = await db.LoadTypes.Where(x => x.IsActive && x.Name.ToLower() == cargoInput.ToLower()).Select(x => x.Name).SingleOrDefaultAsync();
             if (canonicalLoadType is null) return Results.BadRequest("نوع بار در فهرست مرجع تعریف نشده یا غیرفعال است.");
@@ -58,7 +58,7 @@ internal static class OperationsEndpoints
             if(device is null)return Results.BadRequest("دستگاه یافت نشد.");
             if(device.Contractor is not null&&!await ContractorAllowsOperationAsync(db,device.Contractor,input.OperationDate))return Results.BadRequest("پیمانکار در تاریخ عملیات مجاز نیست.");
             var before = new { entity.OperationDate, entity.OperationTime, entity.DeviceCode, entity.BaseName, entity.BaseCategoryName, entity.CargoType, entity.Origin, entity.Pella, entity.Destination, entity.Weight, entity.Services, entity.UnitRate, entity.Amount, entity.SourceReference };
-            var cargoInput = input.CargoType?.Trim();
+            var cargoInput = NormalizeLoadType(input.CargoType);
             if (string.IsNullOrWhiteSpace(cargoInput)) return Results.BadRequest("نوع بار الزامی است.");
             var canonicalLoadType = await db.LoadTypes.Where(x => x.IsActive && x.Name.ToLower() == cargoInput.ToLower()).Select(x => x.Name).SingleOrDefaultAsync();
             if (canonicalLoadType is null) return Results.BadRequest("نوع بار در فهرست مرجع تعریف نشده یا غیرفعال است.");

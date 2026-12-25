@@ -56,8 +56,8 @@ try {
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.setContent(`
     <!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><style>*{box-sizing:border-box}body{margin:0}</style></head><body>
-      <div id="weightToolbar" class="toolbar arya-operation-filter"><input id="recordSearch" placeholder="جست‌وجو در دستگاه، مبنا و نوع بار..." oninput="void 0"><span class="date-control"><input id="recordFromDisplay" class="date-display" placeholder="از تاریخ" readonly></span><span class="date-control"><input id="recordToDisplay" class="date-display" placeholder="تا تاریخ" readonly></span><button>اعمال فیلتر</button></div>
-      <div id="hoursToolbar" class="toolbar arya-operation-filter"><input id="hourSearch" placeholder="جست‌وجو بر اساس کد دستگاه..." oninput="void 0"><span class="date-control"><input id="hourFromDisplay" class="date-display" placeholder="از تاریخ" readonly></span><span class="date-control"><input id="hourToDisplay" class="date-display" placeholder="تا تاریخ" readonly></span><button>اعمال فیلتر</button></div>
+      <div id="weightToolbar" class="toolbar arya-operation-filter"><input id="recordSearch" placeholder="جست‌وجو در دستگاه، مبنا و نوع بار..." oninput="void 0"><span class="date-control"><input id="recordFromDisplay" class="date-display" data-date-key="recordFromDisplay" placeholder="از تاریخ"><input type="hidden" data-date-value="recordFromDisplay"></span><span class="date-control"><input id="recordToDisplay" class="date-display" data-date-key="recordToDisplay" placeholder="تا تاریخ"><input type="hidden" data-date-value="recordToDisplay"></span><button>اعمال فیلتر</button></div>
+      <div id="hoursToolbar" class="toolbar arya-operation-filter"><input id="hourSearch" placeholder="جست‌وجو بر اساس کد دستگاه..." oninput="void 0"><span class="date-control"><input id="hourFromDisplay" class="date-display" data-date-key="hourFromDisplay" placeholder="از تاریخ"><input type="hidden" data-date-value="hourFromDisplay"></span><span class="date-control"><input id="hourToDisplay" class="date-display" data-date-key="hourToDisplay" placeholder="تا تاریخ"><input type="hidden" data-date-value="hourToDisplay"></span><button>اعمال فیلتر</button></div>
       <select id="comboPella" data-arya-list="pellas" required><option value="">انتخاب</option><option value="پله یک">پله یک</option></select>
       <div style="width:220px"><select id="comboLongLabel"><option value="long" selected>صورت‌وضعیت و درآمد عملیاتی بسیار طولانی برای آزمون متن کامل</option></select></div>
       <select id="listFuel" multiple data-arya-list="fuel-types" required><option value="F1">سوخت یک</option><option value="F2">سوخت دو</option></select>
@@ -71,7 +71,8 @@ try {
       <input id="modernAdd" data-arya-add="true" value="افزودن آزمایشی">
       <select id="singleList" data-arya-listbox required><option value="">انتخاب</option><option value="A">گزینه اول</option><option value="B">گزینه دوم</option></select>
       <input id="modernAmount" type="number" min="0" max="100" step="0.01" value="12.5">
-      <span class="date-control"><input id="modernDate" class="date-display" data-date-key="modernDate" value="1405/01/01" required><input type="hidden" data-date-value="modernDate" value="2026-03-21"></span>
+      <form id="dateForm"><span class="date-control"><input id="modernDate" class="date-display" data-date-key="modernDate" value="1405/01/01" required><input type="hidden" data-date-value="modernDate" value="2026-03-21"></span></form>
+      <div id="testModal"><span class="date-control"><input id="modalDate" class="date-display" data-date-key="modalDate" placeholder="تاریخ"><input type="hidden" data-date-value="modalDate"></span></div>
     </body></html>`);
   await page.evaluate(() => {
     const values = new Map();
@@ -85,6 +86,49 @@ try {
   await page.addStyleTag({ content: controlsCss });
   await page.addScriptTag({ content: chartEngine });
   await page.addScriptTag({ content: controls });
+  await page.addScriptTag({ content: `
+    const calendarName=()=> 'persian';
+    const localTodayIso=()=> '2026-12-25';
+    const fromIsoDate=s=>{const p=String(s||'').split('-').map(Number);return p.length===3&&p.every(Number.isFinite)?new Date(Date.UTC(p[0],p[1]-1,p[2])):new Date()};
+    const toIsoDate=d=>d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');
+    const getCalendarParts=d=>{const p=new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric'}).formatToParts(d);return {year:Number(p.find(x=>x.type==='year')?.value),month:Number(p.find(x=>x.type==='month')?.value),day:Number(p.find(x=>x.type==='day')?.value)}};
+    function parseManualDate(value){
+ const raw=String(value||'').trim().replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\\s+/g,'');
+ if(!raw)return null;
+ let y,m,d;
+ if(/^\\d{8}$/.test(raw)){y=Number(raw.slice(0,4));m=Number(raw.slice(4,6));d=Number(raw.slice(6,8))}
+ else{
+  const a=raw.split(/[\\\\/.-]/);
+  if(a.some(x=>!/^\\d{1,4}$/.test(x)))return null;
+  if(a.length===1){const today=getCalendarParts(fromIsoDate(localTodayIso()));y=today.year;m=today.month;d=Number(a[0])}
+  else if(a.length===2){const today=getCalendarParts(fromIsoDate(localTodayIso()));y=today.year;d=Number(a[0]);m=Number(a[1])}
+  else if(a.length===3){
+   if(a[0].length===4){y=Number(a[0]);m=Number(a[1]);d=Number(a[2])}
+   else if(a[2].length===4){d=Number(a[0]);m=Number(a[1]);y=Number(a[2])}
+   else if(a[2].length===2){d=Number(a[0]);m=Number(a[1]);y=1400+Number(a[2])}
+   else return null;
+  }else return null;
+ }
+ if(!Number.isInteger(y)||!Number.isInteger(m)||!Number.isInteger(d)||y<1||m<1||m>12||d<1||d>31)return null;
+ const iso=calendarDateToIso(y,m,d);if(!iso)return null;
+ const p=getCalendarParts(fromIsoDate(iso));return p.year===y&&p.month===m&&p.day===d?iso:null
+}
+function calendarDateToIso(year,month,day){const calendar=calendarName(),gregorianYear=calendar==='gregory'?year:calendar==='islamic-umalqura'?Math.floor(year*.970224+621.5774):year+621,guess=new Date(Date.UTC(gregorianYear,month-1,Math.min(day,28)));for(let n=-370;n<=370;n++){const d=new Date(guess.getTime()+n*86400000),p=getCalendarParts(d);if(p.year===year&&p.month===month&&p.day===day)return toIsoDate(d)}return null}
+function commitManualDateInput(input){
+ const hidden=document.querySelector('[data-date-value="'+input.dataset.dateKey+'"]'),raw=input.value.trim();
+ if(!raw){input.setCustomValidity('');if(hidden&&hidden.value){hidden.value='';hidden.dispatchEvent(new Event('change',{bubbles:true}))}return true}
+ const iso=parseManualDate(raw);
+ if(!iso){input.setCustomValidity('تاریخ معتبر نیست؛ نمونه: ۱۴۰۵/۰۱/۰۱');input.reportValidity();return false}
+ input.setCustomValidity('');input.value=jalaliInputValue(iso);
+ if(hidden&&hidden.value!==iso){hidden.value=iso;hidden.dispatchEvent(new Event('change',{bubbles:true}))}
+ return true
+}
+function jalaliInputValue(iso){const p=getCalendarParts(fromIsoDate(iso));return [p.year,p.month,p.day].map(x=>String(x).padStart(2,'0')).join('/')}
+  ` });
+  await page.evaluate(() => document.querySelectorAll('[data-date-value]').forEach(el => {
+    el.dataset.changeCount = '0';
+    el.addEventListener('change', () => { el.dataset.changeCount = String(Number(el.dataset.changeCount || 0) + 1); });
+  }));
   await page.waitForFunction(() => document.querySelector('#recordSearch')?.parentElement?.classList.contains('arya-modern-field') && document.querySelector('#hourSearch')?.parentElement?.classList.contains('arya-modern-field'));
   const desktopFilters = await page.evaluate(() => ['recordSearch','hourSearch'].map(id => {
     const input = document.getElementById(id), host = input.parentElement, toolbar = host.closest('.arya-operation-filter');
@@ -391,6 +435,40 @@ try {
   await amount.fill('50.25');
   await amount.evaluate(el => el.blur());
   assert.equal(await amount.getAttribute('aria-invalid'), 'false', 'Modern numeric TextBox must accept valid decimals');
+
+  const dateCases = [
+    ['modernDate', '1', '1405/10/01', '2026-12-22'],
+    ['recordFromDisplay', '۱', '1405/10/01', '2026-12-22'],
+    ['recordToDisplay', '1.1', '1405/01/01', '2026-03-21'],
+    ['hourFromDisplay', '1/1', '1405/01/01', '2026-03-21'],
+    ['hourToDisplay', '1/1/05', '1405/01/01', '2026-03-21'],
+    ['modalDate', '15/7', '1405/07/15', '2026-10-07'],
+    ['modalDate', '14050710', '1405/07/10', '2026-10-02'],
+    ['modernDate', '30/12/03', '1403/12/30', '2025-03-20'],
+    ['modernDate', '30/12/04', null, null],
+    ['modernDate', '31/7', null, null]
+  ];
+  for (const [id, typed, expectedDisplay, expectedIso] of dateCases) {
+    const field = page.locator('#' + id);
+    const hidden = page.locator('[data-date-value="' + id + '"]');
+    const beforeIso = await hidden.inputValue();
+    const beforeChanges = Number(await hidden.getAttribute('data-change-count') || 0);
+    await field.click();
+    await field.press('Control+A');
+    await field.pressSequentially(typed);
+    assert.equal(await field.inputValue(), typed, id + ' must preserve typed text until commit: ' + typed);
+    assert.equal(await hidden.inputValue(), beforeIso, id + ' must not update hidden ISO while typing: ' + typed);
+    await field.press('Tab');
+    if (expectedDisplay) {
+      assert.equal(await field.inputValue(), expectedDisplay, id + ' committed display mismatch for ' + typed);
+      assert.equal(await hidden.inputValue(), expectedIso, id + ' committed ISO mismatch for ' + typed);
+      assert.equal(Number(await hidden.getAttribute('data-change-count') || 0), beforeChanges + (beforeIso === expectedIso ? 0 : 1), id + ' must dispatch one hidden change for ' + typed);
+    } else {
+      assert.equal(await field.inputValue(), typed, id + ' must keep invalid typed text: ' + typed);
+      assert.equal(await hidden.inputValue(), beforeIso, id + ' must preserve prior ISO for invalid ' + typed);
+      assert.equal(Number(await hidden.getAttribute('data-change-count') || 0), beforeChanges, id + ' must not dispatch change for invalid ' + typed);
+    }
+  }
 
   const date = page.locator('#modernDate');
   assert.equal(await date.locator('xpath=..').locator('.arya-date-clear').count(), 1, 'Jalali date TextBox must expose the custom clear action');

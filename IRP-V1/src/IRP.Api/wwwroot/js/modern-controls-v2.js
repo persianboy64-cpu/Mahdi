@@ -281,13 +281,14 @@ function enhanceDate(el){
  if(!clear){clear=document.createElement("button");clear.type="button";clear.className="arya-date-clear";clear.textContent="×";clear.title="خالی کردن تاریخ";clear.setAttribute("aria-label","خالی کردن تاریخ");clear.setAttribute("data-arya-internal","true");wrap.appendChild(clear)}
  const hidden=()=>[...document.querySelectorAll("[data-date-value]")].find(x=>x.dataset.dateValue===el.dataset.dateKey);
  el.maxLength=10;
- const format=()=>{const raw=latinDigits(el.value).replace(/\D/g,"").slice(0,8);const next=raw.length>6?raw.slice(0,4)+"/"+raw.slice(4,6)+"/"+raw.slice(6):raw.length>4?raw.slice(0,4)+"/"+raw.slice(4):raw;if(next!==el.value){const oldLength=el.value.length,pos=el.selectionStart;el.value=next;if(typeof pos==="number"&&document.activeElement===el){const shift=next.length-oldLength;try{el.setSelectionRange(Math.min(next.length,pos+shift),Math.min(next.length,pos+shift))}catch{}}}};
  const sync=()=>{clear.hidden=!el.value||el.disabled;clear.disabled=el.disabled};
  clear.addEventListener("mousedown",e=>e.preventDefault());
  clear.addEventListener("click",()=>{const value=hidden();if(value){value.value="";dispatch(value,"change")}el.value="";el.setCustomValidity("");el.setAttribute("aria-invalid","false");dispatch(el,"input");dispatch(el,"change");sync();el.focus()});
- el.addEventListener("input",()=>{format();sync();validate()});
+ el.addEventListener("input",sync);
+ const commit=()=>{if(typeof commitManualDateInput==="function")commitManualDateInput(el);sync();validate()};
+ el.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key==="Tab")commit()});
  el.addEventListener("keydown",event=>{if(event.key!=="ArrowUp"&&event.key!=="ArrowDown")return;const field=hidden(),iso=field?.value||parseManualDate?.(el.value);if(!iso)return;const date=new Date(iso+"T12:00:00Z");if(Number.isNaN(date.getTime()))return;date.setUTCDate(date.getUTCDate()+(event.key==="ArrowUp"?1:-1));const next=date.toISOString().slice(0,10);if(field){field.value=next;dispatch(field,"change")}if(typeof jalaliInputValue==="function")el.value=jalaliInputValue(next);dispatch(el,"input");dispatch(el,"change");event.preventDefault()});
- el.addEventListener("change",()=>{sync();validate()});el.addEventListener("blur",validate);
+ el.addEventListener("change",commit);el.addEventListener("blur",commit);
  el.form?.addEventListener("reset",()=>setTimeout(()=>{sync();el.setCustomValidity("");el.setAttribute("aria-invalid","false");el.parentElement.classList.remove("arya-invalid");message.textContent=""},0));sync();
 }
 function enhanceTime(el){

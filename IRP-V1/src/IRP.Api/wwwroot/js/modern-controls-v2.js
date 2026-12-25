@@ -529,7 +529,7 @@ window.AryaModernControlsV2={refresh:apply,version:"2.0.7"};
 const latin=value=>String(value??"").replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)>=0x660&&c.charCodeAt(0)<=0x669?c.charCodeAt(0)-0x660:c.charCodeAt(0)-0x6f0));
 const persian=value=>String(value??"").replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
 const format=(value,mode)=>mode==="en"?latin(value):persian(value);
-const roots=new WeakMap();
+const roots=new WeakMap();const inputHandlers=new WeakSet();
 function controlRoot(el){
  const kind=el.getAttribute("data-arya-modern")||"";
  if(kind==="combo"||kind==="listbox")return el.parentElement;
@@ -564,17 +564,19 @@ function apply(el,mode){
  if(el.labels)for(const label of el.labels)textNodes(label,mode);
  if(el.tagName==="BUTTON")textNodes(el,mode);
 }
+function bindInput(input,el){
+ if(inputHandlers.has(input))return;
+ inputHandlers.add(input);
+ input.addEventListener("focus",()=>{input.value=latin(input.value)});
+ input.addEventListener("blur",()=>apply(el,el.dataset.aryaDigitMode||"fa"));
+}
 function setDigitMode(el,mode){
  if(typeof el==="string")el=document.querySelector(el);
  if(!el||!["fa","en"].includes(mode))return false;
  el.dataset.aryaDigitMode=mode;
- if(!roots.has(el)){
-  const onFocus=()=>{const root=controlRoot(el);if(root)root.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),textarea').forEach(x=>{x.value=latin(x.value)});if(el.matches("input,textarea"))el.value=latin(el.value)};
-  const onBlur=()=>apply(el,el.dataset.aryaDigitMode||"fa");
-  el.addEventListener("focus",onFocus,true);el.addEventListener("blur",onBlur,true);
-  el.addEventListener("input",()=>{if(el.dataset.aryaDigitMode==="fa"&&document.activeElement!==el)apply(el,"fa")});
-  roots.set(el,true);
- }
+ const root=controlRoot(el);
+ if(el.matches?.("input,textarea"))bindInput(el,el);
+ root?.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),textarea').forEach(input=>bindInput(input,el));
  apply(el,mode);return true;
 }
 function applyDefaults(root=document){
@@ -585,5 +587,5 @@ previous.setDigitMode=setDigitMode;
 previous.applyDigitModes=applyDefaults;
 window.AryaModernControls=previous;
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>applyDefaults(),{once:true});else applyDefaults();
-new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.("[data-arya-modern]"))setDigitMode(n,n.dataset.aryaDigitMode||"fa");applyDefaults(n)}}))).observe(document.documentElement,{childList:true,subtree:true});
+new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){const owner=n.closest?.("[data-arya-modern]");if(owner)apply(owner,owner.dataset.aryaDigitMode||"fa");if(n.matches?.("[data-arya-modern]"))setDigitMode(n,n.dataset.aryaDigitMode||"fa");applyDefaults(n)}}))).observe(document.documentElement,{childList:true,subtree:true});
 })();

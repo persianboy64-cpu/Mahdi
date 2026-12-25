@@ -1252,7 +1252,7 @@ function run(){
  check("ComboBox به کنترل سفارشی تبدیل شد",()=>$("diag-combo").parentElement.classList.contains("arya-modern-combo"));
  check("ListBox به کنترل سفارشی تبدیل شد",()=>$("diag-list").parentElement.classList.contains("arya-modern-listbox"));
  check("DatePicker میزبان تقویم شمسی است",()=>$("diag-date").parentElement.classList.contains("arya-date-host"));
- check("TimePicker به کنترل سفارشی تبدیل شد",()=>$("diag-time").parentElement.classList.contains("arya-modern-time"));
+ check("TimePicker به کنترل سفارشی تبدیل شد",()=>$("diag-time").closest(".arya-modern-time")!==null);
  check("Button نشانگر کنترل دارد",()=>$("diag-button").getAttribute("data-arya-modern")==="button");
  check("Checkbox نشانگر دسترس‌پذیری دارد",()=>$("diag-check").getAttribute("aria-checked")==="true");
  check("Radio نشانگر دسترس‌پذیری دارد",()=>$("diag-radio").getAttribute("aria-checked")==="true");

@@ -577,3 +577,5 @@ html body :not(#_):is(.arya-control-entry,.arya-v2-combo-field,.arya-modern-fiel
  min-width:30px!important;
  height:30px!important;
 }
+
+.arya-modern-combo .arya-combo-search,.arya-modern-combo .arya-combo-search:focus{background:var(--arya-control-bg);color:var(--arya-control-ink)}

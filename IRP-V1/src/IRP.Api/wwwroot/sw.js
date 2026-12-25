@@ -1,5 +1,5 @@
-/* وضعیت: کش پوسته آریا نسخه ۷۶؛ توکن‌های کنترل، Popupهای بدنه و Provider فهرست در precache تازه‌سازی شده‌اند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
-const CACHE_NAME = 'arya-shell-v76';
+/* وضعیت: کش پوسته آریا نسخه ۷۷؛ توکن‌های کنترل، Popupهای بدنه و Provider فهرست در precache تازه‌سازی شده‌اند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+const CACHE_NAME = 'arya-shell-v77';
 const API_CACHE = 'arya-api-v11';
 const DB_NAME = 'arya-offline-queue';
 const DB_VERSION = 2;

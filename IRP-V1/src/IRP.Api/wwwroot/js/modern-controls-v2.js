@@ -60,3 +60,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.("input,textarea,select,button,.date-display"))scan(n.parentNode||document);else scan(n)}}))).observe(document.documentElement,{childList:true,subtree:true});
 window.AryaModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),register:registerControl,modules:()=>[...controlModules.keys()],get listProvider(){return configuredListProvider},configureLists(provider){configuredListProvider=provider;return configuredListProvider},configureDate(adapter){if(adapter!==null&&(!adapter||typeof adapter.parse!=="function"||typeof adapter.commit!=="function"||typeof adapter.format!=="function"))throw new TypeError("Date adapter requires parse, format and commit methods.");configuredDateAdapter=adapter;return configuredDateAdapter},get dateAdapter(){return configuredDateAdapter},version:"2.3.4"};
 })();
+/* وضعیت: پل سازگاری API قدیمی فقط به اسکنر مرکزی ارجاع می‌دهد؛ enhancer موازی وجود ندارد و کلاس arya-v2-combo-field در ماژول‌های مستقل اعمال می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+window.AryaModernControlsV2 = Object.freeze({
+ refresh: root => window.AryaModernControls?.refresh?.(root),
+ version: "2.0.13"
+});

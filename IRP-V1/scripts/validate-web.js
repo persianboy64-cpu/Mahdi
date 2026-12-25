@@ -144,7 +144,7 @@ assert.ok(apiCode.includes('PersianCalendar') && apiCode.includes('fleetProducti
 assert.ok(apiCode.includes('CK_monthly_load_targets_jalali_month') && apiCode.includes('CK_monthly_load_targets_target_tons'), 'Monthly target database constraints are missing.');
 assert.ok(apiCode.includes('LoadTypes') && apiCode.includes('canonicalLoadType'), 'Canonical load type registry enforcement is missing.');
 new Function(controlsCode);
-assert.doesNotMatch(controlsCode, /AryaModernControlsV2|function enhanceCombo\\(host\\)|function enhanceListBox\\(host\\)/, 'The legacy second controls enhancer must be removed.');
+assert.doesNotMatch(controlsCode, /function enhanceCombo\\(host\\)|function enhanceListBox\\(host\\)/, 'The legacy second controls enhancer must be removed; only the compatibility bridge may remain.');
 assert.ok(comboCode.includes('showPopover') && comboCode.includes('positionPopup'), 'Combo module must own popup positioning and visibility.');
 assert.ok(comboCode.includes('arya-v2-combo') && listCode.includes('arya-v2-combo-field') && listCode.includes('aryaV2List'), 'Control styling hooks must be applied by the independent modules.');
 const repoRoot = path.resolve(htmlPath, '../../../../../');

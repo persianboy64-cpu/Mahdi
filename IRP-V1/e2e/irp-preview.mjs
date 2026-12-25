@@ -1256,13 +1256,53 @@ try {
 
   await check('Appearance modes, skins and operating-system contrast preferences', async () => {
     const original = await page.evaluate(() => ({ mode: localStorage.getItem('irp_theme_mode') || 'system', skin: localStorage.getItem('irp_theme_skin') || 'ocean' }));
-    await page.emulateMedia({ colorScheme: 'dark' }); await page.evaluate(() => setAppearanceMode('system')); await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
-    await page.emulateMedia({ colorScheme: 'light' }); await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
-    for (const skin of ['ocean','emerald','violet','amber','rose','graphite']) { await page.evaluate(value => setAppearanceSkin(value), skin); const colors=await page.evaluate(()=>{const s=getComputedStyle(document.documentElement);return{accent:s.getPropertyValue('--arya-control-accent').trim(),blue:s.getPropertyValue('--blue').trim()}});assert.equal(colors.accent,colors.blue,'Control accent token must follow selected skin: '+skin); }
-    await page.evaluate(() => setAppearanceMode('auto'));const autoTheme=await page.evaluate(()=>new Date().getHours()>=7&&new Date().getHours()<19?'light':'dark');assert.equal(await page.locator('html').getAttribute('data-theme'),autoTheme,'Automatic mode must follow local time.');
-    const beforeUnsupported=await page.evaluate(()=>localStorage.getItem('irp_theme_mode'));await page.evaluate(()=>setAppearanceMode('contrast'));assert.equal(await page.evaluate(()=>localStorage.getItem('irp_theme_mode')),beforeUnsupported,'Contrast is not an app mode in setAppearanceMode.');
-    await page.emulateMedia({contrast:'more'});const high=await page.evaluate(()=>{const s=getComputedStyle(document.documentElement);return{border:s.getPropertyValue('--arya-control-border').trim(),ink:s.getPropertyValue('--arya-control-ink').trim(),muted:s.getPropertyValue('--arya-control-muted').trim()}});assert.equal(high.border,high.ink,'prefers-contrast: more must strengthen control borders');assert.equal(high.muted,high.ink,'prefers-contrast: more must strengthen muted text');
-    await page.emulateMedia({colorScheme:'light',contrast:'no-preference'});await page.evaluate(value=>{setAppearanceSkin(value.skin);setAppearanceMode(value.mode)},original);
+    const dateInput = page.locator('#weightForm .date-display').first();
+    const dateOpen = dateInput.locator('xpath=..').locator('.date-open-btn');
+    const verifyDateSurface = async label => {
+      const expected = await page.evaluate(() => { const s=getComputedStyle(document.documentElement); return { bg:s.getPropertyValue('--arya-control-bg').trim(), ink:s.getPropertyValue('--arya-control-ink').trim() }; });
+      await dateOpen.click();
+      const actual = await page.locator('#datePickerPopup').evaluate(el => {
+        const s=getComputedStyle(el),rgb=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number),lum=v=>{const [r,g,b]=rgb(v).map(x=>{x/=255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b},a=lum(s.backgroundColor),b=lum(s.color);
+        return { bg:s.backgroundColor, ink:s.color, contrast:(Math.max(a,b)+.05)/(Math.min(a,b)+.05) };
+      });
+      assert.equal(actual.bg,expected.bg,label+' calendar background must follow --arya-control-bg.');
+      assert.equal(actual.ink,expected.ink,label+' calendar text must follow --arya-control-ink.');
+      assert.ok(actual.contrast>=4.5,label+' calendar text contrast must be at least 4.5:1.');
+      await page.locator('#datePickerPopup').evaluate(el=>{el.hidden=true});
+    };
+    for (const mode of ['light','dark']) {
+      await page.evaluate(value=>setAppearanceMode(value),mode);
+      await page.waitForFunction(value=>document.documentElement.dataset.theme===value,mode);
+      await verifyDateSurface(mode);
+    }
+    await page.emulateMedia({colorScheme:'dark'});
+    await page.evaluate(()=>setAppearanceMode('system'));
+    await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
+    await verifyDateSurface('system-dark');
+    await page.emulateMedia({colorScheme:'light'});
+    await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
+    await verifyDateSurface('system-light');
+    await page.evaluate(()=>setAppearanceMode('auto'));
+    const autoTheme=await page.evaluate(()=>new Date().getHours()>=7&&new Date().getHours()<19?'light':'dark');
+    await page.waitForFunction(value=>document.documentElement.dataset.theme===value,autoTheme);
+    await verifyDateSurface('auto');
+    for (const skin of ['ocean','emerald','violet','amber','rose','graphite']) {
+      await page.evaluate(value=>setAppearanceSkin(value),skin);
+      const colors=await page.evaluate(()=>{const s=getComputedStyle(document.documentElement);return{accent:s.getPropertyValue('--arya-control-accent').trim(),blue:s.getPropertyValue('--blue').trim(),onAccent:s.getPropertyValue('--arya-control-on-accent').trim()}});
+      assert.equal(colors.accent,colors.blue,'Control accent token must follow selected skin: '+skin);
+      const accentContrast=await page.evaluate(()=>{const root=getComputedStyle(document.documentElement),a=root.getPropertyValue('--arya-control-accent').trim(),b=root.getPropertyValue('--arya-control-on-accent').trim(),rgb=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number),lum=v=>{const [r,g,b]=rgb(v).map(x=>{x/=255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b},x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)});
+      assert.ok(accentContrast>=4.5,'Selected skin must keep accent text contrast >=4.5:1: '+skin);
+    }
+    const beforeUnsupported=await page.evaluate(()=>localStorage.getItem('irp_theme_mode'));
+    await page.evaluate(()=>setAppearanceMode('contrast'));
+    assert.equal(await page.evaluate(()=>localStorage.getItem('irp_theme_mode')),beforeUnsupported,'Contrast is not an app mode in setAppearanceMode.');
+    await page.emulateMedia({contrast:'more'});
+    const high=await page.evaluate(()=>{const s=getComputedStyle(document.documentElement);return{border:s.getPropertyValue('--arya-control-border').trim(),ink:s.getPropertyValue('--arya-control-ink').trim(),muted:s.getPropertyValue('--arya-control-muted').trim()}});
+    assert.equal(high.border,high.ink,'prefers-contrast: more must strengthen control borders.');
+    assert.equal(high.muted,high.ink,'prefers-contrast: more must strengthen muted text.');
+    await verifyDateSurface('high-contrast');
+    await page.emulateMedia({colorScheme:'light',contrast:'no-preference'});
+    await page.evaluate(value=>{setAppearanceSkin(value.skin);setAppearanceMode(value.mode)},original);
   });
 
   await check('All core read endpoints respond successfully', async () => {

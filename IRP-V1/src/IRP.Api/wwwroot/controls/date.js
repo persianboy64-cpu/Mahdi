@@ -47,6 +47,7 @@ modules.date=function(context){
   const host=input.parentElement;if(!host)return;
   const message=attachMessage(host),clear=createClearButton("خالی کردن تاریخ","overlay-left");host.appendChild(clear);
   const externalButton=host.querySelector(".date-open-btn");
+  if(!externalButton)host.classList.add("arya-date-host");
   const ownButton=externalButton?null:makeButton("▦","arya-date-trigger","باز کردن تقویم شمسی");
   if(ownButton)host.appendChild(ownButton);
   let popup=null,anchorIso=null,closed=true;

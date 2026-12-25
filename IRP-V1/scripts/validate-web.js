@@ -64,7 +64,8 @@ assert.match(diagnosticHtml['timepicker-diagnostic.html'], /src=["']\.\.\/\.\.\/
 assert.match(diagnosticHtml['all-controls-digit-mode-diagnostic.html'], /src=["']\.\.\/\.\.\/src\/IRP\.Api\/wwwroot\/controls\/text\.js["']/);
 
 const controlsJsPath = htmlPath.replace('index.html', 'js/modern-controls-v2.js');
-const coreJsPath = htmlPath.replace('index.html', 'controls/core.js');const textJsPath = htmlPath.replace('index.html', 'controls/text.js');const comboJsPath=htmlPath.replace('index.html','controls/combo.js');const listJsPath=htmlPath.replace('index.html','controls/listbox.js');const dateJsPath=htmlPath.replace('index.html','controls/date.js');const timeJsPath=htmlPath.replace('index.html','controls/time.js');const buttonJsPath=htmlPath.replace('index.html','controls/button.js');const checkboxJsPath=htmlPath.replace('index.html','controls/checkbox.js');const radioJsPath=htmlPath.replace('index.html','controls/radio.js');const fileJsPath=htmlPath.replace('index.html','controls/file.js');const coreCssPath = htmlPath.replace('index.html', 'controls/controls.css');const appCssPath = htmlPath.replace('index.html', 'css/arya-app.css');
+const coreJsPath = htmlPath.replace('index.html', 'controls/core.js');const textJsPath = htmlPath.replace('index.html', 'controls/text.js');const comboJsPath=htmlPath.replace('index.html','controls/combo.js');const listJsPath=htmlPath.replace('index.html','controls/listbox.js');const dateJsPath=htmlPath.replace('index.html','controls/date.js');const timeJsPath=htmlPath.replace('index.html','controls/time.js');const buttonJsPath=htmlPath.replace('index.html','controls/button.js');const checkboxJsPath=htmlPath.replace('index.html','controls/checkbox.js');const radioJsPath=htmlPath.replace('index.html','controls/radio.js');const fileJsPath=htmlPath.replace('index.html','controls/file.js');const coreCssPath = htmlPath.replace('index.html', 'controls/controls.css');
+const controlsExtendedCssPath = htmlPath.replace('index.html', 'controls/controls-extended.css');const appCssPath = htmlPath.replace('index.html', 'css/arya-app.css');
 const controlsCssPath = htmlPath.replace('index.html', 'css/modern-controls-v2.css');
 const chartEnginePath = htmlPath.replace('index.html', 'js/arya-chart-engine.js');
 const serviceWorkerPath = htmlPath.replace('index.html', 'sw.js');
@@ -74,9 +75,9 @@ const apiModuleCode = apiModulePaths.map(path => fs.readFileSync(htmlPath.replac
 const apiCode = fs.readFileSync(apiPath, 'utf8') + '\n' + apiModuleCode;
 assert.ok(html.includes('/js/arya-module-loader.js'), 'The application must load the central module loader.');
 assert.doesNotMatch(html, /modern-controls-v2\.(?:js|css)\?v=/, 'The application must not hardcode Modern Controls 2 asset versions.');
-assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.0.13'), 'The central manifest must define the current Modern Controls 2 script version.');
+assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.0.14'), 'The central manifest must define the current Modern Controls 2 script version.');
 assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.0'), 'List manager must be loaded as an independent module after Modern Controls 2.');
-assert.ok(moduleManifest.modules.modernControls.stylesheet.includes('v=2.0.11'), 'The central manifest must define the current Modern Controls 2 stylesheet version.');
+assert.ok(moduleManifest.modules.modernControls.stylesheet.includes('v=2.0.12'), 'The central manifest must define the current Modern Controls 2 stylesheet version.');
 assert.ok([moduleManifest.modules.modernControls.coreScript,moduleManifest.modules.modernControls.textScript,moduleManifest.modules.modernControls.comboScript,moduleManifest.modules.modernControls.listScript,moduleManifest.modules.modernControls.dateScript,moduleManifest.modules.modernControls.timeScript,moduleManifest.modules.modernControls.buttonScript,moduleManifest.modules.modernControls.checkboxScript,moduleManifest.modules.modernControls.radioScript,moduleManifest.modules.modernControls.fileScript,moduleManifest.modules.modernControls.coreStylesheet,moduleManifest.modules.modernControls.script,moduleManifest.modules.modernControls.stylesheet].every(x=>moduleManifest.precache.includes(x)), 'Manifest precaches all shared controls assets.');
 
 assert.ok(!html.includes('id="scaleCodeSlicer" data-arya-list="devices"'), 'Scale slicer must not be a managed CRUD list.');
@@ -99,6 +100,17 @@ for (const item of pageModules) {
 const controlsCode = fs.readFileSync(controlsJsPath, 'utf8');
 const coreCode = fs.readFileSync(coreJsPath, 'utf8');const textCode = fs.readFileSync(textJsPath, 'utf8');const comboCode=fs.readFileSync(comboJsPath,'utf8');const listCode=fs.readFileSync(listJsPath,'utf8');const dateCode=fs.readFileSync(dateJsPath,'utf8');const timeCode=fs.readFileSync(timeJsPath,'utf8');const buttonCode=fs.readFileSync(buttonJsPath,'utf8');const checkboxCode=fs.readFileSync(checkboxJsPath,'utf8');const radioCode=fs.readFileSync(radioJsPath,'utf8');const fileCode=fs.readFileSync(fileJsPath,'utf8');const coreCss = fs.readFileSync(coreCssPath, 'utf8');const appCss = fs.readFileSync(appCssPath, 'utf8');new Function(coreCode);new Function(textCode);for(const code of [buttonCode,checkboxCode,radioCode,fileCode])new Function(code);for(const code of [comboCode,listCode,dateCode,timeCode,buttonCode,checkboxCode,radioCode,fileCode])new Function(code);
 const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
+const controlsExtendedCss = fs.readFileSync(controlsExtendedCssPath, 'utf8');
+assert.doesNotMatch(coreCss + controlsCss + controlsExtendedCss, /--arya-v2-/, 'Control styles must use only the --arya-control-* token family.');
+assert.doesNotMatch(coreCss + controlsCss + controlsExtendedCss, /(?:background(?:-color)?|color)\\s*:\\s*#[0-9a-f]{3,8}\\b/i, 'Dropdown surfaces must not hardcode surface or text colors.');
+assert.ok(controlsCss.includes('var(--arya-control-bg)') && controlsCss.includes('var(--arya-control-ink)'), 'Dropdown surfaces must use shared control background and ink tokens.');
+assert.ok(coreCss.includes('prefers-color-scheme:dark') && coreCss.includes('prefers-contrast:more'), 'Shared tokens must support OS dark and high-contrast preferences.');
+assert.ok(coreCode.includes('function syncControlTheme(') && coreCode.includes('function refreshControlThemeSurfaces('), 'Body-appended popups must inherit the originating control theme.');
+assert.ok(appCoreCode.includes('syncControlTheme?.(input,datePopup)'), 'The app date calendar must inherit tokens from its input ancestor.');
+assert.ok(usersDashboardCode.includes('syncControlTheme?.(document.activeElement,dialog)'), 'Custom dialogs must inherit tokens from the invoking control ancestor.');
+assert.ok(listCode.includes('arya:list-provider-ready') && listCode.includes('arya-listbox-loading'), 'Provider ListBox must load on initialization and expose loading state.');
+assert.ok(controlsCode.includes('arya:list-provider-ready'), 'Central registry must refresh managed ListBoxes when their provider is configured.');
+
 assert.match(coreCode,/function createClearButton\(/);assert.match(coreCode,/function attachMessage\(/);assert.match(textCode,/function init\(el, options=\{\}\)/);assert.match(textCode,/function get\(el\)/);assert.match(textCode,/function set\(el,value\)/);assert.match(textCode,/function destroy\(el\)/);assert.doesNotMatch(controlsCode,/function enhanceText\(/);assert.match(controlsCode,/Core\.createClearButton/);assert.match(coreCss,/--arya-control-ink:/);
 new Function(coreCode);new Function(textCode);
 assert.doesNotMatch(controlsCss,/\.toolbar\.arya-operation-filter/);

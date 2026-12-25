@@ -885,12 +885,21 @@ try {
     const managedRow = page.locator('.arya-combo-popup .arya-combo-row').filter({ hasText: managedPellaName });
     await managedRow.locator('.arya-combo-option').hover();
     await managedRow.locator('.arya-list-edit').waitFor({state:'visible'});
+    const dialogThemeTokens = {'--arya-control-bg':'rgb(17, 24, 39)','--arya-control-ink':'rgb(248, 250, 252)','--arya-control-border':'rgb(100, 116, 139)','--arya-control-soft':'rgb(30, 41, 59)','--arya-control-muted':'rgb(203, 213, 225)','--arya-control-accent':'rgb(96, 165, 250)','--arya-control-on-accent':'rgb(15, 23, 42)','--arya-control-error':'rgb(248, 113, 113)'};
+    await page.locator('#weightPella').locator('xpath=..').evaluate((host,tokens)=>Object.entries(tokens).forEach(([name,value])=>host.style.setProperty(name,value)),dialogThemeTokens);
+    const actionTextColor = await managedRow.locator('.arya-list-edit').evaluate(el=>getComputedStyle(el).color);
     await managedRow.locator('.arya-list-edit').click();
     await page.locator('#aryaCustomDialog').waitFor({ state: 'visible' });
+    const dialogTheme = await page.locator('#aryaCustomDialog').evaluate(el=>{const style=getComputedStyle(el),source=getComputedStyle(document.querySelector('#weightPella').parentElement);return{bg:style.backgroundColor,ink:style.color,expectedBg:source.getPropertyValue('--arya-control-bg').trim(),expectedInk:source.getPropertyValue('--arya-control-ink').trim()}});
+    assert.equal(actionTextColor,dialogTheme.expectedInk,'Action menu text must follow the invoking control tokens.');
+    assert.equal(dialogTheme.bg,dialogTheme.expectedBg,'Body-appended dialog must inherit the invoking control background tokens.');
+    assert.equal(dialogTheme.ink,dialogTheme.expectedInk,'Body-appended dialog must inherit the invoking control text tokens.');
+
     await page.locator('#aryaCustomDialog .arya-dialog-input').fill(managedPellaEdited);
     const editMetricStart = await page.evaluate(() => window.irpClientDiagnostics?.length || 0);
     const editResponse = page.waitForResponse(r => r.url().includes('/api/pellas/') && r.request().method() === 'PUT');
     await page.locator('#aryaCustomDialog .arya-dialog-ok').click();
+    await page.locator('#weightPella').locator('xpath=..').evaluate(el=>el.removeAttribute('style'));
     await page.waitForTimeout(500);
     const editDiagnostics = await page.evaluate(start => ({
       requests: (window.irpClientDiagnostics || []).slice(start),
@@ -1021,12 +1030,19 @@ try {
     await dateDisplay.blur();
     assert.equal(await dateDisplay.inputValue(), '1405/01/01', 'App DatePicker must commit the shared parser result.');
     assert.equal(await dateHidden.inputValue(), '2026-03-21', 'App DatePicker must write the matching ISO date.');
+    const dateThemeTokens = {'--arya-control-bg':'rgb(17, 24, 39)','--arya-control-ink':'rgb(248, 250, 252)','--arya-control-border':'rgb(100, 116, 139)','--arya-control-soft':'rgb(30, 41, 59)','--arya-control-muted':'rgb(203, 213, 225)','--arya-control-accent':'rgb(96, 165, 250)','--arya-control-on-accent':'rgb(15, 23, 42)','--arya-control-error':'rgb(248, 113, 113)'};
+    await dateDisplay.locator('xpath=..').evaluate((host,tokens)=>Object.entries(tokens).forEach(([name,value])=>host.style.setProperty(name,value)),dateThemeTokens);
     await dateDisplay.locator('xpath=..').locator('.date-open-btn').click();
+    const datePopupTheme = await dateDisplay.evaluate(input=>{const source=getComputedStyle(input),popup=getComputedStyle(document.querySelector('#datePickerPopup'));return{bg:popup.backgroundColor,ink:popup.color,expectedBg:source.getPropertyValue('--arya-control-bg').trim(),expectedInk:source.getPropertyValue('--arya-control-ink').trim()}});
+    assert.equal(datePopupTheme.bg,datePopupTheme.expectedBg,'Body-appended app calendar must inherit host background tokens.');
+    assert.equal(datePopupTheme.ink,datePopupTheme.expectedInk,'Body-appended app calendar must inherit host text tokens.');
+
     const datePopup = page.locator('#datePickerPopup');
     await datePopup.waitFor({ state: 'visible' });
     const dateChoice = datePopup.locator('[data-date-iso]').first();
     const selectedIso = await dateChoice.getAttribute('data-date-iso');
     await dateChoice.click();
+    await dateDisplay.locator('xpath=..').evaluate(el=>el.removeAttribute('style'));
     assert.equal(await dateHidden.inputValue(), selectedIso, 'Picking a calendar day must update the hidden ISO value');
     const selectedDisplay = await page.evaluate(iso => jalaliInputValue(iso), selectedIso);
     assert.equal(await dateDisplay.inputValue(), selectedDisplay, 'Picking a calendar day must update the visible date');
@@ -1236,6 +1252,17 @@ try {
         if (!r.ok && r.status !== 404) throw new Error('deactivate E2E master data ' + r.status);
       }
     }, { pellaId: mappingSetup?.pellaId, categoryId: mappingSetup?.categoryId });
+  });
+
+  await check('Appearance modes, skins and operating-system contrast preferences', async () => {
+    const original = await page.evaluate(() => ({ mode: localStorage.getItem('irp_theme_mode') || 'system', skin: localStorage.getItem('irp_theme_skin') || 'ocean' }));
+    await page.emulateMedia({ colorScheme: 'dark' }); await page.evaluate(() => setAppearanceMode('system')); await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+    await page.emulateMedia({ colorScheme: 'light' }); await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+    for (const skin of ['ocean','emerald','violet','amber','rose','graphite']) { await page.evaluate(value => setAppearanceSkin(value), skin); const colors=await page.evaluate(()=>{const s=getComputedStyle(document.documentElement);return{accent:s.getPropertyValue('--arya-control-accent').trim(),blue:s.getPropertyValue('--blue').trim()}});assert.equal(colors.accent,colors.blue,'Control accent token must follow selected skin: '+skin); }
+    await page.evaluate(() => setAppearanceMode('auto'));const autoTheme=await page.evaluate(()=>new Date().getHours()>=7&&new Date().getHours()<19?'light':'dark');assert.equal(await page.locator('html').getAttribute('data-theme'),autoTheme,'Automatic mode must follow local time.');
+    const beforeUnsupported=await page.evaluate(()=>localStorage.getItem('irp_theme_mode'));await page.evaluate(()=>setAppearanceMode('contrast'));assert.equal(await page.evaluate(()=>localStorage.getItem('irp_theme_mode')),beforeUnsupported,'Contrast is not an app mode in setAppearanceMode.');
+    await page.emulateMedia({contrast:'more'});const high=await page.evaluate(()=>{const s=getComputedStyle(document.documentElement);return{border:s.getPropertyValue('--arya-control-border').trim(),ink:s.getPropertyValue('--arya-control-ink').trim(),muted:s.getPropertyValue('--arya-control-muted').trim()}});assert.equal(high.border,high.ink,'prefers-contrast: more must strengthen control borders');assert.equal(high.muted,high.ink,'prefers-contrast: more must strengthen muted text');
+    await page.emulateMedia({colorScheme:'light',contrast:'no-preference'});await page.evaluate(value=>{setAppearanceSkin(value.skin);setAppearanceMode(value.mode)},original);
   });
 
   await check('All core read endpoints respond successfully', async () => {

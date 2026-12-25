@@ -500,5 +500,3 @@ html body :not(#_):is(.arya-control-entry,.arya-v2-combo-field,.arya-modern-fiel
 
 
 /* وضعیت: پوسته‌ی یکپارچه‌ی کنترل‌های مدرن نسخه ۲؛ هم‌تراز با ModernControls.cs و controls.html. تغییر این بخش نیازمند تأیید است. */
-
-.arya-modern-combo .arya-combo-search,.arya-modern-combo .arya-combo-search:focus{background:var(--arya-control-bg);color:var(--arya-control-ink)}

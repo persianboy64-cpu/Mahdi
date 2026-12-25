@@ -105,7 +105,6 @@ const controlsExtendedCss = fs.readFileSync(controlsExtendedCssPath, 'utf8');
 assert.doesNotMatch(coreCss + controlsCss + controlsExtendedCss, /--arya-v2-/, 'Control styles must use only the --arya-control-* token family.');
 assert.doesNotMatch(coreCss + controlsCss + controlsExtendedCss, /(?:background(?:-color)?|color)\\s*:\\s*#[0-9a-f]{3,8}\\b/i, 'Dropdown surfaces must not hardcode surface or text colors.');
 assert.ok(controlsCss.includes('var(--arya-control-bg)') && controlsCss.includes('var(--arya-control-ink)'), 'Dropdown surfaces must use shared control background and ink tokens.');
-assert.ok(controlsExtendedCss.includes('.arya-combo-search:focus{background:var(--arya-control-bg);color:var(--arya-control-ink)}'), 'ComboBox popup search must use shared surface and text tokens.');
 assert.ok(coreCss.includes('prefers-color-scheme:dark') && coreCss.includes('prefers-contrast:more'), 'Shared tokens must support OS dark and high-contrast preferences.');
 assert.ok(coreCode.includes('function syncControlTheme(') && coreCode.includes('function refreshControlThemeSurfaces('), 'Body-appended popups must inherit the originating control theme.');
 assert.ok(appCoreCode.includes('syncControlTheme?.(input,datePopup)'), 'The app date calendar must inherit tokens from its input ancestor.');

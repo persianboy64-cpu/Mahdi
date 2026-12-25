@@ -76,7 +76,7 @@ internal static class ImportExportEndpoints
             var ready = 0;
             for (var r = 2; r <= last; r++)
             {
-                var cargo = ws.Cell(r, Col("نوع بار")!.Value).GetString().Trim();
+                var cargo = ApiEndpointRules.NormalizeLoadType(ws.Cell(r, Col("نوع بار")!.Value).GetString());
                 var dateCell = ws.Cell(r, Col("تاریخ")!.Value);
                 var timeCell = ws.Cell(r, Col("ساعت")!.Value);
                 var plate = ws.Cell(r, Col("پلاک")!.Value).GetString().Trim();
@@ -144,7 +144,7 @@ internal static class ImportExportEndpoints
             {
                 if (string.IsNullOrWhiteSpace(row.CargoType) || string.IsNullOrWhiteSpace(row.VehiclePlate) || row.Weight <= 0)
                     return Results.BadRequest("نوع بار، وزن و پلاک برای تمام ردیف‌ها الزامی است.");
-                if (!activeLoadTypes.TryGetValue(row.CargoType.Trim(), out var canonicalLoadType))
+                if (!activeLoadTypes.TryGetValue(ApiEndpointRules.NormalizeLoadType(row.CargoType), out var canonicalLoadType))
                     return Results.BadRequest($"نوع بار «{row.CargoType}» ثبت نشده یا غیرفعال است.");
                 if (row.OperationDate == default || row.OperationTime == default)
                     return Results.BadRequest("تاریخ و ساعت برای تمام ردیف‌ها الزامی است.");

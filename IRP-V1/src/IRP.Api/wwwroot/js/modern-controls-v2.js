@@ -558,6 +558,7 @@ function apply(el,mode){
  }
  if(root){
   textNodes(root,mode);
+  if(root.matches?.('input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),textarea'))formatInput(root,mode);
   root.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),textarea').forEach(x=>formatInput(x,mode));
  }
  if(el.labels)for(const label of el.labels)textNodes(label,mode);

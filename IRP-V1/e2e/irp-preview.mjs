@@ -998,6 +998,29 @@ try {
     assert.equal(pageErrorsBeforeDatePicker, 0, 'No page errors may exist before opening the date picker');
     const dateDisplay = page.locator('#weightForm .date-display');
     const dateHidden = page.locator('#weightForm [data-date-value]');
+    const appDateCases = await page.evaluate(() => {
+      const adapter = window.AryaDateAdapter;
+      const library = window.AryaControlsDateParser;
+      if (typeof library?.parse !== 'function') throw new Error('Shared DatePicker parser is unavailable in the app.');
+      return {
+        sameParser: adapter.parse('1/1/05') === library.parse('1/1/05'),
+        one: adapter.parse('1'),
+        dayMonth: adapter.parse('1/1'),
+        dayMonthYear: adapter.format(adapter.parse('1/1/05')),
+        fifteenSeven: adapter.parse('15/7'),
+        thirtyOneSeven: adapter.parse('31/7')
+      };
+    });
+    assert.equal(appDateCases.sameParser, true, 'App DatePicker must use the exact shared library parser.');
+    assert.ok(appDateCases.one, 'App parser must accept a day-only value.');
+    assert.ok(appDateCases.dayMonth, 'App parser must interpret D/M using the current Jalali year.');
+    assert.equal(appDateCases.dayMonthYear, '1405/01/01', 'App must normalize D/M/YY to 14YY Jalali date.');
+    assert.ok(appDateCases.fifteenSeven, 'App parser must accept 15/7.');
+    assert.equal(appDateCases.thirtyOneSeven, null, 'App parser must reject 31/7.');
+    await dateDisplay.fill('1/1/05');
+    await dateDisplay.blur();
+    assert.equal(await dateDisplay.inputValue(), '1405/01/01', 'App DatePicker must commit the shared parser result.');
+    assert.equal(await dateHidden.inputValue(), '2026-03-21', 'App DatePicker must write the matching ISO date.');
     await dateDisplay.locator('xpath=..').locator('.date-open-btn').click();
     const datePopup = page.locator('#datePickerPopup');
     await datePopup.waitFor({ state: 'visible' });

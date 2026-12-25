@@ -1,4 +1,4 @@
-/* وضعیت: DatePicker مستقل نهایی ـ تقویم شمسی، تبدیل تاریخ، انتخاب روز، اعتبارسنجی و همگام‌سازی مقدار در همین ماژول انجام می‌شود؛ Adapter میزبان فقط برای سازگاری اختیاری است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: اصلاح نمایش واکنش‌گرای تقویم DatePicker در موبایل؛ جای‌گذاری با فضای دید، بازشدن بالا/پایین، محدودیت ارتفاع و اسکرول داخلی. موتور شمسی و رفتار ثبت مقدار بدون تغییر. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (function(){
 "use strict";
 const modules=window.AryaControlModules=window.AryaControlModules||{};
@@ -128,9 +128,23 @@ modules.date=function(context){
    foot.append(todayButton,clearButton);popup.appendChild(foot);
   };
   const position=()=>{
-   if(!popup||popup.hidden)return;const rect=input.getBoundingClientRect(),width=popup.offsetWidth,height=popup.offsetHeight;
-   const left=Math.max(8,Math.min(window.innerWidth-width-8,rect.right-width));
-   const top=rect.bottom+6+height>window.innerHeight?Math.max(8,rect.top-height-6):rect.bottom+6;
+   if(!popup||popup.hidden)return;
+   const rect=input.getBoundingClientRect(),view=window.visualViewport;
+   const viewTop=view?view.offsetTop:0,viewLeft=view?view.offsetLeft:0;
+   const viewHeight=view?view.height:window.innerHeight,viewWidth=view?view.width:window.innerWidth;
+   const edge=8,gap=6;
+   const above=Math.max(0,rect.top-viewTop-gap-edge);
+   const below=Math.max(0,viewTop+viewHeight-rect.bottom-gap-edge);
+   const naturalHeight=popup.scrollHeight||popup.offsetHeight;
+   const placeAbove=naturalHeight>below&&above>below;
+   const available=Math.max(96,placeAbove?above:below);
+   popup.style.maxHeight=available+"px";
+   popup.style.overflowY="auto";
+   popup.style.overscrollBehavior="contain";
+   const height=popup.offsetHeight,width=popup.offsetWidth;
+   const left=viewLeft+Math.max(edge,Math.min(viewWidth-width-edge,rect.right-width));
+   const rawTop=placeAbove?rect.top-height-gap:rect.bottom+gap;
+   const top=Math.max(viewTop+edge,Math.min(viewTop+viewHeight-height-edge,rawTop));
    popup.style.left=left+"px";popup.style.top=top+"px";
   };
   const open=()=>{
@@ -158,6 +172,7 @@ modules.date=function(context){
   document.addEventListener("pointerdown",event=>{if(popup&&!popup.hidden&&!popup.contains(event.target)&&event.target!==ownButton)close()});
   document.addEventListener("keydown",event=>{if(event.key==="Escape")close()});
   window.addEventListener("resize",position);window.addEventListener("scroll",position,true);
+  window.visualViewport?.addEventListener("resize",position);window.visualViewport?.addEventListener("scroll",position);
   input.form?.addEventListener("reset",()=>setTimeout(()=>{close();input.setCustomValidity("");input.setAttribute("aria-invalid","false");host.classList.remove("arya-invalid");message.textContent="";syncClear()},0));
   syncClear();validate();
   instances.set(input,{open,close,validate,commit});

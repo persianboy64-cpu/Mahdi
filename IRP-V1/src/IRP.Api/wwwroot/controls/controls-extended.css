@@ -1,4 +1,8 @@
 /* وضعیت: S2.4 ـ بسته مستقل کنترل‌های آریا؛ بدون وابستگی به رجیستری برنامه. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: اصلاح تداخل DatePicker نهایی؛ پاک‌کننده در جریان flex قرار می‌گیرد و روی دکمه بازکردن تقویم قرار نمی‌گیرد. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-date-host>.arya-clear[data-arya-clear-placement="overlay-left"]{position:static!important;inset:auto!important;top:auto!important;left:auto!important;right:auto!important;transform:none!important;z-index:auto!important;flex:0 0 30px!important;order:2!important}
+.arya-date-host>.arya-date-trigger{order:3!important}
+
 /* وضعیت: کتابخانه کنترل‌های اختصاصی ComboBox، ListBox، Date و Time؛ استایل‌های پایه TextBox و پاک‌کننده در controls/controls.css قرار دارند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 
 .arya-clear[data-arya-clear-placement="overlay-left"]{position:absolute!important;left:5px!important;right:auto!important;top:50%!important;transform:translateY(-50%)!important;z-index:2!important}

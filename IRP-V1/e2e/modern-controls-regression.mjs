@@ -174,7 +174,7 @@ try {
     donut.querySelector('[data-chart-index="1"]')?.dispatchEvent(new MouseEvent('click',{bubbles:true}));
     return {version:AryaChartEngine.version,gaugeText:[...gauge.querySelectorAll('text')].map(x=>x.textContent),gaugePaths:gauge.querySelectorAll('path').length,donutSlices:donut.querySelectorAll('[data-chart-index]').length,linePoints:line.querySelectorAll('[data-chart-index]').length,selected};
   });
-  assert.equal(chartResults.version,'1.3.0','Shared chart engine version mismatch');
+  assert.equal(chartResults.version,'1.3.1','Shared chart engine version mismatch');
   assert.ok(chartResults.gaugePaths>=5&&chartResults.gaugeText.includes('E')&&chartResults.gaugeText.includes('F'),'Reference fuel gauge did not render');
   assert.equal(chartResults.donutSlices,2,'Donut chart must render each category as a selectable slice');
   assert.equal(chartResults.linePoints,2,'Line chart must render each data point');

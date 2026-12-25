@@ -196,14 +196,14 @@ for (const name of diagnosticPages) {
     name + ' must not reference the removed portable stylesheet.');
 }
 const controlsDiagnostic = fs.readFileSync(path.join(portableControlsDir, 'controls-diagnostic.html'), 'utf8');
-const controlsDiagnosticStyles = [...controlsDiagnostic.matchAll(/<style\\b[^>]*>([\\s\\S]*?)<\\/style>/gi)]
-  .map(match => match[1]).join('\\n');
-assert.doesNotMatch(controlsDiagnosticStyles, /\\.arya-modern-(?:field|combo|listbox|time)\\b/,
+const controlsDiagnosticStyles = [...controlsDiagnostic.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)]
+  .map(match => match[1]).join('\n');
+assert.doesNotMatch(controlsDiagnosticStyles, /\.arya-modern-(?:field|combo|listbox|time)\b/,
   'Controls diagnostic must not embed copied shared-control styles.');
 const mobileDiagnostic = fs.readFileSync(path.join(portableControlsDir, 'datepicker-mobile-diagnostic.html'), 'utf8');
-const mobileDiagnosticStyles = [...mobileDiagnostic.matchAll(/<style\\b[^>]*>([\\s\\S]*?)<\\/style>/gi)]
-  .map(match => match[1]).join('\\n');
-assert.doesNotMatch(mobileDiagnosticStyles, /\\.arya-(?:date-host|date-popup|clear|field-message)\\b/,
+const mobileDiagnosticStyles = [...mobileDiagnostic.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)]
+  .map(match => match[1]).join('\n');
+assert.doesNotMatch(mobileDiagnosticStyles, /\.arya-(?:date-host|date-popup|clear|field-message)\b/,
   'Mobile DatePicker diagnostic must use shared DatePicker and field styles.');
 
 const forbiddenLegacyFieldFiles = [];

@@ -46,6 +46,21 @@ assert.ok(loginStart >= 0 && logoutStart > loginStart, 'Could not isolate login(
 const loginCode = clientCode.slice(loginStart, logoutStart);
 assert.doesNotMatch(loginCode, /await\s+boot\s*\(/, 'Login must not wait for dashboard loading.');
 
+
+const portableControlsDir = path.resolve(__dirname, '../controls/portable');
+const diagnosticFiles = ['controls-diagnostic.html', 'datepicker-mobile-diagnostic.html', 'timepicker-diagnostic.html', 'all-controls-digit-mode-diagnostic.html'];
+const diagnosticHtml = Object.fromEntries(diagnosticFiles.map(name => [name, fs.readFileSync(path.join(portableControlsDir, name), 'utf8')]));
+assert.equal(fs.existsSync(path.join(portableControlsDir, 'arya-controls.js')), false, 'Hand-maintained portable controls bundle must be removed.');
+for (const name of diagnosticFiles) {
+  assert.doesNotMatch(diagnosticHtml[name], /(?:src|href)=["'][^"']*arya-controls\.js["']/i, name + ' must not load a legacy portable bundle.');
+  assert.doesNotMatch(diagnosticHtml[name], /modules\.(?:combo|listbox|date|time)=function\s*\(/, name + ' must not embed control module implementations.');
+}
+assert.match(diagnosticHtml['controls-diagnostic.html'], /src=["']\.\.\/\.\.\/src\/IRP\.Api\/wwwroot\/controls\/core\.js["']/);
+assert.match(diagnosticHtml['controls-diagnostic.html'], /src=["']\.\.\/\.\.\/src\/IRP\.Api\/wwwroot\/controls\/standalone\.js["']/);
+assert.match(diagnosticHtml['datepicker-mobile-diagnostic.html'], /src=["']\.\.\/\.\.\/src\/IRP\.Api\/wwwroot\/controls\/date\.js["']/);
+assert.match(diagnosticHtml['timepicker-diagnostic.html'], /src=["']\.\.\/\.\.\/src\/IRP\.Api\/wwwroot\/controls\/standalone\.js["']/);
+assert.match(diagnosticHtml['all-controls-digit-mode-diagnostic.html'], /src=["']\.\.\/\.\.\/src\/IRP\.Api\/wwwroot\/controls\/text\.js["']/);
+
 const controlsJsPath = htmlPath.replace('index.html', 'js/modern-controls-v2.js');
 const coreJsPath = htmlPath.replace('index.html', 'controls/core.js');const textJsPath = htmlPath.replace('index.html', 'controls/text.js');const comboJsPath=htmlPath.replace('index.html','controls/combo.js');const listJsPath=htmlPath.replace('index.html','controls/listbox.js');const dateJsPath=htmlPath.replace('index.html','controls/date.js');const timeJsPath=htmlPath.replace('index.html','controls/time.js');const buttonJsPath=htmlPath.replace('index.html','controls/button.js');const checkboxJsPath=htmlPath.replace('index.html','controls/checkbox.js');const radioJsPath=htmlPath.replace('index.html','controls/radio.js');const fileJsPath=htmlPath.replace('index.html','controls/file.js');const coreCssPath = htmlPath.replace('index.html', 'controls/controls.css');const appCssPath = htmlPath.replace('index.html', 'css/arya-app.css');
 const controlsCssPath = htmlPath.replace('index.html', 'css/modern-controls-v2.css');

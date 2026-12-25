@@ -417,6 +417,16 @@ function jalaliInputValue(iso){const p=getCalendarParts(fromIsoDate(iso));return
   const time = page.locator('#modernTime');
   assert.equal(await time.getAttribute('type'), 'text', 'Time input must not expose the native browser picker');
   assert.equal(await time.evaluate(el => el.parentElement.classList.contains('arya-modern-field')), true, 'Time must use the modern TextBox shell');
+  const timeSlots = await time.evaluate(el => {
+    const field = el.parentElement, input = el.getBoundingClientRect();
+    const clear = field.querySelector('.arya-clear').getBoundingClientRect();
+    const trigger = field.querySelector('.arya-time-trigger').getBoundingClientRect();
+    return { clearRight: clear.right, inputLeft: input.left, inputRight: input.right, triggerLeft: trigger.left };
+  });
+  assert.ok(timeSlots.clearRight <= timeSlots.inputLeft + 1,
+    'Time clear button must remain on the left without overlapping digits: ' + JSON.stringify(timeSlots));
+  assert.ok(timeSlots.inputRight <= timeSlots.triggerLeft + 1,
+    'Time picker trigger must remain on the right without overlapping digits: ' + JSON.stringify(timeSlots));
   await page.locator('.arya-time-trigger').click();
   assert.equal(await page.locator('.arya-time-panel select').count(), 0, 'Time picker must not contain native select controls');
   await page.locator('.arya-time-panel .arya-time-column:first-child .arya-time-step').first().click();

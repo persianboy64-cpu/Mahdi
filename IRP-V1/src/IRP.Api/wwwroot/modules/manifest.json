@@ -1,14 +1,20 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "modules": {
     "modernControls": {
-      "version": "2.0.7",
-      "script": "/js/modern-controls-v2.js?v=2.0.7",
-      "stylesheet": "/css/modern-controls-v2.css?v=2.0.10"
+      "version": "2.0.8",
+      "coreScript": "/controls/core.js?v=1.0.0",
+      "textScript": "/controls/text.js?v=1.0.0",
+      "coreStylesheet": "/controls/controls.css?v=1.0.0",
+      "script": "/js/modern-controls-v2.js?v=2.0.8",
+      "stylesheet": "/css/modern-controls-v2.css?v=2.0.11"
     }
   },
   "precache": [
-    "/js/modern-controls-v2.js?v=2.0.7",
-    "/css/modern-controls-v2.css?v=2.0.10"
+    "/controls/core.js?v=1.0.0",
+    "/controls/text.js?v=1.0.0",
+    "/controls/controls.css?v=1.0.0",
+    "/js/modern-controls-v2.js?v=2.0.8",
+    "/css/modern-controls-v2.css?v=2.0.11"
   ]
 }

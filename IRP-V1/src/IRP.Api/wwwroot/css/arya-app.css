@@ -340,3 +340,46 @@ button,input,select,textarea{font-family:var(--ui-font)}
 @media(max-width:1100px){.arya-filter-stack{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){.arya-filter-stack{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.arya-filter-stack label{font-size:9px}.arya-side-settings{justify-content:space-between;flex-wrap:wrap}}
 @media(max-width:380px){.arya-filter-stack{grid-template-columns:1fr}}
+
+
+/* وضعیت: چیدمان نوارهای عملیات وزن و کارکرد متعلق به پوسته برنامه است، نه کتابخانه کنترل مستقل. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+
+
+
+/* وضعیت: نوار عملیات وزنی و ساعتی؛ جست‌وجو در دسکتاپ فضای باقی‌مانده را می‌گیرد و در نمایشگر باریک wrap می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.toolbar.arya-operation-filter{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start!important;gap:9px;min-width:0;width:100%;box-sizing:border-box}
+
+.toolbar.arya-operation-filter>.arya-modern-field:has(#recordSearch),.toolbar.arya-operation-filter>.arya-modern-field:has(#hourSearch){display:flex!important;flex:1 1 0!important;width:auto!important;min-width:280px!important;max-width:none!important}
+
+.toolbar.arya-operation-filter>.arya-modern-field:has(#recordSearch) input,.toolbar.arya-operation-filter>.arya-modern-field:has(#hourSearch) input{font-size:11px!important;letter-spacing:0!important}
+
+.toolbar.arya-operation-filter>.date-control{display:inline-flex!important;box-sizing:border-box;width:205px;max-width:205px;min-width:130px;flex:0 1 205px}
+
+.toolbar.arya-operation-filter>.date-control .date-display{box-sizing:border-box;width:100%;min-width:0;max-width:100%;padding-inline:8px!important;text-align:center;white-space:nowrap}
+
+@media(max-width:850px){
+ .toolbar.arya-operation-filter{flex-wrap:wrap}
+
+ .toolbar.arya-operation-filter>.arya-modern-field:has(#recordSearch),.toolbar.arya-operation-filter>.arya-modern-field:has(#hourSearch){flex:1 1 100%!important;width:100%!important;min-width:280px!important;max-width:100%!important}
+
+ .toolbar.arya-operation-filter>.date-control{flex:1 1 130px;min-width:130px;max-width:none;width:auto}
+}
+
+@media(max-width:480px){
+ .toolbar.arya-operation-filter>.arya-modern-field:has(#recordSearch),.toolbar.arya-operation-filter>.arya-modern-field:has(#hourSearch){flex:1 1 100%!important;width:100%!important;min-width:0!important;max-width:100%!important}
+
+ .toolbar.arya-operation-filter>.date-control,.toolbar.arya-operation-filter>button{flex:1 1 100%;width:100%;min-width:0;max-width:100%}
+}
+
+@media(max-width:600px){
+ .toolbar.arya-operation-filter{flex-wrap:wrap}
+
+ .toolbar.arya-operation-filter>.arya-modern-field:has(input[id$="Search"]),.toolbar.arya-operation-filter>.date-control{flex:1 1 100%;width:100%;max-width:100%;min-width:0}
+}
+
+.toolbar.arya-operation-filter>button{flex:0 0 auto;white-space:nowrap}
+
+/* وضعیت: پیام‌های اعتبارسنجی خالی در نوار عملیات فضای flex نمی‌گیرند؛ پیام واقعی همچنان نمایش داده می‌شود. */
+.toolbar.arya-operation-filter>.arya-field-message:empty{display:none!important}
+
+.toolbar.arya-operation-filter>.date-control .date-display{box-sizing:border-box;width:100%;min-width:0;padding-inline:3px!important;font-size:12px!important;letter-spacing:0;text-overflow:clip}

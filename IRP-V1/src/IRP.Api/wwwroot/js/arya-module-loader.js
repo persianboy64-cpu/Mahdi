@@ -1,14 +1,2 @@
-/* وضعیت: بارگذار مرکزی ماژول‌های مشترک آریا؛ نسخه کنترل‌ها فقط در modules/manifest.json تعریف می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
-(function(){
-  "use strict";
-  var request=new XMLHttpRequest();
-  request.open("GET","/modules/manifest.json",false);
-  request.send(null);
-  if(request.status<200||request.status>=300)throw new Error("بارگذاری فهرست ماژول‌های آریا ناموفق بود.");
-  var manifest=JSON.parse(request.responseText);
-  var controls=manifest&&manifest.modules&&manifest.modules.modernControls;
-  function validAsset(value){return typeof value==="string"&&value.charAt(0)==="/"&&!/[<>"']/.test(value);}
-  if(!controls||!validAsset(controls.stylesheet)||!validAsset(controls.script))throw new Error("تعریف ماژول کنترل‌های آریا معتبر نیست.");
-  document.write('<link rel="stylesheet" href="'+controls.stylesheet+'">');
-  document.write('<script src="'+controls.script+'" defer><'+'/script>');
-})();
+/* وضعیت: بارگذار مرکزی ماژول‌های مشترک آریا؛ هسته و TextBox مستقل پیش از کنترل‌های Combo/List بارگذاری می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+(function(){"use strict";var x=new XMLHttpRequest();x.open("GET","/modules/manifest.json",false);x.send(null);if(x.status<200||x.status>=300)throw new Error("بارگذاری فهرست ماژول‌های آریا ناموفق بود.");var m=JSON.parse(x.responseText),c=m&&m.modules&&m.modules.modernControls;function ok(v){return typeof v==="string"&&v.charAt(0)==="/"&&!/[<>"']/.test(v)}if(!c||![c.coreScript,c.textScript,c.coreStylesheet,c.stylesheet,c.script].every(ok))throw new Error("تعریف ماژول کنترل‌های آریا معتبر نیست.");document.write('<link rel="stylesheet" href="'+c.coreStylesheet+'">');document.write('<link rel="stylesheet" href="'+c.stylesheet+'">');document.write('<script src="'+c.coreScript+'" defer><'+'/script>');document.write('<script src="'+c.textScript+'" defer><'+'/script>');document.write('<script src="'+c.script+'" defer><'+'/script>')})();

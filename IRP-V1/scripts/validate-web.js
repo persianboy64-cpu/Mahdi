@@ -47,6 +47,7 @@ const loginCode = clientCode.slice(loginStart, logoutStart);
 assert.doesNotMatch(loginCode, /await\s+boot\s*\(/, 'Login must not wait for dashboard loading.');
 
 const controlsJsPath = htmlPath.replace('index.html', 'js/modern-controls-v2.js');
+const coreJsPath = htmlPath.replace('index.html', 'controls/core.js');const textJsPath = htmlPath.replace('index.html', 'controls/text.js');const coreCssPath = htmlPath.replace('index.html', 'controls/controls.css');const appCssPath = htmlPath.replace('index.html', 'css/arya-app.css');
 const controlsCssPath = htmlPath.replace('index.html', 'css/modern-controls-v2.css');
 const chartEnginePath = htmlPath.replace('index.html', 'js/arya-chart-engine.js');
 const serviceWorkerPath = htmlPath.replace('index.html', 'sw.js');
@@ -56,10 +57,11 @@ const apiModuleCode = apiModulePaths.map(path => fs.readFileSync(htmlPath.replac
 const apiCode = fs.readFileSync(apiPath, 'utf8') + '\n' + apiModuleCode;
 assert.ok(html.includes('/js/arya-module-loader.js'), 'The application must load the central module loader.');
 assert.doesNotMatch(html, /modern-controls-v2\.(?:js|css)\?v=/, 'The application must not hardcode Modern Controls 2 asset versions.');
-assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.0.7'), 'The central manifest must define the current Modern Controls 2 script version.');
+assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.0.8'), 'The central manifest must define the current Modern Controls 2 script version.');
 assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.0'), 'List manager must be loaded as an independent module after Modern Controls 2.');
-assert.ok(moduleManifest.modules.modernControls.stylesheet.includes('v=2.0.10'), 'The central manifest must define the current Modern Controls 2 stylesheet version.');
-assert.ok(moduleManifest.precache.includes(moduleManifest.modules.modernControls.script) && moduleManifest.precache.includes(moduleManifest.modules.modernControls.stylesheet), 'The manifest must precache the shared controls assets.');
+assert.ok(moduleManifest.modules.modernControls.stylesheet.includes('v=2.0.11'), 'The central manifest must define the current Modern Controls 2 stylesheet version.');
+assert.ok([moduleManifest.modules.modernControls.coreScript,moduleManifest.modules.modernControls.textScript,moduleManifest.modules.modernControls.coreStylesheet,moduleManifest.modules.modernControls.script,moduleManifest.modules.modernControls.stylesheet].every(x=>moduleManifest.precache.includes(x)), 'Manifest precaches all shared controls assets.');
+assert.match(coreCode,/function createClearButton\(/);assert.match(coreCode,/function attachMessage\(/);assert.match(textCode,/function init\(el, options=\{\}\)/);assert.match(textCode,/function get\(el\)/);assert.match(textCode,/function set\(el,value\)/);assert.match(textCode,/function destroy\(el\)/);assert.doesNotMatch(controlsCode,/function enhanceText\(/);assert.match(controlsCode,/Core\.createClearButton/);assert.match(coreCss,/--arya-control-ink:/);
 assert.ok(!html.includes('id="scaleCodeSlicer" data-arya-list="devices"'), 'Scale slicer must not be a managed CRUD list.');
 assert.ok(listManagerCode.includes("key.startsWith('base-categories')||key==='fuel-types'"), 'Remove must cover both base category aliases.');
 assert.ok(html.includes('/js/arya-module-loader.js'), 'Modern Controls 2 must be loaded through the shared module loader.');
@@ -78,7 +80,9 @@ for (const item of pageModules) {
   assert.equal((pageCode.match(/<style\b/gi) || []).length, 0, item.page + ' must not contain inline styles.');
 }
 const controlsCode = fs.readFileSync(controlsJsPath, 'utf8');
+const coreCode = fs.readFileSync(coreJsPath, 'utf8');const textCode = fs.readFileSync(textJsPath, 'utf8');const coreCss = fs.readFileSync(coreCssPath, 'utf8');const appCss = fs.readFileSync(appCssPath, 'utf8');new Function(coreCode);new Function(textCode);
 const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
+assert.doesNotMatch(controlsCss,/\.toolbar\.arya-operation-filter/);
 /* وضعیت: کنترل‌های F1 تا F3 در اعتبارسنجی وب؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 assert.equal((html.match(/class="toolbar arya-operation-filter"/g) || []).length, 2, 'Weight and hours filter toolbars must be single-row on desktop.');
 assert.match(html, /class="field finance-category-field"/, 'Finance category field must use the widened layout.');
@@ -91,14 +95,14 @@ assert.ok(apiCode.includes('app.MapGet("/app-info"'), 'API must expose read-only
 assert.match(clientCode, /GET_APP_VERSION/, 'PWA must request the active installed shell version.');
 assert.ok(clientCode.includes("function formatJalaliYear(year){return new Intl.NumberFormat('fa-IR-u-nu-arabext',{useGrouping:false}).format(year)}"), 'Jalali year formatter must disable thousands grouping.');
 assert.match(controlsCode, /input\.title=measureContext\.measureText\(label\)\.width/, 'ComboBox must expose overflowing selected text through title.');
-assert.match(controlsCss, /\.toolbar\.arya-operation-filter\{[^}]*flex-wrap:nowrap/, 'Operation filter toolbars must stay on one row above the narrow breakpoint.');
-assert.match(controlsCss, /\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(#recordSearch\),\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(#hourSearch\)\{display:flex!important;flex:1 1 0!important;width:auto!important;min-width:280px!important;max-width:none!important/, 'Operation filter search field must take the remaining desktop toolbar width.');
-assert.ok(controlsCss.includes('min-width:280px!important') && controlsCss.includes('font-size:11px!important;letter-spacing:0!important') && controlsCss.includes('min-width:0!important'), 'Search fields must preserve desktop placeholder space and reset safely on mobile.');
-assert.match(controlsCss, /\.toolbar\.arya-operation-filter\{[^}]*width:100%;box-sizing:border-box/, 'Operation filter toolbar must occupy the full available row width.');
-assert.match(controlsCss, /\.toolbar\.arya-operation-filter>\.date-control\{[^}]*min-width:130px/, 'Operation filter date fields must retain a 130px minimum width.');
-assert.match(controlsCss, /@media\(max-width:850px\)\{[\s\S]*?\.toolbar\.arya-operation-filter\{flex-wrap:wrap\}/, 'Operation filter toolbars may wrap on narrow screens.');
-assert.match(controlsCss, /\.toolbar\.arya-operation-filter>button\{[^}]*white-space:nowrap/, 'Operation filter apply button must stay on one line.');
-assert.match(controlsCss, /\.toolbar\.arya-operation-filter>\.date-control \.date-display\{[^}]*padding-inline:3px!important/, 'Operation filter Jalali date text must have unclipped horizontal space.');
+assert.match(appCss, /\.toolbar\.arya-operation-filter\{[^}]*flex-wrap:nowrap/, 'Operation filter toolbars must stay on one row above the narrow breakpoint.');
+assert.match(appCss, /\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(#recordSearch\),\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(#hourSearch\)\{display:flex!important;flex:1 1 0!important;width:auto!important;min-width:280px!important;max-width:none!important/, 'Operation filter search field must take the remaining desktop toolbar width.');
+assert.ok(appCss.includes('min-width:280px!important') && controlsCss.includes('font-size:11px!important;letter-spacing:0!important') && controlsCss.includes('min-width:0!important'), 'Search fields must preserve desktop placeholder space and reset safely on mobile.');
+assert.match(appCss, /\.toolbar\.arya-operation-filter\{[^}]*width:100%;box-sizing:border-box/, 'Operation filter toolbar must occupy the full available row width.');
+assert.match(appCss, /\.toolbar\.arya-operation-filter>\.date-control\{[^}]*min-width:130px/, 'Operation filter date fields must retain a 130px minimum width.');
+assert.match(appCss, /@media\(max-width:850px\)\{[\s\S]*?\.toolbar\.arya-operation-filter\{flex-wrap:wrap\}/, 'Operation filter toolbars may wrap on narrow screens.');
+assert.match(appCss, /\.toolbar\.arya-operation-filter>button\{[^}]*white-space:nowrap/, 'Operation filter apply button must stay on one line.');
+assert.match(appCss, /\.toolbar\.arya-operation-filter>\.date-control \.date-display\{[^}]*padding-inline:3px!important/, 'Operation filter Jalali date text must have unclipped horizontal space.');
 assert.match(controlsCss, /#page-records \.panel>\.toolbar:has\(#historySearch\)\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/, 'History filters must use a four-column final row at desktop widths.');
 assert.match(controlsCss, /#page-records \.panel>\.toolbar:has\(#historySearch\)>\.arya-modern-field:has\(#historySearch\)\{grid-column:1\/-1/, 'History search must occupy the full first row.');
 assert.match(controlsCss, /\.arya-modern-combo:has\(#historyType\).*\.arya-modern-combo:has\(#historyAction\)\{grid-column:1\/-1/, 'History type and action combos must each occupy a full row.');

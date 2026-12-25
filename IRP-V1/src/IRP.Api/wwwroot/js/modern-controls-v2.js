@@ -1,25 +1,10 @@
-/* وضعیت: پورت وب کنترل‌های ModernCombo، ModernTextBox و ModernListBox بر اساس ModernControls.cs؛ نسخه ۲.۰.۳ شامل اصلاح اعتبارسنجی اولیه و بازنشانی تاریخ است؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: ماژول ComboBox و ListBox آریا؛ TextBox به controls/text.js منتقل شده و هسته clear/message از controls/core.js دریافت می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (()=>{
 "use strict";
 const mark="data-arya-modern";
 const dispatch=(el,type)=>el.dispatchEvent(new Event(type,{bubbles:true}));
-function createClearButton(label="پاک کردن",placement="inline"){
- const button=document.createElement("button");
- button.type="button";button.className="arya-clear";button.textContent="×";
- button.title=label;button.setAttribute("aria-label",label);button.setAttribute("data-arya-internal","true");
- if(placement)button.dataset.aryaClearPlacement=placement;
- return button;
-}
-const attachMessage=host=>{const message=document.createElement("small");message.className="arya-field-message";message.setAttribute("aria-live","polite");host.after(message);return message};
-const textTypes=new Set(["text","number","email","tel","search","date","url","password"]);
-const latinDigits=value=>String(value??"").replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)>=0x660&&c.charCodeAt(0)<=0x669?c.charCodeAt(0)-0x660:c.charCodeAt(0)-0x6f0));
-function validNationalCode(value){
- const code=latinDigits(value).replace(/\D/g,"");
- if(!/^\d{10}$/.test(code)||/^(\d)\1{9}$/.test(code))return false;
- let sum=0;for(let i=0;i<9;i++)sum+=Number(code[i])*(10-i);
- const remainder=sum%11;
- return Number(code[9])===(remainder<2?remainder:11-remainder);
-}
+const Core=window.AryaControlsCore;if(!Core)throw new Error("هسته مشترک کنترل‌های آریا بارگذاری نشده است.");
+const createClearButton=Core.createClearButton,attachMessage=Core.attachMessage,latinDigits=Core.normalizeDigits;
 function normalizeControlText(value){
  return String(value??"").toLocaleLowerCase("fa")
   .replace(/[يى]/g,"ی").replace(/ك/g,"ک")
@@ -36,89 +21,6 @@ function scoreControlOption(label,query){
  if(a.split(" ").some(w=>w.startsWith(q)))return 2;
  const at=a.indexOf(q);
  return at>=0?3+at/1000:-1;
-}
-function jalaliDateIsValid(value){
- const m=String(value||"").match(/^(1[34]\d{2})\/(\d{1,2})\/(\d{1,2})$/);
- if(!m)return false;
- const [year,month,day]=m.slice(1).map(Number);
- if(month<1||month>12||day<1||day>(month<=6?31:month<=11?30:30))return false;
- try{
-  const formatter=new Intl.DateTimeFormat("en-US-u-ca-persian",{year:"numeric",month:"numeric",day:"numeric"});
-  const base=new Date(year+621,2,20,12);
-  for(let offset=-3;offset<=3;offset++){
-   const candidate=new Date(base);candidate.setDate(candidate.getDate()+offset);
-   const parts={};formatter.formatToParts(candidate).forEach(p=>{parts[p.type]=Number(p.value)});
-   if(parts.year===year&&parts.month===month&&parts.day===day)return true;
-  }
- }catch{}
- return false;
-}
-function enhanceText(el){
- if(el.hasAttribute(mark)||el.hasAttribute("data-arya-internal")||el.matches(".date-display")||el.type==="time"||el.type==="date"||el.type==="hidden"||el.type==="file"||el.type==="checkbox"||el.type==="radio"||el.type==="submit"||el.type==="button"||el.type==="range"||el.type==="color")return;
- if(!textTypes.has((el.type||"text").toLowerCase())&&!el.matches("textarea"))return;
- el.setAttribute(mark,"text");
- const inferred=el.type==="number"?(el.step==="1"?"integer":"decimal"):(el.type||"text");
- const aliases={int:"integer",dec:"decimal",nat:"nationalcode",nationalcode:"nationalcode",mail:"email"};
- const mode=aliases[(el.dataset.aryaMode||inferred).toLowerCase()]||(el.dataset.aryaMode||inferred).toLowerCase();
- const nativeType=(el.type||"text").toLowerCase();
- if(["number","search","email","tel","url"].includes(nativeType)){el.dataset.aryaOriginalType=nativeType;el.type="text";}
- el.dataset.aryaResolvedMode=mode;
- if(mode==="integer"||mode==="nationalcode"||mode==="mobile")el.setAttribute("inputmode","numeric");
- else if(mode==="decimal"||mode==="money")el.setAttribute("inputmode","decimal");
- else if(nativeType==="tel"||mode==="tel")el.setAttribute("inputmode","tel");
- else if(nativeType==="search"||mode==="search")el.setAttribute("inputmode","search");
- else if(nativeType==="email"||mode==="email")el.setAttribute("inputmode","email");
- if(mode!=="text"&&!el.classList.contains("ltr"))el.classList.add("ltr");
- const host=document.createElement("span");host.className="arya-modern-field";
- el.parentNode.insertBefore(host,el);host.appendChild(el);const message=attachMessage(host);
- const clear=createClearButton("پاک کردن");host.appendChild(clear);
- const add=el.hasAttribute("data-arya-add")?document.createElement("button"):null;
- if(add){add.type="button";add.className="arya-text-add";add.textContent="+";add.title=el.dataset.aryaAddLabel||"افزودن";add.setAttribute("aria-label",el.dataset.aryaAddLabel||"افزودن");add.setAttribute("data-arya-internal","true");host.appendChild(add);add.addEventListener("mousedown",e=>e.preventDefault());add.addEventListener("click",()=>{if(!add.disabled)el.dispatchEvent(new CustomEvent("arya:add",{bubbles:true,detail:{value:el.value,control:el}}))})}
- const latin=value=>latinDigits(value);
- const digits=value=>latin(value).replace(/\D/g,"");
- const setValue=value=>{
-  const pos=el.selectionStart;
-  el.value=value;
-  if(typeof pos==="number"&&document.activeElement===el){const next=Math.min(value.length,pos);try{el.setSelectionRange(next,next)}catch{}}
- };
- const formatInput=()=>{
-  const raw=latin(el.value);
-  if(mode==="nationalcode")setValue(digits(raw).slice(0,10));
-  else if(mode==="mobile")setValue(digits(raw).slice(0,11));
-  else if(mode==="integer"&&el.type!=="number")setValue(raw.replace(/[^\d-]/g,"").replace(/(?!^)-/g,""));
-  else if(mode==="decimal"&&el.type!=="number")setValue(raw.replace(/[٫،,]/g,".").replace(/[^\d.-]/g,"").replace(/(?!^)-/g,"").replace(/(\..*)\./g,"$1"));
-  else if(mode==="money")setValue(digits(raw).replace(/\B(?=(\d{3})+(?!\d))/g,","));
-  else if(mode==="date")setValue(raw.replace(/[.-]/g,"/").replace(/[^\d/]/g,"").slice(0,10));
-  else if(mode==="time")setValue(raw.replace(/[^\d:]/g,"").slice(0,8));
-  else if(raw!==el.value)setValue(raw);
- };
- const refresh=()=>{host.classList.toggle("has-value",!!el.value&&!el.readOnly&&!el.disabled);clear.hidden=!el.value;clear.disabled=el.disabled||el.readOnly;if(add)add.disabled=el.disabled||el.readOnly||!el.value.trim();};
- const originalTitle=el.getAttribute("title");
- const stepMismatch=()=>{if(!["integer","decimal"].includes(mode))return false;const raw=el.getAttribute("step");const step=raw==="any"?0:Number(raw||(el.dataset.aryaOriginalType==="number"?"1":"0"));if(!(step>0))return false;const base=el.hasAttribute("min")?Number(el.getAttribute("min")):0;const value=Number(latinDigits(el.value||"").replace(/,/g,""));const ratio=(value-base)/step;return Number.isFinite(ratio)&&Math.abs(ratio-Math.round(ratio))>1e-7};
- const validate=()=>{
-  const v=latin(el.value||"").trim();let error="";
-  if(el.required&&!v)error="این فیلد الزامی است";
-  else if(mode==="nationalcode"&&v&&!validNationalCode(v))error="کد ملی نادرست است";
-  else if(mode==="mobile"&&v&&!/^09\d{9}$/.test(v))error="شماره موبایل نادرست است";
-  else if(mode==="integer"&&v&&!/^-?\d+$/.test(v))error="عدد صحیح نادرست است";
-  else if(mode==="decimal"&&v&&!/^-?\d+(?:[.,]\d+)?$/.test(v))error="عدد اعشاری نادرست است";
-  else if(mode==="money"&&v&&!/^[\d,]+$/.test(v))error="مبلغ نادرست است";
-  else if(["integer","decimal","money"].includes(mode)&&v&&Number(latinDigits(v).replace(/,/g,""))<Number(el.min||"-Infinity"))error="مقدار کمتر از حداقل مجاز است";
-  else if(["integer","decimal","money"].includes(mode)&&v&&el.max!==""&&Number(latinDigits(v).replace(/,/g,""))>Number(el.max))error="مقدار بیشتر از حداکثر مجاز است";
-  else if(v&&stepMismatch())error="مقدار با گام مجاز مطابقت ندارد";
-  else if(mode==="date"&&v&&!jalaliDateIsValid(v))error="تاریخ شمسی نادرست است";
-  else if(mode==="time"&&v&&!/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(v))error="ساعت نادرست است";
-  else if((mode==="email"||el.type==="email")&&v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))error="ایمیل نادرست است";
-  host.classList.toggle("arya-invalid",!!error);message.textContent=error;el.setAttribute("aria-invalid",String(!!error));el.setCustomValidity(error);
-  if(error)el.title=error;else if(originalTitle!==null)el.title=originalTitle;else el.removeAttribute("title");
-  return !error;
- };
- el.addEventListener("input",()=>{formatInput();refresh();if(el.getAttribute("aria-invalid")==="true")validate()});
- el.addEventListener("change",()=>{refresh();validate()});
- el.addEventListener("blur",()=>{if(mode==="money"&&el.value)el.value=digits(el.value).replace(/\B(?=(\d{3})+(?!\d))/g,",");validate();refresh()});
- el.addEventListener("focus",refresh);
- clear.addEventListener("click",()=>{el.value="";dispatch(el,"input");dispatch(el,"change");validate();el.focus();refresh()});
- refresh();
 }
 function enhanceSelect(sel){
  if(sel.hasAttribute(mark))return;
@@ -274,7 +176,7 @@ function enhanceListBox(sel){
  const observer=new MutationObserver(()=>{if(!managerKey)draw()});observer.observe(sel,{childList:true,subtree:true,attributes:true,characterData:true});
  sel.form?.addEventListener("reset",()=>setTimeout(draw,0));draw();
 }
-registerControl("text",'input:not([data-arya-modern]):not([data-arya-internal]),textarea:not([data-arya-modern]):not([data-arya-internal])',enhanceText);
+
 registerControl("combo",'select:not([multiple]):not([data-arya-listbox]):not([data-arya-modern]):not([data-arya-internal])',enhanceSelect);
 registerControl("listbox",'select[multiple]:not([data-arya-modern]):not([data-arya-internal]),select[data-arya-listbox]:not([data-arya-modern]):not([data-arya-internal])',enhanceListBox);
 /* وضعیت: کنترل زمان مرکزی؛ ستون‌های ساعت/دقیقه/ثانیه از چپ به راست، با برچسب فارسی و حفظ ثانیه‌ها. تغییر بعدی نیازمند تأیید مالک پروژه است.
@@ -373,7 +275,7 @@ function scan(root=document){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(),{once:true});else scan();
 new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.("input,textarea,select,button,.date-display"))scan(n.parentNode||document);else scan(n)}}))).observe(document.documentElement,{childList:true,subtree:true});
-window.AryaModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),register:registerControl,modules:()=>[...controlModules.keys()],listProvider:null,configureLists(provider){this.listProvider=provider;return this.listProvider},version:"2.3.0"};
+window.AryaModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),register:registerControl,modules:()=>[...controlModules.keys()],listProvider:null,configureLists(provider){this.listProvider=provider;return this.listProvider},version:"2.3.1"};
 })();
 
 /* وضعیت: لایه‌ی یکپارچه‌سازی Modern Controls 2 نسخه ۲.۰.۲؛ هماهنگ با ساختار واقعی enhanceSelect و enhanceListBox و اصلاح همگام‌سازی متن انتخاب‌شده. منطق مرجع ModernControls.cs و هسته کنترل‌ها تغییر نکرده‌اند. تغییر بعدی این بخش نیازمند تأیید مالک پروژه است. */

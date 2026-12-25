@@ -286,7 +286,7 @@ try {
   // Include the real chart-settings modal and its Modern Controls-enhanced fields in the same geometry audit.
   await page.evaluate(() => document.querySelector('#chartDonut > .arya-chart-settings-trigger')?.click());
   await page.locator('#aryaChartSettingsDialog[open]').waitFor();
-  // وضعیت: C2؛ در ۳۹۰×۸۴۴ نوار دکمه‌ها باید کامل داخل viewport باشد و فقط بدنه تنظیمات اسکرول شود.
+  // وضعیت: C2؛ آزمون رگرسیون موبایل ۳۹۰×۸۴۴؛ تمام دکمه‌های footer داخل viewport می‌مانند و فقط بدنه تنظیمات اسکرول می‌شود.
   await page.setViewportSize({ width: 390, height: 844 });
   const mobileDialogLayout = await page.evaluate(() => {
     const dialog=document.querySelector('#aryaChartSettingsDialog');

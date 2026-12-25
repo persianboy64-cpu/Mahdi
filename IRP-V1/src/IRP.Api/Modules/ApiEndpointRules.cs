@@ -20,6 +20,7 @@ namespace IRP.Api.Modules;
 
 internal static class ApiEndpointRules
 {
+    internal static string NormalizeLoadType(string? value) => System.Text.RegularExpressions.Regex.Replace((value ?? "").Normalize(System.Text.NormalizationForm.FormKC).Replace("ي", "ی").Replace("ك", "ک").Trim(), @"\s+", " ");
     internal static string ScaleHeaderKey(string value) => (value??"").Trim().Replace("ي","ی").Replace("ك","ک").Replace("‌"," ").ToLowerInvariant();
     internal static string ScaleMatchKey(string cargo,string pella) => string.Join("|",new[]{cargo,pella}.Select(x=>System.Text.RegularExpressions.Regex.Replace((x??"").Normalize(System.Text.NormalizationForm.FormKC).Replace("ي","ی").Replace("ك","ک").Trim(),"\\s+"," ")).Select(x=>x.ToUpperInvariant()));
     internal static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

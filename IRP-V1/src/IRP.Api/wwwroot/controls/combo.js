@@ -1,4 +1,4 @@
-/* وضعیت: S2.4 ـ Combo مستقل؛ Popup، موقعیت‌دهی، رویدادهای باز و بسته‌شدن و منبع داده همگی در همین ماژول مدیریت می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: S2.4 ـ Combo مستقل؛ Refresh داده‌ها گزینه‌های native و مقدار انتخاب‌شده را حفظ می‌کند و رکوردها با شناسه، مقدار یا متن نگاشت می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (function(){"use strict";const modules=window.AryaControlModules=window.AryaControlModules||{};modules.combo=function(context){const {mark,dispatch,Core,createClearButton,attachMessage,latinDigits,normalizeControlText,scoreControlOption}=context;const listProvider=()=>context.getListProvider?.()||null;
 function enhanceSelect(sel){
  if(sel.hasAttribute(mark))return;
@@ -67,7 +67,7 @@ function enhanceSelect(sel){
   const close=()=>{host.classList.remove("open");input.setAttribute("aria-expanded","false");active=-1;hidePopup();};
  const choose=index=>{const item=shown[index];if(!item)return;sel.selectedIndex=item.index;dispatch(sel,"input");dispatch(sel,"change");input.value=selectedText();close();input.focus();};
  const render=()=>{
-  const query=input.value,options=Array.from(sel.options).map((o,index)=>({o,index,label:o.textContent.trim(),managed:managerRows.find(x=>String(x.value)===String(o.value))})).filter(x=>(managerKey||!x.o.disabled)&&x.label);
+  const query=input.value,options=Array.from(sel.options).map((o,index)=>({o,index,label:o.textContent.trim(),managed:managerRows.find(x=>String(x.value)===String(o.value)||normalizeControlText(x.label)===normalizeControlText(o.textContent))})).filter(x=>(managerKey||!x.o.disabled)&&x.label);
   shown=(query?options.map(x=>({...x,rank:scoreControlOption(x.label,query)})).filter(x=>x.rank>=0).sort((a,b)=>a.rank-b.rank||a.index-b.index):options).slice(0,100);
   popup.replaceChildren();active=-1;
   if(!shown.length){const empty=document.createElement("div");empty.className="arya-combo-empty";empty.textContent="موردی پیدا نشد";popup.appendChild(empty);return;}
@@ -87,25 +87,45 @@ function enhanceSelect(sel){
   });
  };
  const refreshManager=async()=>{
-  if(!managerKey||!listProvider())return;
-  const version=++request;
-  const rows=await listProvider().load(managerKey);
-  if(version!==request)return;
-  managerRows=rows||[];
-  const current=sel.value;
-  sel.querySelectorAll("option[data-arya-managed-option]").forEach(option=>option.remove());
-  const existingValues=new Set(Array.from(sel.options,option=>String(option.value)));
-  managerRows.forEach(x=>{
-   const value=String(x.value);
-   if(existingValues.has(value))return;
-   const o=document.createElement("option");
-   o.value=value;o.textContent=String(x.label??"");o.disabled=x.disabled===true;
-   o.setAttribute("data-arya-managed-option","true");
-   sel.appendChild(o);existingValues.add(value);
-  });
-  if(Array.from(sel.options).some(option=>String(option.value)===current))sel.value=current;
-  render();sync();
- };
+   if(!managerKey||!listProvider())return;
+   const version=++request,previousRows=managerRows;
+   const selected=[...sel.selectedOptions].map(option=>({value:String(option.value),label:normalizeControlText(option.textContent)}));
+   const rows=await listProvider().load(managerKey);
+   if(version!==request)return;
+   managerRows=rows||[];
+   const nativeOptions=Array.from(sel.options),used=new Set();
+   managerRows.forEach(item=>{
+    const value=String(item.value),identity=item.id!=null?String(item.id):value;
+    const previous=previousRows.find(row=>(row.id!=null?String(row.id):String(row.value))===identity);
+    const previousLabel=previous?normalizeControlText(previous.label):"";
+    const label=normalizeControlText(item.label);
+    const existing=nativeOptions.find(option=>!used.has(option)&&String(option.value)===value)
+     ||(previousLabel?nativeOptions.find(option=>!used.has(option)&&normalizeControlText(option.textContent)===previousLabel):null)
+     ||nativeOptions.find(option=>!used.has(option)&&normalizeControlText(option.textContent)===label);
+    if(existing){
+     existing.textContent=String(item.label??"");
+     existing.disabled=item.disabled===true;
+     used.add(existing);
+     return;
+    }
+    const duplicate=Array.from(sel.options).some(option=>String(option.value)===value&&normalizeControlText(option.textContent)===label);
+    if(duplicate)return;
+    const option=document.createElement("option");
+    option.value=value;option.textContent=String(item.label??"");option.disabled=item.disabled===true;
+    option.setAttribute("data-arya-managed-option","true");
+    sel.appendChild(option);used.add(option);
+   });
+   sel.querySelectorAll("option[data-arya-managed-option]").forEach(option=>{
+    if(used.has(option))return;
+    if(option.selected){option.removeAttribute("data-arya-managed-option");return;}
+    option.remove();
+   });
+   selected.forEach(item=>{
+    const option=Array.from(sel.options).find(candidate=>String(candidate.value)===item.value);
+    if(option)option.selected=true;
+   });
+   render();sync();
+  };
  const open=async(preserveQuery=false)=>{if(sel.disabled)return;host.classList.add("open");input.setAttribute("aria-expanded","true");if(!preserveQuery)input.value="";showPopup();if(managerKey&&listProvider())await refreshManager();else render();sync();positionPopup();};
  /* وضعیت: افزودن در ModernCombo پس از ثبت، فهرست را باز نگه می‌دارد و جستجوی هم‌زمان کاربر را حفظ می‌کند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
  const addItem=async()=>{
@@ -116,9 +136,10 @@ function enhanceSelect(sel){
    await refreshManager();
    const found=managerRows.find(x=>normalizeControlText(x.label)===normalizeControlText(name));
    if(found){
-    sel.value=String(found.value);dispatch(sel,"input");dispatch(sel,"change");
-    if(normalizeControlText(input.value)===normalizeControlText(name))input.value=selectedText();
-   }else if(normalizeControlText(input.value)===normalizeControlText(name))input.value="";
+     const option=Array.from(sel.options).find(candidate=>String(candidate.value)===String(found.value)||normalizeControlText(candidate.textContent)===normalizeControlText(found.label));
+     if(option){sel.value=String(option.value);dispatch(sel,"input");dispatch(sel,"change");}
+     if(normalizeControlText(input.value)===normalizeControlText(name))input.value=selectedText();
+    }else if(normalizeControlText(input.value)===normalizeControlText(name))input.value="";
    host.classList.add("open");input.setAttribute("aria-expanded","true");showPopup();render();input.focus();positionPopup();
   }catch(e){listProvider().error?.(e)}
   finally{sync()}

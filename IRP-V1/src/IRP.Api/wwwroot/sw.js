@@ -1,5 +1,5 @@
-/* وضعیت: کش پوسته آریا نسخه ۷۱؛ نسخه دارایی‌های کنترل‌ها و هسته برنامه با precache هماهنگ است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
-const CACHE_NAME = 'arya-shell-v71';
+/* وضعیت: کش پوسته آریا نسخه ۷۲؛ نسخه دارایی‌های کنترل‌ها و هسته برنامه با precache هماهنگ است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+const CACHE_NAME = 'arya-shell-v72';
 const API_CACHE = 'arya-api-v11';
 const DB_NAME = 'arya-offline-queue';
 const DB_VERSION = 2;

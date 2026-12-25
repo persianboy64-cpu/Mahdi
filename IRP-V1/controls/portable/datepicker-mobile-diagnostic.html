@@ -1,4 +1,4 @@
-<!-- وضعیت: صفحهٔ تشخیصی مستقل DatePicker موبایل؛ برای آزمون جای‌گذاری تقویم، محدودیت ارتفاع و اسکرول داخلی. منطق تقویم عین ماژول date.js شاخه feat/arya-controls است. تغییر بعدی نیازمند تأیید مالک پروژه است. -->
+<!-- وضعیت: صفحهٔ تشخیصی مستقل DatePicker موبایل؛ نسخه به‌روز با اصلاح جای‌گیری دکمه تقویم در راست، ضربدر در چپ و جهت فلش‌های ماه. منطق تقویم عین date.js شاخه feat/arya-controls است. تغییر بعدی نیازمند تأیید مالک پروژه است. -->
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
@@ -48,6 +48,12 @@ button{font:inherit;cursor:pointer}
 .pass{background:#eaf8f0;color:#087443}.fail{background:#fff0ee;color:#b42318}
 #under-calendar{margin-top:18px;padding:12px;border:1px dashed #b8bdca;border-radius:8px;color:#596273;font-size:12px}
 @media(max-width:420px){body{padding:8px}.card{padding:12px}}
+
+/* وضعیت: آزمون سه اصلاح DatePicker؛ دکمه تقویم راست، پاک‌کننده چپ و ورودی داخل قاب. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-date-host{box-sizing:border-box!important;border:1px solid var(--arya-control-border)!important;border-radius:8px!important;background:#fff!important;padding:0 4px!important;direction:rtl!important}
+.arya-date-host>.date-display{order:1!important;flex:1 1 0!important;width:0!important;min-width:0!important;height:36px!important;padding:0 8px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.arya-date-host>.arya-date-trigger{order:0!important;flex:0 0 30px!important;width:30px!important;height:30px!important}
+.arya-date-host>.arya-clear[data-arya-clear-placement="overlay-left"]{order:2!important;position:static!important;inset:auto!important;transform:none!important;flex:0 0 30px!important;width:30px!important;min-width:30px!important;height:30px!important}
 </style>
 </head>
 <body>
@@ -71,7 +77,7 @@ button{font:inherit;cursor:pointer}
 </section>
 </main>
 <script>
-/* وضعیت: اصلاح نمایش واکنش‌گرای تقویم DatePicker در موبایل؛ جای‌گذاری با فضای دید، بازشدن بالا/پایین، محدودیت ارتفاع و اسکرول داخلی. موتور شمسی و رفتار ثبت مقدار بدون تغییر. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: DatePicker موبایل؛ اصلاح جای‌گیری دکمه تقویم در راست، ضربدر در چپ و جهت فلش‌های پیمایش ماه. منطق تقویم و ثبت تاریخ بدون تغییر است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (function(){
 "use strict";
 const modules=window.AryaControlModules=window.AryaControlModules||{};
@@ -180,7 +186,7 @@ modules.date=function(context){
    const next=fromIso(monthMove(utcIso(first),1));const count=Math.round((next-first)/86400000),offset=(first.getUTCDay()+1)%7,selected=selectedIso(),today=localIso();
    popup.replaceChildren();
    const head=document.createElement("div");head.className="arya-date-head";
-   const previous=makeButton("›","arya-date-nav","ماه قبل"),title=document.createElement("strong"),following=makeButton("‹","arya-date-nav","ماه بعد");
+   const previous=makeButton("‹","arya-date-nav","ماه قبل"),title=document.createElement("strong"),following=makeButton("›","arya-date-nav","ماه بعد");
    title.textContent=months[p.month-1]+" "+p.year;previous.addEventListener("click",()=>{anchorIso=monthMove(anchorIso,-1);render()});following.addEventListener("click",()=>{anchorIso=monthMove(anchorIso,1);render()});head.append(previous,title,following);popup.appendChild(head);
    const grid=document.createElement("div");grid.className="arya-date-grid";
    weekdays.forEach(day=>{const w=document.createElement("span");w.className="arya-date-weekday";w.textContent=day;grid.appendChild(w)});
@@ -278,6 +284,12 @@ modules.date=function(context){
   check("ورودی تاریخ شمسی راه‌اندازی شده",input.getAttribute("data-arya-modern")==="date");
   check("دکمه بازکردن تقویم ساخته شده",!!input.parentElement.querySelector(".arya-date-trigger"));
   check("پاک‌کننده ساخته شده",!!input.parentElement.querySelector(".arya-clear"));
+  const host=input.parentElement,trigger=host.querySelector(".arya-date-trigger"),clear=host.querySelector(".arya-clear");
+  if(trigger&&clear){
+   const tr=trigger.getBoundingClientRect(),cr=clear.getBoundingClientRect(),hr=host.getBoundingClientRect();
+   check("دکمه تقویم داخل کنترل و سمت راست است",tr.right<=hr.right+1&&tr.left>=hr.left-1&&tr.left>cr.left,Math.round(tr.left)+"px");
+   check("دکمه ضربدر داخل کنترل و سمت چپ است",cr.left>=hr.left-1&&cr.right<=hr.right+1&&cr.right<tr.right,Math.round(cr.left)+"px");
+  }
   check("ورودی در محدوده افقی صفحه است",(()=>{const r=input.getBoundingClientRect();return r.left>=0&&r.right<=window.innerWidth+1})());
   check("پشتیبانی از Visual Viewport",!!viewport,viewport?Math.round(viewport.width)+"×"+Math.round(viewport.height):"مرورگر فاقد API");
   const popup=document.querySelector(".arya-date-popup");
@@ -288,6 +300,9 @@ modules.date=function(context){
    check("ارتفاع پنل محدود شده",style.maxHeight!=="none",style.maxHeight);
    check("اسکرول داخلی پنل فعال است",style.overflowY==="auto",style.overflowY);
    check("محتوای پنل از مرزها عبور نمی‌کند",style.overscrollBehavior==="contain");
+   const nav=popup.querySelectorAll(".arya-date-nav");
+   check("فلش ماه قبل رو به چپ است",nav.length===2&&nav[0].textContent.trim()==="‹");
+   check("فلش ماه بعد رو به راست است",nav.length===2&&nav[1].textContent.trim()==="›");
   }else{
    check("آزمون موقعیت پنل","—","برای بررسی جای‌گذاری، ابتدا تقویم را باز کنید و دوباره بررسی را بزنید");
   }

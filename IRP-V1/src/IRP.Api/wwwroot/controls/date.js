@@ -161,7 +161,7 @@ modules.date=function(context){
   };
   const clearValue=()=>{const h=hidden();if(h&&h.value){h.value="";dispatch(h,"change")}input.value="";input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();input.focus()};
   clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",clearValue);
-  const preventPickerFocus=e=>e.preventDefault();[ownButton,externalButton].filter(Boolean).forEach(button=>["pointerdown","touchstart","mousedown"].forEach(type=>button.addEventListener(type,preventPickerFocus,{passive:false})));ownButton?.addEventListener("click",open);
+  const preventPickerFocus=e=>e.preventDefault();[ownButton,externalButton].filter(Boolean).forEach(button=>["pointerdown","mousedown"].forEach(type=>button.addEventListener(type,preventPickerFocus,{passive:false})));ownButton?.addEventListener("click",open);
   input.addEventListener("input",()=>{syncClear();if(input.getAttribute("aria-invalid")==="true")validate()});
   input.addEventListener("change",()=>{commit();input.value=showDigits(input.value,input)});input.addEventListener("blur",()=>{commit();input.value=showDigits(input.value,input)});input.addEventListener("focus",()=>{input.value=latin(input.value)});
   input.addEventListener("keydown",event=>{

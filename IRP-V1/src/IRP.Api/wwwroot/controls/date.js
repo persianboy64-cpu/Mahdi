@@ -9,7 +9,7 @@ modules.date=function(context){
  const weekdays=["ش","ی","د","س","چ","پ","ج"];
  const formatter=new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn",{year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"});
  const latin=value=>String(value??"").replace(/[۰-۹٠-٩]/g,c=>{const n=c.charCodeAt(0);return String(n>=0x660&&n<=0x669?n-0x660:n-0x6f0)});
- const utcIso=date=>date.getUTCFullYear()+"-"+String(date.getUTCMonth()+1).padStart(2,"0")+"-"+String(date.getUTCDate()).padStart(2,"0");
+ const utcIso=date=>String(date.getUTCFullYear()).padStart(4,"0")+"-"+String(date.getUTCMonth()+1).padStart(2,"0")+"-"+String(date.getUTCDate()).padStart(2,"0");
  const localIso=()=>{const d=new Date();return utcIso(new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())))};
  const fromIso=iso=>{const m=String(iso||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return null;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return d.getUTCFullYear()===+m[1]&&d.getUTCMonth()+1===+m[2]&&d.getUTCDate()===+m[3]?d:null};
  const parts=date=>{const p={};formatter.formatToParts(date).forEach(x=>{if(x.type==="year"||x.type==="month"||x.type==="day")p[x.type]=Number(x.value)});return p};
@@ -51,9 +51,9 @@ modules.date=function(context){
   if(!externalButton)host.classList.add("arya-date-host");
   const ownButton=externalButton?null:makeButton("▦","arya-date-trigger","باز کردن تقویم شمسی");
   if(ownButton)host.appendChild(ownButton);
-  let popup=null,anchorIso=null,closed=true;
+  let popup=null,anchorIso=null;
   const hidden=()=>findHidden(input);
-  const selectedIso=()=>hidden()?.value||adapter().parse(input.value)||null;
+  const selectedIso=()=>adapter().parse(input.value)||hidden()?.value||null;
   const syncClear=()=>{clear.hidden=!input.value||input.disabled;clear.disabled=input.disabled||input.readOnly};
   const validate=()=>{
    const value=String(input.value||"").trim(),a=adapter();let valid=!value||!!a.parse(value);
@@ -61,12 +61,12 @@ modules.date=function(context){
    input.setCustomValidity(error);input.setAttribute("aria-invalid",String(!!error));host.classList.toggle("arya-invalid",!!error);message.textContent=error;return !error;
   };
   const commit=()=>{const ok=adapter().commit(input);validate();syncClear();return ok};
-  const close=()=>{if(!popup)return;popup.hidden=true;closed=true;};
+  const close=()=>{if(!popup)return;popup.hidden=true;};
   const render=()=>{
    if(!popup||!anchorIso)return;
    const p=jalaliFromIso(anchorIso);if(!p)return;
    const first=fromIso(monthStart(p.year,p.month));if(!first)return;
-   const next=fromIso(monthMove(utcIso(first),1));const count=Math.round((next-first)/86400000),offset=(first.getUTCDay()+1)%7,selected=selectedIso(),today=utcIso(new Date());
+   const next=fromIso(monthMove(utcIso(first),1));const count=Math.round((next-first)/86400000),offset=(first.getUTCDay()+1)%7,selected=selectedIso(),today=localIso();
    popup.replaceChildren();
    const head=document.createElement("div");head.className="arya-date-head";
    const previous=makeButton("›","arya-date-nav","ماه قبل"),title=document.createElement("strong"),following=makeButton("‹","arya-date-nav","ماه بعد");
@@ -98,7 +98,7 @@ modules.date=function(context){
   const open=()=>{
    if(input.disabled||input.readOnly||externalButton)return;
    if(!popup){popup=document.createElement("div");popup.className="arya-date-popup";popup.hidden=true;popup.setAttribute("role","dialog");popup.setAttribute("aria-label","تقویم شمسی");document.body.appendChild(popup)}
-   anchorIso=selectedIso()||localIso();render();popup.hidden=false;closed=false;position();
+   anchorIso=selectedIso()||localIso();render();popup.hidden=false;position();
   };
   const select=iso=>{
    const a=adapter(),h=hidden();

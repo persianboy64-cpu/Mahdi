@@ -1,7 +1,7 @@
 // وضعیت: آزمون مستقل رگرسیون ModernControls و موتور نمودار ۱.۳.۰؛ دکمه تنظیمات، کنترل‌های سفارشی، گرادیانت و ذخیره اختصاصی نمودار کنترل می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 const html = readFileSync(new URL('../src/IRP.Api/wwwroot/index.html', import.meta.url), 'utf8');
@@ -216,6 +216,91 @@ try {
   assert.deepEqual(chartSettingsResults.modernControls,{text:'text',color:'text',combo:'combo',comboValue:chartSettingsResults.modernControls.selectedType,selectedType:chartSettingsResults.modernControls.selectedType,checkbox:'checkbox',checkboxAria:'false',gradient:'checkbox',gradientAria:'true'},'Chart settings must use the shared Modern Controls modules and synchronize saved values.');
   assert.equal(chartSettingsResults.savedTitle,'نمودار شخصی‌سازی‌شده','Per-chart title customization must persist for that chart: ' + JSON.stringify(chartSettingsResults));
   assert.equal(typeof chartSettingsResults.savedFont,'number','Per-chart typography settings must be persisted.');
+
+  // وضعیت: C3؛ هم‌پوشانی دکمه پاک‌کردن و ورودی در همه صفحات و پنجره‌ها، دو جهت نوشتار و دو عرض viewport آزمون می‌شود.
+  mkdirSync('artifacts/modern-controls', { recursive: true });
+  await page.evaluate(() => {
+    const makeField = (id, dir, type, value) => {
+      const host = document.createElement('div');
+      host.className = 'arya-modern-field has-value';
+      host.dir = dir;
+      host.innerHTML = '<input type="' + type + '" value="' + value + '"><button type="button" class="arya-clear" aria-label="پاک کردن">×</button>';
+      return host;
+    };
+    for (let p = 1; p <= 4; p++) {
+      const section = document.createElement('section');
+      section.className = 'page';
+      section.id = 'clear-layout-page-' + p;
+      section.style.cssText = 'display:block;padding:12px;margin:8px;border:1px solid #888';
+      section.innerHTML = '<h3>Page ' + p + '</h3>';
+      section.append(makeField('number-' + p, 'ltr', 'number', '123456.78'), makeField('hex-' + p, 'ltr', 'text', '#2563eb'), makeField('rtl-' + p, 'rtl', 'text', 'مقدار آزمایشی'));
+      document.body.append(section);
+    }
+    for (let p = 1; p <= 2; p++) {
+      const modal = document.createElement('dialog');
+      modal.id = 'clear-layout-modal-' + p;
+      modal.open = true;
+      modal.style.cssText = 'display:block;position:relative;margin:8px;max-width:95%;padding:12px';
+      modal.innerHTML = '<h3>Modal ' + p + '</h3>';
+      modal.append(makeField('modal-number-' + p, 'ltr', 'number', '98765'), makeField('modal-hex-' + p, 'ltr', 'text', '#563eb1'), makeField('modal-rtl-' + p, 'rtl', 'text', 'آزمون راست‌چین'));
+      document.body.append(modal);
+    }
+  });
+  const baselineStyle = await page.addStyleTag({ content: '.arya-modern-field .arya-clear{position:absolute!important;left:5px!important;top:50%!important;transform:translateY(-50%)!important;display:grid!important;z-index:2!important}.arya-modern-field input:not([type=checkbox]):not([type=radio]){padding-left:34px!important}' });
+  await page.setViewportSize({ width: 390, height: 980 });
+  await page.screenshot({ path: 'artifacts/modern-controls/clear-before-390.png', fullPage: true, animations: 'disabled' });
+  await page.setViewportSize({ width: 1280, height: 980 });
+  await page.screenshot({ path: 'artifacts/modern-controls/clear-before-1280.png', fullPage: true, animations: 'disabled' });
+  await baselineStyle.evaluate(el => el.remove());
+  async function verifyClearGeometry(width, direction) {
+    await page.setViewportSize({ width, height: 1100 });
+    await page.evaluate(dir => { document.documentElement.dir = dir; }, direction);
+    const geometry = await page.evaluate(() => [...document.querySelectorAll('.arya-modern-field')].filter(host => {
+      const style = getComputedStyle(host);
+      return style.display !== 'none' && host.getClientRects().length > 0;
+    }).flatMap(host => [...host.querySelectorAll('.arya-clear')].map(clear => {
+      const input = host.querySelector('input:not([type=checkbox]):not([type=radio]),textarea');
+      if (!input) return { error: 'clear control has no paired input', host: host.outerHTML };
+      const a = input.getBoundingClientRect(), b = clear.getBoundingClientRect(), s = getComputedStyle(clear);
+      const visible = s.display !== 'none' && s.visibility !== 'hidden' && b.width > 0 && b.height > 0;
+      const intersects = visible && Math.min(a.right,b.right) > Math.max(a.left,b.left) && Math.min(a.bottom,b.bottom) > Math.max(a.top,b.top);
+      return { visible, intersects, position:s.position, flex:s.flex, input:{x:a.x,y:a.y,width:a.width,height:a.height}, clear:{x:b.x,y:b.y,width:b.width,height:b.height}, host:host.id||host.closest('section,dialog')?.id||host.className };
+    })).filter(x => x.visible));
+    assert.ok(geometry.length >= 30, 'Expected visible clear buttons across all pages and modals; got ' + geometry.length);
+    for (const item of geometry) {
+      assert.equal(item.intersects, false, 'Clear button overlaps its paired input at ' + width + 'px / ' + direction + ': ' + JSON.stringify(item));
+      assert.equal(item.position, 'static', 'Clear button must remain a static flex item: ' + JSON.stringify(item));
+    }
+    return geometry.length;
+  }
+  await verifyClearGeometry(390, 'ltr');
+  await page.screenshot({ path: 'artifacts/modern-controls/clear-after-390-ltr.png', fullPage: true, animations: 'disabled' });
+  await verifyClearGeometry(390, 'rtl');
+  await verifyClearGeometry(1280, 'ltr');
+  await page.screenshot({ path: 'artifacts/modern-controls/clear-after-1280-ltr.png', fullPage: true, animations: 'disabled' });
+  await verifyClearGeometry(1280, 'rtl');
+  // Include the real chart-settings modal and its Modern Controls-enhanced fields in the same geometry audit.
+  await page.evaluate(() => document.querySelector('#chartDonut > .arya-chart-settings-trigger')?.click());
+  await page.locator('#aryaChartSettingsDialog[open]').waitFor();
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 1100 });
+    for (const direction of ['ltr', 'rtl']) {
+      await page.evaluate(dir => { document.documentElement.dir = dir; }, direction);
+      const chartModalGeometry = await page.evaluate(() => [...document.querySelectorAll('#aryaChartSettingsDialog .arya-modern-field .arya-clear')].filter(el => getComputedStyle(el).display !== 'none').map(clear => {
+        const input = clear.parentElement.querySelector('input:not([type=checkbox]):not([type=radio]),textarea');
+        const a=input.getBoundingClientRect(),b=clear.getBoundingClientRect(),s=getComputedStyle(clear);
+        return { intersects:Math.min(a.right,b.right)>Math.max(a.left,b.left)&&Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top),position:s.position,width:b.width };
+      }));
+      for (const item of chartModalGeometry) {
+        assert.equal(item.intersects,false,'Chart settings clear button overlaps its input: '+JSON.stringify({width,direction,item}));
+        assert.equal(item.position,'static','Chart settings clear button must be a static flex item.');
+      }
+      assert.ok(chartModalGeometry.length>0,'Chart settings modal must expose enhanced text controls with clear buttons.');
+    }
+  }
+  await page.screenshot({ path: 'artifacts/modern-controls/clear-after-chart-settings.png', fullPage: true, animations: 'disabled' });
+  await page.locator('#aryaChartSettingsDialog').evaluate(el => el.close());
+
 
   // The actual enhanced ComboBox must filter only its visible rows and preserve selection.
   const combo = page.locator('#comboPella').locator('xpath=..').locator('.arya-combo-input');

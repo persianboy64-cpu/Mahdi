@@ -1,4 +1,4 @@
-/* وضعیت: آزمون مرورگر داشبورد؛ فیلتر خودکار، نمودار ترکیبی تناژ/خدمات و گرادیانت موتور ۱.۳.۰ بررسی می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: آزمون مرورگر داشبورد؛ فیلتر خودکار، نمودار ترکیبی، گرادیانت موتور ۱.۳.۱ و نسخه جدید کنترل‌های مشترک بررسی می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
@@ -703,7 +703,7 @@ try {
         trend:document.querySelectorAll('#dashTrendCombined > svg').length,trendSeries:document.querySelectorAll('#dashTrendCombined svg [data-chart-index]').length,trendNote:document.querySelector('.arya-trend-note')?.textContent||'',gradient:document.querySelectorAll('#dashTrendCombined svg linearGradient').length,bases:!!document.querySelector('#dashBaseChart svg'),
         devices:!!document.querySelector('#dashDeviceChart svg'),daily:!!document.querySelector('#dashDaily svg')};
     });
-    assert.equal(charts.engine,'1.3.0','Dashboard must load the shared chart engine with deep settings support');
+    assert.equal(charts.engine,'1.3.1','Dashboard must load the shared chart engine with deep settings support');
     assert.ok(charts.fuel&&charts.fuelPaths>=5&&charts.fuelNeedle,'Fuel gauge must use the shared reference gauge chart');
     assert.ok(charts.fuelLabels.includes('E')&&charts.fuelLabels.includes('F'),'Fuel gauge must show E/F marks');
     assert.equal(charts.trend,1,'Monthly weight and services trends must be merged into one chart.');

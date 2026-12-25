@@ -15,6 +15,7 @@ const managerMatch = managerModule.match(/const aryaListManager=(\{[\s\S]*?\n\})
 assert.ok(managerMatch, 'Could not extract the actual Arya list manager from its module.');
 const managerSource = managerMatch[1];
 const appDashboard = readFileSync(new URL('../src/IRP.Api/wwwroot/js/arya-users-dashboard.js', import.meta.url), 'utf8');
+
 const applicationPageIds = [...html.matchAll(/id="(page-[^"]+)"/g)].map(match => match[1]);
 assert.ok(applicationPageIds.length >= 10, 'Could not discover all application pages for the clear-button geometry audit.');
 // وضعیت: آزمون چیدمان نوارهای عملیات، متن دسته‌بندی و سال شمسی؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
@@ -25,6 +26,11 @@ assert.match(controls, /input\.title=measureContext\.measureText\(label\)\.width
 assert.match(controlsCss, /\.toolbar\.arya-operation-filter\{[^}]*flex-wrap:nowrap/, 'Operation filter toolbars must stay on one row at desktop widths.');
 assert.match(controlsCss, /\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(#recordSearch\),\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(#hourSearch\)\{display:flex!important;flex:1 1 0!important;width:auto!important;min-width:280px!important;max-width:none!important/, 'Operation filter search must fill the remaining desktop toolbar width.');
 assert.match(controlsCss, /\.toolbar\.arya-operation-filter>\.date-control\{[^}]*min-width:130px/, 'Operation filter dates must have a 130px minimum width.');
+assert.equal((controls.match(/function createClearButton\(/g)||[]).length,1,'All clear controls must use one factory.');
+assert.equal((controls.match(/className="arya-clear"/g)||[]).length,1,'The shared clear class must be created in exactly one place.');
+assert.doesNotMatch(controls,/arya-control-clear|arya-date-clear|arya-v2-list-clear/,'Legacy clear variants must not be created.');
+assert.doesNotMatch(controlsCss,/arya-control-clear|arya-date-clear|arya-v2-list-clear/,'Legacy clear CSS variants must be removed.');
+
 assert.match(controlsCss, /@media\(max-width:850px\)\{[\s\S]*?\.toolbar\.arya-operation-filter\{flex-wrap:wrap\}/, 'Operation filter toolbars may wrap on narrow screens.');
 
 
@@ -72,7 +78,7 @@ try {
       <select id="singleList" data-arya-listbox required><option value="">انتخاب</option><option value="A">گزینه اول</option><option value="B">گزینه دوم</option></select>
       <input id="modernAmount" type="number" min="0" max="100" step="0.01" value="12.5">
       <form id="dateForm"><span class="date-control"><input id="modernDate" class="date-display" data-date-key="modernDate" value="1405/01/01" required><input type="hidden" data-date-value="modernDate" value="2026-03-21"></span></form>
-      <div id="testModal"><span class="date-control"><input id="modalDate" class="date-display" data-date-key="modalDate" placeholder="تاریخ"><input type="hidden" data-date-value="modalDate"></span></div>
+      <div id="testModal" role="dialog" aria-modal="true" style="position:static;inset:auto;z-index:auto;pointer-events:auto"><span class="date-control"><input id="modalDate" class="date-display" data-date-key="modalDate" placeholder="تاریخ"><input type="hidden" data-date-value="modalDate"></span><div id="modalTextHost"><input id="modalText" value="متن پنجره" type="text"></div></div>
     </body></html>`);
   await page.evaluate(() => {
     const values = new Map();
@@ -381,7 +387,7 @@ function jalaliInputValue(iso){const p=getCalendarParts(fromIsoDate(iso));return
   await combo.fill('پله تازه');
   await comboHost.locator('.arya-control-add').click();
   await page.waitForFunction(() => window.__calls.some(x => x.method === 'POST' && x.url === '/api/pellas' && x.body?.name === 'پله تازه'));
-  await comboHost.locator('.arya-control-clear').click();
+  await comboHost.locator('.arya-clear').click();
   assert.equal(await page.locator('#comboPella').inputValue(), '', 'ComboBox clear action must clear the backing selection');
   assert.equal(await page.locator('#comboPella').evaluate(el => el.parentElement.nextElementSibling.textContent), 'انتخاب این مورد الزامی است', 'ComboBox must show its inline required message');
 
@@ -404,7 +410,7 @@ function jalaliInputValue(iso){const p=getCalendarParts(fromIsoDate(iso));return
   await listHost.locator('.arya-control-add').click();
   await page.waitForFunction(() => window.__calls.some(x => x.method === 'POST' && x.url === '/api/fuel/types' && x.body?.name === 'سوخت تازه'));
   await listHost.locator('.arya-listbox-search').fill('سوخت تازه');
-  await listHost.locator('.arya-control-clear').click();
+  await listHost.locator('.arya-clear').click();
   assert.equal(await listHost.locator('.arya-listbox-search').inputValue(), '', 'ListBox clear action must clear its search field');
 
   // Native browser time and number chrome must be replaced by the custom TextBox modules.
@@ -470,9 +476,36 @@ function jalaliInputValue(iso){const p=getCalendarParts(fromIsoDate(iso));return
     }
   }
 
+  const clearAudit = await page.evaluate(() => {
+    const ids = ['#modernDate','#modernTime','#modernAmount','#modalText','#comboLongLabel','#listFuel'];
+    return ids.map(id => {
+      const control = document.querySelector(id);
+      const host = control.closest('.date-control,.arya-modern-time,.arya-modern-field,.arya-modern-combo,.arya-modern-listbox');
+      const clear = host?.querySelector('.arya-clear');
+      const visual = control.tagName === 'SELECT'
+        ? host.querySelector(control.multiple ? '.arya-listbox-search' : '.arya-combo-input')
+        : control;
+      if (!clear || !visual) return { id, missing: true };
+      const style = getComputedStyle(clear), inputStyle = getComputedStyle(visual);
+      const a = visual.getBoundingClientRect(), b = clear.getBoundingClientRect();
+      const overlap = a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+      return { id, fontSize: style.fontSize, fontWeight: style.fontWeight, width: style.width, height: style.height,
+        overlap, paddingLeft: inputStyle.paddingLeft, paddingRight: inputStyle.paddingRight,
+        placement: clear.dataset.aryaClearPlacement || 'inline' };
+    });
+  });
+  assert.equal(clearAudit.every(x => !x.missing), true, 'Every control family and modal must use the shared clear button: ' + JSON.stringify(clearAudit));
+  const clearGeometry = clearAudit.map(({fontSize,fontWeight,width,height}) => [fontSize,fontWeight,width,height]);
+  assert.equal(clearGeometry.every(x => JSON.stringify(x) === JSON.stringify(clearGeometry[0])), true,
+    'All shared clear buttons must have identical font size/weight/width/height: ' + JSON.stringify(clearAudit));
+  assert.equal(clearAudit.filter(x => x.id !== '#modernDate').every(x => !x.overlap), true,
+    'Inline clear buttons must never overlap their value text: ' + JSON.stringify(clearAudit));
+  assert.ok(Number.parseFloat(clearAudit.find(x => x.id === '#modernDate').paddingLeft) >= 35,
+    'Date clear button must not overlap typed value text: ' + JSON.stringify(clearAudit));
+  await page.locator('#testModal').evaluate(el => { el.hidden = true; });
   const date = page.locator('#modernDate');
-  assert.equal(await date.locator('xpath=..').locator('.arya-date-clear').count(), 1, 'Jalali date TextBox must expose the custom clear action');
-  await date.locator('xpath=..').locator('.arya-date-clear').click();
+  assert.equal(await date.locator('xpath=..').locator('.arya-clear').count(), 1, 'Jalali date TextBox must expose the custom clear action');
+  await date.locator('xpath=..').locator('.arya-clear').click();
   assert.equal(await date.inputValue(), '', 'Date clear action must clear the visible Jalali date');
   assert.equal(await date.evaluate(el => el.parentElement.nextElementSibling.textContent), 'تاریخ الزامی است', 'Jalali date TextBox must show its inline required message');
   assert.equal(await page.locator('[data-date-value="modernDate"]').inputValue(), '', 'Date clear action must clear the submitted ISO value');

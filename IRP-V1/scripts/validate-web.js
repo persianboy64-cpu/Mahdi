@@ -112,7 +112,8 @@ const chartEngineCode = fs.readFileSync(chartEnginePath, 'utf8');
 assert.equal((controlsCss.match(/(^|\n)\.arya-modern-field\{/g) || []).length, 1, 'ModernTextBox must have exactly one base host layout.');
 assert.match(controlsCss, /\.arya-modern-field\{[^}]*display:flex/, 'ModernTextBox host must use flex layout.');
 assert.match(controlsCss, /\.arya-modern-field input:not\(\[type=checkbox\]\):not\(\[type=radio\]\),\.arya-modern-field textarea\{[^}]*flex:1 1 0[^}]*min-width:0/, 'ModernTextBox input must flex and shrink safely.');
-assert.match(controlsCss, /\.arya-modern-field \.arya-clear\{[^}]*position:static[^}]*flex:0 0 30px/, 'Clear button must be a static flex item, never an overlay.');
+assert.match(controlsCss, /\.arya-clear\{[^}]*position:static[^}]*flex:0 0 30px/, 'Shared clear button must use one static base flex layout.');
+assert.match(controlsCss, /\.arya-clear\[data-arya-clear-placement="overlay-left"\]\{position:absolute/, 'Only the explicit date placement may overlay its control.');
 assert.doesNotMatch(chartEngineCode, /\.arya-modern-field \.arya-clear|\.arya-modern-field input|\.arya-combo-input\{/, 'Chart engine must not style Modern Controls internals.');
 const serviceWorkerCode = fs.readFileSync(serviceWorkerPath, 'utf8');
 new Function(chartEngineCode);
@@ -212,7 +213,7 @@ assert.ok(controlsCode.includes('c.charCodeAt(0)>=0x660&&c.charCodeAt(0)<=0x669'
 assert.ok(controlsCode.includes('mode==="money"') && controlsCode.includes('mode==="mobile"') && controlsCode.includes('mode==="nationalcode"'), 'Reference text modes are incomplete.');
 assert.ok(controlsCode.includes('function jalaliDateIsValid('), 'Shamsi date validation adapter is missing.');
 assert.ok(controlsCss.includes('height:40px') && controlsCss.includes('align-items:center'), 'Reference-sized text controls are missing.');
-assert.ok(controlsCss.includes('.arya-modern-field .arya-clear{') && controlsCss.includes('position:static'), 'Clear button must stay in the field layout.');
+assert.ok(controlsCss.includes('.arya-clear{') && controlsCss.includes('position:static'), 'Clear button must stay in the field layout.');
 assert.ok(controlsCss.includes('.arya-modern-listbox .arya-listbox-option'), 'ListBox reference styles are incomplete.');
 assert.ok(controlsCode.includes('search.disabled=sel.disabled') && controlsCode.includes('item.disabled=sel.disabled||option.disabled'), 'ListBox disabled state must follow the native select and its options.');
 assert.ok(controlsCode.includes('normalizeControlText(search.value)'), 'ListBox search must normalize Persian and Arabic characters.');
@@ -245,7 +246,7 @@ assert.ok(html.includes('dir="rtl"') && html.includes('lang="fa"'), 'Arya UI mus
 assert.ok(clientCode.includes('function openAryaChartBuilder()'), 'Report chart launch action is missing.');
 assert.ok(controlsCode.includes('textTypes') && controlsCode.includes('textarea'), 'Text input and textarea coverage is missing.');
 assert.ok(controlsCode.includes('window.AryaModernControlsV2') && controlsCode.includes('arya-v2-combo-field'), 'Modern Controls 2 combo bridge is missing.');
-assert.ok(controlsCss.includes('arya-v2-combo-field') && controlsCss.includes('arya-v2-list-clear'), 'Modern Controls 2 visual layer is missing.');
+assert.ok(controlsCss.includes('arya-v2-combo-field') && controlsCss.includes('.arya-clear{'), 'Modern Controls 2 visual layer is missing.');
 assert.doesNotMatch(html, /\/js\/modern-controls\.js\?v=/, 'Legacy controls script must not be loaded.');
 assert.doesNotMatch(html, /\/css\/modern-controls\.css\?v=/, 'Legacy controls stylesheet must not be loaded.');
 

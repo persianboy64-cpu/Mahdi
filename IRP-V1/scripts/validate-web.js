@@ -1,4 +1,4 @@
-// وضعیت: اعتبارسنجی رابط وب، موتور نمودار ۱.۳.۰، کنترل‌های مرکزی و نسخه کش آفلاین آریا؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
+// وضعیت: اعتبارسنجی رابط وب، موتور نمودار ۱.۳.۰، کنترل‌های مرکزی، نبود CSS/JS موازی و نسخه کش آفلاین آریا؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -166,6 +166,42 @@ assert.ok(comboCode.includes('showPopover') && comboCode.includes('positionPopup
 assert.ok(comboCode.includes('data-arya-internal') && listCode.includes('data-arya-internal'), 'Internal Combo and ListBox inputs must not be enhanced again as TextBoxes.');
 assert.ok(comboCode.includes('arya-v2-combo') && listCode.includes('arya-v2-combo-field') && listCode.includes('aryaV2List'), 'Control styling hooks must be applied by the independent modules.');
 const repoRoot = path.resolve(htmlPath, '../../../../../');
+const portableControlsRoot = path.join(repoRoot, 'IRP-V1/controls/portable');
+const portableStyleScriptFiles = [];
+function scanPortableStyleScriptFiles(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory()) scanPortableStyleScriptFiles(file);
+    else if (/\.(?:css|js)$/i.test(entry.name)) {
+      portableStyleScriptFiles.push(path.relative(repoRoot, file).replaceAll('\\', '/'));
+    }
+  }
+}
+if (fs.existsSync(portableControlsRoot)) scanPortableStyleScriptFiles(portableControlsRoot);
+assert.deepEqual(portableStyleScriptFiles, [],
+  'Portable controls must not contain hand-maintained CSS or JavaScript files.');
+
+const diagnosticPages = [
+  'all-controls-digit-mode-diagnostic.html',
+  'controls-diagnostic.html',
+  'datepicker-mobile-diagnostic.html',
+  'timepicker-diagnostic.html'
+];
+for (const name of diagnosticPages) {
+  const diagnostic = fs.readFileSync(path.join(portableControlsDir, name), 'utf8');
+  assert.ok(diagnostic.includes('../../src/IRP.Api/wwwroot/controls/controls.css') &&
+    diagnostic.includes('../../src/IRP.Api/wwwroot/controls/controls-extended.css'),
+    name + ' must load both shared source stylesheets.');
+  assert.doesNotMatch(diagnostic, /arya-controls\.css/,
+    name + ' must not reference the removed portable stylesheet.');
+}
+const controlsDiagnostic = fs.readFileSync(path.join(portableControlsDir, 'controls-diagnostic.html'), 'utf8');
+assert.doesNotMatch(controlsDiagnostic, /<style\b[^>]*>[\s\S]*?\.arya-modern-(?:field|combo|listbox|time)\b/,
+  'Controls diagnostic must not embed copied shared-control styles.');
+const mobileDiagnostic = fs.readFileSync(path.join(portableControlsDir, 'datepicker-mobile-diagnostic.html'), 'utf8');
+assert.doesNotMatch(mobileDiagnostic, /<style\b[^>]*>[\s\S]*?\.arya-(?:date-host|date-popup|clear|field-message)\b/,
+  'Mobile DatePicker diagnostic must use shared DatePicker and field styles.');
+
 const forbiddenLegacyFieldFiles = [];
 const legacyFieldPattern = new RegExp(['Work', 'Group'].join('') + '|' + ['work', 'group'].join('') + '|گروه کاری|کارگروه', 'i');
 function scanLegacyFieldRemoval(dir) {

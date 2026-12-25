@@ -465,7 +465,7 @@ async function setDate(selector, value) {
     const key = el.dataset.dateValue;
     const display = document.querySelector('.date-display[data-date-key="' + key + '"]');
     if (!display) throw new Error('Date display control not found for ' + key);
-    display.value = jalaliInputValue(fromIsoDate(iso));
+    display.value = jalaliInputValue(iso);
     display.dispatchEvent(new Event('change', { bubbles: true }));
     if (!el.value) throw new Error('Date control did not accept the selected date');
   }, value);
@@ -993,6 +993,21 @@ try {
     await selectDropdown('#weightDevice', deviceCode);
     assert.equal(await page.locator('#weightBase').count(), 0, 'Legacy base dropdown must be removed');
     await selectDropdown('#weightPella', pellaEdited);
+    const pageErrorsBeforeDatePicker = errors.filter(x => x.startsWith('pageerror:')).length;
+    assert.equal(pageErrorsBeforeDatePicker, 0, 'No page errors may exist before opening the date picker');
+    const dateDisplay = page.locator('#weightForm .date-display');
+    const dateHidden = page.locator('#weightForm [data-date-value]');
+    await dateDisplay.locator('xpath=..').locator('.date-open-btn').click();
+    const datePopup = page.locator('#datePickerPopup');
+    await datePopup.waitFor({ state: 'visible' });
+    const dateChoice = datePopup.locator('[data-date-iso]').first();
+    const selectedIso = await dateChoice.getAttribute('data-date-iso');
+    await dateChoice.click();
+    assert.equal(await dateHidden.inputValue(), selectedIso, 'Picking a calendar day must update the hidden ISO value');
+    const selectedDisplay = await page.evaluate(iso => jalaliInputValue(iso), selectedIso);
+    assert.equal(await dateDisplay.inputValue(), selectedDisplay, 'Picking a calendar day must update the visible date');
+    assert.equal(errors.filter(x => x.startsWith('pageerror:')).length, pageErrorsBeforeDatePicker,
+      'Opening and using the date picker must not produce a pageerror');
     const date = new Date().toISOString().slice(0, 10);
     await setDate('#weightForm input[name=operationDate]', date);
     await page.locator('#weightForm [name=operationTime]').fill('08:30');

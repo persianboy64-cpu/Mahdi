@@ -7,7 +7,8 @@ const root = new URL('../', import.meta.url);
 const html = readFileSync(new URL('../src/IRP.Api/wwwroot/index.html', import.meta.url), 'utf8');
 const controls = readFileSync(new URL('../src/IRP.Api/wwwroot/js/modern-controls-v2.js', import.meta.url), 'utf8');
 const controlsCss = readFileSync(new URL('../src/IRP.Api/wwwroot/css/modern-controls-v2.css', import.meta.url), 'utf8');
-const coreCss = readFileSync(new URL('../src/IRP.Api/wwwroot/controls/controls.css', import.meta.url), 'utf8');const core = readFileSync(new URL('../src/IRP.Api/wwwroot/controls/core.js', import.meta.url), 'utf8');const textModule = readFileSync(new URL('../src/IRP.Api/wwwroot/controls/text.js', import.meta.url), 'utf8');const appCss = readFileSync(new URL('../src/IRP.Api/wwwroot/css/arya-app.css', import.meta.url), 'utf8');
+const coreCss = readFileSync(new URL('../src/IRP.Api/wwwroot/controls/controls.css', import.meta.url), 'utf8');const core = readFileSync(new URL('../src/IRP.Api/wwwroot/controls/core.js', import.meta.url), 'utf8');const textModule = readFileSync(new URL('../src/IRP.Api/wwwroot/controls/text.js', import.meta.url), 'utf8');
+const comboModule=readFileSync(new URL('../src/IRP.Api/wwwroot/controls/combo.js',import.meta.url),'utf8');const listModule=readFileSync(new URL('../src/IRP.Api/wwwroot/controls/listbox.js',import.meta.url),'utf8');const dateModule=readFileSync(new URL('../src/IRP.Api/wwwroot/controls/date.js',import.meta.url),'utf8');const timeModule=readFileSync(new URL('../src/IRP.Api/wwwroot/controls/time.js',import.meta.url),'utf8');const appCss = readFileSync(new URL('../src/IRP.Api/wwwroot/css/arya-app.css', import.meta.url), 'utf8');
 const chartEngine = readFileSync(new URL('../src/IRP.Api/wwwroot/js/arya-chart-engine.js', import.meta.url), 'utf8');
 const moduleLoader = readFileSync(new URL('../src/IRP.Api/wwwroot/js/arya-module-loader.js', import.meta.url), 'utf8');
 const moduleManifest = JSON.parse(readFileSync(new URL('../src/IRP.Api/wwwroot/modules/manifest.json', import.meta.url), 'utf8'));
@@ -57,6 +58,10 @@ try {
     '<link rel="stylesheet" href="' + moduleManifest.modules.modernControls.stylesheet + '">',
     '<script src="' + moduleManifest.modules.modernControls.coreScript + '" defer></script>',
     '<script src="' + moduleManifest.modules.modernControls.textScript + '" defer></script>',
+    '<script src="' + moduleManifest.modules.modernControls.comboScript + '" defer></script>',
+    '<script src="' + moduleManifest.modules.modernControls.listScript + '" defer></script>',
+    '<script src="' + moduleManifest.modules.modernControls.dateScript + '" defer></script>',
+    '<script src="' + moduleManifest.modules.modernControls.timeScript + '" defer></script>',
     '<script src="' + moduleManifest.modules.modernControls.script + '" defer></script>'
   ], 'Loader injects assets in dependency order.');
   await loaderPage.close();
@@ -93,7 +98,7 @@ try {
       clear: () => values.clear()
     }});
   });
-  await page.addStyleTag({ content: appCss });await page.addStyleTag({ content: coreCss });await page.addStyleTag({ content: controlsCss });await page.addScriptTag({ content: core });await page.addScriptTag({ content: textModule });await page.addScriptTag({ content: chartEngine });await page.addScriptTag({ content: controls });
+  await page.addStyleTag({ content: appCss });await page.addStyleTag({ content: coreCss });await page.addStyleTag({ content: controlsCss });await page.addScriptTag({ content: core });await page.addScriptTag({ content: textModule });await page.addScriptTag({content:comboModule});await page.addScriptTag({content:listModule});await page.addScriptTag({content:dateModule});await page.addScriptTag({content:timeModule});await page.addScriptTag({ content: chartEngine });await page.addScriptTag({ content: controls });
   await page.addScriptTag({ content: `
     const calendarName=()=> 'persian';
     const localTodayIso=()=> '2026-12-25';

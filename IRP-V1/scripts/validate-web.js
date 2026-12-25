@@ -47,7 +47,7 @@ const loginCode = clientCode.slice(loginStart, logoutStart);
 assert.doesNotMatch(loginCode, /await\s+boot\s*\(/, 'Login must not wait for dashboard loading.');
 
 const controlsJsPath = htmlPath.replace('index.html', 'js/modern-controls-v2.js');
-const coreJsPath = htmlPath.replace('index.html', 'controls/core.js');const textJsPath = htmlPath.replace('index.html', 'controls/text.js');const coreCssPath = htmlPath.replace('index.html', 'controls/controls.css');const appCssPath = htmlPath.replace('index.html', 'css/arya-app.css');
+const coreJsPath = htmlPath.replace('index.html', 'controls/core.js');const textJsPath = htmlPath.replace('index.html', 'controls/text.js');const comboJsPath=htmlPath.replace('index.html','controls/combo.js');const listJsPath=htmlPath.replace('index.html','controls/listbox.js');const dateJsPath=htmlPath.replace('index.html','controls/date.js');const timeJsPath=htmlPath.replace('index.html','controls/time.js');const coreCssPath = htmlPath.replace('index.html', 'controls/controls.css');const appCssPath = htmlPath.replace('index.html', 'css/arya-app.css');
 const controlsCssPath = htmlPath.replace('index.html', 'css/modern-controls-v2.css');
 const chartEnginePath = htmlPath.replace('index.html', 'js/arya-chart-engine.js');
 const serviceWorkerPath = htmlPath.replace('index.html', 'sw.js');
@@ -57,10 +57,10 @@ const apiModuleCode = apiModulePaths.map(path => fs.readFileSync(htmlPath.replac
 const apiCode = fs.readFileSync(apiPath, 'utf8') + '\n' + apiModuleCode;
 assert.ok(html.includes('/js/arya-module-loader.js'), 'The application must load the central module loader.');
 assert.doesNotMatch(html, /modern-controls-v2\.(?:js|css)\?v=/, 'The application must not hardcode Modern Controls 2 asset versions.');
-assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.0.8'), 'The central manifest must define the current Modern Controls 2 script version.');
+assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.0.9'), 'The central manifest must define the current Modern Controls 2 script version.');
 assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.0'), 'List manager must be loaded as an independent module after Modern Controls 2.');
 assert.ok(moduleManifest.modules.modernControls.stylesheet.includes('v=2.0.11'), 'The central manifest must define the current Modern Controls 2 stylesheet version.');
-assert.ok([moduleManifest.modules.modernControls.coreScript,moduleManifest.modules.modernControls.textScript,moduleManifest.modules.modernControls.coreStylesheet,moduleManifest.modules.modernControls.script,moduleManifest.modules.modernControls.stylesheet].every(x=>moduleManifest.precache.includes(x)), 'Manifest precaches all shared controls assets.');
+assert.ok([moduleManifest.modules.modernControls.coreScript,moduleManifest.modules.modernControls.textScript,moduleManifest.modules.modernControls.comboScript,moduleManifest.modules.modernControls.listScript,moduleManifest.modules.modernControls.dateScript,moduleManifest.modules.modernControls.timeScript,moduleManifest.modules.modernControls.coreStylesheet,moduleManifest.modules.modernControls.script,moduleManifest.modules.modernControls.stylesheet].every(x=>moduleManifest.precache.includes(x)), 'Manifest precaches all shared controls assets.');
 
 assert.ok(!html.includes('id="scaleCodeSlicer" data-arya-list="devices"'), 'Scale slicer must not be a managed CRUD list.');
 assert.ok(listManagerCode.includes("key.startsWith('base-categories')||key==='fuel-types'"), 'Remove must cover both base category aliases.');
@@ -80,7 +80,7 @@ for (const item of pageModules) {
   assert.equal((pageCode.match(/<style\b/gi) || []).length, 0, item.page + ' must not contain inline styles.');
 }
 const controlsCode = fs.readFileSync(controlsJsPath, 'utf8');
-const coreCode = fs.readFileSync(coreJsPath, 'utf8');const textCode = fs.readFileSync(textJsPath, 'utf8');const coreCss = fs.readFileSync(coreCssPath, 'utf8');const appCss = fs.readFileSync(appCssPath, 'utf8');new Function(coreCode);new Function(textCode);
+const coreCode = fs.readFileSync(coreJsPath, 'utf8');const textCode = fs.readFileSync(textJsPath, 'utf8');const comboCode=fs.readFileSync(comboJsPath,'utf8');const listCode=fs.readFileSync(listJsPath,'utf8');const dateCode=fs.readFileSync(dateJsPath,'utf8');const timeCode=fs.readFileSync(timeJsPath,'utf8');const coreCss = fs.readFileSync(coreCssPath, 'utf8');const appCss = fs.readFileSync(appCssPath, 'utf8');new Function(coreCode);new Function(textCode);for(const code of [comboCode,listCode,dateCode,timeCode])new Function(code);
 const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
 assert.match(coreCode,/function createClearButton\(/);assert.match(coreCode,/function attachMessage\(/);assert.match(textCode,/function init\(el, options=\{\}\)/);assert.match(textCode,/function get\(el\)/);assert.match(textCode,/function set\(el,value\)/);assert.match(textCode,/function destroy\(el\)/);assert.doesNotMatch(controlsCode,/function enhanceText\(/);assert.match(controlsCode,/Core\.createClearButton/);assert.match(coreCss,/--arya-control-ink:/);
 new Function(coreCode);new Function(textCode);
@@ -172,27 +172,27 @@ assert.doesNotMatch(clientCode, /(?<![\w$.])(?:alert|confirm|prompt)\s*\(/, 'Nat
 
 assert.ok(textCode.includes('data-arya-add') && textCode.includes('arya:add'), 'ModernTextBox ShowAdd action is missing.');
 assert.ok(textCode.includes('function init(el, options={})'), 'Modern text input control is missing.');
-assert.ok(controlsCode.includes('function enhanceSelect('), 'Modern combo control is missing.');
-assert.ok(controlsCode.includes('function enhanceListBox('), 'Modern listbox control is missing.');
+assert.ok(comboCode.includes('function enhanceSelect('), 'Modern combo control is missing.');
+assert.ok(listCode.includes('function enhanceListBox(sel)'), 'Modern listbox control is missing.');
 assert.ok(textCode.includes('window.AryaControls.text') && textCode.includes('init,get,set,destroy'), 'Central text control registration is missing.');
 assert.ok(controlsCode.includes('registerControl("combo"'), 'Central combo control registration is missing.');
 assert.ok(controlsCode.includes('registerControl("listbox"'), 'Central listbox control registration is missing.');
 assert.ok(controlsCode.includes('registerControl("date"'), 'Central date control registration is missing.');
 assert.ok(controlsCode.includes('registerControl("time"'), 'Central time control registration is missing.');
-assert.ok(controlsCode.includes('function enhanceTime('), 'Shared time picker implementation is missing.');
-assert.ok(controlsCode.includes('["ساعت","دقیقه","ثانیه"]'), 'Custom time picker must support hours, minutes and seconds.');
+assert.ok(timeCode.includes('function enhanceTime('), 'Shared time picker implementation is missing.');
+assert.ok(timeCode.includes('["ساعت","دقیقه","ثانیه"]'), 'Custom time picker must support hours, minutes and seconds.');
 assert.ok(controlsCode.includes('arya-time-column'), 'Time picker must use the custom button-based spinner.');
 assert.ok(html.includes('data-arya-list="pellas"') && html.includes('data-arya-list="base-categories-id"') && html.includes('data-arya-list="fuel-types"') && html.includes('data-arya-list="devices"') && html.includes('data-arya-list="contractors"') && html.includes('data-arya-list="base-mappings"'), 'All editable list groups must be connected to the custom controls.');
 assert.ok(apiCode.includes('/fuel/types/manage') && apiCode.includes('/fuel/types/{id:int}/status'), 'Fuel type management API is incomplete.');
 assert.ok(apiCode.includes('AddPolicy("ManagerOrAdmin"') && apiCode.includes('RequireAuthorization("ManagerOrAdmin")'), 'Fuel type management endpoints must require Admin or Manager role.');
-assert.ok(controlsCode.includes('listProvider.load(managerKey);'), 'Managed controls must load the full option set.');
-assert.ok(controlsCode.includes('input.addEventListener("input",()=>{sync();if(!host.classList.contains("open")){open(true);return}render()});'), 'Combo search must filter rendered rows only, preserve the current selection and keep the first typed character.');
-assert.ok(controlsCode.includes('search.addEventListener("input",draw);'), 'ListBox search must filter rendered rows only.');
+assert.ok(comboCode.includes('listProvider.load(managerKey);'), 'Managed controls must load the full option set.');
+assert.ok(comboCode.includes('input.addEventListener("input",()=>{sync();if(!host.classList.contains("open")){open(true);return}render()});'), 'Combo search must filter rendered rows only, preserve the current selection and keep the first typed character.');
+assert.ok(listCode.includes('search.addEventListener("input",draw);'), 'ListBox search must filter rendered rows only.');
 assert.ok(apiCode.includes('startSeconds=input.StartTime.Value.Hour*3600') && apiCode.includes('endSeconds=input.EndTime.Value.Hour*3600'), 'Hour duration calculations must preserve seconds precision.');
 
-assert.ok(controlsCode.includes('listProvider.remove(managerKey,itemData)'), 'Combo/listbox CRUD actions are missing.');
+assert.ok(comboCode.includes('listProvider.remove(managerKey,itemData)') && listCode.includes('listProvider.remove(managerKey,managed)'), 'Combo/listbox CRUD actions are missing.');
 
-assert.ok(controlsCode.includes('function enhanceDate('), 'Shared date adapter is missing.');
+assert.ok(dateCode.includes('function enhanceDate('), 'Shared date adapter is missing.');
 assert.ok(controlsCode.includes('input[type=time]'), 'Time inputs are not routed through the shared registry.');
 assert.ok(textCode.includes('function validNationalCode('), 'Iranian national code validation is missing.');
 assert.ok(textCode.includes('el.setCustomValidity(error)'), 'Custom validation must block invalid form submissions.');
@@ -204,7 +204,7 @@ assert.match(html, /name="nationalId"[^>]*data-arya-mode="nationalCode"/, 'Contr
 
 assert.ok(controlsCode.includes('modules:()=>[...controlModules.keys()]'), 'Shared control registry API is missing.');
 assert.ok(controlsCode.includes('select[multiple]'), 'Modern multi-select controls are not registered.');
-assert.ok(controlsCode.includes('event.key==="ArrowDown"'), 'Modern combo keyboard navigation is missing.');
+assert.ok(comboCode.includes('event.key==="ArrowDown"'), 'Modern combo keyboard navigation is missing.');
 assert.ok(controlsCode.includes('new MutationObserver'), 'Dynamically created controls must also be enhanced.');
 assert.ok(coreCss.includes('arya-modern-field'), 'Modern text input styles are missing.');
 assert.ok(controlsCss.includes('arya-modern-combo'), 'Modern combo styles are missing.');
@@ -212,7 +212,7 @@ assert.ok(controlsCss.includes('arya-modern-listbox'), 'Modern listbox styles ar
 assert.ok(controlsCss.includes('arya-modern-time'), 'Modern time control styles are missing.');
 assert.ok(controlsCss.includes('arya-time-panel'), 'Time picker panel styles are missing.');
 assert.ok(coreCss.includes(':root[data-theme="dark"]') && coreCss.includes('--arya-control-bg'), 'Modern controls must follow Arya dark theme tokens.');
-assert.ok(controlsCode.includes('input.disabled=sel.disabled'), 'Combo disabled state must follow the native select.');
+assert.ok(comboCode.includes('input.disabled=sel.disabled'), 'Combo disabled state must follow the native select.');
 assert.ok(controlsCode.includes('data-arya-internal'), 'Internal picker controls must not be enhanced recursively.');
 assert.ok(controlsCode.includes('function normalizeControlText(') && controlsCode.includes('function scoreControlOption('), 'Persian-aware combo search and ranking are missing.');
 assert.ok(coreCode.includes('normalizeDigits=value') && coreCode.includes('n-0x660'), 'Arabic zero digit normalization is missing.');
@@ -221,8 +221,8 @@ assert.ok(textCode.includes('function jalaliDateIsValid('), 'Shamsi date validat
 assert.ok(coreCss.includes('height:40px') && coreCss.includes('align-items:center'), 'Reference-sized text controls are missing.');
 assert.ok(coreCss.includes('.arya-clear{') && coreCss.includes('position:static'), 'Clear button must stay in the field layout.');
 assert.ok(controlsCss.includes('.arya-modern-listbox .arya-listbox-option'), 'ListBox reference styles are incomplete.');
-assert.ok(controlsCode.includes('search.disabled=sel.disabled') && controlsCode.includes('item.disabled=sel.disabled||option.disabled'), 'ListBox disabled state must follow the native select and its options.');
-assert.ok(controlsCode.includes('normalizeControlText(search.value)'), 'ListBox search must normalize Persian and Arabic characters.');
+assert.ok(listCode.includes('search.disabled=sel.disabled') && listCode.includes('item.disabled=sel.disabled||option.disabled'), 'ListBox disabled state must follow the native select and its options.');
+assert.ok(listCode.includes('normalizeControlText(search.value)'), 'ListBox search must normalize Persian and Arabic characters.');
 assert.ok(controlsCss.includes('.arya-modern-listbox.disabled') && controlsCss.includes('.arya-modern-listbox.arya-invalid'), 'ListBox disabled and invalid styles are missing.');
 assert.ok(controlsCss.includes('.arya-modern-combo .arya-combo-input') && controlsCode.includes('input.setAttribute("role","combobox")'), 'Direct-search ComboBox presentation is missing.');
 assert.ok(controlsCode.includes(':not([data-arya-internal])'), 'Central registry must exclude internal control widgets.');

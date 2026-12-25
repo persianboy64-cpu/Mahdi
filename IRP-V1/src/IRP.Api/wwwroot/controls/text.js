@@ -69,6 +69,7 @@ function init(el, options={}){
  listen(el,"blur",()=>{if(mode==="money"&&el.value)el.value=digits(el.value).replace(/\B(?=(\d{3})+(?!\d))/g,",");validate();refresh()});
  listen(el,"focus",refresh);
  listen(clear,"click",()=>{el.value="";dispatch(el,"input");dispatch(el,"change");validate();el.focus();refresh()});
+ formatInput();
  refresh();
  const instance={get(){return el.value;},set(value){el.value=String(value??"");formatInput();refresh();validate();dispatch(el,"input");dispatch(el,"change");return el.value;},destroy(){controller.abort();host.replaceWith(el);message.remove();for(const n of [...el.getAttributeNames()])el.removeAttribute(n);for(const [n,v] of originalAttributes)el.setAttribute(n,v);instances.delete(el);}};
  instances.set(el,instance);return instance;

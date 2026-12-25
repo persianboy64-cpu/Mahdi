@@ -1,164 +1,1351 @@
 <!doctype html>
-<!-- وضعیت: صفحه جامع آزمایش ۹ کنترل مستقل آریا؛ هر کنترل تنظیم مستقل ارقام فارسی/لاتین دارد. از CSS اصلی کتابخانه استفاده می‌شود و ظاهر کنترل‌ها در این صفحه بازنویسی نمی‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. -->
+<!-- وضعیت: صفحه جامع عیب‌یابی ۹ کنترل؛ CSS و JavaScript دقیقاً از فایل‌های مرجع شاخه آزمایشی به‌صورت درون‌خطی قرار گرفته‌اند تا وابستگی به مسیرهای نسبی و بارگذاری فایل بیرونی حذف شود. فقط این صفحه آزمایش قابل تغییر است؛ تغییر کنترل‌ها نیازمند تأیید مالک پروژه است. -->
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f4f6f9">
-<title>آزمایش جامع کنترل‌های آریا</title>
-<link rel="stylesheet" href="../../src/IRP.Api/wwwroot/controls/controls.css">
-<link rel="stylesheet" href="../../src/IRP.Api/wwwroot/controls/controls-extended.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f6f9"><title>آزمایش جامع ۹ کنترل آریا</title>
 <style>
-/* فقط چیدمان صفحه آزمایش؛ هیچ selector یا ظاهر داخلی کنترل‌ها بازنویسی نشده است. */
-body{margin:0;padding:16px;background:#f4f6f9;color:#202938;font-family:Tahoma,Arial,sans-serif}
-main{width:min(100%,760px);margin:0 auto}
-h1{font-size:21px;margin:8px 0}
-h2{font-size:16px;margin:0 0 12px}
-p{font-size:13px;line-height:1.9;color:#596273}
-.card{margin:12px 0;padding:14px;border:1px solid #dce2e9;border-radius:12px;background:#fff}
-.field{display:grid;grid-template-columns:minmax(0,1fr) 145px;gap:10px;align-items:center;margin:10px 0}
-.field>input:not([type=checkbox]):not([type=radio]),.field>select,.field>button{max-width:100%;font:inherit}
-.field>label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.hint{font-size:12px;color:#667085}
-.status{padding:10px;border-radius:8px;background:#eef3f8;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.9}
-.status .pass{color:#087443}.status .fail{color:#b42318}
-.actions{display:flex;gap:8px;flex-wrap:wrap}
-.actions button{font:inherit;padding:8px 12px}
-@media(max-width:520px){body{padding:9px}.card{padding:11px}.field{grid-template-columns:minmax(0,1fr)}.field>select{width:100%}}
+/* وضعیت: استایل و توکن‌های پایه TextBox و پاک‌کننده به هسته مستقل منتقل شده‌اند؛ قوانین ویژه Combo/List/Date/Time در modern-controls-v2.css باقی می‌مانند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: استایل‌های مخصوص عملیات از کتابخانه مستقل جدا شده‌اند؛ این فایل فقط استایل کنترل‌های مشترک را نگه می‌دارد. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: C1 نهایی؛ چیدمان پایه TextBox فقط در یک بلوک تعریف شده است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: تنها چیدمان مجاز ModernTextBox؛ host فلکس، ورودی منعطف و پاک‌کننده بدون هم‌پوشانی. */
+.arya-modern-field{box-sizing:border-box;display:flex;align-items:center;position:relative;min-width:0;width:100%;height:40px;padding:0 4px;border:1px solid var(--arya-control-border,#d0d5dd);border-radius:8px;background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);font:inherit;transition:border-color .15s,box-shadow .15s}
+
+.arya-modern-field:focus-within{border-color:var(--arya-control-accent,#2563eb);box-shadow:0 0 0 1px color-mix(in srgb,var(--arya-control-accent,#2563eb) 18%,transparent)}
+
+/* وضعیت: ساختار ورودی TextBox در برابر CSS میزبان مقاوم است؛ مقادیر ظاهری مرجع حفظ می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-modern-field input:not([type=checkbox]):not([type=radio]){box-sizing:border-box!important;flex:1 1 0!important;width:0!important;min-width:0!important;max-width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:0 8px!important;border:0!important;border-radius:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:inherit!important;font:inherit!important;line-height:1.5!important}
+.arya-modern-field textarea{box-sizing:border-box;flex:1 1 0;width:0;min-width:0;max-width:100%;height:100%;min-height:0;margin:0;padding:0 8px;border:0;border-radius:0;outline:0;box-shadow:none;background:transparent;color:inherit;font:inherit;line-height:1.5}
+
+.arya-modern-field input:focus,.arya-modern-field textarea:focus{border:0;outline:0;box-shadow:none}
+
+.arya-modern-field input.ltr{direction:ltr;text-align:left}
+
+.arya-modern-field input[readonly],.arya-modern-field input:disabled,.arya-modern-field textarea:disabled{background:transparent;color:var(--arya-control-muted,#667085);opacity:.8}
+
+.arya-clear{
+ box-sizing:border-box!important;position:static!important;inset:auto!important;transform:none!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 30px!important;
+ width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;
+ margin:0!important;padding:0!important;border:1px solid transparent!important;border-radius:6px!important;
+ background:transparent!important;color:var(--arya-control-ink,#344054)!important;
+ font-family:inherit!important;font-size:18px!important;font-weight:400!important;line-height:1!important;cursor:pointer!important;
+}
+
+.arya-clear[hidden]{display:none!important}
+
+.arya-clear:hover:not(:disabled),.arya-clear:focus-visible{border-color:var(--arya-control-muted,#98a2b3)!important;background:var(--arya-control-soft,#f2f4f7)!important;outline:0!important}
+
+.arya-clear:disabled{opacity:.35!important;cursor:default!important}
+
+.arya-modern-field:has(textarea){height:auto;min-height:64px;align-items:stretch}
+
+.arya-modern-field.arya-invalid{border-color:#d92d20}
+
+
+:root{--arya-control-bg:#fff;--arya-control-ink:#344054;--arya-control-border:#d0d5dd;--arya-control-soft:#f2f4f7;--arya-control-muted:#667085;--arya-control-accent:#2563eb}
+
+:root[data-theme="dark"]{--arya-control-bg:var(--input-bg,#152235);--arya-control-ink:var(--ink,#e6edf7);--arya-control-border:var(--line,#344256);--arya-control-soft:var(--surface-soft,#202e42);--arya-control-muted:#9aa9bd;--arya-control-accent:var(--blue,#5b8cff)}
+
+.arya-modern-field.arya-invalid input{border-color:#d92d20}
+
+
+
+
+/* وضعیت: پیام خطای درون‌فرمی کنترل‌ها مطابق مرجع ModernControls؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-field-message{display:block!important;box-sizing:border-box!important;width:100%!important;min-height:18px!important;margin:0!important;padding:0 2px!important;color:#d92d20!important;font-size:12px!important;font-weight:400!important;line-height:18px!important;text-align:right!important;white-space:normal!important}
+
+.arya-field-message:empty{color:transparent!important}
+
+
+/* وضعیت: دکمه‌ی اختیاری افزودن در ModernTextBox مطابق ShowAdd در مرجع C#؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-modern-field .arya-text-add{flex:0 0 30px;width:30px;height:30px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--arya-control-ink);font:inherit;font-size:18px;cursor:pointer}
+
+.arya-modern-field .arya-text-add:hover:not(:disabled),.arya-modern-field .arya-text-add:focus-visible{border-color:var(--arya-control-muted);background:var(--arya-control-soft)}
+
+.arya-modern-field .arya-text-add:disabled{opacity:.35;cursor:default}
+
+/* وضعیت: S2.4 ـ بسته مستقل کنترل‌های آریا؛ بدون وابستگی به رجیستری برنامه. اصلاح سه ایراد DatePicker موبایل فقط در controls-extended.css انجام شده است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: اصلاح تداخل DatePicker نهایی؛ پاک‌کننده در جریان flex قرار می‌گیرد و روی دکمه بازکردن تقویم قرار نمی‌گیرد. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-date-host>.arya-clear[data-arya-clear-placement="overlay-left"]{position:static!important;inset:auto!important;top:auto!important;left:auto!important;right:auto!important;transform:none!important;z-index:auto!important;flex:0 0 30px!important;order:2!important}
+.arya-date-host>.arya-date-trigger{order:3!important}
+
+/* وضعیت: کتابخانه کنترل‌های اختصاصی ComboBox، ListBox، Date و Time؛ استایل‌های پایه TextBox و پاک‌کننده در controls/controls.css قرار دارند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+
+.arya-clear[data-arya-clear-placement="overlay-left"]{position:absolute!important;left:5px!important;right:auto!important;top:50%!important;transform:translateY(-50%)!important;z-index:2!important}
+.arya-modern-field textarea{height:auto;min-height:64px;padding:7px 8px;resize:vertical}
+
+.arya-modern-combo{display:block;position:relative;width:100%;min-width:0}
+.arya-modern-combo select{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:0!important;z-index:2!important;cursor:pointer!important;pointer-events:none!important}
+.arya-modern-combo .arya-combo-face{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:7px 12px;border:1px solid var(--arya-control-border,#d0d5dd);border-radius:8px;background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);cursor:pointer;text-align:right}
+.arya-modern-combo.open .arya-combo-face,.arya-modern-combo:focus-within .arya-combo-face{border-color:var(--arya-control-accent,#2563eb);box-shadow:0 0 0 2px #2563eb18}
+.arya-modern-combo .arya-combo-value{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arya-modern-combo .arya-combo-arrow{color:var(--arya-control-muted,#667085);font-size:12px}
+.arya-modern-combo .arya-combo-popup{display:none;position:absolute;z-index:10000;top:calc(100% + 4px);right:0;left:0;max-height:280px;overflow:auto;padding:5px;border:1px solid var(--arya-control-border,#d0d5dd);border-radius:9px;background:var(--arya-control-bg,#fff);box-shadow:0 12px 30px #15274620}
+.arya-modern-combo.open .arya-combo-popup{display:block}
+.arya-modern-combo .arya-combo-search{width:100%;min-height:34px;margin-bottom:5px;padding:6px 9px;border:1px solid var(--arya-control-border,#e4e7ec);border-radius:7px;outline:0}
+.arya-modern-combo .arya-combo-option{display:block;width:100%;padding:8px 10px;border:0;border-radius:6px;background:transparent;color:var(--arya-control-ink,#344054);text-align:right;cursor:pointer}
+.arya-modern-combo .arya-combo-option:hover,.arya-modern-combo .arya-combo-option[aria-selected=true]{background:var(--arya-control-soft,#f2f4f7)}
+.arya-modern-combo .arya-combo-option:disabled{opacity:.45;cursor:not-allowed}
+.arya-modern-combo .arya-combo-empty{padding:10px;color:var(--arya-control-muted,#667085);text-align:center}
+.arya-modern-combo .arya-combo-face:disabled{opacity:.55;cursor:not-allowed}
+.arya-modern-field textarea{min-height:76px;padding:9px 12px;resize:vertical}
+.arya-modern-field input[type=checkbox],.arya-modern-field input[type=radio],input[type=checkbox],input[type=radio]{appearance:none;-webkit-appearance:none;display:inline-grid;place-content:center;width:18px;height:18px;min-width:18px;min-height:18px;margin:0;border:1.5px solid #98a2b3;border-radius:4px;background:var(--arya-control-bg,#fff);accent-color:#2563eb;vertical-align:middle;cursor:pointer}
+input[type=radio]{border-radius:50%}
+input[type=checkbox]::before{content:"";width:9px;height:5px;border:solid #fff;border-width:0 0 2px 2px;transform:rotate(-45deg) scale(0);transform-origin:center;transition:transform .12s}
+input[type=radio]::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--arya-control-bg,#fff);transform:scale(0);transition:transform .12s}
+input[type=checkbox]:checked,input[type=radio]:checked{border-color:var(--arya-control-accent,#2563eb);background:#2563eb}
+input[type=checkbox]:checked::before,input[type=radio]:checked::before{transform:rotate(-45deg) scale(1)}
+input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.5;cursor:not-allowed}
+@media(prefers-reduced-motion:reduce){.arya-modern-field input,.arya-modern-combo .arya-combo-face{transition:none}}
+
+
+/* وضعیت: ماژول ListBox مرکزی؛ ظاهر و رفتار تمام فهرست‌های چندانتخابی از اینجا کنترل می‌شود. */
+.arya-modern-listbox{display:block;width:100%;min-width:0;padding:7px;border:1px solid var(--arya-control-border,#d0d5dd);border-radius:8px;background:var(--arya-control-bg,#fff)}
+.arya-modern-listbox>select{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+.arya-modern-listbox .arya-listbox-search{display:block;width:100%;min-height:36px;margin-bottom:6px;padding:7px 10px;border:1px solid var(--arya-control-border,#e4e7ec);border-radius:7px;background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);outline:0}
+.arya-modern-listbox .arya-listbox-search:focus{border-color:var(--arya-control-accent,#2563eb);box-shadow:0 0 0 2px #2563eb18}
+.arya-modern-listbox .arya-listbox-options{display:grid;gap:2px;max-height:240px;overflow:auto}
+.arya-modern-listbox .arya-listbox-option{display:flex;align-items:center;gap:9px;width:100%;min-height:36px;padding:6px 9px;border:0;border-radius:6px;background:transparent;color:var(--arya-control-ink,#344054);text-align:right;cursor:pointer}
+.arya-modern-listbox .arya-listbox-option:hover{background:var(--arya-control-soft,#f2f4f7)}
+.arya-modern-listbox .arya-listbox-option[aria-selected=true]{background:color-mix(in srgb,var(--arya-control-accent,#2563eb) 10%,var(--arya-control-bg,#fff));color:var(--arya-control-accent,#2563eb)}
+.arya-modern-listbox .arya-listbox-option:disabled{opacity:.45;cursor:not-allowed}
+.arya-modern-listbox .arya-listbox-check{display:inline-grid;place-items:center;flex:none;width:17px;height:17px;border:1px solid var(--arya-control-muted,#98a2b3);border-radius:4px;background:var(--arya-control-bg,#fff)}
+.arya-modern-listbox .arya-listbox-option[aria-selected=true] .arya-listbox-check{border-color:var(--arya-control-accent,#2563eb);background:#2563eb}
+.arya-modern-listbox .arya-listbox-option[aria-selected=true] .arya-listbox-check:after{content:"";width:8px;height:4px;border:solid #fff;border-width:0 0 2px 2px;transform:rotate(-45deg);margin-top:-2px}
+.arya-modern-listbox .arya-listbox-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arya-modern-listbox .arya-listbox-empty{padding:12px;text-align:center;color:var(--arya-control-muted,#667085);font-size:12px}
+
+/* وضعیت: ماژول مشترک انتخاب ساعت؛ ترتیب LTR، برچسب‌های فارسی و ثانیه‌ها در این بخش کنترل می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-modern-time{position:relative;display:flex;align-items:center;gap:5px;width:100%;min-width:0}
+.arya-modern-time>input[type=time]{flex:1;min-width:0;min-height:38px;padding:7px 10px;border:1px solid var(--arya-control-border,#d0d5dd);border-radius:8px;background:var(--input-bg,#fff);color:var(--ink,#344054);font:inherit;direction:ltr}
+.arya-modern-time>input[type=time]:focus{outline:0;border-color:var(--arya-control-accent,#2563eb);box-shadow:0 0 0 2px #2563eb18}
+.arya-time-trigger{display:grid;place-items:center;flex:none;width:36px;height:36px;border:1px solid var(--line,#d0d5dd);border-radius:8px;background:var(--surface-soft,#f2f4f7);color:var(--primary,#2563eb);font-size:20px;cursor:pointer}
+.arya-time-panel{position:absolute;z-index:1100;inset-inline-end:0;top:calc(100% + 6px);display:flex;align-items:center;gap:6px;padding:9px;border:1px solid var(--line,#d0d5dd);border-radius:9px;background:var(--surface,#fff);color:var(--ink,#344054);box-shadow:0 12px 30px #10182826;direction:ltr}
+.arya-time-panel[hidden]{display:none}
+.arya-time-panel select{width:62px;min-height:36px;padding:5px;border:1px solid var(--line,#d0d5dd);border-radius:6px;background:var(--input-bg,#fff);color:inherit;font:inherit;text-align:center}
+.arya-time-panel>span{font-weight:700}
+.arya-time-panel .arya-time-accept{min-height:36px;padding:0 12px;border:0;border-radius:6px;background:var(--primary,#2563eb);color:#fff;font:inherit;cursor:pointer}
+.arya-modern-time:has(input:disabled) .arya-time-trigger{opacity:.45;cursor:not-allowed}
+
+
+/* وضعیت: اصلاح هم‌ترازی و ظاهر کنترل‌ها بر مبنای نمونه controls.html؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* TextBox: same compact field geometry as the approved controls reference. */
+
+
+/* ComboBox: compact face, searchable popup and reference-matched focus states. */
+.arya-modern-combo{display:block;position:relative;width:100%;min-width:0}
+.arya-modern-combo .arya-combo-face{
+ display:flex;align-items:center;gap:8px;width:100%;height:40px;min-height:40px;padding:0 8px;
+ border:1px solid var(--arya-control-border,#d0d5dd);border-radius:8px;
+ background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);
+ font:inherit;text-align:right;cursor:pointer;
+}
+.arya-modern-combo .arya-combo-face:focus-visible,.arya-modern-combo.open .arya-combo-face{
+ outline:0;border-color:var(--arya-control-accent,#2563eb);
+ box-shadow:0 0 0 1px color-mix(in srgb,var(--arya-control-accent,#2563eb) 18%,transparent);
+}
+.arya-modern-combo .arya-combo-face:disabled{opacity:.55;cursor:not-allowed}
+.arya-modern-combo .arya-combo-popup{
+ top:calc(100% + 4px);max-height:260px;padding:5px;border-radius:8px;
+ border-color:var(--arya-control-border,#d0d5dd);background:var(--arya-control-bg,#fff);
+ box-shadow:0 12px 30px #15274620;
+}
+.arya-modern-combo .arya-combo-search{
+ display:block;width:100%;height:36px;min-height:36px;margin:0 0 5px;padding:6px 9px;
+ border:1px solid var(--arya-control-border,#d0d5dd);border-radius:7px;
+ background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);font:inherit;outline:0;
+}
+.arya-modern-combo .arya-combo-search:focus{border-color:var(--arya-control-accent,#2563eb);box-shadow:0 0 0 1px color-mix(in srgb,var(--arya-control-accent,#2563eb) 18%,transparent)}
+.arya-modern-combo .arya-combo-option{min-height:34px;padding:7px 9px;border-radius:6px;font:inherit}
+.arya-modern-combo .arya-combo-option:hover,.arya-modern-combo .arya-combo-option:focus-visible,
+.arya-modern-combo .arya-combo-option[aria-selected=true]{outline:0;background:var(--arya-control-soft,#f2f4f7)}
+.arya-modern-combo .arya-combo-empty{padding:10px;color:var(--arya-control-muted,#667085);font-size:12px;text-align:center}
+
+/* ListBox: same compact panel and selectable rows as the approved reference. */
+.arya-modern-listbox{
+ display:block;width:100%;min-width:0;padding:7px;border:1px solid var(--arya-control-border,#d0d5dd);
+ border-radius:8px;background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);
+}
+.arya-modern-listbox .arya-listbox-search{
+ display:block;width:100%;height:36px;min-height:36px;margin:0 0 6px;padding:7px 10px;
+ border:1px solid var(--arya-control-border,#d0d5dd);border-radius:7px;
+ background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);font:inherit;outline:0;
+}
+.arya-modern-listbox .arya-listbox-search:focus{border-color:var(--arya-control-accent,#2563eb);box-shadow:0 0 0 1px color-mix(in srgb,var(--arya-control-accent,#2563eb) 18%,transparent)}
+.arya-modern-listbox .arya-listbox-options{display:grid;gap:2px;max-height:212px;overflow:auto}
+.arya-modern-listbox .arya-listbox-option{
+ display:flex;align-items:center;gap:8px;width:100%;min-height:34px;padding:5px 8px;
+ border:0;border-radius:6px;background:transparent;color:var(--arya-control-ink,#344054);
+ font:inherit;text-align:right;cursor:pointer;
+}
+.arya-modern-listbox .arya-listbox-option:hover,.arya-modern-listbox .arya-listbox-option:focus-visible{
+ outline:0;background:var(--arya-control-soft,#f2f4f7);
+}
+.arya-modern-listbox .arya-listbox-option[aria-selected=true]{
+ background:color-mix(in srgb,var(--arya-control-accent,#2563eb) 10%,var(--arya-control-bg,#fff));
+ color:var(--arya-control-accent,#2563eb);
+}
+.arya-modern-listbox .arya-listbox-option:disabled{opacity:.45;cursor:not-allowed}
+.arya-modern-listbox .arya-listbox-empty{padding:12px;text-align:center;color:var(--arya-control-muted,#667085);font-size:12px}
+
+/* Keep disabled and read-only states legible in both light and dark themes. */
+:root[data-theme="dark"] .arya-modern-field input[readonly],
+:root[data-theme="dark"] .arya-modern-field input:disabled,
+:root[data-theme="dark"] .arya-modern-field textarea:disabled{color:var(--arya-control-muted,#9aa9bd)}
+
+/* ComboBox: preserve the prior direct-search field while using the central modern control module. */
+.arya-modern-combo .arya-combo-input{
+ display:block;width:100%;height:40px;min-height:40px;padding:0 10px;
+ border:1px solid var(--arya-control-border,#d0d5dd);border-radius:8px;
+ background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);
+ font:inherit;text-align:right;direction:rtl;outline:0;
+}
+.arya-modern-combo .arya-combo-input:focus,
+.arya-modern-combo.open .arya-combo-input{
+ border-color:var(--arya-control-accent,#2563eb);
+ box-shadow:0 0 0 1px color-mix(in srgb,var(--arya-control-accent,#2563eb) 18%,transparent);
+}
+.arya-modern-combo .arya-combo-input:disabled{opacity:.55;cursor:not-allowed}
+.arya-modern-combo .arya-combo-popup{
+ top:calc(100% + 4px);max-height:250px;padding:5px;border-radius:8px;
+ border-color:var(--arya-control-border,#d0d5dd);background:var(--arya-control-bg,#fff);
+ box-shadow:0 12px 30px #15274620;
+}
+.arya-modern-combo .arya-combo-option{
+ display:block;width:100%;min-height:34px;padding:7px 9px;border:0;border-radius:6px;
+ background:transparent;color:var(--arya-control-ink,#344054);font:inherit;text-align:right;cursor:pointer;
+}
+.arya-modern-combo .arya-combo-option:hover,
+.arya-modern-combo .arya-combo-option:focus-visible,
+.arya-modern-combo .arya-combo-option.active,
+.arya-modern-combo .arya-combo-option[aria-selected=true]{
+ outline:0;background:var(--arya-control-soft,#f2f4f7);
+}
+.arya-modern-combo .arya-combo-empty{padding:10px;color:var(--arya-control-muted,#667085);font-size:12px;text-align:center}
+.arya-modern-combo.arya-invalid .arya-combo-input{border-color:#d92d20}
+
+/* ListBox disabled and invalid states follow the native select constraints. */
+.arya-modern-listbox.disabled{opacity:.68}
+.arya-modern-listbox.disabled .arya-listbox-search{cursor:not-allowed}
+.arya-modern-listbox.disabled .arya-listbox-option{cursor:not-allowed}
+.arya-modern-listbox.arya-invalid{border-color:#d92d20}
+
+/* وضعیت: اکشن‌های CRUD کنترل‌های کمبو و لیست‌باکس آریا؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-combo-row,.arya-listbox-row{display:flex;align-items:center;gap:3px;min-width:0}
+.arya-combo-row .arya-combo-option,.arya-listbox-row .arya-listbox-option{flex:1;min-width:0;text-align:right}
+.arya-list-action{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;min-height:28px;padding:0;border:1px solid var(--arya-control-border,#d0d5dd);border-radius:7px;background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);font:inherit;line-height:1;cursor:pointer}
+.arya-list-action:hover{border-color:var(--arya-control-accent,#2563eb);background:var(--arya-control-soft,#f2f4f7)}
+.arya-list-add{width:100%;height:32px;margin:0 0 5px;border-style:dashed;color:var(--arya-control-accent,#2563eb);font-size:18px}
+.arya-list-edit{color:var(--arya-control-accent,#2563eb)}
+.arya-list-delete{color:#d92d20}
+.arya-list-restore{color:#039855}
+.arya-modern-time .arya-time-panel{grid-template-columns:repeat(5,minmax(28px,1fr)) auto;direction:ltr}
+.arya-modern-time .arya-time-panel select{min-width:0;width:100%;height:34px;padding:2px;border:1px solid var(--arya-control-border,#d0d5dd);border-radius:6px;background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);font:inherit}
+.arya-modern-time .arya-time-panel .arya-time-accept{grid-column:1/-1}
+
+/* وضعیت: پوسته یکپارچه دکمه، گزینه‌های تیک‌دار و انتخاب فایل؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-modern-button{font:inherit;transition:background-color .15s,border-color .15s,box-shadow .15s}
+button.arya-modern-button.arya-styled{border:1px solid var(--arya-control-border,#d0d5dd);border-radius:8px;background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);padding:7px 12px;cursor:pointer}
+button.arya-modern-button.arya-styled:hover:not(:disabled),button.arya-modern-button.arya-styled:focus-visible{border-color:var(--arya-control-accent,#2563eb);background:var(--arya-control-soft,#f2f4f7);outline:0}
+button.arya-modern-button:disabled{opacity:.5;cursor:not-allowed}
+input.arya-modern-choice{appearance:none;-webkit-appearance:none;display:inline-grid;place-content:center;width:18px;height:18px;min-width:18px;min-height:18px;margin:0 2px;vertical-align:middle;border:1.5px solid var(--arya-control-border,#98a2b3);border-radius:4px;background:var(--arya-control-bg,#fff);cursor:pointer}
+input.arya-modern-choice[type=radio]{border-radius:50%}
+input.arya-modern-choice[type=checkbox]::before{content:"";width:9px;height:5px;border:solid #fff;border-width:0 0 2px 2px;transform:rotate(-45deg) scale(0)}
+input.arya-modern-choice[type=radio]::before{content:"";width:8px;height:8px;border-radius:50%;background:#fff;transform:scale(0)}
+input.arya-modern-choice:checked{border-color:var(--arya-control-accent,#2563eb);background:var(--arya-control-accent,#2563eb)}
+input.arya-modern-choice:checked::before{transform:rotate(-45deg) scale(1)}
+input.arya-modern-choice[type=radio]:checked::before{transform:scale(1)}
+input.arya-modern-choice:focus-visible{outline:2px solid color-mix(in srgb,var(--arya-control-accent,#2563eb) 35%,transparent);outline-offset:2px}
+input.arya-modern-choice:disabled{opacity:.5;cursor:not-allowed}
+.arya-modern-file{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0}
+.arya-modern-file>input[type=file]{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;overflow:hidden!important;pointer-events:none!important}
+.arya-modern-file .arya-file-trigger{flex:none}
+.arya-modern-file .arya-file-name{min-width:0;color:var(--arya-control-muted,#667085);font-size:12px;overflow-wrap:anywhere}
+.arya-modern-file.disabled{opacity:.55}
+/* وضعیت: پنجره گفت‌وگوی سفارشی آریا؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-custom-dialog{width:min(440px,calc(100vw - 28px));max-width:calc(100vw - 28px);padding:0;border:1px solid var(--arya-control-border,#d0d5dd);border-radius:14px;background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);box-shadow:0 24px 70px #10182845}
+.arya-custom-dialog::backdrop{background:#10182880;backdrop-filter:blur(2px)}
+.arya-dialog-card{display:grid;gap:16px;padding:20px}
+.arya-dialog-message{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9}
+.arya-dialog-input{width:100%;min-height:42px;padding:8px 11px;border:1px solid var(--arya-control-border,#d0d5dd);border-radius:8px;background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);font:inherit;direction:auto}
+.arya-dialog-input:focus{outline:0;border-color:var(--arya-control-accent,#2563eb);box-shadow:0 0 0 3px color-mix(in srgb,var(--arya-control-accent,#2563eb) 15%,transparent)}
+.arya-dialog-actions{display:flex;justify-content:flex-start;gap:8px}
+.arya-dialog-actions button{min-width:76px;padding:8px 14px;border:1px solid var(--arya-control-border,#d0d5dd);border-radius:8px;background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);font:inherit;cursor:pointer}
+.arya-dialog-actions .arya-dialog-ok{border-color:var(--arya-control-accent,#2563eb);background:var(--arya-control-accent,#2563eb);color:#fff}
+.arya-dialog-actions button:focus-visible{outline:2px solid var(--arya-control-accent,#2563eb);outline-offset:2px}
+
+
+/* وضعیت: پوسته نهایی کنترل‌های آریا بر اساس نمونه تأییدشده ModernControls؛
+   کنترل‌های نمایشی پیش‌فرض مرورگر مجاز نیستند. تغییر این بخش نیازمند تأیید مالک پروژه است. */
+/* Override legacy form rules: the modern control shell owns all visible geometry. */
+.irp-form-base .field .arya-modern-combo{display:block!important;position:relative!important;width:100%!important;min-width:0!important}
+.irp-form-base .field .arya-modern-combo .arya-combo-input{
+ box-sizing:border-box!important;display:block!important;width:100%!important;max-width:100%!important;height:40px!important;min-height:40px!important;margin:0!important;padding:0 38px 0 38px!important;
+ border:1px solid var(--arya-control-border,#d0d5dd)!important;border-radius:8px!important;background:var(--arya-control-bg,#fff)!important;
+ color:var(--arya-control-ink,#344054)!important;font:inherit!important;font-size:13px!important;line-height:1.5!important;text-align:right!important;direction:rtl!important;outline:0!important;box-shadow:none!important;
+}
+.irp-form-base .field .arya-modern-combo .arya-combo-input:focus,
+.irp-form-base .field .arya-modern-combo.open .arya-combo-input{border-color:var(--arya-control-accent,#2563eb)!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--arya-control-accent,#2563eb) 18%,transparent)!important}
+.irp-form-base .field .arya-modern-combo .arya-combo-popup{z-index:10000!important;top:calc(100% + 4px)!important;right:0!important;left:0!important;max-height:250px!important;overflow:auto!important;padding:5px!important;border:1px solid var(--arya-control-border,#d0d5dd)!important;border-radius:8px!important;background:var(--arya-control-bg,#fff)!important;box-shadow:0 12px 30px #15274620!important}
+.irp-form-base .field .arya-modern-listbox{box-sizing:border-box!important;width:100%!important;min-width:0!important;padding:7px!important;border:1px solid var(--arya-control-border,#d0d5dd)!important;border-radius:8px!important;background:var(--arya-control-bg,#fff)!important;color:var(--arya-control-ink,#344054)!important}
+.irp-form-base .field .arya-modern-listbox .arya-listbox-search{box-sizing:border-box!important;width:100%!important;height:40px!important;min-height:40px!important;margin:0 0 6px!important;padding:0 38px!important;border:1px solid var(--arya-control-border,#d0d5dd)!important;border-radius:8px!important;background:var(--arya-control-bg,#fff)!important;color:var(--arya-control-ink,#344054)!important;font:inherit!important;box-shadow:none!important}
+.irp-form-base .field .arya-modern-listbox .arya-listbox-options{max-height:212px!important;overflow:auto!important}
+.irp-form-base .field .arya-modern-time{position:relative!important;display:block!important;width:100%!important;min-width:0!important}
+.irp-form-base .field .arya-modern-time .arya-modern-field{height:40px!important;min-height:40px!important}
+.irp-form-base .field .arya-modern-time .arya-modern-field input{direction:ltr!important;text-align:left!important}
+.arya-modern-time .arya-time-trigger{display:grid!important;place-items:center!important;flex:0 0 30px!important;width:30px!important;height:30px!important;min-height:30px!important;margin:0!important;padding:0!important;border:1px solid transparent!important;border-radius:6px!important;background:transparent!important;color:var(--arya-control-ink,#344054)!important;font-size:19px!important;line-height:1!important;cursor:pointer!important}
+.arya-modern-time .arya-time-trigger:hover:not(:disabled),.arya-modern-time .arya-time-trigger:focus-visible{border-color:var(--arya-control-muted,#98a2b3)!important;background:var(--arya-control-soft,#f2f4f7)!important}
+.arya-modern-time .arya-time-trigger:disabled{opacity:.35!important;cursor:not-allowed!important}
+.arya-time-panel{
+ position:absolute!important;z-index:11000!important;inset-inline-end:0!important;top:calc(100% + 6px)!important;display:flex!important;align-items:center!important;gap:6px!important;
+ direction:ltr!important;
+ width:max-content!important;max-width:min(100%,340px)!important;padding:8px!important;border:1px solid var(--arya-control-border,#d0d5dd)!important;border-radius:8px!important;
+ background:var(--arya-control-bg,#fff)!important;color:var(--arya-control-ink,#344054)!important;box-shadow:0 12px 30px #10182826!important;direction:ltr!important;
+}
+.arya-time-panel[hidden]{display:none!important}
+.arya-time-column{display:grid!important;grid-template-rows:18px 28px 38px 28px!important;gap:3px!important;width:52px!important;text-align:center!important;direction:ltr!important}
+.arya-time-label{display:block!important;direction:rtl!important;white-space:nowrap!important;color:var(--arya-control-muted,#667085)!important;font-size:10px!important;font-weight:600!important;line-height:18px!important;text-align:center!important}
+.arya-time-step{display:grid!important;place-items:center!important;width:100%!important;min-width:0!important;min-height:28px!important;padding:0 4px!important;border:1px solid transparent!important;border-radius:6px!important;background:transparent!important;color:inherit!important;font:inherit!important;cursor:pointer!important}
+.arya-time-step:hover,.arya-time-step:focus-visible{border-color:var(--arya-control-muted,#98a2b3)!important;background:var(--arya-control-soft,#f2f4f7)!important;outline:0!important}
+.arya-time-column output{display:grid!important;place-items:center!important;border:1px solid var(--arya-control-border,#d0d5dd)!important;border-radius:6px!important;background:var(--arya-control-bg,#fff)!important;font-variant-numeric:tabular-nums!important;font-size:15px!important}
+.arya-time-panel .arya-time-accept{min-width:62px!important;min-height:38px!important;padding:0 10px!important;border:0!important;border-radius:6px!important;background:var(--arya-control-accent,#2563eb)!important;color:#fff!important;font:inherit!important;cursor:pointer!important}
+.irp-form-base .field .arya-modern-time .arya-time-panel button{min-height:28px!important;padding:0 4px!important;font-size:12px!important}
+.irp-form-base .field .arya-modern-time .arya-time-panel .arya-time-accept{min-height:38px!important;padding:0 10px!important}
+.irp-form-base .field .date-control{height:40px!important;min-height:40px!important;padding:0 4px!important;border:1px solid var(--arya-control-border,#d0d5dd)!important;border-radius:8px!important;background:var(--arya-control-bg,#fff)!important}
+.irp-form-base .field .date-control .date-display{height:38px!important;min-height:38px!important;padding:0 38px!important;background:transparent!important;color:var(--arya-control-ink,#344054)!important;font:inherit!important;font-size:13px!important}
+.arya-modern-listbox .arya-listbox-row,.arya-modern-combo .arya-combo-row{display:flex!important;align-items:center!important;gap:3px!important;min-width:0!important}
+.arya-modern-listbox .arya-listbox-row .arya-listbox-option,.arya-modern-combo .arya-combo-row .arya-combo-option{flex:1!important;min-width:0!important}
+.arya-modern-listbox .arya-list-action,.arya-modern-combo .arya-list-action{display:grid!important;place-items:center!important;flex:0 0 28px!important;width:28px!important;height:28px!important;min-height:28px!important;padding:0!important;border:1px solid transparent!important;border-radius:6px!important;background:transparent!important;color:var(--arya-control-ink,#344054)!important;font:inherit!important;line-height:1!important;cursor:pointer!important;visibility:hidden}
+.arya-modern-listbox .arya-listbox-row:hover .arya-list-action,.arya-modern-listbox .arya-listbox-row:focus-within .arya-list-action,
+.arya-modern-combo .arya-combo-row:hover .arya-list-action,.arya-modern-combo .arya-combo-row:focus-within .arya-list-action{visibility:visible}
+.arya-modern-listbox .arya-list-action:hover,.arya-modern-combo .arya-list-action:hover{border-color:var(--arya-control-muted,#98a2b3)!important;background:var(--arya-control-soft,#f2f4f7)!important}
+.arya-modern-listbox .arya-list-add,.arya-modern-combo .arya-list-add{visibility:visible!important}
+.arya-modern-combo .arya-combo-option,.arya-modern-listbox .arya-listbox-option{font:inherit!important}
+@media(pointer:coarse){.arya-time-column{width:54px!important;grid-template-rows:36px 44px 36px!important}.arya-time-step{min-height:36px!important;font-size:18px!important}}
+
+
+
+/* وضعیت: نوار ورودی ComboBox و ListBox مطابق نمونه تأییدشده؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-control-entry{
+ display:flex!important;align-items:center!important;gap:2px!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;
+ padding:0 4px!important;border:1px solid var(--arya-control-border,#d0d5dd)!important;border-radius:8px!important;background:var(--arya-control-bg,#fff)!important;color:var(--arya-control-ink,#344054)!important;
+}
+.arya-control-entry:focus-within{border-color:var(--arya-control-accent,#2563eb)!important}
+.arya-control-entry input.arya-combo-input,.arya-control-entry input.arya-listbox-search{
+ display:block!important;flex:1 1 auto!important;box-sizing:border-box!important;width:auto!important;min-width:0!important;max-width:none!important;height:100%!important;min-height:0!important;
+ margin:0!important;padding:0 8px!important;border:0!important;border-radius:0!important;outline:0!important;background:transparent!important;color:inherit!important;
+ font:inherit!important;font-size:13px!important;line-height:1.5!important;box-shadow:none!important;
+}
+.arya-control-entry input.arya-combo-input{text-align:right!important;direction:rtl!important}
+.arya-control-entry input.arya-listbox-search{text-align:right!important;direction:rtl!important}
+.arya-control-entry .arya-control-add{
+ display:grid!important;place-items:center!important;flex:0 0 30px!important;width:30px!important;height:30px!important;min-height:30px!important;min-width:30px!important;
+ margin:0!important;padding:0!important;border:1px solid transparent!important;border-radius:6px!important;background:transparent!important;color:var(--arya-control-ink,#344054)!important;
+ font:inherit!important;font-size:18px!important;line-height:1!important;cursor:pointer!important;
+}
+.arya-control-entry .arya-control-add:hover:not(:disabled),.arya-control-entry .arya-control-add:focus-visible{border-color:var(--arya-control-muted,#98a2b3)!important;background:var(--arya-control-soft,#f2f4f7)!important;outline:0!important}
+.arya-control-entry .arya-control-add:disabled{opacity:.35!important;cursor:default!important}
+.arya-control-entry .arya-control-add{color:var(--arya-control-accent,#2563eb)!important}
+.arya-control-entry .arya-control-add[hidden]{display:none!important}
+.arya-modern-combo select,.arya-modern-listbox>select{position:absolute!important;width:1px!important;height:1px!important;min-width:1px!important;min-height:1px!important;opacity:0!important;overflow:hidden!important;pointer-events:none!important;clip-path:inset(50%)!important}
+.arya-modern-combo .arya-combo-popup{padding:4px!important}
+.arya-modern-combo .arya-combo-row{min-height:34px!important}
+.arya-modern-combo .arya-combo-option{min-height:34px!important;padding:5px 8px!important;border:0!important;border-radius:6px!important;background:transparent!important;color:var(--arya-control-ink,#344054)!important;font:inherit!important;text-align:right!important}
+.arya-modern-combo .arya-combo-option:hover,.arya-modern-combo .arya-combo-option.active,.arya-modern-combo .arya-combo-option[aria-selected=true]{background:var(--arya-control-soft,#f2f4f7)!important}
+.arya-modern-listbox .arya-listbox-options{display:grid!important;gap:2px!important;max-height:212px!important;overflow:auto!important}
+.arya-modern-listbox .arya-listbox-row{min-height:34px!important}
+.arya-modern-listbox .arya-listbox-option{min-height:34px!important;padding:0 8px!important;border:0!important;border-radius:6px!important;background:transparent!important;color:var(--arya-control-ink,#344054)!important;font:inherit!important;text-align:right!important}
+.arya-modern-listbox .arya-listbox-option:hover,.arya-modern-listbox .arya-listbox-option:focus-visible{background:var(--arya-control-soft,#f2f4f7)!important;outline:0!important}
+.arya-modern-listbox .arya-listbox-option[aria-selected=true]{background:color-mix(in srgb,var(--arya-control-accent,#2563eb) 10%,var(--arya-control-bg,#fff))!important;color:var(--arya-control-accent,#2563eb)!important}
+
+
+/* وضعیت: دکمه پاک‌کردن تاریخ شمسی مطابق TextBox مرجع؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.date-control .date-display{padding:0 36px!important}
+.arya-modern-combo.arya-invalid .arya-control-entry,.arya-modern-listbox.arya-invalid .arya-control-entry,
+.arya-modern-time.arya-invalid .arya-modern-field,.date-control.arya-invalid{border-color:#d92d20!important}
+.arya-modern-combo.arya-invalid .arya-control-entry:focus-within,.arya-modern-listbox.arya-invalid .arya-control-entry:focus-within{box-shadow:0 0 0 1px #d92d2026!important}
+.arya-modern-listbox.arya-invalid{border-color:#d92d20!important}
+
+
+/* وضعیت: تثبیت اندازه و چیدمان کنترل‌های سفارشی در فرم‌های واکنش‌گرا؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.field>.arya-modern-combo,.field>.arya-modern-listbox,.field>.arya-modern-time,.field>.arya-modern-file{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.field .arya-modern-field input,.field .arya-modern-time input,.field .arya-modern-combo .arya-combo-input,.field .arya-modern-listbox .arya-listbox-search{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.field>.arya-modern-combo .arya-control-entry,.field>.arya-modern-listbox .arya-control-entry{width:100%;min-width:0}
+.toolbar>.arya-modern-combo,.toolbar>.arya-modern-field,.toolbar>.arya-modern-time{width:auto;min-width:150px;max-width:min(260px,100%);flex:0 1 220px}
+.arya-modern-combo .arya-combo-popup,.arya-modern-listbox .arya-listbox-options,.arya-modern-time .arya-time-panel{max-width:100%;overscroll-behavior:contain}
+.arya-modern-field input,.arya-modern-field textarea,.arya-modern-combo .arya-combo-input,.arya-modern-listbox .arya-listbox-search,.arya-modern-time input{min-width:0}
+
+
+/* وضعیت: تثبیت نهایی چیدمان کنترل‌ها در فرم‌ها؛ تأیید اصلاحات ۱۴۰۵/۱۰/۰۲. */
+.field>.arya-modern-time{
+ display:flex!important;align-items:center!important;box-sizing:border-box!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;height:40px!important;min-height:40px!important;
+}
+.field>.arya-modern-time>.arya-modern-field{
+ display:flex!important;align-items:center!important;flex:1 1 auto!important;
+ width:auto!important;min-width:0!important;height:40px!important;min-height:40px!important;
+}
+.field>.arya-modern-time>.arya-modern-field input:not([type=checkbox]):not([type=radio]){
+ flex:1 1 0!important;width:0!important;min-width:0!important;max-width:none!important;
+}
+.field>.arya-modern-combo,.field>.arya-modern-listbox,.field>.arya-modern-file{
+ display:block!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;
+}
+.field>.arya-modern-combo .arya-control-entry,.field>.arya-modern-listbox .arya-control-entry{
+ display:flex!important;align-items:center!important;box-sizing:border-box!important;
+ width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;
+}
+.field>.arya-modern-combo .arya-combo-input,.field>.arya-modern-listbox .arya-listbox-search{
+ flex:1 1 0!important;width:0!important;min-width:0!important;max-width:none!important;height:100%!important;
+}
+.field>.arya-modern-listbox .arya-listbox-options{max-height:212px!important}
+.field>.arya-modern-field input:disabled,.field>.arya-modern-field input[readonly],
+.field>.arya-modern-field textarea:disabled{opacity:.8!important}
+@media(max-width:620px){
+ .field>.arya-modern-field,.field>.arya-modern-time,
+ .field>.arya-modern-combo .arya-control-entry,.field>.arya-modern-listbox .arya-control-entry{
+  min-height:40px!important;
+ }
+}
+
+
+
+/* وضعیت: ابعاد پایه کنترل‌ها با ModernControls.cs هماهنگ شده؛ چیدمان چهارردیفی فرم دسکتاپ در index.html پیاده‌سازی شده است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* اندازه‌های مرجع C#: ارتفاع ورودی ۳۸px و ارتفاع هر ردیف فهرست ۳۴px. */
+.arya-control-entry{height:38px!important;min-height:38px!important;border-radius:8px!important}
+.field>.arya-modern-combo .arya-control-entry,.field>.arya-modern-listbox .arya-control-entry{height:38px!important;min-height:38px!important}
+.arya-modern-time{height:38px!important;min-height:38px!important}
+.arya-modern-time>.arya-modern-field{height:38px!important;min-height:38px!important}
+.arya-modern-time>input[type=time]{min-height:38px!important}
+
+/* وضعیت: ارتفاع کنترل تاریخ نیز با ModernTextBox مرجع یکسان شد؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.field>.date-control{height:38px!important;min-height:38px!important;padding:0 4px!important}
+.field>.date-control .date-display{height:36px!important;min-height:36px!important}
+.arya-modern-combo.arya-v2-combo{position:relative;display:block;width:100%;min-width:0}
+.arya-v2-combo-field{display:flex;align-items:center;gap:2px;width:100%;height:40px;min-height:40px;padding:0 4px;border:1px solid var(--arya-v2-line);border-radius:8px;background:var(--arya-v2-bg);color:var(--arya-v2-ink);transition:border-color .15s,box-shadow .15s}
+.arya-v2-combo.open .arya-v2-combo-field,.arya-v2-combo:focus-within .arya-v2-combo-field{border-color:var(--arya-v2-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--arya-v2-accent) 12%,transparent)}
+.arya-v2-combo-input{flex:1;min-width:0;width:100%;height:36px;padding:0 8px;border:0!important;border-radius:0!important;outline:0!important;background:transparent!important;color:inherit!important;box-shadow:none!important;font:inherit;direction:rtl;text-align:right}
+.arya-v2-combo-input:disabled{opacity:.55}
+.arya-v2-combo-action{display:grid;place-items:center;flex:none;width:30px;height:30px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--arya-v2-ink);font:inherit;font-size:19px;line-height:1;cursor:pointer}
+.arya-v2-combo-action:hover:not(:disabled){border-color:var(--arya-v2-line);background:var(--arya-v2-soft)}
+.arya-v2-combo-action:disabled{opacity:.35;cursor:default}
+.arya-v2-combo .arya-combo-face,.arya-v2-combo .arya-combo-search{display:none!important}
+.arya-v2-combo .arya-combo-popup{display:none;position:absolute;z-index:10000;top:calc(100% + 4px);right:0;left:0;max-height:280px;overflow:auto;padding:5px;border:1px solid var(--arya-v2-line);border-radius:8px;background:var(--arya-v2-bg);color:var(--arya-v2-ink);box-shadow:0 12px 30px #15274620}
+.arya-v2-combo.open .arya-combo-popup{display:block}
+.arya-v2-combo .arya-combo-option{display:flex;align-items:center;gap:7px;width:100%;min-height:34px;padding:5px 8px;border:0;border-radius:6px;background:transparent;color:var(--arya-v2-ink);text-align:right;font:inherit;cursor:pointer}
+.arya-v2-combo .arya-combo-option:hover,.arya-v2-combo .arya-combo-option[aria-selected=true]{background:var(--arya-v2-soft)}
+.arya-v2-combo .arya-combo-option:disabled{opacity:.45;cursor:not-allowed}
+.arya-v2-combo .arya-combo-empty{padding:10px;color:var(--arya-v2-muted);text-align:center}
+.arya-v2-combo .arya-item-btn{display:inline-grid;place-items:center;float:none;min-width:26px;height:26px;margin:0 2px;padding:0 5px;border:1px solid transparent;border-radius:6px;color:var(--arya-v2-muted)}
+.arya-v2-combo .arya-item-btn:hover{border-color:var(--arya-v2-line);background:var(--arya-v2-soft);color:var(--arya-v2-ink)}
+.arya-v2-combo .arya-item-add{width:100%;min-height:34px;margin:0 0 5px;padding:5px 8px;border:1px solid var(--arya-v2-line);border-radius:6px;background:var(--arya-v2-soft);color:var(--arya-v2-ink);font:inherit;text-align:right;cursor:pointer}
+.arya-v2-combo .arya-item-edit{width:100%;min-height:34px;padding:5px 8px;border:1px solid var(--arya-v2-accent);border-radius:6px;background:var(--arya-v2-bg);color:var(--arya-v2-ink);font:inherit}
+.arya-modern-listbox{display:block;width:100%;min-width:0;padding:7px;border:1px solid var(--arya-v2-line);border-radius:8px;background:var(--arya-v2-bg);color:var(--arya-v2-ink)}
+.arya-modern-listbox .arya-listbox-search{display:block;width:100%;min-height:36px;margin-bottom:6px;padding:6px 9px;border:1px solid var(--arya-v2-line);border-radius:7px;background:var(--arya-v2-bg);color:var(--arya-v2-ink);font:inherit;outline:0}
+.arya-modern-listbox .arya-listbox-search:focus{border-color:var(--arya-v2-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--arya-v2-accent) 12%,transparent)}
+.arya-modern-listbox .arya-listbox-options{display:grid;gap:2px;max-height:240px;overflow:auto}
+.arya-modern-listbox .arya-listbox-option{display:flex;align-items:center;gap:9px;width:100%;min-height:36px;padding:6px 9px;border:0;border-radius:6px;background:transparent;color:var(--arya-v2-ink);text-align:right;font:inherit;cursor:pointer}
+.arya-modern-listbox .arya-listbox-option:hover,.arya-modern-listbox .arya-listbox-option[aria-selected=true]{background:var(--arya-v2-soft)}
+.arya-modern-listbox .arya-listbox-check{display:inline-grid;place-items:center;flex:none;width:17px;height:17px;border:1px solid var(--arya-v2-muted);border-radius:4px;background:var(--arya-v2-bg)}
+.arya-modern-listbox .arya-listbox-option[aria-selected=true] .arya-listbox-check{border-color:var(--arya-v2-accent);background:var(--arya-v2-accent)}
+.arya-modern-listbox .arya-listbox-option[aria-selected=true] .arya-listbox-check:after{content:"";width:8px;height:4px;border:solid #fff;border-width:0 0 2px 2px;transform:rotate(-45deg);margin-top:-2px}
+.arya-modern-listbox .arya-listbox-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arya-modern-listbox .arya-listbox-empty{padding:12px;text-align:center;color:var(--arya-v2-muted);font-size:12px}
+.arya-modern-time{position:relative;display:flex;align-items:center;gap:5px;width:100%;min-width:0}
+.arya-modern-time>input[type=time],.arya-modern-time>input.arya-time-text{flex:1;min-width:0;min-height:40px;padding:7px 10px;border:1px solid var(--arya-v2-line);border-radius:8px;background:var(--arya-v2-bg);color:var(--arya-v2-ink);font:inherit;direction:ltr}
+.arya-modern-time>input:focus{outline:0;border-color:var(--arya-v2-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--arya-v2-accent) 12%,transparent)}
+.arya-time-trigger,.date-open-btn{display:grid;place-items:center;flex:none;width:34px;height:34px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--arya-v2-ink);font-size:18px;cursor:pointer}
+.arya-time-trigger:hover,.date-open-btn:hover{border-color:var(--arya-v2-line);background:var(--arya-v2-soft)}
+.arya-time-panel{border:1px solid var(--arya-v2-line);border-radius:8px;background:var(--arya-v2-bg);color:var(--arya-v2-ink);box-shadow:0 12px 30px #10182826}
+.arya-time-panel select{min-height:36px;border:1px solid var(--arya-v2-line);border-radius:6px;background:var(--arya-v2-bg);color:inherit;font:inherit}
+.arya-time-panel .arya-time-accept{min-height:36px;border:0;border-radius:6px;background:var(--arya-v2-accent);color:#fff;font:inherit}
+.date-picker-popup{border-color:var(--arya-v2-line);border-radius:8px;background:var(--arya-v2-bg);color:var(--arya-v2-ink)}
+.date-picker-head button,.date-picker-day{border-radius:6px;background:var(--arya-v2-soft);color:var(--arya-v2-ink)}
+.date-picker-day.selected{background:var(--arya-v2-accent);color:#fff}
+.date-picker-foot button{color:var(--arya-v2-accent)}
+@media(prefers-reduced-motion:reduce){.arya-v2-combo-field,.arya-modern-field input{transition:none}}
+
+
+/* وضعیت: عرض فیلد جست‌وجوی نوار ابزار در همه اندازه‌ها؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.toolbar>.arya-modern-field:has(input[id$="Search"]){flex:1 1 220px;max-width:none}
+input[id$="Search"]{width:100%}
+/* وضعیت: فیلد دسته‌بندی مالی فضای کافی برای متن گزینه‌ها دارد؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.finance-category-field{grid-column:span 2;min-width:0}
+.finance-category-field>.arya-modern-combo,.finance-category-field>.arya-control-entry{width:100%;min-width:0}
+@media(max-width:600px){
+ .finance-category-field{grid-column:1/-1}
+}
+
+@media(min-width:601px) and (max-width:850px){.finance-category-field{grid-column:1/-1}}
+
+
+#page-records .panel>.toolbar:has(#historySearch){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;gap:9px;min-width:0}
+#page-records .panel>.toolbar:has(#historySearch)>.arya-modern-field:has(#historySearch){grid-column:1/-1;width:100%;min-width:0;max-width:none;flex:none}
+#page-records .panel>.toolbar:has(#historySearch)>.arya-modern-combo:has(#historyType),#page-records .panel>.toolbar:has(#historySearch)>.arya-modern-combo:has(#historyAction){grid-column:1/-1;width:100%;min-width:0;max-width:none;flex:none}
+#page-records .panel>.toolbar:has(#historySearch)>.date-control{grid-column:span 1;box-sizing:border-box;width:100%;min-width:0;max-width:none;flex:none}
+#page-records .panel>.toolbar:has(#historySearch)>button{grid-column:span 1;box-sizing:border-box;width:100%;min-width:0;max-width:none;flex:none;white-space:nowrap}
+@media(max-width:600px){#page-records .panel>.toolbar:has(#historySearch){grid-template-columns:minmax(0,1fr)}}
+
+#page-fuel #fuelTypeForm{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:9px;min-width:0}
+#page-fuel #fuelTypeForm>.arya-modern-field:has(input[name="name"]){display:flex;box-sizing:border-box;width:100%;min-width:0;max-width:100%;flex:none}
+
+
+/* وضعیت: اصلاح ساختار ورودی ComboBox و ListBox در موبایل؛ رفع هم‌پوشانی دکمه‌های افزودن/پاک‌کردن و حفظ عرض فیلد انتخاب. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-control-entry,
+.arya-v2-combo-field{
+ display:flex!important;
+ align-items:center!important;
+ gap:5px!important;
+ width:100%!important;
+ min-width:0!important;
+ box-sizing:border-box!important;
+}
+.arya-v2-combo-field .arya-v2-combo-input{
+ display:block!important;
+ flex:1 1 0!important;
+ width:1%!important;
+ min-width:0!important;
+ max-width:none!important;
+ height:40px!important;
+ min-height:40px!important;
+ margin:0!important;
+ box-sizing:border-box!important;
+}
+.arya-v2-combo-field .arya-v2-combo-action,
+.arya-v2-combo-field .arya-control-action{
+ display:grid;
+ place-items:center;
+ flex:0 0 38px;
+ width:38px;
+ min-width:38px;
+ height:40px;
+ min-height:40px;
+ margin:0;
+ padding:0;
+ box-sizing:border-box;
+ border:1px solid var(--arya-control-border,#344256);
+ border-radius:8px;
+ background:var(--arya-control-bg,#152235);
+ color:var(--arya-control-accent,#5b8cff);
+ font:inherit;
+ font-size:18px;
+ line-height:1;
+}
+.arya-v2-combo-field .arya-control-add{font-size:22px;font-weight:700}
+.arya-v2-combo-field [hidden]{display:none!important}
+.arya-modern-combo.arya-invalid .arya-v2-combo-field,
+.arya-modern-listbox.arya-invalid .arya-v2-combo-field{
+ border-color:#d92d20!important;
+ border-radius:9px;
+}
+.arya-v2-combo-field input:focus{
+ border-color:var(--arya-control-accent,#5b8cff)!important;
+ box-shadow:0 0 0 1px color-mix(in srgb,var(--arya-control-accent,#5b8cff) 18%,transparent)!important;
+}
+@media(max-width:760px){
+ .arya-v2-combo-field{gap:4px!important}
+ .arya-v2-combo-field .arya-v2-combo-action,
+ .arya-v2-combo-field .arya-control-action{flex-basis:36px;width:36px;min-width:36px;height:40px;min-height:40px}
+}
+
+html body :not(#_):is(.arya-control-entry,.arya-v2-combo-field,.arya-modern-field) input:not([type=checkbox]):not([type=radio]){border:0!important;box-shadow:none!important;background:transparent!important;height:100%!important;min-height:0!important}
+
+
+/* وضعیت: فهرست کشویی در لایه بالایی مرورگر نمایش داده می‌شود تا در پنجره‌ها و محفظه‌های دارای overflow بریده نشود؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-combo-popup:popover-open{display:block!important;position:fixed!important;inset:auto!important;margin:0!important;z-index:2147483647!important;max-width:calc(100vw - 16px)!important;box-sizing:border-box!important;overscroll-behavior:contain!important}
+
+
+/* وضعیت: صفحه‌بندی فهرست‌های عملیاتی برای جلوگیری از رندر یک‌جای رکوردها؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-data-pager{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;padding:8px 2px;color:var(--arya-control-muted,#667085);font-size:12px}
+.arya-data-pager>div{display:flex;align-items:center;gap:8px}
+.arya-data-pager .btn{min-height:32px;padding:5px 12px}
+@media(max-width:480px){.arya-data-pager{align-items:stretch}.arya-data-pager>div{justify-content:space-between;width:100%}}
+
+
+
+/* وضعیت: توکن‌های اختصاصی لایه Modern Controls 2؛ توکن‌های پایه در controls/controls.css باقی می‌مانند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+
+
+
+
+/* وضعیت: پوسته‌ی یکپارچه‌ی کنترل‌های مدرن نسخه ۲؛ هم‌تراز با ModernControls.cs و controls.html. تغییر این بخش نیازمند تأیید است. */
+:root{
+ --arya-v2-bg:var(--arya-control-bg,#fff);
+ --arya-v2-ink:var(--arya-control-ink,#344054);
+ --arya-v2-line:var(--arya-control-border,#d0d5dd);
+ --arya-v2-soft:var(--arya-control-soft,#f2f4f7);
+ --arya-v2-muted:var(--arya-control-muted,#667085);
+ --arya-v2-accent:var(--arya-control-accent,#2563eb);
+ --arya-v2-error:#d92d20;
+}
+
+/* وضعیت: DatePicker شمسی مستقل؛ تقویم گرافیکی، ناوبری ماه، روزهای هفته و حالت انتخاب در کتابخانه کنترل‌ها پیاده‌سازی شده‌اند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-date-host{position:relative;display:flex;align-items:center;gap:4px;width:100%;min-width:0;height:40px}
+.arya-date-host>.date-display{box-sizing:border-box;flex:1 1 0;width:1%;min-width:0;height:40px;padding:0 8px 0 36px;border:1px solid var(--arya-control-border,#d0d5dd);border-radius:8px;background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);font:inherit;text-align:right;direction:ltr}
+.arya-date-host>.date-display:focus{outline:0;border-color:var(--arya-control-accent,#2563eb);box-shadow:0 0 0 1px color-mix(in srgb,var(--arya-control-accent,#2563eb) 18%,transparent)}
+.arya-date-host>.arya-date-trigger{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--arya-control-ink,#344054);font-size:19px;cursor:pointer}
+.arya-date-host>.arya-date-trigger:hover,.arya-date-host>.arya-date-trigger:focus-visible{border-color:var(--arya-control-border,#d0d5dd);background:var(--arya-control-soft,#f2f4f7);outline:0}
+.arya-date-host>.arya-date-trigger:disabled{opacity:.45;cursor:not-allowed}
+.arya-date-host.arya-invalid>.date-display{border-color:#d92d20}
+.arya-date-popup{position:fixed;z-index:2147483647;box-sizing:border-box;width:238px;padding:8px;border:1px solid var(--arya-control-border,#d0d5dd);border-radius:9px;background:var(--arya-control-bg,#fff);color:var(--arya-control-ink,#344054);box-shadow:0 12px 30px #10182826;direction:rtl;font-family:inherit;font-size:13px;line-height:1.4;user-select:none}
+.arya-date-popup[hidden]{display:none!important}
+.arya-date-head{display:grid;grid-template-columns:32px minmax(0,1fr) 32px;align-items:center;gap:5px;min-height:32px;margin-bottom:5px;text-align:center}
+.arya-date-head strong{font-size:13px;font-weight:700;white-space:nowrap}
+.arya-date-nav{display:grid;place-items:center;width:32px;height:30px;padding:0;border:0;border-radius:6px;background:var(--arya-control-soft,#f2f4f7);color:var(--arya-control-ink,#344054);font-size:19px;line-height:1;cursor:pointer}
+.arya-date-nav:hover{background:color-mix(in srgb,var(--arya-control-accent,#2563eb) 12%,var(--arya-control-soft,#f2f4f7))}
+.arya-date-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.arya-date-weekday,.arya-date-day{display:grid;place-items:center;min-width:0;height:28px;padding:0;border:0;border-radius:6px;font:inherit;text-align:center}
+.arya-date-weekday{color:var(--arya-control-muted,#667085);font-weight:700}
+.arya-date-day{background:transparent;color:var(--arya-control-ink,#344054);cursor:pointer}
+.arya-date-day:not(:disabled):hover,.arya-date-day:focus-visible{outline:0;background:var(--arya-control-soft,#f2f4f7)}
+.arya-date-day.friday{color:#c0392b}
+.arya-date-day.today{box-shadow:inset 0 0 0 1px var(--arya-control-accent,#2563eb)}
+.arya-date-day.selected{background:var(--arya-control-accent,#2563eb);color:#fff;box-shadow:none}
+.arya-date-day.empty{visibility:hidden;cursor:default}
+.arya-date-day:disabled{cursor:default}
+.arya-date-foot{display:flex;justify-content:space-between;gap:8px;margin-top:7px;padding-top:6px;border-top:1px solid var(--arya-control-border,#d0d5dd)}
+.arya-date-action{min-height:29px;padding:3px 9px;border:0;border-radius:6px;background:transparent;color:var(--arya-control-accent,#2563eb);font:inherit;cursor:pointer}
+.arya-date-action:hover,.arya-date-action:focus-visible{outline:0;background:var(--arya-control-soft,#f2f4f7)}
+@media(max-width:420px){.arya-date-popup{width:min(238px,calc(100vw - 16px))}}
+@media(prefers-reduced-motion:reduce){.arya-date-popup *{scroll-behavior:auto!important;transition:none!important}}
+
+
+/* وضعیت: اصلاح سه مورد ظاهری DatePicker موبایل؛ دکمه تقویم راست، پاک‌کننده چپ و ورودی درون قاب. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.arya-date-host{
+ box-sizing:border-box!important;
+ border:1px solid var(--arya-control-border,#d0d5dd)!important;
+ border-radius:8px!important;
+ background:var(--arya-control-bg,#fff)!important;
+ padding:0 4px!important;
+ direction:rtl!important;
+}
+.arya-date-host>.date-display{
+ order:1!important;
+ flex:1 1 0!important;
+ width:0!important;
+ min-width:0!important;
+ height:36px!important;
+ padding:0 8px!important;
+ border:0!important;
+ border-radius:0!important;
+ background:transparent!important;
+ box-shadow:none!important;
+}
+.arya-date-host>.arya-date-trigger{
+ order:0!important;
+ flex:0 0 30px!important;
+ width:30px!important;
+ height:30px!important;
+}
+.arya-date-host>.arya-clear[data-arya-clear-placement="overlay-left"]{
+ order:2!important;
+ position:static!important;
+ inset:auto!important;
+ transform:none!important;
+ flex:0 0 30px!important;
+ width:30px!important;
+ min-width:30px!important;
+ height:30px!important;
+}
+
 </style>
-<script defer src="../../src/IRP.Api/wwwroot/controls/core.js"></script>
-<script defer src="../../src/IRP.Api/wwwroot/controls/combo.js"></script>
-<script defer src="../../src/IRP.Api/wwwroot/controls/listbox.js"></script>
-<script defer src="../../src/IRP.Api/wwwroot/controls/date.js"></script>
-<script defer src="../../src/IRP.Api/wwwroot/controls/time.js"></script>
-<script defer src="../../src/IRP.Api/wwwroot/controls/button.js"></script>
-<script defer src="../../src/IRP.Api/wwwroot/controls/checkbox.js"></script>
-<script defer src="../../src/IRP.Api/wwwroot/controls/radio.js"></script>
-<script defer src="../../src/IRP.Api/wwwroot/controls/file.js"></script>
-<script defer src="../../src/IRP.Api/wwwroot/controls/standalone.js"></script>
-<script defer src="../../src/IRP.Api/wwwroot/controls/text.js"></script>
+<style>
+/* چیدمان صفحه آزمایش؛ استایل داخلی کنترل‌های آریا تغییر داده نشده است. */
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;padding:14px;background:#f4f6f9;color:#202938;font-family:Tahoma,Arial,sans-serif}
+main{width:min(100%,760px);margin:0 auto}h1{font-size:21px;margin:8px 0 12px}h2{font-size:17px;margin:0 0 14px}
+p{font-size:13px;line-height:1.9;color:#596273}.card{margin:12px 0;padding:15px;border:1px solid #dce2e9;border-radius:12px;background:#fff}
+.sample-row{display:grid;grid-template-columns:minmax(0,1fr) 145px;gap:12px;align-items:center;margin:10px 0}
+.sample-row>*{min-width:0}.mode-select{width:100%;min-height:40px;font:inherit}
+.sample-control{width:100%;max-width:100%}.sample-list{min-height:110px}
+.choice-line{display:flex;align-items:center;gap:9px;min-height:42px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{font:inherit;padding:9px 13px}
+.status{padding:12px;border-radius:8px;background:#eef3f8;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:2}
+.status[data-result=pass]{background:#ecfdf3;color:#067647}.status[data-result=fail]{background:#fef3f2;color:#b42318}
+@media(max-width:520px){body{padding:9px}.card{padding:12px}.sample-row{grid-template-columns:minmax(0,1fr)}}
+</style>
+<script data-arya-source="core.js">
+/* وضعیت: هسته مشترک کنترل‌های آریا؛ ابزارهای پاک‌کردن، اعتبارسنجی، نرمال‌سازی و نمایش مستقل ارقام هر کنترل. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+(function(){ "use strict";
+const normalizeDigits=value=>String(value??"").replace(/[۰-۹٠-٩]/g,c=>{const n=c.charCodeAt(0);return String(n>=0x660&&n<=0x669?n-0x660:n-0x6f0)});
+const toPersianDigits=value=>normalizeDigits(value).replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
+const formatDigits=(value,mode="en")=>mode==="fa"?toPersianDigits(value):normalizeDigits(value);
+function createClearButton(label="پاک کردن",placement="inline"){const b=document.createElement("button");b.type="button";b.className="arya-clear";b.textContent="×";b.title=label;b.setAttribute("aria-label",label);b.setAttribute("data-arya-internal","true");if(placement)b.dataset.aryaClearPlacement=placement;return b}
+function attachMessage(host){const m=document.createElement("small");m.className="arya-field-message";m.setAttribute("aria-live","polite");host.after(m);return m}
+window.AryaControlsCore=Object.freeze({createClearButton,attachMessage,normalizeDigits,toPersianDigits,formatDigits});
+})();
+</script>
+<script data-arya-source="combo.js">
+/* وضعیت: S2.4 ـ Combo مستقل؛ Refresh داده‌ها گزینه‌های native و مقدار انتخاب‌شده را حفظ می‌کند و رکوردها با شناسه، مقدار یا متن نگاشت می‌شوند. نمایش مستقل ارقام فارسی/لاتین در گزینه‌ها نیز پشتیبانی می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+(function(){"use strict";const modules=window.AryaControlModules=window.AryaControlModules||{};modules.combo=function(context){const {mark,dispatch,Core,createClearButton,attachMessage,latinDigits,normalizeControlText,scoreControlOption}=context;const listProvider=()=>context.getListProvider?.()||null;
+function enhanceSelect(sel){
+ if(sel.hasAttribute(mark))return;
+ sel.setAttribute(mark,"combo");sel.tabIndex=-1;
+ const host=document.createElement("span");host.className="arya-modern-combo arya-v2-combo";host.dataset.aryaV2Combo="1";
+ sel.parentNode.insertBefore(host,sel);host.appendChild(sel);
+ const input=document.createElement("input");input.type="text";input.className="arya-combo-input arya-v2-combo-input";input.setAttribute("data-arya-internal","true");
+ input.autocomplete="off";input.spellcheck=false;input.placeholder="برای جستجو حروف یا عدد تایپ کنید…";
+ input.setAttribute("role","combobox");input.setAttribute("aria-autocomplete","list");input.setAttribute("aria-expanded","false");
+ input.setAttribute("aria-label",sel.getAttribute("aria-label")||sel.getAttribute("name")||"جستجو و انتخاب");
+ const entry=document.createElement("div");entry.className="arya-control-entry arya-v2-combo-field";
+ const add=document.createElement("button");add.type="button";add.className="arya-control-action arya-control-add arya-v2-combo-action";add.textContent="+";add.title="افزودن";add.setAttribute("aria-label","افزودن مورد");add.setAttribute("data-arya-internal","true");
+ const clear=createClearButton("خالی کردن");
+ entry.append(add,input,clear);
+ const popup=document.createElement("div");popup.className="arya-combo-popup";popup.setAttribute("role","listbox");popup.setAttribute("popover","manual");
+ host.append(entry,popup);const message=attachMessage(host);
+ const managerKey=sel.dataset.aryaList||"";let managerRows=[],shown=[],active=-1,request=0;
+ const managerButton=(label,title,cls,fn)=>{const b=document.createElement("button");b.type="button";b.className="arya-list-action "+cls;b.textContent=label;b.title=title;b.setAttribute("aria-label",title);b.setAttribute("data-arya-internal","true");b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();fn()});return b};
+ const selectedText=()=>((sel.options[sel.selectedIndex]||{}).text||"").trim();
+ const validate=()=>{const error=sel.required&&!sel.value?"انتخاب این مورد الزامی است":"";message.textContent=error;host.classList.toggle("arya-invalid",!!error);entry.classList.toggle("arya-invalid",!!error);input.setAttribute("aria-invalid",String(!!error));return !error};
+ /* وضعیت: متن کامل گزینه انتخاب‌شده هنگام سرریز در راهنمای شناور نمایش داده می‌شود؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+ const measureCanvas=document.createElement("canvas"),measureContext=measureCanvas.getContext("2d");
+ const syncTitle=()=>{const label=selectedText();if(!label){input.removeAttribute("title");return}if(!measureContext){input.title=label;return}measureContext.font=getComputedStyle(input).font;input.title=measureContext.measureText(label).width>Math.max(0,input.clientWidth-16)?label:""};
+ const sync=()=>{if(document.activeElement!==input&&!host.classList.contains("open"))input.value=selectedText();syncTitle();input.disabled=sel.disabled;add.hidden=!managerKey||!listProvider()?.canManage?.();add.disabled=sel.disabled||!input.value.trim();clear.hidden=!input.value&&!sel.value;clear.disabled=sel.disabled;entry.classList.toggle("has-value",!!input.value);input.setAttribute("aria-required",String(sel.required));input.setAttribute("aria-disabled",String(sel.disabled));if(input.getAttribute("aria-invalid")==="true")validate();};
+  const positionPopup=()=>{
+   if(!host.classList.contains("open"))return;
+   const rect=entry.getBoundingClientRect(),gap=4,pad=8;
+   const below=Math.max(0,window.innerHeight-rect.bottom-pad),above=Math.max(0,rect.top-pad);
+   const placeAbove=below<150&&above>below;
+   const maxHeight=Math.max(96,Math.min(280,placeAbove?above:below));
+   const width=Math.min(rect.width,window.innerWidth-pad*2);
+   const left=Math.max(pad,Math.min(rect.left,window.innerWidth-width-pad));
+   const top=placeAbove?Math.max(pad,rect.top-maxHeight-gap):Math.min(window.innerHeight-maxHeight-pad,rect.bottom+gap);
+   popup.style.setProperty("position","fixed","important");
+   popup.style.setProperty("inset","auto","important");
+   popup.style.setProperty("margin","0","important");
+   popup.style.setProperty("left",left+"px","important");
+   popup.style.setProperty("top",top+"px","important");
+   popup.style.setProperty("width",width+"px","important");
+   popup.style.setProperty("max-height",maxHeight+"px","important");
+   popup.style.setProperty("z-index","2147483647","important");
+  };
+  const popupScrollHandler=event=>{
+   if(popup.contains(event.target)||host.contains(event.target))return;
+   positionPopup();
+  };
+  let popupPositioning=false;
+  const showPopup=()=>{
+   positionPopup();
+   if(typeof popup.showPopover==="function"&&!popup.matches(":popover-open")){try{popup.showPopover()}catch{}}
+   positionPopup();
+   if(!popupPositioning){
+    window.addEventListener("resize",positionPopup,{passive:true});
+    document.addEventListener("scroll",popupScrollHandler,true);
+    popupPositioning=true;
+   }
+  };
+  const hidePopup=()=>{
+   if(typeof popup.hidePopover==="function"&&popup.matches(":popover-open")){try{popup.hidePopover()}catch{}}
+   if(popupPositioning){
+    window.removeEventListener("resize",positionPopup);
+    document.removeEventListener("scroll",popupScrollHandler,true);
+    popupPositioning=false;
+   }
+  };
+  const close=()=>{host.classList.remove("open");input.setAttribute("aria-expanded","false");active=-1;hidePopup();};
+ const choose=index=>{const item=shown[index];if(!item)return;sel.selectedIndex=item.index;dispatch(sel,"input");dispatch(sel,"change");input.value=selectedText();close();input.focus();};
+ const render=()=>{
+  const query=input.value,options=Array.from(sel.options).map((o,index)=>({o,index,label:o.textContent.trim(),managed:managerRows.find(x=>String(x.value)===String(o.value)||normalizeControlText(x.label)===normalizeControlText(o.textContent))})).filter(x=>(managerKey||!x.o.disabled)&&x.label);
+  shown=(query?options.map(x=>({...x,rank:scoreControlOption(x.label,query)})).filter(x=>x.rank>=0).sort((a,b)=>a.rank-b.rank||a.index-b.index):options).slice(0,100);
+  popup.replaceChildren();active=-1;
+  if(!shown.length){const empty=document.createElement("div");empty.className="arya-combo-empty";empty.textContent="موردی پیدا نشد";popup.appendChild(empty);return;}
+  shown.forEach((item,index)=>{
+   const row=document.createElement("div");row.className="arya-combo-row";
+   const button=document.createElement("button");button.type="button";button.className="arya-combo-option";button.textContent=item.label;button.setAttribute("role","option");button.setAttribute("aria-selected",String(item.o.selected));
+   button.addEventListener("mousedown",event=>event.preventDefault());button.addEventListener("click",()=>choose(index));
+   button.addEventListener("keydown",event=>{if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();const next=Math.max(0,Math.min(shown.length-1,index+(event.key==="ArrowDown"?1:-1)));popup.querySelectorAll(".arya-combo-option")[next]?.focus()}else if(event.key==="Escape"){event.preventDefault();close();sync();input.focus()}});
+   row.appendChild(button);
+   const itemData=item.managed;
+   if(managerKey&&itemData&&listProvider()?.canManage?.()){
+    if(itemData.canEdit)row.appendChild(managerButton("✎","ویرایش","arya-list-edit",()=>Promise.resolve(listProvider().edit(managerKey,itemData)).then(refreshManager).catch(listProvider().error||(()=>{}))));
+    if(itemData.canDelete)row.appendChild(managerButton("×","حذف","arya-list-delete",()=>Promise.resolve(listProvider().remove(managerKey,itemData)).then(refreshManager).catch(listProvider().error||(()=>{}))));
+    if(itemData.canRestore)row.appendChild(managerButton("↶","فعال‌سازی","arya-list-restore",()=>Promise.resolve(listProvider().restore(managerKey,itemData)).then(refreshManager).catch(listProvider().error||(()=>{}))));
+   }
+   popup.appendChild(row);
+  });
+ };
+ const refreshManager=async()=>{
+   if(!managerKey||!listProvider())return;
+   const version=++request,previousRows=managerRows;
+   const selected=[...sel.selectedOptions].map(option=>({value:String(option.value),label:normalizeControlText(option.textContent)}));
+   const rows=await listProvider().load(managerKey);
+   if(version!==request)return;
+   managerRows=rows||[];
+   const nativeOptions=Array.from(sel.options),used=new Set();
+   managerRows.forEach(item=>{
+    const value=String(item.value),identity=item.id!=null?String(item.id):value;
+    const previous=previousRows.find(row=>(row.id!=null?String(row.id):String(row.value))===identity);
+    const previousLabel=previous?normalizeControlText(previous.label):"";
+    const label=normalizeControlText(item.label);
+    const existing=nativeOptions.find(option=>!used.has(option)&&String(option.value)===value)
+     ||(previousLabel?nativeOptions.find(option=>!used.has(option)&&normalizeControlText(option.textContent)===previousLabel):null)
+     ||nativeOptions.find(option=>!used.has(option)&&normalizeControlText(option.textContent)===label);
+    if(existing){
+     existing.textContent=String(item.label??"");
+     existing.disabled=item.disabled===true;
+     used.add(existing);
+     return;
+    }
+    const duplicate=Array.from(sel.options).some(option=>String(option.value)===value&&normalizeControlText(option.textContent)===label);
+    if(duplicate)return;
+    const option=document.createElement("option");
+    option.value=value;option.textContent=String(item.label??"");option.disabled=item.disabled===true;
+    option.setAttribute("data-arya-managed-option","true");
+    sel.appendChild(option);used.add(option);
+   });
+   sel.querySelectorAll("option[data-arya-managed-option]").forEach(option=>{
+    if(used.has(option))return;
+    if(option.selected){option.removeAttribute("data-arya-managed-option");return;}
+    option.remove();
+   });
+   selected.forEach(item=>{
+    const option=Array.from(sel.options).find(candidate=>String(candidate.value)===item.value);
+    if(option)option.selected=true;
+   });
+   render();sync();
+  };
+ const open=async(preserveQuery=false)=>{if(sel.disabled)return;host.classList.add("open");input.setAttribute("aria-expanded","true");if(!preserveQuery)input.value="";showPopup();if(managerKey&&listProvider())await refreshManager();else render();sync();positionPopup();};
+ /* وضعیت: افزودن در ModernCombo پس از ثبت، فهرست را باز نگه می‌دارد و جستجوی هم‌زمان کاربر را حفظ می‌کند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+ const addItem=async()=>{
+  const name=input.value.trim();if(!managerKey||!name||!listProvider()?.canManage?.())return;
+  add.disabled=true;
+  try{
+   await listProvider().add(managerKey,name);
+   await refreshManager();
+   const found=managerRows.find(x=>normalizeControlText(x.label)===normalizeControlText(name));
+   if(found){
+     const option=Array.from(sel.options).find(candidate=>String(candidate.value)===String(found.value)||normalizeControlText(candidate.textContent)===normalizeControlText(found.label));
+     if(option){sel.value=String(option.value);dispatch(sel,"input");dispatch(sel,"change");}
+     if(normalizeControlText(input.value)===normalizeControlText(name))input.value=selectedText();
+    }else if(normalizeControlText(input.value)===normalizeControlText(name))input.value="";
+   host.classList.add("open");input.setAttribute("aria-expanded","true");showPopup();render();input.focus();positionPopup();
+  }catch(e){listProvider().error?.(e)}
+  finally{sync()}
+ };
+ add.addEventListener("mousedown",e=>e.preventDefault());add.addEventListener("click",addItem);
+ clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",()=>{sel.value="";dispatch(sel,"input");dispatch(sel,"change");input.value="";sync();open(true);input.focus()});
+ input.addEventListener("focus",()=>open());
+ input.addEventListener("blur",()=>{setTimeout(()=>{if(!host.contains(document.activeElement)){close();sync()}},0)});
+ input.addEventListener("click",()=>{if(!host.classList.contains("open"))open()});
+ input.addEventListener("input",()=>{sync();if(!host.classList.contains("open")){open(true);return}render()});
+ input.addEventListener("keydown",event=>{
+  if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();if(!host.classList.contains("open"))open();if(!shown.length)return;active=(active+(event.key==="ArrowDown"?1:-1)+shown.length)%shown.length;popup.querySelectorAll(".arya-combo-option").forEach((b,i)=>{b.classList.toggle("active",i===active);if(i===active)b.focus()})}
+  else if(event.key==="Enter"&&host.classList.contains("open")){event.preventDefault();if(active<0&&shown.length===1)active=0;if(active>=0)choose(active)}
+  else if(event.key==="Escape"){close();input.value=selectedText();sync()}
+  else if(event.key==="Tab")close();
+ });
+ sel.addEventListener("change",()=>{sync();if(host.classList.contains("open"))render()});sel.addEventListener("arya:digit-mode",()=>render());sel.addEventListener("change",()=>validate());sel.addEventListener("input",sync);
+ sel.addEventListener("focus",()=>input.focus());sel.addEventListener("invalid",()=>{validate();input.focus()});
+ sel.addEventListener("keydown",event=>{if(event.key==="Escape")close();if(event.key==="ArrowDown"&&!host.classList.contains("open")){event.preventDefault();open()}});
+ document.addEventListener("pointerdown",event=>{if(!host.contains(event.target)){close();sync()}});
+ const observer=new MutationObserver(()=>{sync();if(host.classList.contains("open")&&!managerKey)render()});observer.observe(sel,{childList:true,subtree:true,attributes:true,characterData:true});
+ sel.form?.addEventListener("reset",()=>setTimeout(()=>{sync();if(host.classList.contains("open"))render()},0));
+ sync();
+}
+return enhanceSelect;
+};})();
+
+</script>
+<script data-arya-source="listbox.js">
+/* وضعیت: S2.4 ـ ListBox مستقل؛ نگاشت گزینه‌های native و کلاس‌های سازگاری ظاهری در خود ماژول مدیریت می‌شوند. نمایش مستقل ارقام فارسی/لاتین در گزینه‌ها نیز پشتیبانی می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+(function(){"use strict";const modules=window.AryaControlModules=window.AryaControlModules||{};modules.listbox=function(context){const {mark,dispatch,Core,createClearButton,attachMessage,latinDigits,normalizeControlText}=context;const listProvider=()=>context.getListProvider?.()||null;
+function enhanceListBox(sel){
+ if(sel.hasAttribute(mark))return;
+ sel.setAttribute(mark,"listbox");
+ const multi=sel.multiple;
+ const host=document.createElement("div");host.className="arya-modern-listbox";host.dataset.aryaV2List="1";
+ sel.parentNode.insertBefore(host,sel);host.appendChild(sel);sel.tabIndex=-1;
+ const search=document.createElement("input");search.type="text";search.inputMode="search";search.className="arya-listbox-search arya-v2-combo-input";
+ search.placeholder="مورد جدید یا جستجو";search.setAttribute("aria-label","جستجو در فهرست");search.setAttribute("data-arya-internal","true");
+ const entry=document.createElement("div");entry.className="arya-control-entry arya-v2-combo-field";
+ const add=document.createElement("button");add.type="button";add.className="arya-control-action arya-control-add";add.textContent="+";add.title="افزودن";add.setAttribute("aria-label","افزودن مورد");add.setAttribute("data-arya-internal","true");
+ const clear=createClearButton("خالی کردن جستجو و انتخاب‌ها");
+ entry.append(add,search,clear);
+ const list=document.createElement("div");list.className="arya-listbox-options";list.setAttribute("role","listbox");list.setAttribute("aria-multiselectable",String(multi));
+ host.append(entry,list);const message=attachMessage(host);
+ const managerKey=sel.dataset.aryaList||"";let managerRows=[],version=0;
+ const managerButton=(label,title,cls,fn)=>{const b=document.createElement("button");b.type="button";b.className="arya-list-action "+cls;b.textContent=label;b.title=title;b.setAttribute("aria-label",title);b.setAttribute("data-arya-internal","true");b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();fn()});return b};
+ const validate=()=>{const hasSelection=[...sel.selectedOptions].some(x=>x.value!=="");const error=sel.required&&(multi?!hasSelection:!sel.value)?"حداقل یک مورد انتخاب کنید":"";message.textContent=error;host.classList.toggle("arya-invalid",!!error);entry.classList.toggle("arya-invalid",!!error);search.setAttribute("aria-invalid",String(!!error));return !error};
+ const sync=()=>{search.disabled=sel.disabled;add.hidden=!managerKey||!listProvider()?.canManage?.();add.disabled=sel.disabled||!search.value.trim();clear.hidden=!search.value&&![...sel.selectedOptions].some(x=>x.value!=="");clear.disabled=sel.disabled;search.setAttribute("aria-disabled",String(sel.disabled));list.setAttribute("aria-disabled",String(sel.disabled));list.hidden=sel.disabled;host.classList.toggle("disabled",sel.disabled);entry.classList.toggle("has-value",!!search.value);validate()};
+ /* وضعیت: بازخوانی ListBox فقط گزینه‌های ساخته‌شده از منبع داده را جایگزین می‌کند؛ گزینه‌های ثابت HTML و انتخاب‌های قبلی حفظ می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+ const refreshManager=async()=>{
+  if(!managerKey||!listProvider())return;
+  const id=++version,previousRows=managerRows;
+  const rows=await listProvider().load(managerKey);
+  if(id!==version)return;
+  const selected=[...sel.selectedOptions].map(option=>({value:String(option.value),label:normalizeControlText(option.textContent)}));
+  managerRows=rows||[];
+  sel.querySelectorAll("option[data-arya-managed-option]").forEach(option=>option.remove());
+  const nativeOptions=Array.from(sel.options);
+  managerRows.forEach(item=>{
+   const value=String(item.value),label=normalizeControlText(item.label);
+   const identity=item.id!=null?String(item.id):value;
+   const previous=previousRows.find(row=>(row.id!=null?String(row.id):String(row.value))===identity);
+   const previousLabel=previous?normalizeControlText(previous.label):"";
+   const existing=nativeOptions.find(option=>String(option.value)===value)
+    ||(previousLabel?nativeOptions.find(option=>normalizeControlText(option.textContent)===previousLabel):null)
+    ||nativeOptions.find(option=>normalizeControlText(option.textContent)===label);
+   if(existing){
+    existing.textContent=String(item.label??"");
+    existing.disabled=item.disabled===true;
+    return;
+   }
+   const duplicate=Array.from(sel.options).some(option=>String(option.value)===value||normalizeControlText(option.textContent)===label);
+   if(duplicate)return;
+   const option=document.createElement("option");
+   option.value=value;option.textContent=String(item.label??"");option.disabled=item.disabled===true;
+   option.setAttribute("data-arya-managed-option","true");
+   sel.appendChild(option);
+  });
+  Array.from(sel.options).forEach(option=>{
+   const value=String(option.value),label=normalizeControlText(option.textContent);
+   option.selected=selected.some(item=>item.value===value&&(value!==""||item.label===label));
+  });
+  draw();
+ };
+ const draw=()=>{
+  sync();const query=normalizeControlText(search.value);list.replaceChildren();
+
+  [...sel.options].forEach((option,index)=>{
+   if(query&&!normalizeControlText(option.textContent).includes(query))return;
+   const row=document.createElement("div");row.className="arya-listbox-row";
+   const item=document.createElement("button");item.type="button";item.className="arya-listbox-option";item.disabled=sel.disabled||option.disabled;item.setAttribute("role","option");item.setAttribute("aria-selected",String(option.selected));
+   const markBox=document.createElement("span");markBox.className="arya-listbox-check";markBox.setAttribute("aria-hidden","true");
+   const label=document.createElement("span");label.className="arya-listbox-label";label.textContent=option.textContent;item.append(markBox,label);
+   /* وضعیت: انتخاب تکی در ListBox مانند ModernListBox دسکتاپ قابل برداشتن است؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+   item.addEventListener("click",()=>{if(item.disabled)return;if(multi)option.selected=!option.selected;else{const wasSelected=option.selected;sel.selectedIndex=-1;if(!wasSelected)option.selected=true}dispatch(sel,"input");dispatch(sel,"change");draw();search.focus()});
+   item.addEventListener("keydown",event=>{if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();const enabled=[...list.querySelectorAll(".arya-listbox-option:not(:disabled)")];const current=enabled.indexOf(item),next=Math.max(0,Math.min(enabled.length-1,current+(event.key==="ArrowDown"?1:-1)));enabled[next]?.focus()}});
+   row.appendChild(item);
+   const optionLabel=normalizeControlText(option.textContent);
+   const managed=managerRows.find(x=>String(x.value)===String(option.value)||normalizeControlText(x.label)===optionLabel);
+   if(managerKey&&managed&&listProvider()?.canManage?.()){
+    if(managed.canEdit)row.appendChild(managerButton("✎","ویرایش","arya-list-edit",()=>Promise.resolve(listProvider().edit(managerKey,managed)).then(refreshManager).catch(listProvider().error||(()=>{}))));
+    if(managed.canDelete)row.appendChild(managerButton("×","حذف","arya-list-delete",()=>Promise.resolve(listProvider().remove(managerKey,managed)).then(refreshManager).catch(listProvider().error||(()=>{}))));
+    if(managed.canRestore)row.appendChild(managerButton("↶","فعال‌سازی","arya-list-restore",()=>Promise.resolve(listProvider().restore(managerKey,managed)).then(refreshManager).catch(listProvider().error||(()=>{}))));
+   }
+   list.append(row);
+  });
+  if(!list.querySelector(".arya-listbox-row")){const empty=document.createElement("div");empty.className="arya-listbox-empty";empty.textContent="موردی یافت نشد";list.append(empty)}
+ };
+ search.addEventListener("focus",()=>{if(managerKey)refreshManager()});
+ const addItem=async()=>{const name=search.value.trim();if(!managerKey||!name||!listProvider()?.canManage?.())return;add.disabled=true;try{await listProvider().add(managerKey,name);await refreshManager();search.value="";draw()}catch(e){listProvider().error?.(e)}finally{sync()}};
+ add.addEventListener("mousedown",e=>e.preventDefault());add.addEventListener("click",addItem);
+ clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",()=>{search.value="";[...sel.options].forEach(option=>option.selected=false);dispatch(sel,"input");dispatch(sel,"change");draw();search.focus()});
+ search.addEventListener("input",draw);
+ search.addEventListener("keydown",event=>{if(event.key==="ArrowDown"){event.preventDefault();list.querySelector(".arya-listbox-option:not(:disabled)")?.focus()}else if(event.key==="Escape"){search.value="";draw();search.blur()}else if(event.key==="Enter"){event.preventDefault();if(managerKey&&search.value.trim())addItem();else list.querySelector(".arya-listbox-option:not(:disabled)")?.click()}});
+ sel.addEventListener("change",draw);sel.addEventListener("arya:digit-mode",draw);sel.addEventListener("change",()=>validate());sel.addEventListener("input",draw);sel.addEventListener("invalid",()=>{validate();search.focus()});
+ const observer=new MutationObserver(()=>{if(!managerKey)draw()});observer.observe(sel,{childList:true,subtree:true,attributes:true,characterData:true});
+ sel.form?.addEventListener("reset",()=>setTimeout(draw,0));draw();
+}
+return enhanceListBox;
+};})();
+
+</script>
+<script data-arya-source="date.js">
+/* وضعیت: DatePicker مستقل؛ جای‌گیری موبایل حفظ شده، نمایش ارقام فارسی/لاتین مستقل و جلوگیری از بازشدن صفحه‌کلید با دکمه Picker اعمال شده است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+(function(){
+"use strict";
+const modules=window.AryaControlModules=window.AryaControlModules||{};
+modules.date=function(context){
+ const {mark,dispatch,createClearButton,attachMessage,formatDigits}=context;
+ const instances=new WeakMap();
+ const showDigits=(value,input)=>formatDigits?formatDigits(value,input?.dataset.aryaDigitMode||"en"):value;
+ const months=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+ const weekdays=["ش","ی","د","س","چ","پ","ج"];
+ const jalaliBreaks=[-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];
+ const div=(a,b)=>Math.trunc(a/b),mod=(a,b)=>a-div(a,b)*b;
+ function jalaliCalendar(year){
+  if(year<jalaliBreaks[0]||year>=jalaliBreaks[jalaliBreaks.length-1])return null;
+  const gy=year+621;let leapJ=-14,jp=jalaliBreaks[0],jm=0,jump=0;
+  for(let i=1;i<jalaliBreaks.length;i++){jm=jalaliBreaks[i];jump=jm-jp;if(year<jm)break;leapJ+=div(jump,33)*8+div(mod(jump,33),4);jp=jm}
+  let n=year-jp;leapJ+=div(n,33)*8+div(mod(n,33)+3,4);
+  if(mod(jump,33)===4&&jump-n===4)leapJ++;
+  const leapG=div(gy,4)-div((div(gy,100)+1)*3,4)-150,march=20+leapJ-leapG;
+  if(jump-n<6)n=n-jump+div(jump+4,33)*33;
+  let leap=mod(mod(n+1,33)-1,4);if(leap===-1)leap=4;
+  return{gy,march,leap};
+ }
+ function gregorianDayNumber(gy,gm,gd){
+  let d=div((gy+div(gm-8,6)+100100)*1461,4)+div(153*mod(gm+9,12)+2,5)+gd-34840408;
+  d-=div(div(gy+100100+div(gm-8,6),100)*3,4)-752;
+  return d;
+ }
+ function jalaliDayNumber(jy,jm,jd){
+  const cal=jalaliCalendar(jy);if(!cal)return null;
+  return gregorianDayNumber(cal.gy,3,cal.march)+(jm-1)*31-div(jm,7)*(jm-7)+jd-1;
+ }
+ function gregorianFromDayNumber(jdn){
+  let j=4*jdn+139361631;
+  j+=div(div(4*jdn+183187720,146097)*3,4)*4-3908;
+  const i=div(mod(j,1461),4)*5+308,gd=div(mod(i,153),5)+1,gm=mod(div(i,153),12)+1;
+  const gy=div(j,1461)-100100+div(8-gm,6);
+  return{year:gy,month:gm,day:gd};
+ }
+ function jalaliFromDayNumber(jdn){
+  const g=gregorianFromDayNumber(jdn);let jy=g.year-621;const cal=jalaliCalendar(jy);
+  if(!cal)return null;
+  const first=gregorianDayNumber(g.year,3,cal.march);let k=jdn-first,jm,jd;
+  if(k>=0){if(k<=185){jm=1+div(k,31);jd=mod(k,31)+1;return{year:jy,month:jm,day:jd}}k-=186}
+  else{jy--;k+=179;if(cal.leap===1)k++}
+  jm=7+div(k,30);jd=mod(k,30)+1;return{year:jy,month:jm,day:jd};
+ }
+ const latin=value=>String(value??"").replace(/[۰-۹٠-٩]/g,c=>{const n=c.charCodeAt(0);return String(n>=0x660&&n<=0x669?n-0x660:n-0x6f0)});
+ const utcIso=date=>String(date.getUTCFullYear()).padStart(4,"0")+"-"+String(date.getUTCMonth()+1).padStart(2,"0")+"-"+String(date.getUTCDate()).padStart(2,"0");
+ const localIso=()=>{const d=new Date();return utcIso(new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())))};
+ const fromIso=iso=>{const m=String(iso||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return null;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return d.getUTCFullYear()===+m[1]&&d.getUTCMonth()+1===+m[2]&&d.getUTCDate()===+m[3]?d:null};
+ const parts=date=>{const p=jalaliFromDayNumber(gregorianDayNumber(date.getUTCFullYear(),date.getUTCMonth()+1,date.getUTCDate()));return p?{year:p.year,month:p.month,day:p.day}:{};};
+ const jalaliFromIso=iso=>{const date=fromIso(iso);return date?parts(date):null};
+ function isoFromJalali(year,month,day){
+  if(!Number.isInteger(year)||year<1||year>3177||!Number.isInteger(month)||month<1||month>12||!Number.isInteger(day)||day<1)return null;
+  const cal=jalaliCalendar(year);if(!cal)return null;
+  const maxDay=month<=6?31:month<=11?30:cal.leap===0?30:29;
+  if(day>maxDay)return null;
+  const g=gregorianFromDayNumber(jalaliDayNumber(year,month,day));
+  return utcIso(new Date(Date.UTC(g.year,g.month-1,g.day)));
+ }
+ function parseBuiltin(value){
+  const raw=latin(value).replace(/[\s\u200e\u200f]/g,"");
+  if(!raw)return null;
+  let y,m,d;
+  if(/^\d{8}$/.test(raw)){y=+raw.slice(0,4);m=+raw.slice(4,6);d=+raw.slice(6,8)}
+  else{
+   const a=raw.split(/[\\/.-]/);
+   if(a.some(x=>!/^\d{1,4}$/.test(x)))return null;
+   const today=jalaliFromIso(localIso());
+   if(a.length===1){y=today.year;m=today.month;d=+a[0]}
+   else if(a.length===2){y=today.year;d=+a[0];m=+a[1]}
+   else if(a.length===3){if(a[0].length===4){y=+a[0];m=+a[1];d=+a[2]}else{d=+a[0];m=+a[1];y=+a[2]}}
+   else return null;
+  }
+  return isoFromJalali(y,m,d);
+ }
+ const builtinAdapter={parse:parseBuiltin,format(iso){const p=jalaliFromIso(iso);return p?[p.year,p.month,p.day].map(x=>String(x).padStart(2,"0")).join("/"):""},commit(input){const raw=String(input.value||"").trim(),hidden=findHidden(input);if(!raw){input.setCustomValidity("");if(hidden&&hidden.value){hidden.value="";dispatch(hidden,"change")}return true}const iso=parseBuiltin(raw);if(!iso){input.setCustomValidity("تاریخ معتبر نیست؛ نمونه: ۱۴۰۵/۰۱/۰۱");return false}input.setCustomValidity("");input.value=this.format(iso);if(hidden&&hidden.value!==iso){hidden.value=iso;dispatch(hidden,"change")}return true},step(input,delta){const hidden=findHidden(input),iso=parseBuiltin(input.value)||hidden?.value,date=iso&&fromIso(iso);if(!date)return null;date.setUTCDate(date.getUTCDate()+delta);const next=utcIso(date);if(hidden&&hidden.value!==next){hidden.value=next;dispatch(hidden,"change")}return this.format(next)}};
+ function adapter(){return context.getDateAdapter?.()||builtinAdapter}
+ function findHidden(input){const key=input.dataset.dateKey;if(!key)return null;return [...document.querySelectorAll("[data-date-value]")].find(x=>x.dataset.dateValue===key)||null}
+ function monthStart(year,month){return isoFromJalali(year,month,1)}
+ function monthMove(anchor,delta){const p=jalaliFromIso(anchor);if(!p)return anchor;let y=p.year,m=p.month+delta;if(m<1){m=12;y--}else if(m>12){m=1;y++}return monthStart(y,m)||anchor}
+ function makeButton(text,className,label){const b=document.createElement("button");b.type="button";b.className=className;b.textContent=text;if(label)b.setAttribute("aria-label",label);b.setAttribute("data-arya-internal","true");return b}
+ function enhanceDate(input){
+  if(instances.has(input)||input.hasAttribute(mark))return;
+  input.setAttribute(mark,"date");input.setAttribute("autocomplete","off");input.setAttribute("inputmode","numeric");input.setAttribute("placeholder",input.getAttribute("placeholder")||"۱۴۰۵/۰۱/۰۱");input.maxLength=10;
+  const host=input.parentElement;if(!host)return;
+  const message=attachMessage(host),clear=createClearButton("خالی کردن تاریخ","overlay-left");host.appendChild(clear);
+  const externalButton=host.querySelector(".date-open-btn");
+  if(!externalButton)host.classList.add("arya-date-host");
+  const ownButton=externalButton?null:makeButton("▦","arya-date-trigger","باز کردن تقویم شمسی");
+  if(ownButton){ownButton.disabled=input.disabled||input.readOnly;host.appendChild(ownButton);}
+  let popup=null,anchorIso=null;
+  const hidden=()=>findHidden(input);
+  const selectedIso=()=>adapter().parse(input.value)||hidden()?.value||null;
+  const syncClear=()=>{clear.hidden=!input.value||input.disabled;clear.disabled=input.disabled||input.readOnly};
+  const validate=()=>{
+   const value=String(input.value||"").trim(),a=adapter();let valid=!value||!!a.parse(value);
+   const error=input.required&&!value?"تاریخ الزامی است":value&&!valid?"تاریخ معتبر نیست؛ نمونه: ۱۴۰۵/۰۱/۰۱":"";
+   input.setCustomValidity(error);input.setAttribute("aria-invalid",String(!!error));host.classList.toggle("arya-invalid",!!error);message.textContent=error;return !error;
+  };
+  const commit=()=>{const ok=adapter().commit(input);validate();syncClear();return ok};
+  const close=()=>{if(!popup)return;popup.hidden=true;};
+  const render=()=>{
+   if(!popup||!anchorIso)return;
+   const p=jalaliFromIso(anchorIso);if(!p)return;
+   const first=fromIso(monthStart(p.year,p.month));if(!first)return;
+   const next=fromIso(monthMove(utcIso(first),1));const count=Math.round((next-first)/86400000),offset=(first.getUTCDay()+1)%7,selected=selectedIso(),today=localIso();
+   popup.replaceChildren();
+   const head=document.createElement("div");head.className="arya-date-head";
+   const previous=makeButton("‹","arya-date-nav","ماه قبل"),title=document.createElement("strong"),following=makeButton("›","arya-date-nav","ماه بعد");
+   title.textContent=months[p.month-1]+" "+showDigits(String(p.year),input);previous.addEventListener("click",()=>{anchorIso=monthMove(anchorIso,-1);render()});following.addEventListener("click",()=>{anchorIso=monthMove(anchorIso,1);render()});head.append(previous,title,following);popup.appendChild(head);
+   const grid=document.createElement("div");grid.className="arya-date-grid";
+   weekdays.forEach(day=>{const w=document.createElement("span");w.className="arya-date-weekday";w.textContent=day;grid.appendChild(w)});
+   for(let i=0;i<42;i++){
+    const day=i-offset+1,b=makeButton("","arya-date-day");
+    if(day<1||day>count){b.disabled=true;b.tabIndex=-1;b.classList.add("empty")}
+    else{
+     const iso=utcIso(new Date(first.getTime()+(day-1)*86400000));b.textContent=showDigits(String(day),input);b.dataset.dateIso=iso;
+     if(iso===selected)b.classList.add("selected");if(iso===today)b.classList.add("today");if((i%7)===6)b.classList.add("friday");
+     b.addEventListener("click",()=>select(iso));
+    }
+    grid.appendChild(b);
+   }
+   popup.appendChild(grid);
+   const foot=document.createElement("div");foot.className="arya-date-foot";
+   const todayButton=makeButton("امروز","arya-date-action"),clearButton=makeButton("پاک کردن","arya-date-action");
+   todayButton.addEventListener("click",()=>select(today));clearButton.addEventListener("click",()=>select(""));
+   foot.append(todayButton,clearButton);popup.appendChild(foot);
+  };
+  const position=()=>{
+   if(!popup||popup.hidden)return;
+   const rect=input.getBoundingClientRect(),view=window.visualViewport;
+   const viewTop=view?view.offsetTop:0,viewLeft=view?view.offsetLeft:0;
+   const viewHeight=view?view.height:window.innerHeight,viewWidth=view?view.width:window.innerWidth;
+   const edge=8,gap=6;
+   const above=Math.max(0,rect.top-viewTop-gap-edge);
+   const below=Math.max(0,viewTop+viewHeight-rect.bottom-gap-edge);
+   const naturalHeight=popup.scrollHeight||popup.offsetHeight;
+   const placeAbove=naturalHeight>below&&above>below;
+   const available=Math.max(96,placeAbove?above:below);
+   popup.style.maxHeight=available+"px";
+   popup.style.overflowY="auto";
+   popup.style.overscrollBehavior="contain";
+   const height=popup.offsetHeight,width=popup.offsetWidth;
+   const left=viewLeft+Math.max(edge,Math.min(viewWidth-width-edge,rect.right-width));
+   const rawTop=placeAbove?rect.top-height-gap:rect.bottom+gap;
+   const top=Math.max(viewTop+edge,Math.min(viewTop+viewHeight-height-edge,rawTop));
+   popup.style.left=left+"px";popup.style.top=top+"px";
+  };
+  const open=()=>{
+   if(input.disabled||input.readOnly||externalButton)return;
+   if(!popup){popup=document.createElement("div");popup.className="arya-date-popup";popup.hidden=true;popup.setAttribute("role","dialog");popup.setAttribute("aria-label","تقویم شمسی");document.body.appendChild(popup)}
+   anchorIso=selectedIso()||localIso();render();popup.hidden=false;position();
+  };
+  const select=iso=>{
+   const a=adapter(),h=hidden();
+   if(h&&h.value!==iso){h.value=iso;dispatch(h,"change")}
+   input.value=showDigits(iso?a.format(iso):"",input);input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();close();input.value=showDigits(input.value,input);
+  };
+  const clearValue=()=>{const h=hidden();if(h&&h.value){h.value="";dispatch(h,"change")}input.value="";input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();input.focus()};
+  clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",clearValue);
+  const preventPickerFocus=e=>e.preventDefault();[ownButton,externalButton].filter(Boolean).forEach(button=>["pointerdown","mousedown"].forEach(type=>button.addEventListener(type,preventPickerFocus,{passive:false})));ownButton?.addEventListener("click",open);
+  input.addEventListener("input",()=>{syncClear();if(input.getAttribute("aria-invalid")==="true")validate()});
+  input.addEventListener("change",()=>{commit();input.value=showDigits(input.value,input)});input.addEventListener("blur",()=>{commit();input.value=showDigits(input.value,input)});input.addEventListener("focus",()=>{input.value=latin(input.value)});
+  input.addEventListener("keydown",event=>{
+   if(event.key==="Escape"){close();return}
+   if(event.key==="ArrowUp"||event.key==="ArrowDown"){
+    const a=adapter(),next=typeof a.step==="function"?a.step(input,event.key==="ArrowUp"?1:-1):null;
+    if(next){input.value=next;dispatch(input,"input");dispatch(input,"change");validate();syncClear();event.preventDefault()}
+   }else if(event.key==="F4"||event.altKey&&event.key==="ArrowDown"){open();event.preventDefault()}
+  });
+  document.addEventListener("pointerdown",event=>{if(popup&&!popup.hidden&&!popup.contains(event.target)&&event.target!==ownButton)close()});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape")close()});
+  window.addEventListener("resize",position);window.addEventListener("scroll",position,true);
+  window.visualViewport?.addEventListener("resize",position);window.visualViewport?.addEventListener("scroll",position);
+  input.form?.addEventListener("reset",()=>setTimeout(()=>{close();input.setCustomValidity("");input.setAttribute("aria-invalid","false");host.classList.remove("arya-invalid");message.textContent="";syncClear()},0));
+  syncClear();validate();input.value=showDigits(input.value,input);
+  instances.set(input,{open,close,validate,commit});
+ }
+ return enhanceDate;
+};
+})();
+</script>
+<script data-arya-source="time.js">
+/* وضعیت: ماژول مستقل TimePicker؛ نمایش ارقام فارسی/لاتین مستقل و جلوگیری از فوکوس ورودی هنگام بازکردن/تأیید Picker. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+(function(){"use strict";const modules=window.AryaControlModules=window.AryaControlModules||{};modules.time=function(context){const {mark,dispatch,Core,createClearButton,attachMessage,latinDigits,formatDigits}=context;
+function enhanceTime(el){
+ if(el.hasAttribute(mark))return;
+ el.setAttribute(mark,"time");el.dataset.aryaOriginalType="time";el.type="text";el.inputMode="numeric";el.autocomplete="off";el.spellcheck=false;el.placeholder="ساعت:دقیقه:ثانیه";el.classList.add("ltr");const digitMode=()=>el.dataset.aryaDigitMode||"en";const showDigits=value=>formatDigits?formatDigits(value,digitMode()):value;
+ const host=document.createElement("span");host.className="arya-modern-time";el.parentNode.insertBefore(host,el);host.appendChild(el);const message=attachMessage(host);
+ const field=document.createElement("span");field.className="arya-modern-field";host.insertBefore(field,el);field.appendChild(el);
+ const clear=createClearButton("خالی کردن");field.appendChild(clear);
+ const trigger=document.createElement("button");trigger.type="button";trigger.className="arya-time-trigger";trigger.textContent="◷";trigger.title="انتخاب ساعت";trigger.setAttribute("aria-label","انتخاب ساعت");trigger.setAttribute("aria-expanded","false");trigger.setAttribute("data-arya-internal","true");field.insertBefore(trigger,el);
+ const panel=document.createElement("div");panel.className="arya-time-panel";panel.dir="ltr";panel.style.direction="ltr";panel.hidden=true;panel.setAttribute("role","dialog");panel.setAttribute("aria-label","انتخاب ساعت");host.appendChild(panel);
+ const two=n=>String(n).padStart(2,"0");
+ const parse=value=>{
+  const raw=latinDigits(value).trim().replace(/[٫.]/g,":");let m=raw.match(/^(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?$/);
+  if(!m){const d=raw.replace(/\D/g,"");if(d.length===1||d.length===2)m=[null,d,"0","0"];else if(d.length===3||d.length===4)m=[null,d.slice(0,-2),d.slice(-2),"0"];else if(d.length===5||d.length===6)m=[null,d.slice(0,-4),d.slice(-4,-2),d.slice(-2)]}
+  if(!m)return null;const p=[Number(m[1]),Number(m[2]),Number(m[3]||0)];
+  return p[0]>=0&&p[0]<=23&&p[1]>=0&&p[1]<=59&&p[2]>=0&&p[2]<=59?p:null;
+ };
+ const formatted=p=>p.map(two).join(":");let parts=[0,0,0];
+ const refresh=()=>{field.classList.toggle("has-value",!!el.value&&!el.disabled&&!el.readOnly);clear.hidden=!el.value;clear.disabled=el.disabled||el.readOnly;trigger.disabled=el.disabled};
+ const write=(notify=true)=>{el.value=showDigits(formatted(parts));el.setCustomValidity("");el.setAttribute("aria-invalid","false");host.classList.remove("arya-invalid");refresh();if(notify){dispatch(el,"input");dispatch(el,"change")}};
+ const read=()=>{parts=parse(el.value)||(()=>{const n=new Date();return[n.getHours(),n.getMinutes(),0]})()};
+ const close=()=>{panel.hidden=true;trigger.setAttribute("aria-expanded","false")};
+ const change=(i,d)=>{const max=[24,60,60];parts[i]=(parts[i]+d+max[i])%max[i];draw()};
+ const makeButton=(txt,label,fn,cls="")=>{const b=document.createElement("button");b.type="button";b.className="arya-time-step "+cls;b.textContent=txt;b.title=label;b.setAttribute("aria-label",label);b.setAttribute("data-arya-internal","true");b.addEventListener("click",fn);return b};
+ function draw(){
+  panel.replaceChildren();
+  ["ساعت","دقیقه","ثانیه"].forEach((label,i)=>{const col=document.createElement("div");col.className="arya-time-column";const heading=document.createElement("span");heading.className="arya-time-label";heading.textContent=label;col.appendChild(heading);col.appendChild(makeButton("▲",label+" بیشتر",()=>change(i,1)));const out=document.createElement("output");out.textContent=showDigits(two(parts[i]));out.setAttribute("aria-live","polite");col.appendChild(out);col.appendChild(makeButton("▼",label+" کمتر",()=>change(i,-1)));panel.appendChild(col)});
+  panel.appendChild(makeButton("تأیید","تأیید ساعت",()=>{write();close()},"arya-time-accept"));
+ }
+ const validate=()=>{const v=el.value.trim(),p=v?parse(v):null,error=el.required&&!v?"این فیلد الزامی است":v&&!p?"ساعت نادرست است":"";el.setCustomValidity(error);el.setAttribute("aria-invalid",String(!!error));host.classList.toggle("arya-invalid",!!error);message.textContent=error;if(v&&p&&document.activeElement!==el)el.value=showDigits(formatted(p));refresh();return !error};
+ const preventPickerFocus=e=>e.preventDefault();["pointerdown","mousedown"].forEach(type=>trigger.addEventListener(type,preventPickerFocus,{passive:false}));
+ trigger.addEventListener("click",()=>{if(panel.hidden){read();draw();panel.hidden=false;trigger.setAttribute("aria-expanded","true")}else close()});
+ clear.addEventListener("click",()=>{el.value="";el.setCustomValidity("");host.classList.remove("arya-invalid");refresh();dispatch(el,"input");dispatch(el,"change");el.focus()});
+ el.addEventListener("input",()=>{el.value=latinDigits(el.value).replace(/[^\d:٫.]/g,"").slice(0,8);refresh();if(el.getAttribute("aria-invalid")==="true")validate()});
+ el.addEventListener("change",validate);el.addEventListener("blur",()=>{validate();el.value=showDigits(latinDigits(el.value))});el.addEventListener("focus",()=>{el.value=latinDigits(el.value);refresh()});el.addEventListener("invalid",()=>{host.classList.add("arya-invalid");el.focus()});
+ el.addEventListener("keydown",event=>{if(event.key==="Escape"){close();return}if(event.key==="ArrowUp"||event.key==="ArrowDown"){const max=[24,60,60],current=parse(el.value)||[0,0,0],i=event.altKey?0:event.shiftKey?2:1;parts=current.slice();parts[i]=(parts[i]+(event.key==="ArrowUp"?1:-1)+max[i])%max[i];write();event.preventDefault()}});
+ document.addEventListener("pointerdown",event=>{if(!host.contains(event.target))close()});
+ el.form?.addEventListener("reset",()=>setTimeout(()=>{el.setCustomValidity("");host.classList.remove("arya-invalid");refresh();close()},0));el.value=showDigits(latinDigits(el.value));refresh();
+}
+
+return enhanceTime;
+};})();
+
+</script>
+<script data-arya-source="button.js">
+/* وضعیت: ماژول مستقل Button آریا؛ فقط ثبت نشانگر و کلاس ظاهری فعلی را انجام می‌دهد. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+(function(){ "use strict";const modules=window.AryaControlModules=window.AryaControlModules||{};modules.button=function(context){const mark=context.mark;return function enhanceButton(el){if(el.hasAttribute(mark))return;el.setAttribute(mark,"button");el.classList.add("arya-modern-button");};};})();
+</script>
+<script data-arya-source="checkbox.js">
+/* وضعیت: ماژول مستقل Checkbox آریا؛ همگام‌سازی aria-checked با وضعیت بومی کنترل حفظ شده است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+(function(){ "use strict";const modules=window.AryaControlModules=window.AryaControlModules||{};modules.checkbox=function(context){const mark=context.mark;return function enhanceCheckbox(el){if(el.hasAttribute(mark))return;el.setAttribute(mark,"checkbox");el.classList.add("arya-modern-choice");el.setAttribute("aria-checked",String(!!el.checked));const sync=()=>el.setAttribute("aria-checked",String(!!el.checked));el.addEventListener("change",sync);el.addEventListener("input",sync);};};})();
+</script>
+<script data-arya-source="radio.js">
+/* وضعیت: ماژول مستقل Radio آریا؛ همگام‌سازی aria-checked با وضعیت بومی کنترل حفظ شده است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+(function(){ "use strict";const modules=window.AryaControlModules=window.AryaControlModules||{};modules.radio=function(context){const mark=context.mark;return function enhanceRadio(el){if(el.hasAttribute(mark))return;el.setAttribute(mark,"radio");el.classList.add("arya-modern-choice");el.setAttribute("aria-checked",String(!!el.checked));const sync=()=>el.setAttribute("aria-checked",String(!!el.checked));el.addEventListener("change",sync);el.addEventListener("input",sync);};};})();
+</script>
+<script data-arya-source="file.js">
+/* وضعیت: ماژول مستقل FilePicker آریا؛ انتخاب فایل، نمایش نام، وضعیت غیرفعال و بازنشانی فرم حفظ شده است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+(function(){ "use strict";const modules=window.AryaControlModules=window.AryaControlModules||{};modules.file=function(context){const mark=context.mark;return function enhanceFile(el){if(el.hasAttribute(mark))return;el.setAttribute(mark,"file");const host=document.createElement("span");host.className="arya-modern-file";el.parentNode.insertBefore(host,el);host.appendChild(el);const button=document.createElement("button");button.type="button";button.className="arya-file-trigger arya-modern-button";button.textContent="انتخاب فایل";const name=document.createElement("span");name.className="arya-file-name";name.textContent="فایلی انتخاب نشده است";host.append(button,name);const sync=()=>{button.disabled=el.disabled;host.classList.toggle("disabled",el.disabled);name.textContent=el.files?.length?[...el.files].map(file=>file.name).join("، "):"فایلی انتخاب نشده است"};button.addEventListener("click",()=>{if(!el.disabled)el.click()});el.addEventListener("change",sync);el.form?.addEventListener("reset",()=>setTimeout(sync,0));sync();};};})();
+</script>
+<script data-arya-source="standalone.js">
+/* وضعیت: S2.4 ـ API مستقل کتابخانه کنترل‌ها؛ انتخاب ارقام فارسی/لاتین برای هر کنترل به‌صورت جداگانه اضافه شد. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+(()=>{"use strict";const mark="data-arya-modern",dispatch=(el,type)=>el.dispatchEvent(new Event(type,{bubbles:true})),Core=window.AryaControlsCore,modules=window.AryaControlModules||{};if(!Core)throw Error("Arya controls core is missing.");const normalizeControlText=v=>String(v??"").toLocaleLowerCase("fa").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/[\u200c\u200f\u200e]/g," ").replace(/\s+/g," ").trim();const scoreControlOption=(label,query)=>{const a=normalizeControlText(label),q=normalizeControlText(query);if(!q)return 0;if(a===q)return 0;if(a.startsWith(q))return 1;if(a.split(" ").some(w=>w.startsWith(q)))return 2;const i=a.indexOf(q);return i>=0?3+i/1000:-1};let dateAdapter=null,listProvider=null;const context={mark,dispatch,Core,createClearButton:Core.createClearButton,attachMessage:Core.attachMessage,latinDigits:Core.normalizeDigits,formatDigits:Core.formatDigits,normalizeControlText,scoreControlOption,getDateAdapter:()=>dateAdapter,getListProvider:()=>listProvider};for(const n of ["combo","listbox","date","time","button","checkbox","radio","file"])if(typeof modules[n]!=="function")throw Error("Control module missing: "+n);const registry=new Map(),register=(n,s,e)=>registry.set(n,{selector:s,enhance:e});register("combo",'select:not([multiple]):not([data-arya-listbox]):not([data-arya-modern]):not([data-arya-internal])',modules.combo(context));register("listbox",'select[multiple]:not([data-arya-modern]):not([data-arya-internal]),select[data-arya-listbox]:not([data-arya-modern]):not([data-arya-internal])',modules.listbox(context));register("date",'.date-display:not([data-arya-modern]):not([data-arya-internal])',modules.date(context));register("time",'input[type=time]:not([data-arya-modern]):not([data-arya-internal])',modules.time(context));register("button",'button:not([data-arya-modern]):not([data-arya-internal])',modules.button(context));register("checkbox",'input[type="checkbox"]:not([data-arya-modern]):not([data-arya-internal])',modules.checkbox(context));register("radio",'input[type="radio"]:not([data-arya-modern]):not([data-arya-internal])',modules.radio(context));register("file",'input[type="file"]:not([data-arya-modern]):not([data-arya-internal])',modules.file(context));function refresh(root=document){for(const x of registry.values()){if(root.matches?.(x.selector))x.enhance(root);root.querySelectorAll?.(x.selector).forEach(x.enhance)}}function formatTextNodes(root,mode){const walk=node=>{for(const child of [...node.childNodes]){if(child.nodeType===3){if(child._aryaDigitOriginal===undefined)child._aryaDigitOriginal=child.nodeValue;child.nodeValue=Core.formatDigits(child._aryaDigitOriginal,mode)}else walk(child)}};walk(root)}function setDigitMode(el,mode="en"){if(!el||!el.nodeType)throw TypeError("یک کنترل معتبر لازم است.");if(mode!=="fa"&&mode!=="en")throw TypeError("حالت ارقام باید fa یا en باشد.");el.dataset.aryaDigitMode=mode;const convert=()=>{const m=el.dataset.aryaDigitMode||"en";if(el.matches("input,textarea")){if(el.dataset.aryaDigitManaged!=="true"){el.dataset.aryaDigitManaged="true";el.addEventListener("focus",()=>{el.value=Core.normalizeDigits(el.value)});el.addEventListener("blur",()=>{el.value=Core.formatDigits(el.value,el.dataset.aryaDigitMode||"en")})}el.value=Core.formatDigits(el.value,m)}el.querySelectorAll?.("option,[data-arya-digit-text]").forEach(n=>{if(!n.dataset.aryaDigitOriginal)n.dataset.aryaDigitOriginal=n.textContent;n.textContent=Core.formatDigits(n.dataset.aryaDigitOriginal,m)});if(el.matches("button,output,label"))formatTextNodes(el,m);if(el.matches("select"))el.dispatchEvent(new CustomEvent("arya:digit-mode"))};convert();return el;}function applyDigitModes(root=document){const nodes=[];if(root.matches?.("[data-arya-digit-mode]"))nodes.push(root);root.querySelectorAll?.("[data-arya-digit-mode]").forEach(n=>nodes.push(n));nodes.forEach(n=>setDigitMode(n,n.dataset.aryaDigitMode));}function validate(el){if(!el){refresh();return true}el.dispatchEvent(new Event("blur"));return el.checkValidity()}const api=window.AryaControls=window.AryaControls||{};Object.assign(api,{refresh,validate,register,setDigitMode,applyDigitModes,modules:()=>[...registry.keys()],configureDate(x){if(x!==null&&(!x||typeof x.parse!=="function"||typeof x.commit!=="function"||typeof x.format!=="function"))throw TypeError("Date adapter requires parse, format and commit.");dateAdapter=x;return x},get dateAdapter(){return dateAdapter},configureLists(x){if(x!==null&&(!x||typeof x.load!=="function"))throw TypeError("List provider requires load.");listProvider=x;return x},get listProvider(){return listProvider},version:"1.1.0"});if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>refresh(),{once:true});else refresh();applyDigitModes();new MutationObserver(rs=>rs.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1)refresh(n)}))).observe(document.documentElement,{childList:true,subtree:true});window.AryaStandaloneControls=api})();
+</script>
+<script data-arya-source="text.js">
+/* وضعیت: ماژول مستقل TextBox آریا؛ API عمومی init/get/set/destroy و انتخاب مستقل ارقام فارسی/لاتین برای هر ورودی. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+(function(){"use strict";const Core=window.AryaControlsCore;if(!Core)throw new Error("هسته مشترک کنترل‌های آریا بارگذاری نشده است.");const mark="data-arya-modern",textTypes=new Set(["text","number","email","tel","search","date","url","password"]),instances=new WeakMap(),destroyed=new WeakSet();const dispatch=(el,type)=>el.dispatchEvent(new Event(type,{bubbles:true}));function validNationalCode(value){const code=Core.normalizeDigits(value).replace(/\D/g,"");if(!/^\d{10}$/.test(code)||/^(\d)\1{9}$/.test(code))return false;let sum=0;for(let i=0;i<9;i++)sum+=Number(code[i])*(10-i);const r=sum%11;return Number(code[9])===(r<2?r:11-r)}function jalaliDateIsValid(value){const m=String(value||"").match(/^(1[34]\d{2})\/(\d{1,2})\/(\d{1,2})$/);if(!m)return false;const [y,mo,d]=m.slice(1).map(Number);if(mo<1||mo>12||d<1||d>(mo<=6?31:30))return false;try{const fmt=new Intl.DateTimeFormat("en-US-u-ca-persian",{year:"numeric",month:"numeric",day:"numeric"}),base=new Date(y+621,2,20,12);for(let n=-3;n<=3;n++){const date=new Date(base);date.setDate(date.getDate()+n);const p={};fmt.formatToParts(date).forEach(x=>p[x.type]=Number(x.value));if(p.year===y&&p.month===mo&&p.day===d)return true}}catch{}return false}
+function init(el, options={}){
+ destroyed.delete(el);
+ if(instances.has(el))return instances.get(el);
+ if(el.hasAttribute(mark)||el.hasAttribute("data-arya-internal")||el.matches(".date-display")||el.type==="time"||el.type==="date"||el.type==="hidden"||el.type==="file"||el.type==="checkbox"||el.type==="radio"||el.type==="submit"||el.type==="button"||el.type==="range"||el.type==="color")return null;
+ if(!textTypes.has((el.type||"text").toLowerCase())&&!el.matches("textarea"))return null;
+ const originalAttributes=Array.from(el.attributes,x=>[x.name,x.value]);
+ const controller=new AbortController();
+ const listen=(target,type,handler,opts={})=>target.addEventListener(type,handler,{...opts,signal:controller.signal});
+ el.setAttribute(mark,"text");
+ const inferred=el.matches("textarea")?"text":el.type==="number"?(el.step==="1"?"integer":"decimal"):(el.type||"text");
+ const aliases={int:"integer",dec:"decimal",nat:"nationalcode",nationalcode:"nationalcode",mail:"email"};
+ const mode=aliases[(options.mode||el.dataset.aryaMode||inferred).toLowerCase()]||(options.mode||el.dataset.aryaMode||inferred).toLowerCase();
+ const nativeType=(el.type||"text").toLowerCase();
+ if(["number","search","email","tel","url"].includes(nativeType)){el.dataset.aryaOriginalType=nativeType;el.type="text";}
+ el.dataset.aryaResolvedMode=mode;
+ if(mode==="integer"||mode==="nationalcode"||mode==="mobile")el.setAttribute("inputmode","numeric");
+ else if(mode==="decimal"||mode==="money")el.setAttribute("inputmode","decimal");
+ else if(nativeType==="tel"||mode==="tel")el.setAttribute("inputmode","tel");
+ else if(nativeType==="search"||mode==="search")el.setAttribute("inputmode","search");
+ else if(nativeType==="email"||mode==="email")el.setAttribute("inputmode","email");
+ if(mode!=="text"&&!el.classList.contains("ltr"))el.classList.add("ltr");
+ const host=document.createElement("span");host.className="arya-modern-field";
+ el.parentNode.insertBefore(host,el);host.appendChild(el);const message=Core.attachMessage(host);
+ const clear=Core.createClearButton(options.clearLabel||"پاک کردن");host.appendChild(clear);
+ const add=el.hasAttribute("data-arya-add")?document.createElement("button"):null;
+ if(add){add.type="button";add.className="arya-text-add";add.textContent="+";add.title=options.addLabel||el.dataset.aryaAddLabel||"افزودن";add.setAttribute("aria-label",options.addLabel||el.dataset.aryaAddLabel||"افزودن");add.setAttribute("data-arya-internal","true");host.appendChild(add);listen(add,"mousedown",e=>e.preventDefault());listen(add,"click",()=>{if(!add.disabled)el.dispatchEvent(new CustomEvent("arya:add",{bubbles:true,detail:{value:el.value,control:el}}))})}
+ const latin=value=>Core.normalizeDigits(value);const digitMode=()=>el.dataset.aryaDigitMode||options.digitMode||'en';const displayDigits=value=>Core.formatDigits(value,digitMode());
+ const digits=value=>latin(value).replace(/\D/g,"");
+ const setValue=value=>{
+  const pos=el.selectionStart;
+  el.value=value;
+  if(typeof pos==="number"&&document.activeElement===el){const next=Math.min(value.length,pos);try{el.setSelectionRange(next,next)}catch{}}
+ };
+ const formatInput=()=>{
+  if(mode==="text"||mode==="email")return;
+  const raw=latin(el.value);
+  if(mode==="nationalcode")setValue(digits(raw).slice(0,10));
+  else if(mode==="mobile")setValue(digits(raw).slice(0,11));
+  else if(mode==="integer"&&el.type!=="number")setValue(raw.replace(/[^\d-]/g,"").replace(/(?!^)-/g,""));
+  else if(mode==="decimal"&&el.type!=="number")setValue(raw.replace(/[٫/]/g,".").replace(/[^\d.-]/g,"").replace(/(?!^)-/g,"").replace(/(\..*)\./g,"$1"));
+  else if(mode==="money")setValue(digits(raw).replace(/\B(?=(\d{3})+(?!\d))/g,","));
+  else if(mode==="date"){const d=digits(raw).slice(0,8);setValue(d.length>6?d.slice(0,4)+"/"+d.slice(4,6)+"/"+d.slice(6):d.length>4?d.slice(0,4)+"/"+d.slice(4):d)}
+  else if(mode==="time"){const d=digits(raw).slice(0,4);setValue(d.length>2?d.slice(0,2)+":"+d.slice(2):d)}
+ };
+ const refresh=()=>{host.classList.toggle("has-value",!!el.value&&!el.readOnly&&!el.disabled);clear.hidden=!el.value;clear.disabled=el.disabled||el.readOnly;if(add)add.disabled=el.disabled||el.readOnly||!el.value.trim();};
+ const originalTitle=el.getAttribute("title");
+ const stepMismatch=()=>{if(!["integer","decimal"].includes(mode))return false;const raw=el.getAttribute("step");const step=raw==="any"?0:Number(raw||(el.dataset.aryaOriginalType==="number"?"1":"0"));if(!(step>0))return false;const base=el.hasAttribute("min")?Number(el.getAttribute("min")):0;const value=Number(Core.normalizeDigits(el.value||"").replace(/,/g,""));const ratio=(value-base)/step;return Number.isFinite(ratio)&&Math.abs(ratio-Math.round(ratio))>1e-7};
+ const validate=()=>{
+  const v=latin(el.value||"").trim();let error="";
+  if(el.required&&!v)error="این فیلد الزامی است";
+  else if(mode==="nationalcode"&&v&&!validNationalCode(v))error="کد ملی نادرست است";
+  else if(mode==="mobile"&&v&&!/^09\d{9}$/.test(v))error="شماره موبایل نادرست است";
+  else if(mode==="integer"&&v&&!/^-?\d+$/.test(v))error="عدد صحیح نادرست است";
+  else if(mode==="decimal"&&v&&!/^-?\d+(?:[.,]\d+)?$/.test(v))error="عدد اعشاری نادرست است";
+  else if(mode==="money"&&v&&!/^[\d,]+$/.test(v))error="مبلغ نادرست است";
+  else if(["integer","decimal","money"].includes(mode)&&v&&Number(Core.normalizeDigits(v).replace(/,/g,""))<Number(el.min||"-Infinity"))error="مقدار کمتر از حداقل مجاز است";
+  else if(["integer","decimal","money"].includes(mode)&&v&&el.max!==""&&Number(Core.normalizeDigits(v).replace(/,/g,""))>Number(el.max))error="مقدار بیشتر از حداکثر مجاز است";
+  else if(v&&stepMismatch())error="مقدار با گام مجاز مطابقت ندارد";
+  else if(mode==="date"&&v&&!jalaliDateIsValid(v))error="تاریخ شمسی نادرست است";
+  else if(mode==="time"&&v&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(v))error="ساعت نادرست است";
+  else if((mode==="email"||el.type==="email")&&v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))error="ایمیل نادرست است";
+  host.classList.toggle("arya-invalid",!!error);message.textContent=error;el.setAttribute("aria-invalid",String(!!error));el.setCustomValidity(error);
+  if(error)el.title=error;else if(originalTitle!==null)el.title=originalTitle;else el.removeAttribute("title");
+  return !error;
+ };
+ listen(el,"input",()=>{formatInput();refresh();if(el.getAttribute("aria-invalid")==="true")validate()});
+ listen(el,"change",()=>{refresh();validate()});
+ listen(el,"blur",()=>{if(mode==="money"&&el.value)el.value=digits(el.value).replace(/\B(?=(\d{3})+(?!\d))/g,",");validate();el.value=displayDigits(el.value);refresh()});listen(el,"focus",()=>{el.value=latin(el.value);refresh()});
+ listen(el,"focus",refresh);
+ listen(clear,"click",()=>{el.value="";dispatch(el,"input");dispatch(el,"change");validate();el.focus();refresh()});
+ formatInput();
+ el.value=displayDigits(el.value);
+ refresh();
+ const instance={get(){return latin(el.value);},set(value){el.value=latin(String(value??""));formatInput();el.value=displayDigits(el.value);refresh();validate();dispatch(el,"input");dispatch(el,"change");return latin(el.value);},setDigitMode(value){if(value!=="fa"&&value!=="en")throw TypeError("digitMode must be fa or en");el.dataset.aryaDigitMode=value;el.value=displayDigits(latin(el.value));return value;},destroy(){destroyed.add(el);controller.abort();host.replaceWith(el);message.remove();for(const n of [...el.getAttributeNames()])el.removeAttribute(n);for(const [n,v] of originalAttributes)el.setAttribute(n,v);instances.delete(el);}};
+ instances.set(el,instance);return instance;
+}
+function get(el){return instances.get(el)?.get()??(el?el.value:undefined)}function set(el,value){const x=instances.get(el);if(x)return x.set(value);if(el)el.value=String(value??"");return el?.value}function destroy(el){instances.get(el)?.destroy()}window.AryaControls=window.AryaControls||{};window.AryaControls.text=Object.freeze({init,get,set,destroy});const selector='input:not([data-arya-modern]):not([data-arya-internal]),textarea:not([data-arya-modern]):not([data-arya-internal])';function scan(root=document){if(root.matches?.(selector)&&!destroyed.has(root))init(root);root.querySelectorAll?.(selector).forEach(el=>{if(!destroyed.has(el))init(el)})}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(),{once:true});else scan();new MutationObserver(rs=>rs.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1)scan(n)}))).observe(document.documentElement,{childList:true,subtree:true})})();
+</script>
 </head>
-<body>
-<main>
-<h1>آزمایش جامع کنترل‌های مستقل آریا</h1>
-<p>برای هر کنترل، حالت نمایش ارقام را جداگانه انتخاب کنید. تغییر یک کنترل نباید روی کنترل‌های دیگر اثر بگذارد. این صفحه فقط برای آزمایش رابط است و به API یا پایگاه داده آریا متصل نمی‌شود.</p>
+<body><main>
+<h1>آزمایش جامع کنترل‌های آریا</h1>
+<p>این فایل مستقل از API و پایگاه داده آریا است. هر انتخابگر فقط حالت ارقام کنترل مقابل خود را تغییر می‌دهد. کتابخانه اصلی کنترل‌ها و استایل‌های مرجع داخل همین فایل قرار دارند.</p>
 
-<section class="card">
-<h2>۱. TextBox</h2>
-<div class="field">
-<input id="d-text" type="text" value="14051225" data-arya-mode="integer" data-arya-digit-mode="fa" aria-label="نمونه تکست‌باکس">
-<select data-mode-for="d-text" aria-label="حالت ارقام TextBox"><option value="fa" selected>ارقام فارسی</option><option value="en">ارقام لاتین</option></select>
-</div>
-</section>
+<section class="card"><h2>۱. TextBox</h2><div class="sample-row">
+<input id="d-text" class="sample-control" type="text" value="14051225" data-arya-mode="integer" data-arya-digit-mode="fa" aria-label="نمونه TextBox">
+<select class="mode-select" data-mode-for="d-text"><option value="fa" selected>ارقام فارسی</option><option value="en">ارقام لاتین</option></select>
+</div></section>
 
-<section class="card">
-<h2>۲. ComboBox</h2>
-<div class="field">
-<select id="d-combo" data-arya-digit-mode="fa" aria-label="نمونه کمبوباکس">
-<option value="1405">سال 1405</option><option value="1406">سال 1406</option><option value="1407">سال 1407</option>
-</select>
-<select data-mode-for="d-combo" aria-label="حالت ارقام ComboBox"><option value="fa" selected>ارقام فارسی</option><option value="en">ارقام لاتین</option></select>
-</div>
-</section>
+<section class="card"><h2>۲. ComboBox</h2><div class="sample-row">
+<select id="d-combo" class="sample-control" data-arya-digit-mode="fa"><option value="1405">سال 1405</option><option value="1406">سال 1406</option><option value="1407">سال 1407</option></select>
+<select class="mode-select" data-mode-for="d-combo"><option value="fa" selected>ارقام فارسی</option><option value="en">ارقام لاتین</option></select>
+</div></section>
 
-<section class="card">
-<h2>۳. ListBox</h2>
-<div class="field">
-<select id="d-list" multiple size="3" data-arya-digit-mode="fa" aria-label="نمونه لیست‌باکس">
-<option value="1">دستگاه 123</option><option value="2">دستگاه 245</option><option value="3">دستگاه 367</option>
-</select>
-<select data-mode-for="d-list" aria-label="حالت ارقام ListBox"><option value="fa" selected>ارقام فارسی</option><option value="en">ارقام لاتین</option></select>
-</div>
-</section>
+<section class="card"><h2>۳. ListBox</h2><div class="sample-row">
+<select id="d-list" class="sample-control sample-list" multiple size="3" data-arya-digit-mode="fa"><option value="1">دستگاه 123</option><option value="2">دستگاه 245</option><option value="3">دستگاه 367</option></select>
+<select class="mode-select" data-mode-for="d-list"><option value="fa" selected>ارقام فارسی</option><option value="en">ارقام لاتین</option></select>
+</div></section>
 
-<section class="card">
-<h2>۴. DatePicker</h2>
-<div class="field">
-<input id="d-date" class="date-display" type="text" value="1405/01/01" data-arya-digit-mode="fa" aria-label="تاریخ شمسی">
-<select data-mode-for="d-date" aria-label="حالت ارقام DatePicker"><option value="fa" selected>ارقام فارسی</option><option value="en">ارقام لاتین</option></select>
-</div>
-<p class="hint">دکمه تقویم را لمس کنید؛ تقویم باید باز شود و لمس دکمه نباید صفحه‌کلید گوشی را باز کند.</p>
-</section>
+<section class="card"><h2>۴. DatePicker</h2><div class="sample-row">
+<input id="d-date" class="date-display sample-control" type="text" value="1405/01/01" data-arya-digit-mode="fa" aria-label="تاریخ شمسی">
+<select class="mode-select" data-mode-for="d-date"><option value="fa" selected>ارقام فارسی</option><option value="en">ارقام لاتین</option></select>
+</div><p>دکمه تقویم را لمس کنید. تقویم باید باز شود و با لمس دکمه، صفحه‌کلید گوشی باز نشود.</p></section>
 
-<section class="card">
-<h2>۵. TimePicker</h2>
-<div class="field">
-<input id="d-time" type="time" value="13:45" data-arya-digit-mode="fa" aria-label="ساعت آزمایشی">
-<select data-mode-for="d-time" aria-label="حالت ارقام TimePicker"><option value="fa" selected>ارقام فارسی</option><option value="en">ارقام لاتین</option></select>
-</div>
-<p class="hint">دکمه ساعت را لمس کنید؛ پنل باید باز شود و صفحه‌کلید گوشی نباید باز شود. لمس خود ورودی باید امکان تایپ بدهد.</p>
-</section>
+<section class="card"><h2>۵. TimePicker</h2><div class="sample-row">
+<input id="d-time" class="sample-control" type="time" value="13:45" data-arya-digit-mode="fa" aria-label="ساعت آزمایشی">
+<select class="mode-select" data-mode-for="d-time"><option value="fa" selected>ارقام فارسی</option><option value="en">ارقام لاتین</option></select>
+</div><p>دکمه ساعت را لمس کنید؛ پنل باید باز شود و صفحه‌کلید باز نشود. لمس خود ورودی باید امکان تایپ بدهد.</p></section>
 
-<section class="card">
-<h2>۶. Button</h2>
-<div class="field">
+<section class="card"><h2>۶. Button</h2><div class="sample-row">
 <button id="d-button" type="button" data-arya-digit-mode="fa">ثبت عدد 1405</button>
-<select data-mode-for="d-button" aria-label="حالت ارقام Button"><option value="fa" selected>ارقام فارسی</option><option value="en">ارقام لاتین</option></select>
-</div>
-</section>
+<select class="mode-select" data-mode-for="d-button"><option value="fa" selected>ارقام فارسی</option><option value="en">ارقام لاتین</option></select>
+</div></section>
 
-<section class="card">
-<h2>۷. Checkbox</h2>
-<div class="field">
-<label id="d-check-label" data-arya-digit-mode="fa"><input id="d-check" type="checkbox" checked> گزینه شماره 123</label>
-<select data-mode-for="d-check-label" aria-label="حالت ارقام Checkbox"><option value="fa" selected>ارقام فارسی</option><option value="en">ارقام لاتین</option></select>
-</div>
-</section>
+<section class="card"><h2>۷. Checkbox</h2><div class="sample-row">
+<label id="d-check-label" class="choice-line" data-arya-digit-mode="fa"><input id="d-check" type="checkbox" checked> گزینه شماره 123</label>
+<select class="mode-select" data-mode-for="d-check-label"><option value="fa" selected>ارقام فارسی</option><option value="en">ارقام لاتین</option></select>
+</div></section>
 
-<section class="card">
-<h2>۸. Radio</h2>
-<div class="field">
-<label id="d-radio-label" data-arya-digit-mode="fa"><input id="d-radio" type="radio" name="sample-radio" checked> انتخاب شماره 456</label>
-<select data-mode-for="d-radio-label" aria-label="حالت ارقام Radio"><option value="fa" selected>ارقام فارسی</option><option value="en">ارقام لاتین</option></select>
-</div>
-</section>
+<section class="card"><h2>۸. Radio</h2><div class="sample-row">
+<label id="d-radio-label" class="choice-line" data-arya-digit-mode="fa"><input id="d-radio" type="radio" name="sample-radio" checked> انتخاب شماره 456</label>
+<select class="mode-select" data-mode-for="d-radio-label"><option value="fa" selected>ارقام فارسی</option><option value="en">ارقام لاتین</option></select>
+</div></section>
 
-<section class="card">
-<h2>۹. FilePicker</h2>
-<div class="field">
-<label id="d-file-label" data-arya-digit-mode="fa">فایل شماره 789 <input id="d-file" type="file"></label>
-<select data-mode-for="d-file-label" aria-label="حالت ارقام FilePicker"><option value="fa" selected>ارقام فارسی</option><option value="en">ارقام لاتین</option></select>
-</div>
-</section>
+<section class="card"><h2>۹. FilePicker</h2><div class="sample-row">
+<label id="d-file-label" class="choice-line" data-arya-digit-mode="fa">فایل شماره 789 <input id="d-file" type="file"></label>
+<select class="mode-select" data-mode-for="d-file-label"><option value="fa" selected>ارقام فارسی</option><option value="en">ارقام لاتین</option></select>
+</div></section>
 
-<section class="card">
-<h2>گزارش عیب‌یابی</h2>
-<div class="actions"><button id="run-check" type="button">بررسی ساختار ۹ کنترل</button><button id="clear-report" type="button">پاک‌کردن گزارش</button></div>
-<pre id="result" class="status" aria-live="polite">در انتظار بررسی…</pre>
-<p class="hint">بررسی ساختار، جایگزین آزمون دستی تعاملات و آزمون واقعی روی گوشی نیست.</p>
-</section>
+<section class="card"><h2>گزارش عیب‌یابی</h2><div class="actions"><button id="run-check" type="button">بررسی ۹ کنترل</button><button id="clear-report" type="button">پاک‌کردن گزارش</button></div><pre id="result" class="status" aria-live="polite">در انتظار بررسی…</pre><p>این بررسی ساختار و ثبت کنترل‌ها را می‌سنجد؛ عملکرد دیداری، صفحه‌کلید موبایل و تعامل واقعی باید روی گوشی نیز بررسی شود.</p></section>
 </main>
-
 <script>
 document.addEventListener("DOMContentLoaded",()=>{
- const get=id=>document.getElementById(id);
- const report=get("result");
- document.querySelectorAll("[data-mode-for]").forEach(select=>{
-  const target=get(select.dataset.modeFor);
-  if(target)select.addEventListener("change",()=>window.AryaControls?.setDigitMode(target,select.value));
- });
- document.querySelectorAll("[data-arya-digit-mode]").forEach(el=>{
-  window.AryaControls?.setDigitMode(el,el.dataset.aryaDigitMode||"fa");
- });
- get("run-check").addEventListener("click",()=>{
+ const byId=id=>document.getElementById(id),report=byId("result");
+ document.querySelectorAll("[data-mode-for]").forEach(sel=>sel.addEventListener("change",()=>window.AryaControls?.setDigitMode(byId(sel.dataset.modeFor),sel.value)));
+ document.querySelectorAll("[data-arya-digit-mode]").forEach(el=>window.AryaControls?.setDigitMode(el,el.dataset.aryaDigitMode||"fa"));
+ byId("run-check").addEventListener("click",()=>{
   const tests=[
-   ["TextBox API موجود است",!!window.AryaControls?.text?.init],
-   ["TextBox به کنترل سفارشی تبدیل شده",get("d-text").dataset.aryaModern==="text"],
-   ["ComboBox راه‌اندازی شده",!!get("d-combo").parentElement?.querySelector(".arya-control-entry,.arya-v2-combo-field,.arya-combo-face")],
-   ["ListBox راه‌اندازی شده",!!get("d-list").parentElement?.querySelector(".arya-listbox-options,.arya-control-entry")],
-   ["DatePicker میزبان سفارشی دارد",!!get("d-date").parentElement?.classList.contains("arya-date-host")],
-   ["TimePicker میزبان سفارشی دارد",!!get("d-time").closest(".arya-modern-time")],
-   ["Button ثبت شده",get("d-button").dataset.aryaModern==="button"],
-   ["Checkbox ثبت شده",get("d-check").dataset.aryaModern==="checkbox"],
-   ["Radio ثبت شده",get("d-radio").dataset.aryaModern==="radio"],
-   ["FilePicker دکمه انتخاب فایل دارد",!!get("d-file").parentElement?.querySelector(".arya-file-trigger")],
-   ["API انتخاب مستقل ارقام موجود است",typeof window.AryaControls?.setDigitMode==="function"]
+   ["TextBox سفارشی",byId("d-text").dataset.aryaModern==="text"],
+   ["ComboBox سفارشی",byId("d-combo").dataset.aryaModern==="combo"],
+   ["ListBox سفارشی",byId("d-list").dataset.aryaModern==="listbox"],
+   ["DatePicker سفارشی",byId("d-date").dataset.aryaModern==="date"],
+   ["TimePicker سفارشی",byId("d-time").dataset.aryaModern==="time"],
+   ["Button سفارشی",byId("d-button").dataset.aryaModern==="button"],
+   ["Checkbox سفارشی",byId("d-check").dataset.aryaModern==="checkbox"],
+   ["Radio سفارشی",byId("d-radio").dataset.aryaModern==="radio"],
+   ["FilePicker سفارشی",byId("d-file").dataset.aryaModern==="file"],
+   ["API مستقل انتخاب ارقام",typeof window.AryaControls?.setDigitMode==="function"]
   ];
-  report.textContent=tests.map(([label,ok])=>(ok?"✓ ":"✕ ")+label).join("\n");
+  report.textContent=tests.map(([name,ok])=>(ok?"✓ ":"✕ ")+name).join("\n");
   report.dataset.result=tests.every(x=>x[1])?"pass":"fail";
  });
- get("clear-report").addEventListener("click",()=>{report.textContent="در انتظار بررسی…";delete report.dataset.result});
+ byId("clear-report").addEventListener("click",()=>{report.textContent="در انتظار بررسی…";delete report.dataset.result});
 });
 </script>
-</body>
-</html>
+</body></html>

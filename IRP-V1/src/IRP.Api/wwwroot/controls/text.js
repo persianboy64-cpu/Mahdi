@@ -8,7 +8,7 @@ function init(el, options={}){
  const controller=new AbortController();
  const listen=(target,type,handler,opts={})=>target.addEventListener(type,handler,{...opts,signal:controller.signal});
  el.setAttribute(mark,"text");
- const inferred=el.type==="number"?(el.step==="1"?"integer":"decimal"):(el.type||"text");
+ const inferred=el.matches("textarea")?"text":el.type==="number"?(el.step==="1"?"integer":"decimal"):(el.type||"text");
  const aliases={int:"integer",dec:"decimal",nat:"nationalcode",nationalcode:"nationalcode",mail:"email"};
  const mode=aliases[(options.mode||el.dataset.aryaMode||inferred).toLowerCase()]||(options.mode||el.dataset.aryaMode||inferred).toLowerCase();
  const nativeType=(el.type||"text").toLowerCase();
@@ -33,15 +33,15 @@ function init(el, options={}){
   if(typeof pos==="number"&&document.activeElement===el){const next=Math.min(value.length,pos);try{el.setSelectionRange(next,next)}catch{}}
  };
  const formatInput=()=>{
+  if(mode==="text"||mode==="email")return;
   const raw=latin(el.value);
   if(mode==="nationalcode")setValue(digits(raw).slice(0,10));
   else if(mode==="mobile")setValue(digits(raw).slice(0,11));
   else if(mode==="integer"&&el.type!=="number")setValue(raw.replace(/[^\d-]/g,"").replace(/(?!^)-/g,""));
-  else if(mode==="decimal"&&el.type!=="number")setValue(raw.replace(/[٫،,]/g,".").replace(/[^\d.-]/g,"").replace(/(?!^)-/g,"").replace(/(\..*)\./g,"$1"));
+  else if(mode==="decimal"&&el.type!=="number")setValue(raw.replace(/[٫/]/g,".").replace(/[^\d.-]/g,"").replace(/(?!^)-/g,"").replace(/(\..*)\./g,"$1"));
   else if(mode==="money")setValue(digits(raw).replace(/\B(?=(\d{3})+(?!\d))/g,","));
-  else if(mode==="date")setValue(raw.replace(/[.-]/g,"/").replace(/[^\d/]/g,"").slice(0,10));
-  else if(mode==="time")setValue(raw.replace(/[^\d:]/g,"").slice(0,8));
-  else if(raw!==el.value)setValue(raw);
+  else if(mode==="date"){const d=digits(raw).slice(0,8);setValue(d.length>6?d.slice(0,4)+"/"+d.slice(4,6)+"/"+d.slice(6):d.length>4?d.slice(0,4)+"/"+d.slice(4):d)}
+  else if(mode==="time"){const d=digits(raw).slice(0,4);setValue(d.length>2?d.slice(0,2)+":"+d.slice(2):d)}
  };
  const refresh=()=>{host.classList.toggle("has-value",!!el.value&&!el.readOnly&&!el.disabled);clear.hidden=!el.value;clear.disabled=el.disabled||el.readOnly;if(add)add.disabled=el.disabled||el.readOnly||!el.value.trim();};
  const originalTitle=el.getAttribute("title");
@@ -58,7 +58,7 @@ function init(el, options={}){
   else if(["integer","decimal","money"].includes(mode)&&v&&el.max!==""&&Number(Core.normalizeDigits(v).replace(/,/g,""))>Number(el.max))error="مقدار بیشتر از حداکثر مجاز است";
   else if(v&&stepMismatch())error="مقدار با گام مجاز مطابقت ندارد";
   else if(mode==="date"&&v&&!jalaliDateIsValid(v))error="تاریخ شمسی نادرست است";
-  else if(mode==="time"&&v&&!/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(v))error="ساعت نادرست است";
+  else if(mode==="time"&&v&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(v))error="ساعت نادرست است";
   else if((mode==="email"||el.type==="email")&&v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))error="ایمیل نادرست است";
   host.classList.toggle("arya-invalid",!!error);message.textContent=error;el.setAttribute("aria-invalid",String(!!error));el.setCustomValidity(error);
   if(error)el.title=error;else if(originalTitle!==null)el.title=originalTitle;else el.removeAttribute("title");

@@ -1,4 +1,4 @@
-/* وضعیت: S2.4 ـ ListBox مستقل با حفظ گزینه‌های ثابت HTML و انتخاب‌ها هنگام Refresh؛ منبع داده از طریق List Provider تزریق می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: S2.4 ـ ListBox مستقل؛ گزینه ثابت با شناسه یا متن به منبع داده نگاشت می‌شود و Refresh انتخاب و مقدار اصلی را حفظ می‌کند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (function(){"use strict";const modules=window.AryaControlModules=window.AryaControlModules||{};modules.listbox=function(context){const {mark,dispatch,Core,createClearButton,attachMessage,latinDigits,normalizeControlText}=context;const listProvider=()=>context.getListProvider?.()||null;
 function enhanceListBox(sel){
  if(sel.hasAttribute(mark))return;
@@ -21,20 +21,32 @@ function enhanceListBox(sel){
  /* وضعیت: بازخوانی ListBox فقط گزینه‌های ساخته‌شده از منبع داده را جایگزین می‌کند؛ گزینه‌های ثابت HTML و انتخاب‌های قبلی حفظ می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
  const refreshManager=async()=>{
   if(!managerKey||!listProvider())return;
-  const id=++version;
-  const selected=[...sel.selectedOptions].map(x=>({value:String(x.value),label:normalizeControlText(x.textContent)}));
+  const id=++version,previousRows=managerRows;
   const rows=await listProvider().load(managerKey);
   if(id!==version)return;
+  const selected=[...sel.selectedOptions].map(option=>({value:String(option.value),label:normalizeControlText(option.textContent)}));
   managerRows=rows||[];
   sel.querySelectorAll("option[data-arya-managed-option]").forEach(option=>option.remove());
-  const existingValues=new Set(Array.from(sel.options,option=>String(option.value)));
-  managerRows.forEach(x=>{
-   const value=String(x.value);
-   if(existingValues.has(value))return;
+  const nativeOptions=Array.from(sel.options);
+  managerRows.forEach(item=>{
+   const value=String(item.value),label=normalizeControlText(item.label);
+   const identity=item.id!=null?String(item.id):value;
+   const previous=previousRows.find(row=>(row.id!=null?String(row.id):String(row.value))===identity);
+   const previousLabel=previous?normalizeControlText(previous.label):"";
+   const existing=nativeOptions.find(option=>String(option.value)===value)
+    ||(previousLabel?nativeOptions.find(option=>normalizeControlText(option.textContent)===previousLabel):null)
+    ||nativeOptions.find(option=>normalizeControlText(option.textContent)===label);
+   if(existing){
+    existing.textContent=String(item.label??"");
+    existing.disabled=item.disabled===true;
+    return;
+   }
+   const duplicate=Array.from(sel.options).some(option=>String(option.value)===value||normalizeControlText(option.textContent)===label);
+   if(duplicate)return;
    const option=document.createElement("option");
-   option.value=value;option.textContent=String(x.label??"");option.disabled=x.disabled===true;
+   option.value=value;option.textContent=String(item.label??"");option.disabled=item.disabled===true;
    option.setAttribute("data-arya-managed-option","true");
-   sel.appendChild(option);existingValues.add(value);
+   sel.appendChild(option);
   });
   Array.from(sel.options).forEach(option=>{
    const value=String(option.value),label=normalizeControlText(option.textContent);
@@ -55,7 +67,8 @@ function enhanceListBox(sel){
    item.addEventListener("click",()=>{if(item.disabled)return;if(multi)option.selected=!option.selected;else{const wasSelected=option.selected;sel.selectedIndex=-1;if(!wasSelected)option.selected=true}dispatch(sel,"input");dispatch(sel,"change");draw();search.focus()});
    item.addEventListener("keydown",event=>{if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();const enabled=[...list.querySelectorAll(".arya-listbox-option:not(:disabled)")];const current=enabled.indexOf(item),next=Math.max(0,Math.min(enabled.length-1,current+(event.key==="ArrowDown"?1:-1)));enabled[next]?.focus()}});
    row.appendChild(item);
-   const managed=managerRows.find(x=>String(x.value)===String(option.value));
+   const optionLabel=normalizeControlText(option.textContent);
+   const managed=managerRows.find(x=>String(x.value)===String(option.value)||normalizeControlText(x.label)===optionLabel);
    if(managerKey&&managed&&listProvider()?.canManage?.()){
     if(managed.canEdit)row.appendChild(managerButton("✎","ویرایش","arya-list-edit",()=>Promise.resolve(listProvider().edit(managerKey,managed)).then(refreshManager).catch(listProvider().error||(()=>{}))));
     if(managed.canDelete)row.appendChild(managerButton("×","حذف","arya-list-delete",()=>Promise.resolve(listProvider().remove(managerKey,managed)).then(refreshManager).catch(listProvider().error||(()=>{}))));

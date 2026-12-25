@@ -44,7 +44,7 @@
 :root[data-theme="dark"]{--arya-control-bg:var(--surface,#152235);--arya-control-ink:var(--ink,#e6edf7);--arya-control-border:var(--line,#344256);--arya-control-soft:var(--surface-soft,#202e42);--arya-control-muted:#9aa9bd;--arya-control-error:#f97066;--arya-control-success:#75e0a7}
 :root[data-skin="violet"],:root[data-skin="graphite"]{--arya-control-on-accent:#fff}
 @media(prefers-color-scheme:dark){:root:not([data-theme]){--arya-control-bg:#152235;--arya-control-ink:#e6edf7;--arya-control-border:#344256;--arya-control-soft:#202e42;--arya-control-muted:#9aa9bd;--arya-control-error:#f97066;--arya-control-success:#75e0a7}}
-@media(prefers-contrast:more){:root{--arya-control-border:var(--arya-control-ink);--arya-control-muted:var(--arya-control-ink)}}
+@media(prefers-contrast:more){:root{--arya-control-border:var(--arya-control-ink);--arya-control-muted:var(--arya-control-ink)}:root[data-theme]{--arya-control-border:var(--arya-control-ink);--arya-control-muted:var(--arya-control-ink)}}
 
 .arya-modern-field.arya-invalid input{border-color:var(--arya-control-error)}
 

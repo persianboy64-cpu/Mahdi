@@ -1,97 +1,64 @@
 <!doctype html>
-<!-- وضعیت: صفحه آزمایش اختصاصی TimePicker؛ ظاهر پنل ساعت/دقیقه/ثانیه و رفتار موبایل مطابق ماژول فعلی کنترل‌ها. تغییر بعدی نیازمند تأیید مالک پروژه است. -->
+<!-- وضعیت: صفحه آزمایش ساده TimePicker؛ بدون بازنویسی CSS کنترل و با استفاده از استایل اصلی بسته قابل‌انتقال. تغییر بعدی نیازمند تأیید مالک پروژه است. -->
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f4f6f9">
 <title>آزمایش TimePicker آریا</title>
-<link rel="stylesheet" href="../../src/IRP.Api/wwwroot/controls/controls.css">
-<link rel="stylesheet" href="../../src/IRP.Api/wwwroot/controls/controls-extended.css">
-<style>
-:root{font-family:Tahoma,Arial,sans-serif;color:#202938;background:#f4f6f9;--arya-control-bg:#fff;--arya-control-ink:#344054;--arya-control-border:#cfd4df;--arya-control-soft:#f2f4f7;--arya-control-muted:#667085;--arya-control-accent:#6d4aff}
-*{box-sizing:border-box}
-body{margin:0;padding:16px;min-height:100vh}
-main{width:min(100%,560px);margin:0 auto}
-h1{font-size:20px;margin:8px 0}
-p{font-size:13px;line-height:1.9;color:#596273}
-.card{margin-top:14px;padding:14px;border:1px solid #e1e4ed;border-radius:12px;background:#fff}
-.field{display:grid;gap:8px;margin:12px 0}
-.field>label{font-size:14px;font-weight:600}
-input,select,button{font:inherit}
-#diag-time{width:100%;height:38px;min-height:38px;padding:7px 10px;border:1px solid var(--arya-control-border);border-radius:8px;background:#fff;color:#344054;direction:ltr}
-#digit-mode{width:100%;height:40px;padding:7px 10px;border:1px solid var(--arya-control-border);border-radius:8px;background:#fff;color:#344054}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.actions button{min-height:38px;padding:7px 12px;border:1px solid #d5d8e2;border-radius:8px;background:#f5f3ff;color:#40317c}
-.status{margin-top:14px;padding:12px;border-radius:10px;background:#fff;border:1px solid #e1e4ed;font-size:12px;line-height:1.9;white-space:pre-wrap}
-.result{padding:7px 9px;margin:5px 0;border-radius:6px;background:#f2f4f7}
-.pass{background:#eaf8f0;color:#087443}.fail{background:#fff0ee;color:#b42318}
-.arya-modern-time{position:relative!important;overflow:visible!important}
-.arya-modern-time>.arya-time-panel{
- display:grid!important;grid-template-columns:repeat(3,minmax(44px,1fr))!important;align-items:stretch!important;justify-items:stretch!important;gap:6px!important;
- box-sizing:border-box!important;width:min(270px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;padding:8px!important;
- position:absolute!important;inset-inline-end:0!important;top:calc(100% + 6px)!important;z-index:2147483647!important;direction:ltr!important
-}
-.arya-modern-time>.arya-time-panel[hidden]{display:none!important}
-.arya-modern-time .arya-time-column{display:grid!important;grid-template-rows:18px 34px 38px 34px!important;gap:3px!important;width:auto!important;min-width:0!important}
-.arya-modern-time .arya-time-step{display:grid!important;place-items:center!important;width:100%!important;min-width:0!important;min-height:34px!important;padding:0!important;border:1px solid var(--arya-control-border)!important;border-radius:6px!important;background:var(--arya-control-soft)!important;color:var(--arya-control-ink)!important;font:inherit!important;font-size:17px!important;line-height:1!important;cursor:pointer!important;touch-action:manipulation}
-.arya-modern-time .arya-time-column output{display:grid!important;place-items:center!important;min-width:0!important;min-height:38px!important;border:1px solid var(--arya-control-border)!important;border-radius:6px!important;background:var(--arya-control-bg)!important;color:var(--arya-control-ink)!important;font-variant-numeric:tabular-nums!important;font-size:15px!important}
-.arya-modern-time>.arya-time-panel .arya-time-accept{grid-column:1/-1!important;width:100%!important;min-width:0!important;min-height:38px!important;margin-top:2px!important;border:0!important;border-radius:6px!important;background:var(--arya-control-accent)!important;color:#fff!important;font:inherit!important;cursor:pointer!important;touch-action:manipulation}
-@media(pointer:coarse){.arya-modern-time .arya-time-step{min-height:38px!important;font-size:19px!important}.arya-modern-time .arya-time-column{grid-template-rows:18px 38px 42px 38px!important}.arya-modern-time .arya-time-column output{min-height:42px!important}}
-@media(max-width:420px){body{padding:8px}.card{padding:12px}}
-</style>
-<script defer src="../../src/IRP.Api/wwwroot/controls/core.js"></script>
-<script defer src="../../src/IRP.Api/wwwroot/controls/time.js"></script>
-<script defer src="../../src/IRP.Api/wwwroot/controls/standalone.js"></script>
+<link rel="stylesheet" href="./arya-controls.css">
+<script defer src="./arya-controls.js"></script>
 </head>
 <body>
 <main>
-<h1>آزمایش اختصاصی TimePicker آریا</h1>
-<p>این صفحه فقط برای آزمایش انتخاب ساعت است و به API یا دیتابیس آریا متصل نمی‌شود. برای بررسی موبایل، دکمه ◷ را لمس کنید: نباید صفحه‌کلید باز شود. لمس خود ورودی باید امکان تایپ ساعت را فراهم کند.</p>
-<section class="card">
- <div class="field">
-  <label for="diag-time">ساعت آزمایشی</label>
-  <input id="diag-time" type="time" value="13:45" data-arya-digit-mode="fa" aria-label="ساعت آزمایشی">
- </div>
- <div class="field">
-  <label for="digit-mode">نحوه نمایش ارقام همین کنترل</label>
-  <select id="digit-mode"><option value="fa">ارقام فارسی</option><option value="en">ارقام لاتین</option></select>
- </div>
- <div class="actions">
-  <button type="button" id="open-picker">باز کردن TimePicker</button>
-  <button type="button" id="run-checks">بررسی کنترل</button>
- </div>
- <div id="status" class="status" aria-live="polite">در انتظار بررسی…</div>
+<h1>آزمایش TimePicker آریا</h1>
+<p>این صفحه فقط کنترل ساعت را آزمایش می‌کند. هیچ CSS اختصاصی برای تغییر ظاهر یا چیدمان پنل ساعت اضافه نشده است.</p>
+<section>
+<label for="test-time">ساعت آزمایشی</label>
+<input id="test-time" type="time" value="13:45" data-arya-digit-mode="fa">
+<label for="digit-mode">نمایش ارقام این کنترل</label>
+<select id="digit-mode">
+<option value="fa" selected>فارسی</option>
+<option value="en">لاتین</option>
+</select>
+<button type="button" id="open-picker">باز کردن انتخابگر ساعت</button>
+<button type="button" id="check">بررسی ساختار کنترل</button>
+<output id="report" aria-live="polite">آماده آزمایش</output>
 </section>
-<section class="card">
- <strong>مواردی که باید آزمایش شوند</strong>
- <div class="result">۱. پنل شامل سه ستون ساعت، دقیقه و ثانیه باشد.</div>
- <div class="result">۲. دکمه‌های ▲ و ▼ در هر ستون دیده شوند و مقدار را تغییر دهند.</div>
- <div class="result">۳. دکمه تأیید در پایین پنل باشد.</div>
- <div class="result">۴. لمس دکمه ◷ صفحه‌کلید موبایل را باز نکند.</div>
- <div class="result">۵. تغییر فارسی/لاتین فقط روی همین TimePicker اثر بگذارد.</div>
+<section>
+<h2>موارد آزمایش</h2>
+<ol>
+<li>پنل انتخاب ساعت بدون به‌هم‌زدن چیدمان صفحه باز شود.</li>
+<li>سه ستون ساعت، دقیقه و ثانیه و دکمه‌های افزایش/کاهش دیده شوند.</li>
+<li>دکمه تأیید مقدار انتخابی را ثبت کند.</li>
+<li>لمس دکمه بازکردن پنل در گوشی، صفحه‌کلید را باز نکند.</li>
+<li>لمس خود ورودی امکان تایپ را فراهم کند.</li>
+<li>تغییر حالت ارقام فقط روی همین کنترل اثر بگذارد.</li>
+</ol>
 </section>
 </main>
 <script>
 document.addEventListener("DOMContentLoaded",()=>{
- const input=document.getElementById("diag-time"),mode=document.getElementById("digit-mode"),status=document.getElementById("status");
+ const input=document.getElementById("test-time");
+ const mode=document.getElementById("digit-mode");
+ const report=document.getElementById("report");
  mode.addEventListener("change",()=>window.AryaControls?.setDigitMode(input,mode.value));
  window.AryaControls?.setDigitMode(input,"fa");
- document.getElementById("open-picker").addEventListener("click",()=>input.closest(".arya-modern-time")?.querySelector(".arya-time-trigger")?.click());
- document.getElementById("run-checks").addEventListener("click",()=>{
-  const host=input.closest(".arya-modern-time"),panel=host?.querySelector(".arya-time-panel");
+ document.getElementById("open-picker").addEventListener("click",()=>{
+  input.closest(".arya-modern-time")?.querySelector(".arya-time-trigger")?.click();
+ });
+ document.getElementById("check").addEventListener("click",()=>{
+  const host=input.closest(".arya-modern-time");
+  const panel=host?.querySelector(".arya-time-panel");
   const checks=[
-   ["ماژول TimePicker راه‌اندازی شده",!!host],
-   ["دکمه بازکردن ساخته شده",!!host?.querySelector(".arya-time-trigger")],
-   ["پنل انتخاب ساعت ساخته شده",!!panel],
-   ["سه ستون ساعت، دقیقه و ثانیه وجود دارد",panel?.querySelectorAll(".arya-time-column").length===3],
-   ["دکمه‌های افزایش و کاهش وجود دارند",panel?.querySelectorAll(".arya-time-step").length===6],
+   ["کنترل راه‌اندازی شده",!!host],
+   ["دکمه بازکردن وجود دارد",!!host?.querySelector(".arya-time-trigger")],
+   ["پنل انتخاب ساعت وجود دارد",!!panel],
+   ["سه ستون وجود دارد",panel?.querySelectorAll(".arya-time-column").length===3],
+   ["شش دکمه افزایش/کاهش وجود دارد",panel?.querySelectorAll(".arya-time-step").length===6],
    ["دکمه تأیید وجود دارد",!!panel?.querySelector(".arya-time-accept")],
-   ["تنظیم مستقل ارقام قابل تغییر است",typeof window.AryaControls?.setDigitMode==="function"]
+   ["API انتخاب ارقام وجود دارد",typeof window.AryaControls?.setDigitMode==="function"]
   ];
-  status.replaceChildren();
-  checks.forEach(([label,ok])=>{const row=document.createElement("div");row.className="result "+(ok?"pass":"fail");row.textContent=(ok?"✓ ":"✕ ")+label;status.appendChild(row)});
-  const hint=document.createElement("p");hint.textContent="بازشدن کیبورد و واکنش لمسی فقط با آزمایش واقعی روی گوشی قابل تأیید است.";status.appendChild(hint);
+  report.textContent=checks.map(([name,ok])=>(ok?"✓ ":"✕ ")+name).join("\n");
  });
 });
 </script>

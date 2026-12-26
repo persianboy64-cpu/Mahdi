@@ -7,9 +7,20 @@ const formatDigits=(value,mode="en")=>mode==="fa"?toPersianDigits(value):normali
 const controlThemeTokens=["--mc-control-bg","--mc-control-ink","--mc-control-border","--mc-control-soft","--mc-control-muted","--mc-control-accent","--mc-control-on-accent","--mc-control-error","--mc-control-success"];
 function syncControlTheme(source,target){if(!target)return target;const origin=source&&source.nodeType===1?source:document.documentElement,computed=getComputedStyle(origin);controlThemeTokens.forEach(name=>{const value=computed.getPropertyValue(name).trim();if(value)target.style.setProperty(name,value)});target.dataset.mcControlThemeSurface="true";target._mcControlThemeSource=origin;return target}
 function refreshControlThemeSurfaces(){document.querySelectorAll('[data-mc-control-theme-surface="true"]').forEach(target=>{const source=target._mcControlThemeSource;if(source?.isConnected)syncControlTheme(source,target)})}
-function createClearButton(label="پاک کردن",placement="inline"){const b=document.createElement("button");b.type="button";b.className="mc-clear";b.textContent="×";b.title=label;b.setAttribute("aria-label",label);b.setAttribute("data-mc-internal","true");if(placement)b.dataset.mcClearPlacement=placement;return b}
+/* وضعیت: قرارداد مرکزی ظاهر و رفتار عمومی همه کنترل‌ها؛ تغییر بعدی فقط با تأیید صریح مالک پروژه مجاز است. */
+function applyFieldContract(field,kind="text"){if(!field)return field;field.classList.add("mc-control-field");field.dataset.mcControlField=kind;return field}
+function applyActionContract(button,role="action"){if(!button)return button;button.classList.add("mc-control-action");button.dataset.mcControlAction=role;return button}
+function syncFieldState(field,{disabled=false,invalid=false,readonly=false,value=false}={}){if(!field)return;field.classList.toggle("is-disabled",!!disabled);field.classList.toggle("is-invalid",!!invalid);field.classList.toggle("is-readonly",!!readonly);field.classList.toggle("has-value",!!value)}
+function createClearButton(label="پاک کردن",placement="inline"){const b=document.createElement("button");b.type="button";b.className="mc-clear";b.textContent="×";b.title=label;b.setAttribute("aria-label",label);b.setAttribute("data-mc-internal","true");if(placement)b.dataset.mcClearPlacement=placement;applyActionContract(b,"clear");return b}
 function attachMessage(host){const m=document.createElement("small");m.className="mc-field-message";m.setAttribute("aria-live","polite");host.after(m);return m}
-window.ModernControlsCore=Object.freeze({createClearButton,attachMessage,normalizeDigits,toPersianDigits,formatDigits,syncControlTheme,refreshControlThemeSurfaces});
+let activePopup=null;const popupControllers=new Set();let popupEventsBound=false;
+function bindPopupEvents(){if(popupEventsBound)return;popupEventsBound=true;document.addEventListener("pointerdown",event=>{if(activePopup&&!activePopup.contains(event.target))activePopup.close("outside")},true);document.addEventListener("keydown",event=>{if(event.key==="Escape"&&activePopup){event.preventDefault();activePopup.close("escape")}},true)}
+function registerPopup({host,popup,trigger=null,position=null,onOpen=null,onClose=null,closeOnOutside=true,closeOnEscape=true}={}){
+ let opened=false,destroyed=false;const contains=target=>!!(host?.contains(target)||popup?.contains(target)||trigger?.contains?.(target));
+ const api={contains,isOpen:()=>opened,reposition:()=>{if(opened)position?.()},open(){if(destroyed)return false;if(activePopup&&activePopup!==api)activePopup.close("superseded");opened=true;activePopup=api;host?.classList.add("mc-popup-open");if(popup)popup.hidden=false;onOpen?.();position?.();return true},close(reason="api"){if(!opened)return false;opened=false;if(activePopup===api)activePopup=null;host?.classList.remove("mc-popup-open");if(popup)popup.hidden=true;onClose?.(reason);return true},toggle(){return opened?(api.close("toggle"),false):api.open()},destroy(){api.close("destroy");destroyed=true;popupControllers.delete(api)}};
+ popupControllers.add(api);bindPopupEvents();return api;
+}
+window.ModernControlsCore=Object.freeze({createClearButton,attachMessage,normalizeDigits,toPersianDigits,formatDigits,syncControlTheme,refreshControlThemeSurfaces,applyFieldContract,applyActionContract,syncFieldState,registerPopup});
 })();
 
 /* وضعیت: ماژول نهایی کتابخانه مستقل ModernControls.Web؛ هر تغییر بعدی فقط با تأیید صریح مالک مجاز است. */

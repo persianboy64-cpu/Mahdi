@@ -87,7 +87,8 @@ modules.date=function(context){
  function enhanceDate(input){
   const inputEnhanced=input.getAttribute(mark)==="input";
   if(instances.has(input)||(input.hasAttribute(mark)&&!inputEnhanced))return;
-  const isDateTimeKind=input.dataset.mcInputKind==="datetime";\n  const usesDateBehavior=input.dataset.mcInputKind==="date"||!input.dataset.mcInputKind;
+  const isDateTimeKind=input.dataset.mcInputKind==="datetime";
+  const usesDateBehavior=input.dataset.mcInputKind==="date"||!input.dataset.mcInputKind;
   const actionKind=String(input.dataset.mcActionButtonKind||(input.dataset.mcInputKind?"none":"date-picker")).toLowerCase();
   const showActionButton=input.dataset.mcShowActionButton==null?!input.dataset.mcInputKind:input.dataset.mcShowActionButton==="true";
   const showClearButton=input.dataset.mcShowClearButton!=="false";
@@ -175,7 +176,9 @@ modules.date=function(context){
    validationRequested=true;
    const a=adapter(),h=hidden();
    if(h&&h.value!==iso){h.value=iso;dispatch(h,"change")}
-   const formatted=showDigits(iso?a.format(iso):"",input);\n   if(isDateTimeKind){const currentTime=String(input.value||"").match(/(?:^|[ T])(\\d{2}:\\d{2})$/)?.[1]||"00:00";input.value=formatted+" "+currentTime;}else input.value=formatted;\n   input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();close();input.value=showDigits(input.value,input);
+   const formatted=showDigits(iso?a.format(iso):"",input);
+   if(isDateTimeKind){const currentTime=String(input.value||"").match(/(?:^|[ T])(\d{2}:\d{2})$/)?.[1]||"00:00";input.value=formatted+" "+currentTime;}else input.value=formatted;
+   input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();close();input.value=showDigits(input.value,input);
   };
   const clearValue=()=>{validationRequested=true;const h=hidden();if(h&&h.value){h.value="";dispatch(h,"change")}input.value="";input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();input.focus()};
   if(clear&&!inputEnhanced){clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",clearValue);}

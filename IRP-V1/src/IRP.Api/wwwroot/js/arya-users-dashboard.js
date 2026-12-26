@@ -228,7 +228,17 @@ function aryaDialog(kind,message,options={}){
   ok.onclick=e=>{e.preventDefault();submit()};
   cancel.onclick=()=>{dialog.close();finish(kind==='confirm'?false:null)};
   dialog.onclose=()=>finish(kind==='confirm'?false:null);
-  window.AryaControlsCore?.syncControlTheme?.(document.activeElement,dialog);
+  /* وضعیت: توکن‌های پوسته کنترل فراخواننده به پنجره body-appended منتقل می‌شوند؛ تغییر بعدی نیازمند تأیید صریح مالک است. */
+  const active=document.activeElement;
+  const source=active?.closest?.('.mc-modern-combo,.mc-modern-listbox,.mc-modern-date,.mc-modern-time')||active;
+  const themeNames=['bg','ink','border','soft','muted','accent','on-accent','error','success'];
+  themeNames.forEach(name=>{
+   const token='--arya-control-'+name;
+   dialog.style.removeProperty(token);
+   const value=source?getComputedStyle(source).getPropertyValue(token).trim():'';
+   if(value)dialog.style.setProperty(token,value);
+  });
+  window.AryaControlsCore?.syncControlTheme?.(source,dialog);
   dialog.showModal();
   if(kind==='prompt'){input.focus();input.select()}else ok.focus();
  });

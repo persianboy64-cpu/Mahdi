@@ -41,7 +41,7 @@ jobs:
             if curl --fail --silent "$IRP_BASE_URL/health/ready" >/dev/null \
               && curl --fail --silent "$IRP_BASE_URL/index.html" | grep -q 'settings-card-copy' \
               && curl --fail --silent "$IRP_BASE_URL/api/operations/fuel" >/dev/null \
-              && curl --fail --silent "$IRP_BASE_URL/modules/manifest.json?v=1.0.28" | grep -Fq 'button.js?v=1.0.1' \
+              && curl --fail --silent "$IRP_BASE_URL/modules/manifest.json?v=1.0.29" | grep -Fq 'button.js?v=1.0.1' \
               && curl --fail --silent "$IRP_BASE_URL/css/modern-controls-v2.css?v=2.0.15" | grep -Fq ':where(button.arya-modern-button)' \
               && curl --fail --silent "$IRP_BASE_URL/css/modern-controls-v2.css?v=2.0.15" | grep -Fq 'appearance:none;-webkit-appearance:none' \
               && curl --fail --silent "$IRP_BASE_URL/controls/button.js?v=1.0.1" | grep -Fq 'button-preserved' \
@@ -49,6 +49,7 @@ jobs:
               && curl --fail --silent "$IRP_BASE_URL/lib/modern-controls/modern-controls.js?v=2.3.7" | grep -Fq 'window.ModernControls=' \
               && curl --fail --silent "$IRP_BASE_URL/lib/modern-controls/modern-controls.css?v=2.3.5" | grep -Fq '.mc-modern-combo' \
               && curl --fail --silent "$IRP_BASE_URL/js/arya-modern-controls-compat.js?v=1.0.1" | grep -Fq 'bridgeLocalTheme' \
+              && curl --fail --silent "$IRP_BASE_URL/js/arya-users-dashboard.js?v=1.3.3" | grep -Fq 'dialog.style.setProperty(token,value)' \
               && curl --fail --silent "$IRP_BASE_URL/css/arya-modern-controls-theme.css?v=1.0.1" | grep -Fq ':root,:root[data-theme],body'; then
               echo "Preview API, database and latest web build are ready."
               break

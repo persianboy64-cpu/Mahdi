@@ -80,6 +80,7 @@ function init(el, options={}){
   else if(v&&stepMismatch())error="مقدار با گام مجاز مطابقت ندارد";
   else if(mode==="date"&&v&&!jalaliDateIsValid(v))error="تاریخ شمسی نادرست است";
   else if(mode==="time"&&v&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(v))error="ساعت نادرست است";
+  else if(mode==="datetime"&&v){const m=v.match(/^(\d{4}\/\d{2}\/\d{2})\s+(\d{2}):(\d{2})$/);if(!m||!jalaliDateIsValid(m[1])||Number(m[2])>23||Number(m[3])>59)error="تاریخ و ساعت نادرست است";}
   else if((mode==="email"||el.type==="email")&&v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))error="ایمیل نادرست است";
   else if(mode==="url"&&v&&!/^(https?:\/\/)?[\w.-]+\.[A-Za-z]{2,}([/?#].*)?$/.test(v))error="نشانی اینترنتی نادرست است";
   host.classList.toggle("arya-invalid",!!error);message.textContent=error;el.setAttribute("aria-invalid",String(!!error));el.setCustomValidity(error);

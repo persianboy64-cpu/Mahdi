@@ -487,7 +487,7 @@ html body :not(#_):is(.mc-control-entry,.mc-v2-combo-field,.mc-modern-field) inp
 }
 .mc-control-field.is-disabled{opacity:.55!important}
 .mc-control-field.is-invalid,.mc-control-field.mc-invalid{border-color:var(--mc-control-error)!important}
-.mc-control-field>input:not([type=checkbox]):not([type=radio]),
+.mc-control-field>input:not([type=checkbox]):not([type=radio]):not([type=hidden]),
 .mc-control-field>textarea{
  display:block!important;flex:1 1 0!important;min-width:0!important;width:1%!important;max-width:none!important;
  height:100%!important;min-height:0!important;margin:0!important;padding:0 8px!important;

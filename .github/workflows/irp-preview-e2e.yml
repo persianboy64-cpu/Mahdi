@@ -49,7 +49,6 @@ jobs:
               && curl --fail --silent "$IRP_BASE_URL/lib/modern-controls/modern-controls.js?v=2.3.4" | grep -Fq 'window.ModernControls=' \
               && curl --fail --silent "$IRP_BASE_URL/lib/modern-controls/modern-controls.css?v=2.3.4" | grep -Fq '.mc-modern-combo' \
               && curl --fail --silent "$IRP_BASE_URL/css/arya-modern-controls-theme.css?v=1.0.1" | grep -Fq ':root,:root[data-theme],body'; then
-              && curl --fail --silent "$IRP_BASE_URL/css/arya-modern-controls-theme.css?v=1.0.1" | grep -Fq ':root,:root[data-theme],body'; then
               echo "Preview API, database and latest web build are ready."
               break
             fi

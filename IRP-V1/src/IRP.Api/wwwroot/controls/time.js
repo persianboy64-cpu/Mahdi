@@ -1,10 +1,11 @@
 /* وضعیت: ماژول انتخاب ساعت؛ قواعد زمان مستقل از نمایش دکمه عملیاتی است. تغییر بعدی فقط با تأیید مالک پروژه. */
 /* وضعیت: ماژول تخصصی ساعت؛ قواعد زمان مستقل از نمایش دکمه است. تغییر بعدی فقط با تأیید مالک پروژه. */
 /* وضعیت: ماژول مستقل TimePicker؛ نمایش ارقام فارسی/لاتین مستقل و جلوگیری از فوکوس ورودی هنگام بازکردن/تأیید Picker. تغییر بعدی نیازمند تأیید مالک پروژه است. */
-(function(){"use strict";const modules=window.AryaControlModules=window.AryaControlModules||{};modules.time=function(context){const {mark,dispatch,Core,createClearButton,attachMessage,latinDigits,formatDigits}=context,instances=new WeakSet();
+(function(){"use strict";const modules=window.AryaControlModules=window.AryaControlModules||{};modules.time=function(context){const {mark,dispatch,Core,createClearButton,attachMessage,latinDigits,formatDigits,getDateAdapter}=context,instances=new WeakSet();
 function enhanceTime(el){
  if(instances.has(el))return;
  const textEnhanced=el.getAttribute(mark)==="text";if(el.hasAttribute(mark)&&!textEnhanced)return;
+ const isDateTimeKind=el.dataset.aryaInputKind==="datetime";
  const usesTimeBehavior=el.dataset.aryaInputKind==="time"||!el.dataset.aryaInputKind;
  const showActionButton=el.dataset.aryaShowActionButton==null?!el.dataset.aryaInputKind:el.dataset.aryaShowActionButton==="true";
  const showClearButton=el.dataset.aryaShowClearButton!=="false";
@@ -30,8 +31,9 @@ function enhanceTime(el){
  };
  const formatted=p=>p.map(two).join(":");let parts=[0,0,0];
  const refresh=()=>{field.classList.toggle("has-value",!!el.value&&!el.disabled&&!el.readOnly);if(clear){clear.hidden=!showClearButton||!el.value||el.disabled;clear.disabled=el.disabled||el.readOnly}if(trigger){trigger.disabled=el.disabled||el.readOnly;trigger.hidden=!showActionButton}};
- const write=(notify=true)=>{el.value=showDigits(formatted(parts));if(usesTimeBehavior){el.setCustomValidity("");el.setAttribute("aria-invalid","false");host.classList.remove("arya-invalid")}refresh();if(notify){dispatch(el,"input");dispatch(el,"change")}};
- const read=()=>{parts=parse(el.value)||(()=>{const n=new Date();return[n.getHours(),n.getMinutes(),0]})()};
+ const todayJalali=()=>{const d=new Date(),iso=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"),adapter=getDateAdapter?.();if(adapter?.format)return adapter.format(iso);try{const p={};new Intl.DateTimeFormat("en-US-u-ca-persian",{year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d).forEach(x=>p[x.type]=x.value);return [p.year,p.month,p.day].join("/")}catch{return ""}};
+ const write=(notify=true)=>{const time=showDigits(formatted(parts));if(isDateTimeKind){const date=String(el.value||"").match(/^(\d{4}\/\d{2}\/\d{2})/)?.[1]||todayJalali();el.value=date?date+" "+time:time}else el.value=time;if(usesTimeBehavior){el.setCustomValidity("");el.setAttribute("aria-invalid","false");host.classList.remove("arya-invalid")}refresh();if(notify){dispatch(el,"input");dispatch(el,"change")}};
+ const read=()=>{const value=isDateTimeKind?(String(el.value||"").match(/(?:^|[ T])(\d{2}:\d{2}(?::\d{2})?)$/)?.[1]||""):el.value;parts=parse(value)||(()=>{const n=new Date();return[n.getHours(),n.getMinutes(),0]})()};
  const close=()=>{panel.hidden=true;trigger?.setAttribute("aria-expanded","false")};
  const change=(i,d)=>{const max=[24,60,60];parts[i]=(parts[i]+d+max[i])%max[i];draw()};
  const makeButton=(txt,label,fn,cls="")=>{const b=document.createElement("button");b.type="button";b.className="arya-time-step "+cls;b.textContent=txt;b.title=label;b.setAttribute("aria-label",label);b.setAttribute("data-arya-internal","true");b.addEventListener("click",fn);return b};

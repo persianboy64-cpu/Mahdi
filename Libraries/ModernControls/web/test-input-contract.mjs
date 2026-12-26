@@ -108,7 +108,7 @@ try {
     const actionOnlyTimeTrigger = actionOnlyTimeEmail.closest(".mc-modern-time")?.querySelector(".mc-time-trigger,.mc-input-action");
     assert(!!actionOnlyTimeTrigger && !actionOnlyTimeTrigger.hidden, "TimePicker action is attached independently to Email kind");
     actionOnlyTimeTrigger.click(); await delay();
-    assert(!!document.querySelector(".mc-time-panel") && !document.querySelector(".mc-time-panel").hidden, "Action-only TimePicker opens its panel");
+    const visibleTimePanel=[...document.querySelectorAll(".mc-time-panel")].find(p=>!p.hidden);\n    assert(!!visibleTimePanel, "Action-only TimePicker opens its panel");
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 
     const time = get("time");

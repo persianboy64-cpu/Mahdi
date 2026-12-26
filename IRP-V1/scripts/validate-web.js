@@ -259,6 +259,8 @@ assert.ok(controlsCode.includes('registerControl("radio"') && controlsCode.inclu
 assert.ok(controlsCode.includes('registerControl("file"') && controlsCode.includes('modules.file(controlContext)'), 'Modern file registry binding is missing.');
 assert.ok(controlsCss.includes('arya-modern-button') && controlsCss.includes('arya-modern-choice') && controlsCss.includes('arya-modern-file'), 'Remaining modern control styles are missing.');
 assert.ok(controlsCss.includes(':where(button.arya-modern-button)') && controlsCss.includes('var(--arya-control-bg)') && controlsCss.includes('var(--arya-control-ink)'), 'Registered buttons must use zero-specificity shared-token styles.');
+assert.ok(controlsCss.includes('appearance:none;-webkit-appearance:none') && controlsCss.includes(':where(button.arya-modern-button:disabled)'), 'Registered buttons must suppress native appearance and style disabled state.');
+assert.ok(readAsset('css/arya-app.css').includes('button:not(.arya-modern-button){cursor:pointer}'), 'Global app cursor rule must not override registered button disabled cursors.');
 assert.ok(coreCss.includes(':root[data-theme="contrast"]'), 'Explicit contrast theme tokens must exist for registered controls.');
 assert.ok(comboCode.includes('const canClear=()=>Array.from(sel.options).some(option=>option.value==="")') && comboCode.includes('!canClear()'), 'Combo clear button must be hidden when no empty-value option exists.');
 assert.ok(coreCode.includes('function attachMessage(') && textCode.includes('message.textContent=error') && coreCss.includes('.arya-field-message'), 'Inline validation messages are missing from modern controls.');

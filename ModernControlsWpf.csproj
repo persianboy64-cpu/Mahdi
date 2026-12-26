@@ -5,8 +5,17 @@
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+    <EnableDefaultPageItems>false</EnableDefaultPageItems>
   </PropertyGroup>
   <ItemGroup>
+    <ApplicationDefinition Include="App.xaml" />
+    <Page Include="MainWindow.xaml" />
+    <Compile Include="App.xaml.cs" />
+    <Compile Include="MainWindow.xaml.cs" />
+    <Compile Include="SqlItemStore.cs" />
+    <Compile Include="ChartData.cs" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.*" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="5.*" />
     <Content Include="wwwroot\**" CopyToOutputDirectory="PreserveNewest" />

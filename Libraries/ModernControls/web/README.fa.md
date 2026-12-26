@@ -9,3 +9,18 @@
 ماژول‌ها: ComboBox، ListBox، DatePicker شمسی، TimePicker، Button، Checkbox، Radio و FilePicker.
 
 برای جزئیات اتصال اختیاری Provider و تنظیم ارقام فارسی/لاتین، راهنمای ریشه کتابخانه را بخوانید.
+
+## TextBox و نوع ورودی
+
+`ModernControls.configureInput(input, options)` نوع ورودی را از دکمه عملیاتی جدا تنظیم می‌کند. گزینه‌ها: `inputKind`، `showActionButton`، `actionButtonKind` و `showClearButton`. این تنظیم باید پیش از فعال‌سازی همان عنصر انجام شود.
+
+نمونه:
+```javascript
+ModernControls.configureInput(document.querySelector("#date"), {
+  inputKind: ModernControls.InputKind.Date,
+  showActionButton: true,
+  actionButtonKind: ModernControls.ActionButtonKind.DatePicker
+});
+```
+
+انواع ورودی: Text، Integer، Number، Decimal، Money، Currency، Percentage، Email، Phone، Mobile، NationalCode، Password، Url، Date و Time. انواع دکمه: None، Add، DatePicker، TimePicker و Custom.

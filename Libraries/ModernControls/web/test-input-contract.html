@@ -29,6 +29,7 @@ input{width:100%;min-height:38px;box-sizing:border-box}
 <section><label for="url">Url</label><input id="url"></section>
 <section><label for="date">Date with DatePicker</label><input id="date"></section>
 <section><label for="dateHidden">Date without action button</label><input id="dateHidden"></section>
+<section><label for="actionOnly">Text input with DatePicker action</label><input id="actionOnly"></section>
 <section><label for="time">Time with TimePicker</label><input id="time"></section>
 <section><label for="custom">Custom action</label><input id="custom"></section>
 <section><label for="noClear">No clear button</label><input id="noClear"></section>
@@ -49,6 +50,7 @@ window.addEventListener("load",()=>{
  configure("url",{inputKind:C.InputKind.Url,showActionButton:false});
  configure("date",{inputKind:C.InputKind.Date,showActionButton:true,actionButtonKind:C.ActionButtonKind.DatePicker});
  configure("dateHidden",{inputKind:C.InputKind.Date,showActionButton:false,actionButtonKind:C.ActionButtonKind.DatePicker});
+ configure("actionOnly",{inputKind:C.InputKind.Text,showActionButton:true,actionButtonKind:C.ActionButtonKind.DatePicker});
  configure("time",{inputKind:C.InputKind.Time,showActionButton:true,actionButtonKind:C.ActionButtonKind.TimePicker});
  configure("custom",{inputKind:C.InputKind.Text,showActionButton:true,actionButtonKind:C.ActionButtonKind.Custom});
  configure("noClear",{inputKind:C.InputKind.Text,showClearButton:false});

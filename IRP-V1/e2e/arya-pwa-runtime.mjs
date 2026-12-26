@@ -73,7 +73,7 @@ try {
 
   const installed = await page.evaluate(async () => {
     const keys = await caches.keys();
-    const shell = await caches.open("arya-shell-v88");
+    const shell = await caches.open("arya-shell-v89");
     const has = async path => !!(await shell.match(new Request(location.origin + path)));
     const channel = new MessageChannel();
     const version = new Promise(resolve => {
@@ -83,22 +83,22 @@ try {
     return {
       keys,
       core: await has("/controls/core.js?v=1.0.1"),
-      modernControls: await has("/js/modern-controls-v2.js?v=2.0.16"),
-      text: await has("/controls/text.js?v=1.0.2"),
+      modernControls: await has("/js/modern-controls-v2.js?v=2.0.17"),
+      text: await has("/controls/text.js?v=1.0.3"),
       date: await has("/controls/date.js?v=1.0.6"),
       time: await has("/controls/time.js?v=1.0.2"),
-      manifest: await has("/modules/manifest.json?v=1.0.24"),
+      manifest: await has("/modules/manifest.json?v=1.0.25"),
       version: await version
     };
   });
 
-  assert.ok(installed.keys.includes("arya-shell-v88"), "Current shell cache must exist");
+  assert.ok(installed.keys.includes("arya-shell-v89"), "Current shell cache must exist");
   assert.ok(!installed.keys.includes("arya-shell-v86"), "Activation must delete the stale shell cache");
   assert.ok(installed.core, "Core control asset must be precached");
   assert.ok(installed.modernControls, "ModernControls bundle must be precached");
   assert.ok(installed.text && installed.date && installed.time, "DateTime TextBox and picker modules must be precached");
   assert.ok(installed.manifest, "Current module manifest must be precached");
-  assert.equal(installed.version?.shellVersion, "arya-shell-v88", "Service Worker must report the active shell version");
+  assert.equal(installed.version?.shellVersion, "arya-shell-v89", "Service Worker must report the active shell version");
 
   await new Promise(resolveClose => {
     server.close(() => resolveClose());
@@ -114,7 +114,7 @@ try {
   assert.equal(offlineAsset.ok, true, "Cached control asset must load while offline");
   assert.equal(offlineAsset.hasCore, true, "Offline control asset must contain the shared core");
   const offlineDateTime = await page.evaluate(async () => {
-    const response = await fetch("/controls/text.js?v=1.0.2");
+    const response = await fetch("/controls/text.js?v=1.0.3");
     const body = await response.text();
     return { ok: response.ok, hasDateTime: body.includes("formatJalaliDateTime") };
   });

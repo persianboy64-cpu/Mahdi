@@ -41,7 +41,7 @@ jobs:
             if curl --fail --silent "$IRP_BASE_URL/health/ready" >/dev/null \
               && curl --fail --silent "$IRP_BASE_URL/index.html" | grep -q 'settings-card-copy' \
               && curl --fail --silent "$IRP_BASE_URL/api/operations/fuel" >/dev/null \
-              && curl --fail --silent "$IRP_BASE_URL/modules/manifest.json?v=1.0.30" | grep -Fq 'button.js?v=1.0.1' \
+              && curl --fail --silent "$IRP_BASE_URL/modules/manifest.json?v=1.0.32" | grep -Fq 'button.js?v=1.0.1' \
               && curl --fail --silent "$IRP_BASE_URL/css/modern-controls-v2.css?v=2.0.15" | grep -Fq ':where(button.arya-modern-button)' \
               && curl --fail --silent "$IRP_BASE_URL/css/modern-controls-v2.css?v=2.0.15" | grep -Fq 'appearance:none;-webkit-appearance:none' \
               && curl --fail --silent "$IRP_BASE_URL/controls/button.js?v=1.0.1" | grep -Fq 'button-preserved' \

@@ -67,7 +67,7 @@ function init(el,options={}){
  const display=v=>digitMode()==="fa"?fa(v):latin(v);
  const applyDirection=()=>{const s=spec();el.inputMode=s.inputMode;el.dir=el.dataset.aryaDir||s.dir;el.style.textAlign=s.align==="start"?"":s.align;el.classList.toggle("ltr",el.dir==="ltr");host.classList.toggle("arya-textbox-rtl",el.dir==="rtl");host.classList.toggle("arya-textbox-ltr",el.dir==="ltr")};
  const adorn=(slot,value)=>{slot.replaceChildren();if(value==null||value===false){slot.hidden=true;return}slot.hidden=false;if(value instanceof Node)slot.append(value);else slot.textContent=String(value)};
- const refresh=()=>{host.classList.toggle("has-value",!!el.value&&!el.disabled&&!el.readOnly);clear.hidden===undefined;clear.hidden=!(el.__aryaTextboxClearable??spec().clearable)||!el.value;clear.disabled=el.disabled||el.readOnly;clear.tabIndex=clear.hidden?-1:0};
+ const refresh=()=>{host.classList.toggle("has-value",!!el.value&&!el.disabled&&!el.readOnly);clear.hidden=!(el.__aryaTextboxClearable??spec().clearable)||!el.value;clear.disabled=el.disabled||el.readOnly;clear.tabIndex=clear.hidden?-1:0};
  const sanitize=()=>{const s=spec(),raw=s.sanitize(el.value,el),limit=maxLengthOverride??s.maxLength??originalMaxLength,limited=limit==null||limit<0?raw:String(raw).slice(0,limit);el.value=display(s.format(limited,el))};
  const validate=(show=true)=>{const v=latin(el.value).trim();let error="";if(el.required&&!v)error="این فیلد الزامی است";else error=spec().validate(v,el)||"";if(show){host.classList.toggle("arya-invalid",!!error);message.textContent=error;el.setAttribute("aria-invalid",String(!!error));el.setCustomValidity(error)}return !error};
  const setType=value=>{type=resolveType(value);el.dataset.aryaType=type;el.dataset.aryaResolvedType=type;el.dataset.aryaResolvedMode=type;applyDirection();if(type==="password")el.type="password";else if(el.tagName==="INPUT")el.type="text";el.maxLength=maxLengthOverride??(spec().maxLength??originalMaxLength);sanitize();refresh();return type};
@@ -132,7 +132,7 @@ function init(el,options={}){
   off(event,handler){el.removeEventListener(event,handler);return api},
   runHook(name,event){if(!["onOpen","onClose","onCommit","onKey"].includes(name))throw new TypeError("Unknown TextBox hook: "+name);callHook(name,event);return api},
   destroy(){
-   el.removeEventListener("input",onInput);el.removeEventListener("change",onChangeWithHook);el.removeEventListener("blur",blurWithHook);el.removeEventListener("focus",focusWithHook);el.removeEventListener("keydown",onKey);clear.removeEventListener("click",onClear);
+   el.removeEventListener("input",onInput);el.removeEventListener("change",onChangeWithHook);el.removeEventListener("blur",blurWithHook);el.removeEventListener("focus",focusWithHook);el.removeEventListener("keydown",onKey);clear.removeEventListener("click",onClear);delete el.__aryaTextboxClearable;
    if(host.parentNode)host.parentNode.replaceChild(el,host);message.remove();
    for(const n of [...el.getAttributeNames()])el.removeAttribute(n);
    for(const [n,v] of attrs)el.setAttribute(n,v);

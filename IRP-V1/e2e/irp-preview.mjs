@@ -887,7 +887,7 @@ try {
         const after=getComputedStyle(appButton);appButtonDiffs=keys.filter(key=>snapshot[key]!==after[key]).map(key=>({key,before:snapshot[key],after:after[key]}));appButtonStable=appButtonDiffs.length===0;
       }
       button.disabled=true;const disabled={opacity:getComputedStyle(button).opacity,cursor:getComputedStyle(button).cursor};
-      const appButtonEnhanced=!!appButton?.classList.contains('arya-modern-button');
+      const appButtonEnhanced=!!appButton?.classList.contains('mc-modern-button');
       host.remove();return {modes,appButtonStable,appButtonDiffs,disabled,appButtonEnhanced,probeClass:button.className,probeMarker:button.getAttribute('data-mc-modern')};
     });
     for(const mode of result.modes){

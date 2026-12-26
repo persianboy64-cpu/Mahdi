@@ -61,7 +61,7 @@ jobs:
           source, destination = sys.argv[1], sys.argv[2]
           data = open(source, "rb").read()
           entries, offset = [], 0
-          while offset + 30 <= len(data) and data[offset:offset+4] == b"PK\\x03\\x04":
+          while offset + 30 <= len(data) and data[offset:offset+4] == b"PK\x03\x04":
               flags, method = struct.unpack_from("<HH", data, offset + 6)
               crc, compressed_size, uncompressed_size = struct.unpack_from("<III", data, offset + 14)
               name_size, extra_size = struct.unpack_from("<HH", data, offset + 26)

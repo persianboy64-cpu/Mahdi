@@ -402,7 +402,7 @@ modules.date=function(context){
   let popup=null,anchorIso=null,popupController=null;
   const hidden=()=>findHidden(input);
   const selectedIso=()=>adapter().parse(input.value)||hidden()?.value||null;
-  const syncClear=()=>{Core.syncFieldState(field,{disabled:input.disabled,invalid:host.classList.contains("mc-invalid"),readonly:input.readOnly,value:!!input.value});clear.hidden=!input.value||input.disabled;clear.disabled=input.disabled||input.readOnly;[ownButton,externalButton].filter(Boolean).forEach(button=>{button.disabled=input.disabled||input.readOnly})};
+  const syncClear=()=>{Core.syncFieldState(field,{disabled:input.disabled,invalid:host.classList.contains("mc-invalid"),readonly:input.readOnly,value:!!input.value});clear.hidden=input.dataset.mcShowClearButton==="false"||!input.value||input.disabled;clear.disabled=input.disabled||input.readOnly;[ownButton,externalButton].filter(Boolean).forEach(button=>{button.disabled=input.disabled||input.readOnly})};
   let validationRequested=false;
   const validate=(force=false)=>{
    if(force)validationRequested=true;
@@ -494,7 +494,7 @@ function enhanceTime(el){
   return p[0]>=0&&p[0]<=23&&p[1]>=0&&p[1]<=59&&p[2]>=0&&p[2]<=59?p:null;
  };
  const formatted=p=>p.map(two).join(":");let parts=[0,0,0];
- const refresh=()=>{Core.syncFieldState(field,{disabled:el.disabled,invalid:host.classList.contains("mc-invalid"),readonly:el.readOnly,value:!!el.value});clear.hidden=!el.value;clear.disabled=el.disabled||el.readOnly;trigger.disabled=el.disabled||el.readOnly};
+ const refresh=()=>{Core.syncFieldState(field,{disabled:el.disabled,invalid:host.classList.contains("mc-invalid"),readonly:el.readOnly,value:!!el.value});clear.hidden=el.dataset.mcShowClearButton==="false"||!el.value;clear.disabled=el.disabled||el.readOnly;trigger.disabled=el.disabled||el.readOnly};
  const write=(notify=true)=>{el.value=showDigits(formatted(parts));el.setCustomValidity("");el.setAttribute("aria-invalid","false");host.classList.remove("mc-invalid");refresh();if(notify){dispatch(el,"input");dispatch(el,"change")}};
  const read=()=>{parts=parse(el.value)||(()=>{const n=new Date();return[n.getHours(),n.getMinutes(),0]})()};
  const close=()=>popupController.close("module");
@@ -842,7 +842,13 @@ const dateEnhance=input=>{
  dateBase(input);
  const show=input.dataset.mcShowActionButton==="true"&&input.dataset.mcActionButtonKind==="date-picker";
  const host=input.closest(".mc-modern-date");
- const trigger=host?.querySelector(".mc-date-trigger,.date-open-btn");
+ let trigger=host?.querySelector(".mc-date-trigger,.date-open-btn");
+ const actionKind=String(input.dataset.mcActionButtonKind||"none").toLowerCase();
+ if(show&&actionKind!=="date-picker"&&trigger){
+  const button=Core.createActionButton({text:actionKind==="add"?"+":"⋯",className:"mc-date-trigger",title:"عملیات",label:"عملیات",role:actionKind});
+  trigger.replaceWith(button);trigger=button;
+  button.addEventListener("click",()=>input.dispatchEvent(new CustomEvent("mc:action-button",{bubbles:true,detail:{kind:actionKind,input}})));
+ }
  if(trigger)trigger.hidden=!show;
  const clear=host?.querySelector(".mc-clear");
  if(clear)clear.hidden=input.dataset.mcShowClearButton==="false"||!input.value||input.disabled;
@@ -852,7 +858,13 @@ const timeEnhance=input=>{
  timeBase(input);
  const show=input.dataset.mcShowActionButton==="true"&&input.dataset.mcActionButtonKind==="time-picker";
  const host=input.closest(".mc-modern-time");
- const trigger=host?.querySelector(".mc-time-trigger");
+ let trigger=host?.querySelector(".mc-time-trigger");
+ const actionKind=String(input.dataset.mcActionButtonKind||"none").toLowerCase();
+ if(show&&actionKind!=="time-picker"&&trigger){
+  const button=Core.createActionButton({text:actionKind==="add"?"+":"⋯",className:"mc-time-trigger",title:"عملیات",label:"عملیات",role:actionKind});
+  trigger.replaceWith(button);trigger=button;
+  button.addEventListener("click",()=>input.dispatchEvent(new CustomEvent("mc:action-button",{bubbles:true,detail:{kind:actionKind,input}})));
+ }
  if(trigger)trigger.hidden=!show;
  const clear=host?.querySelector(".mc-clear");
  if(clear)clear.hidden=input.dataset.mcShowClearButton==="false"||!input.value||input.disabled;

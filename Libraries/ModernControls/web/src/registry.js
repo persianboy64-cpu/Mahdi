@@ -71,7 +71,7 @@ function configureInput(element,options={}){
  element.dataset.mcShowActionButton=String(options.showActionButton===true);
  element.dataset.mcActionButtonKind=actionButtonKind;
  element.dataset.mcShowClearButton=String(options.showClearButton!==false);
- if(inputKind==="date"||inputKind==="time"||actionButtonKind==="date-picker"||actionButtonKind==="time-picker")element.type="text";
+ if(inputKind==="date"||inputKind==="time")element.type="text";
  scan(element);
  return element;
 }

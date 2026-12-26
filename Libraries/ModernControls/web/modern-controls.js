@@ -34,7 +34,7 @@ function enhanceSelect(sel){
  input.autocomplete="off";input.spellcheck=false;input.placeholder="برای جستجو حروف یا عدد تایپ کنید…";
  input.setAttribute("role","combobox");input.setAttribute("aria-autocomplete","list");input.setAttribute("aria-expanded","false");
  input.setAttribute("aria-label",sel.getAttribute("aria-label")||sel.getAttribute("name")||"جستجو و انتخاب");
- const entry=document.createElement("div");entry.className="mc-control-entry mc-v2-combo-field";Core.applyFieldContract(entry,"listbox");Core.applyFieldContract(entry,"combo");
+ const entry=document.createElement("div");entry.className="mc-control-entry mc-v2-combo-field";Core.applyFieldContract(entry,"combo");
  const add=document.createElement("button");add.type="button";add.className="mc-control-action mc-control-add mc-v2-combo-action";Core.applyActionContract(add,"add");add.textContent="+";add.title="افزودن";add.setAttribute("aria-label","افزودن مورد");add.setAttribute("data-mc-internal","true");
  const clear=createClearButton("خالی کردن");
  entry.append(add,input,clear);
@@ -205,8 +205,8 @@ function enhanceListBox(sel){
  sel.parentNode.insertBefore(host,sel);host.appendChild(sel);sel.tabIndex=-1;
  const search=document.createElement("input");search.type="text";search.inputMode="search";search.className="mc-listbox-search mc-v2-combo-input";
  search.placeholder="مورد جدید یا جستجو";search.setAttribute("aria-label","جستجو در فهرست");search.setAttribute("data-mc-internal","true");
- const entry=document.createElement("div");entry.className="mc-control-entry mc-v2-combo-field";
- const add=document.createElement("button");add.type="button";add.className="mc-control-action mc-control-add";add.textContent="+";add.title="افزودن";add.setAttribute("aria-label","افزودن مورد");add.setAttribute("data-mc-internal","true");
+ const entry=document.createElement("div");entry.className="mc-control-entry mc-v2-combo-field";Core.applyFieldContract(entry,"listbox");
+ const add=document.createElement("button");add.type="button";add.className="mc-control-action mc-control-add";Core.applyActionContract(add,"add");add.textContent="+";add.title="افزودن";add.setAttribute("aria-label","افزودن مورد");add.setAttribute("data-mc-internal","true");
  const clear=createClearButton("خالی کردن جستجو و انتخاب‌ها");
  entry.append(add,search,clear);
  const list=document.createElement("div");list.className="mc-listbox-options";list.setAttribute("role","listbox");list.setAttribute("aria-multiselectable",String(multi));
@@ -474,9 +474,9 @@ function enhanceTime(el){
  if(el.hasAttribute(mark))return;
  el.setAttribute(mark,"time");el.dataset.mcOriginalType="time";el.type="text";el.inputMode="numeric";el.autocomplete="off";el.spellcheck=false;el.placeholder="ساعت:دقیقه:ثانیه";el.classList.add("ltr");const digitMode=()=>el.dataset.mcDigitMode||"en";const showDigits=value=>formatDigits?formatDigits(value,digitMode()):value;
  const host=document.createElement("span");host.className="mc-modern-time";el.parentNode.insertBefore(host,el);host.appendChild(el);const message=attachMessage(host);
- const field=document.createElement("span");field.className="mc-modern-field";Core.applyFieldContract(field,"time");Core.applyFieldContract(field,"time");host.insertBefore(field,el);field.appendChild(el);
+ const field=document.createElement("span");field.className="mc-modern-field";Core.applyFieldContract(field,"time");host.insertBefore(field,el);field.appendChild(el);
  const clear=createClearButton("خالی کردن");field.appendChild(clear);
- const trigger=document.createElement("button");trigger.type="button";trigger.className="mc-time-trigger";Core.applyActionContract(trigger,"popup-trigger");Core.applyActionContract(trigger,"popup-trigger");trigger.textContent="◷";trigger.title="انتخاب ساعت";trigger.setAttribute("aria-label","انتخاب ساعت");trigger.setAttribute("aria-expanded","false");trigger.setAttribute("data-mc-internal","true");field.insertBefore(trigger,el);
+ const trigger=document.createElement("button");trigger.type="button";trigger.className="mc-time-trigger";Core.applyActionContract(trigger,"popup-trigger");trigger.textContent="◷";trigger.title="انتخاب ساعت";trigger.setAttribute("aria-label","انتخاب ساعت");trigger.setAttribute("aria-expanded","false");trigger.setAttribute("data-mc-internal","true");field.insertBefore(trigger,el);
  const panel=document.createElement("div");panel.className="mc-time-panel";panel.dir="ltr";panel.style.direction="ltr";panel.hidden=true;panel.setAttribute("role","dialog");panel.setAttribute("aria-label","انتخاب ساعت");host.appendChild(panel);
  const popupController=Core.registerPopup({host,popup:panel,trigger,onClose:()=>trigger.setAttribute("aria-expanded","false")});
  const two=n=>String(n).padStart(2,"0");

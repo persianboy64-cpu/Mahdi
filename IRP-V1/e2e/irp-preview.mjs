@@ -873,8 +873,8 @@ try {
       });
       const appButton=document.querySelector('button.btn');let appButtonStable=true;
       if(appButton){
-        const clone=appButton.cloneNode(true);clone.classList.remove('arya-modern-button');clone.removeAttribute('data-arya-modern');clone.removeAttribute('data-arya-internal');clone.style.position='absolute';clone.style.visibility='hidden';document.body.appendChild(clone);
-        const keys=['backgroundColor','color','borderColor','borderWidth','borderRadius','padding','height'];
+        const clone=appButton.cloneNode(true);clone.classList.remove('arya-modern-button');clone.removeAttribute('data-arya-modern');clone.removeAttribute('data-arya-internal');clone.style.font='inherit';clone.style.transition='background-color .15s, border-color .15s, box-shadow .15s';clone.style.position='absolute';clone.style.visibility='hidden';document.body.appendChild(clone);
+        const keys=['backgroundColor','color','borderColor','borderWidth','borderStyle','borderRadius','padding','height','fontSize','fontFamily','fontWeight','lineHeight','boxShadow','cursor'];
         const a=getComputedStyle(appButton),b=getComputedStyle(clone);appButtonStable=keys.every(key=>a[key]===b[key]);clone.remove();
       }
       button.disabled=true;const disabled={opacity:getComputedStyle(button).opacity,cursor:getComputedStyle(button).cursor};

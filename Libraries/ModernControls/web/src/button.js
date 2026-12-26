@@ -1,0 +1,2 @@
+/* وضعیت: ماژول نهایی کتابخانه مستقل ModernControls.Web؛ هر تغییر بعدی فقط با تأیید صریح مالک مجاز است. */
+(function(){ "use strict";const modules=window.ModernControlModules=window.ModernControlModules||{};modules.button=function(context){const mark=context.mark;return function enhanceButton(el){if(el.hasAttribute(mark))return;if(el.classList.length>0){el.setAttribute(mark,"button-preserved");return;}el.setAttribute(mark,"button");el.classList.add("mc-modern-button");};};})();

@@ -88,6 +88,6 @@ ModernControls.configureInput(emailInput, {
 });
 ```
 
-انواع ورودی پشتیبانی‌شده: Text، Integer، Number، Decimal، Money، Currency، Percentage، Email، Phone، Mobile، NationalCode، Password، Url، Date و Time.
+انواع ورودی پشتیبانی‌شده: Text، Integer، Number، Decimal، Money، Currency، Percentage، Email، Phone، Mobile، NationalCode، Password، Url، Date، Time و DateTime. نوع DateTime تاریخ شمسی و ساعت ۲۴ساعته را در قالب `yyyy/MM/dd HH:mm` اعتبارسنجی می‌کند؛ DatePicker و TimePicker می‌توانند جداگانه بخش مربوط را بدون حذف بخش دیگر تغییر دهند.
 
 انواع دکمه عملیاتی: None، Add، DatePicker، TimePicker و Custom. برای دکمه‌های Add و Custom رویداد `mc:action-button` با `detail.kind` و `detail.input` ارسال می‌شود. مخفی‌کردن دکمه عملیاتی، قواعد اعتبارسنجی نوع ورودی را غیرفعال نمی‌کند.

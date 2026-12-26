@@ -48,7 +48,7 @@ function init(el, options={}){
   else if(mode==="mobile")setValue(digits(raw).slice(0,11));
   else if(mode==="integer"&&el.type!=="number")setValue(raw.replace(/[^\d-]/g,"").replace(/(?!^)-/g,""));
   else if(["decimal","phone"].includes(mode)&&el.type!=="number")setValue(mode==="phone"?digits(raw).slice(0,11):raw.replace(/[٫/]/g,".").replace(/[^\d.-]/g,"").replace(/(?!^)-/g,"").replace(/(\..*)\./g,"$1"));
-  else if(mode==="money")setValue(digits(raw).replace(/\B(?=(\d{3})+(?!\d))/g,","));
+  else if(mode==="money"){const normalized=Core.normalizeDigits(raw).replace(/[^\\d.-]/g,"").replace(/(?!^)-/g,"");const parts=normalized.split(".");const integer=parts[0].replace(/\\B(?=(\\d{3})+(?!\\d))/g,",");setValue(integer+(parts.length>1?"."+parts[1].slice(0,2):""));}
   else if(mode==="date"){const d=digits(raw).slice(0,8);setValue(d.length>6?d.slice(0,4)+"/"+d.slice(4,6)+"/"+d.slice(6):d.length>4?d.slice(0,4)+"/"+d.slice(4):d)}
   else if(mode==="time"){const d=digits(raw).slice(0,4);setValue(d.length>2?d.slice(0,2)+":"+d.slice(2):d)}
  };
@@ -63,7 +63,7 @@ function init(el, options={}){
   else if(mode==="phone"&&v&&!/^0\d{9,10}$/.test(v))error="شماره تلفن نادرست است";
   else if(mode==="integer"&&v&&!/^-?\d+$/.test(v))error="عدد صحیح نادرست است";
   else if(mode==="decimal"&&v&&!/^-?\d+(?:[.,]\d+)?$/.test(v))error="عدد اعشاری نادرست است";
-  else if(mode==="money"&&v&&!/^[\d,]+$/.test(v))error="مبلغ نادرست است";
+  else if(mode==="money"&&v&&!/^-?\d+(?:[.,]\d+)?$/.test(v.replace(/,/g,"")))error="مبلغ نادرست است";
   else if(["integer","decimal","money"].includes(mode)&&v&&Number(Core.normalizeDigits(v).replace(/,/g,""))<Number(el.min||"-Infinity"))error="مقدار کمتر از حداقل مجاز است";
   else if(["integer","decimal","money"].includes(mode)&&v&&el.max!==""&&Number(Core.normalizeDigits(v).replace(/,/g,""))>Number(el.max))error="مقدار بیشتر از حداکثر مجاز است";
   else if(v&&stepMismatch())error="مقدار با گام مجاز مطابقت ندارد";

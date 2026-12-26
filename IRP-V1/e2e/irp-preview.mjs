@@ -843,6 +843,7 @@ try {
   });
 
   await check('Registered buttons follow control tokens while app button classes keep their original appearance', async () => {
+    await page.waitForFunction(()=>Array.from(document.styleSheets).some(sheet=>sheet.href?.includes('modern-controls-v2.css?v=2.0.14')),'Modern Controls 2 theme stylesheet must be loaded before button appearance checks.');
     const originalTheme=await page.evaluate(()=>document.documentElement.getAttribute('data-theme'));
     const result=await page.evaluate(()=>{
       const host=document.createElement('div');host.id='button-theme-probe-host';
@@ -859,10 +860,10 @@ try {
         const a=getComputedStyle(appButton),b=getComputedStyle(clone);appButtonStable=keys.every(key=>a[key]===b[key]);clone.remove();
       }
       button.disabled=true;const disabled={opacity:getComputedStyle(button).opacity,cursor:getComputedStyle(button).cursor};
-      host.remove();return {modes,appButtonStable,disabled};
+      host.remove();return {modes,appButtonStable,disabled,probeClass:button.className,probeMarker:button.getAttribute('data-arya-modern'),stylesheets:[...document.styleSheets].map(sheet=>sheet.href).filter(Boolean).filter(href=>href.includes('modern-controls-v2.css'))};
     });
     for(const mode of result.modes){
-      assert.equal(mode.bg,mode.tokenBg,mode.mode+' button background must use --arya-control-bg');
+      assert.equal(mode.bg,mode.tokenBg,mode.mode+' button background must use --arya-control-bg; probe='+JSON.stringify(result));
       assert.equal(mode.ink,mode.tokenInk,mode.mode+' button text must use --arya-control-ink');
       assert.equal(mode.border,mode.tokenBorder,mode.mode+' button border must use --arya-control-border');
       assert.equal(mode.radius,'8px','Registered button radius must be 8px');

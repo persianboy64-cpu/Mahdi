@@ -70,3 +70,6 @@
 .arya-modern-field>[data-arya-slot][hidden],.arya-modern-field>[data-arya-popup-host][hidden]{display:none!important}
 .arya-modern-field>[data-arya-slot="start"]{order:0}.arya-modern-field>input,.arya-modern-field>textarea{order:1}.arya-modern-field>[data-arya-slot="end"]{order:2}.arya-modern-field>[data-arya-textbox-clear]{order:3}.arya-modern-field>[data-arya-popup-host]{order:4;position:absolute!important;inset:auto!important;z-index:2147483647!important}
 .arya-modern-field>textarea{resize:vertical;min-height:64px}
+
+/* وضعیت: T2 ـ textarea نیز در برابر CSS میزبان مقاوم است؛ تغییر بعدی فقط با تأیید مالک مجاز است. */
+.arya-modern-field textarea{box-sizing:border-box!important;flex:1 1 0!important;width:0!important;min-width:0!important;max-width:100%!important;height:100%!important;min-height:64px!important;margin:0!important;padding:0 8px!important;border:0!important;border-radius:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:inherit!important;font:inherit!important;line-height:1.5!important}

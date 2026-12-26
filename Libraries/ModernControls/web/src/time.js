@@ -1,4 +1,4 @@
-/* وضعیت: ماژول نهایی کتابخانه مستقل ModernControls.Web؛ هر تغییر بعدی فقط با تأیید صریح مالک مجاز است. */
+/* وضعیت: TimePicker فقط قواعد تخصصی اعتبارسنجی و انتخاب زمان را نگه می‌دارد؛ قاب، دکمه‌ها و چرخه پنجره از ModernControlsCore می‌آیند. هر تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (function(){"use strict";const modules=window.ModernControlModules=window.ModernControlModules||{};modules.time=function(context){const {mark,dispatch,Core,createClearButton,attachMessage,latinDigits,formatDigits}=context;
 function enhanceTime(el){
  if(el.hasAttribute(mark))return;

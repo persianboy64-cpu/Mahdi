@@ -109,7 +109,7 @@ try {
   const offlineAsset = await page.evaluate(async () => {
     const response = await fetch("/controls/core.js?v=1.0.1");
     const body = await response.text();
-    return { ok: response.ok, status: response.status, hasCore: body.includes("ModernControlsCore") };
+    return { ok: response.ok, status: response.status, hasCore: body.includes("AryaControlsCore") };
   });
   assert.equal(offlineAsset.ok, true, "Cached control asset must load while offline");
   assert.equal(offlineAsset.hasCore, true, "Offline control asset must contain the shared core");

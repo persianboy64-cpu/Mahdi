@@ -33,9 +33,6 @@ p{line-height:1.9;margin:6px 0;color:var(--arya-control-muted)}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .status{padding:9px 11px;border:1px dashed var(--arya-control-border);border-radius:8px;color:var(--arya-control-muted);font-size:12px;overflow-wrap:anywhere}
 .legacy-sample{padding:10px 15px;border:2px solid #b45309;border-radius:4px;background:#fff7ed;color:#7c2d12;font-weight:700}
-#hostOverride[data-custom-tokens="true"]{--arya-control-bg:#fdf4ff;--arya-control-ink:#581c87;--arya-control-border:#c084fc;--arya-control-soft:#fae8ff;--arya-control-muted:#7e22ce;--arya-control-accent:#7c3aed;--arya-control-on-accent:#fff;--arya-control-error:#be123c;--arya-control-success:#047857}
-#hostOverride[data-custom-tokens="true"] .card{background:var(--arya-control-bg);color:var(--arya-control-ink)}
-#hostOverride[data-custom-tokens="true"] .card h2,#hostOverride[data-custom-tokens="true"] .field>label{color:var(--arya-control-ink)}
 .action-menu{position:relative;display:inline-block}
 .action-menu summary{cursor:pointer;padding:8px 12px;border:1px solid var(--arya-control-border);border-radius:8px;background:var(--arya-control-bg);color:var(--arya-control-ink);list-style:none}
 .action-menu[open] .menu-items{display:grid}
@@ -233,9 +230,11 @@ function setTheme(mode){
 }
 document.querySelectorAll("[data-theme-choice]").forEach(button=>button.addEventListener("click",()=>setTheme(button.dataset.themeChoice)));
 document.getElementById("hostTokens").addEventListener("click",()=>{
- const host=document.getElementById("hostOverride");
- host.dataset.customTokens=host.dataset.customTokens==="true"?"false":"true";
- document.getElementById("providerStatus").textContent=host.dataset.customTokens==="true"?"توکن‌های سفارشی روی میزبان فعال شد؛ Popup تقویم را باز کنید.":"توکن‌های سفارشی میزبان غیرفعال شد.";
+ const host=document.getElementById("hostOverride"),active=host.dataset.customTokens!=="true";
+ const tokens={"--arya-control-bg":"#fdf4ff","--arya-control-ink":"#581c87","--arya-control-border":"#c084fc","--arya-control-soft":"#fae8ff","--arya-control-muted":"#7e22ce","--arya-control-accent":"#7c3aed","--arya-control-on-accent":"#fff","--arya-control-error":"#be123c","--arya-control-success":"#047857"};
+ host.dataset.customTokens=String(active);
+ Object.entries(tokens).forEach(([name,value])=>active?host.style.setProperty(name,value):host.style.removeProperty(name));
+ document.getElementById("providerStatus").textContent=active?"توکن‌های سفارشی فقط روی والد کنترل‌ها فعال شد؛ Popup تقویم را باز کنید.":"توکن‌های سفارشی والد غیرفعال شد.";
 });
 document.getElementById("openDate").addEventListener("click",()=>document.querySelector("#date").parentElement.querySelector(".arya-date-trigger")?.click());
 document.getElementById("openTime").addEventListener("click",()=>document.querySelector("#time").parentElement.querySelector(".arya-time-trigger")?.click());

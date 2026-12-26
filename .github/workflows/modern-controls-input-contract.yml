@@ -50,6 +50,8 @@ jobs:
         run: node IRP-V1/e2e/arya-input-contract.mjs
       - name: Run Arya PWA controls asset contract tests
         run: node IRP-V1/e2e/arya-pwa-controls-contract.mjs
+      - name: Run Arya PWA service worker and offline runtime tests
+        run: node IRP-V1/e2e/arya-pwa-runtime.mjs
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"

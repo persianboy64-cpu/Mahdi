@@ -41,9 +41,8 @@ registerControl("combo",'select:not([multiple]):not([data-mc-listbox]):not([data
 registerControl("listbox",'select[multiple]:not([data-mc-modern]):not([data-mc-internal]),select[data-mc-listbox]:not([data-mc-modern]):not([data-mc-internal])',modules.listbox(controlContext));
 /* وضعیت: کنترل زمان مرکزی؛ ستون‌های ساعت/دقیقه/ثانیه از چپ به راست، با برچسب فارسی و حفظ ثانیه‌ها. تغییر بعدی نیازمند تأیید مالک پروژه است.
    تاریخ از موتور تقویم تنظیمات فعلی مدرن استفاده می‌کند؛ ساعت از کنترل ساعت مشترک همین ماژول. */
-registerControl("input",'input[data-mc-input-kind]:not([data-mc-input-kind="date"]):not([data-mc-input-kind="time"]):not([data-mc-modern]):not([data-mc-internal])',modules.input(controlContext));
-registerControl("date",'.date-display:not([data-mc-modern]):not([data-mc-internal]),input[data-mc-input-kind="date"]:not([data-mc-modern]):not([data-mc-internal]),input[data-mc-action-button-kind="date-picker"]:not([data-mc-internal])',modules.date(controlContext));
-registerControl("time",'input[type=time]:not([data-mc-modern]):not([data-mc-internal]),input[data-mc-input-kind="time"]:not([data-mc-modern]):not([data-mc-internal]),input[data-mc-action-button-kind="time-picker"]:not([data-mc-internal])',modules.time(controlContext));
+registerControl("date",'.date-display:not([data-mc-modern]):not([data-mc-internal])',modules.date(controlContext));
+registerControl("time",'input[type=time]:not([data-mc-modern]):not([data-mc-internal])',modules.time(controlContext));
 
 /* وضعیت: ثبت کنترل‌های Button، Checkbox، Radio و File از ماژول‌های مستقل؛ رفتار موجود بدون تغییر حفظ شده است. */
 for(const name of ["button","checkbox","radio","file"])if(typeof modules[name]!=="function")throw new Error("ماژول مستقل کنترل "+name+" بارگذاری نشده است.");
@@ -51,11 +50,16 @@ registerControl("button",'button:not([data-mc-modern]):not([data-mc-internal])',
 registerControl("checkbox",'input[type="checkbox"]:not([data-mc-modern]):not([data-mc-internal])',modules.checkbox(controlContext));
 registerControl("radio",'input[type="radio"]:not([data-mc-modern]):not([data-mc-internal])',modules.radio(controlContext));
 registerControl("file",'input[type="file"]:not([data-mc-modern]):not([data-mc-internal])',modules.file(controlContext));
+/* وضعیت: نوع ورودی پیش از ماژول‌های Picker فعال می‌شود تا DatePicker و TimePicker هسته ورودی را جایگزین نکنند. */
+registerControl("typed-input",'input[data-mc-input-kind]:not([data-mc-input-kind="date"]):not([data-mc-input-kind="time"]):not([data-mc-modern]):not([data-mc-internal])',modules.input(controlContext));
+registerControl("date-input",'input[data-mc-input-kind="date"]:not([data-mc-modern]):not([data-mc-internal]),input[data-mc-action-button-kind="date-picker"]:not([data-mc-internal])',modules.date(controlContext));
+registerControl("time-input",'input[data-mc-input-kind="time"]:not([data-mc-modern]):not([data-mc-internal]),input[data-mc-action-button-kind="time-picker"]:not([data-mc-internal])',modules.time(controlContext));
 
+function orderedModules(){return [...controlModules.entries()].sort(([a],[b])=>{const p=n=>n==="typed-input"?0:(n==="date-input"||n==="time-input"||n==="date"||n==="time")?2:1;return p(a)-p(b)}).map(([,module])=>module)}
 function scan(root=document){
- for(const module of controlModules.values())root.querySelectorAll(module.selector).forEach(module.enhance);
+ for(const module of orderedModules())root.querySelectorAll(module.selector).forEach(module.enhance);
  if(root.matches?.("input,textarea,select,button,.date-display")&&!root.hasAttribute(mark)){
-  for(const module of controlModules.values())if(root.matches(module.selector)){module.enhance(root);break}
+  for(const module of orderedModules())if(root.matches(module.selector)){module.enhance(root);break}
  }
 }
 function configureInput(element,options={}){

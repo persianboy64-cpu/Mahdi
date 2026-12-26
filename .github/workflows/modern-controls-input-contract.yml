@@ -53,8 +53,14 @@ jobs:
         shell: pwsh
         run: |
           $package = Join-Path $env:RUNNER_TEMP "ModernControls.WinForms.Validation"
+          Write-Host "Extracting standalone WinForms package..."
           Expand-Archive -LiteralPath "Libraries/ModernControls/winforms/ModernControls.WinForms.Validation.zip" -DestinationPath $package -Force
-          dotnet test "$package/ModernControls.WinForms.Validation/ModernControls.WinForms.Tests/ModernControls.WinForms.Tests.csproj" --configuration Release
+          $project = Join-Path $package "ModernControls.WinForms.Validation/ModernControls.WinForms.Tests/ModernControls.WinForms.Tests.csproj"
+          if (!(Test-Path -LiteralPath $project)) { throw "WinForms test project was not extracted: $project" }
+          Write-Host "WinForms test project found: $project"
+          dotnet --info
+          dotnet test $project --configuration Release --verbosity normal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Check JavaScript syntax
         run: |
           node --check Libraries/ModernControls/web/src/input.js

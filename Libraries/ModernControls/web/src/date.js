@@ -136,7 +136,7 @@ modules.date=function(context){
    if(input.disabled||input.readOnly)return;
    if(!popup){popup=document.createElement("div");popup.className="mc-date-popup mc-popup-surface";popup.hidden=true;popup.setAttribute("role","dialog");popup.setAttribute("aria-label","تقویم شمسی");document.body.appendChild(popup)}
    window.ModernControlsCore?.syncControlTheme?.(input,popup);
-   anchorIso=selectedIso()||localIso();render();if(!popupController)popupController=Core.registerPopup({host:field,popup,trigger:externalButton||ownButton||input,anchor:input,onClose:()=>{popup.hidden=true}};popupController.open();
+   anchorIso=selectedIso()||localIso();render();if(!popupController)popupController=Core.registerPopup({host:field,popup,trigger:externalButton||ownButton||input,anchor:input,onClose:()=>{popup.hidden=true}});popupController.open();
   };
   const select=iso=>{
    validationRequested=true;

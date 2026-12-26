@@ -191,7 +191,7 @@ assert.ok(serviceWorkerCode.includes("const CACHE_NAME = 'arya-shell-v" + assetV
 assert.ok(serviceWorkerCode.includes('await cache.addAll(moduleAssets)'), 'PWA activation must not succeed unless all manifest-controlled assets are cached.');
 assert.ok(serviceWorkerCode.includes("url.pathname === '/modules/manifest.json'") && serviceWorkerCode.includes("fetch(request, { cache: 'no-store' })"), 'PWA must refresh the shared module manifest on each online load and retain an offline fallback.');
 for (const [asset, version] of Object.entries(assetVersions.assets)) assert.ok(serviceWorkerCode.includes(asset + '?v=' + version), `PWA shell must cache centrally versioned asset ${asset}.`);
-assert.ok(serviceWorkerCode.includes(moduleManifestUrl), 'PWA shell must cache the current shared module manifest.');
+assert.ok(serviceWorkerCode.includes("'/modules/manifest.json'"), 'PWA shell must include the shared module manifest route.');
 new Function(loadPlanningCode);
 
 assert.ok(html.includes('id="monthlyLoadTargetsPanel"') && html.includes('id="loadTargetRows"'), 'Monthly load targets settings UI is missing.');

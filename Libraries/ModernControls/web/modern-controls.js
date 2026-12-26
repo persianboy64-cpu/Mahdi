@@ -886,7 +886,7 @@ const timeEnhance=input=>{
 };
 window.ModernControls.register("date-input",'input[data-mc-input-kind="date"]:not([data-mc-modern]):not([data-mc-internal]),input[data-mc-action-button-kind="date-picker"]:not([data-mc-modern]):not([data-mc-internal])',dateEnhance);
 window.ModernControls.register("time-input",'input[data-mc-input-kind="time"]:not([data-mc-modern]):not([data-mc-internal]),input[data-mc-action-button-kind="time-picker"]:not([data-mc-modern]):not([data-mc-internal])',timeEnhance);
-window.ModernControls.register("typed-input",'input[data-mc-input-kind]:not([data-mc-input-kind="date"]):not([data-mc-input-kind="time"]):not([data-mc-modern]):not([data-mc-internal]),',modules.input(context));
+window.ModernControls.register("typed-input",'input[data-mc-input-kind]:not([data-mc-input-kind="date"]):not([data-mc-input-kind="time"]):not([data-mc-modern]):not([data-mc-internal]),'modules.input(context));
 function configureInput(element,options={}){
  if(!element||!element.matches?.("input"))throw new TypeError("configureInput expects an input or textarea element.");
  if(element.hasAttribute(mark))throw new Error("نوع ورودی باید پیش از فعال‌سازی کنترل تنظیم شود.");

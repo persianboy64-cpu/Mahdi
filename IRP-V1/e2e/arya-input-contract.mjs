@@ -97,7 +97,8 @@ try {
     const timeAction=actionTimeEmail.closest(".arya-modern-field")?.querySelector(".arya-text-action");
     assert(!!timeAction&&!timeAction.hidden,"TimePicker action is attached to typed TextBox");
     timeAction.click();await delay();
-    const visibleTimePanel=[...document.querySelectorAll(".arya-time-panel")].find(p=>!p.hidden);\n    assert(!!visibleTimePanel,"Action-only TimePicker opens its panel");
+    const visibleTimePanel=[...document.querySelectorAll(".arya-time-panel")].find(p=>!p.hidden);
+    assert(!!visibleTimePanel,"Action-only TimePicker opens its panel");
     document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));
 
     const custom=get("custom");

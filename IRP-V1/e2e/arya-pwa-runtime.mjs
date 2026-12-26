@@ -73,7 +73,7 @@ try {
 
   const installed = await page.evaluate(async () => {
     const keys = await caches.keys();
-    const shell = await caches.open("arya-shell-v87");
+    const shell = await caches.open("arya-shell-v88");
     const has = async path => !!(await shell.match(new Request(location.origin + path)));
     const channel = new MessageChannel();
     const version = new Promise(resolve => {
@@ -83,18 +83,22 @@ try {
     return {
       keys,
       core: await has("/controls/core.js?v=1.0.1"),
-      modernControls: await has("/js/modern-controls-v2.js?v=2.0.15"),
-      manifest: await has("/modules/manifest.json?v=1.0.23"),
+      modernControls: await has("/js/modern-controls-v2.js?v=2.0.16"),
+      text: await has("/controls/text.js?v=1.0.2"),
+      date: await has("/controls/date.js?v=1.0.6"),
+      time: await has("/controls/time.js?v=1.0.2"),
+      manifest: await has("/modules/manifest.json?v=1.0.24"),
       version: await version
     };
   });
 
-  assert.ok(installed.keys.includes("arya-shell-v87"), "Current shell cache must exist");
+  assert.ok(installed.keys.includes("arya-shell-v88"), "Current shell cache must exist");
   assert.ok(!installed.keys.includes("arya-shell-v86"), "Activation must delete the stale shell cache");
   assert.ok(installed.core, "Core control asset must be precached");
   assert.ok(installed.modernControls, "ModernControls bundle must be precached");
+  assert.ok(installed.text && installed.date && installed.time, "DateTime TextBox and picker modules must be precached");
   assert.ok(installed.manifest, "Current module manifest must be precached");
-  assert.equal(installed.version?.shellVersion, "arya-shell-v87", "Service Worker must report the active shell version");
+  assert.equal(installed.version?.shellVersion, "arya-shell-v88", "Service Worker must report the active shell version");
 
   await new Promise(resolveClose => {
     server.close(() => resolveClose());

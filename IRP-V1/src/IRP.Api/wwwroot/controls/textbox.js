@@ -1,4 +1,4 @@
-/* وضعیت: T1 ـ هسته TextBox واحد؛ رجیستری انواع ورودی و پوسته مشترک تثبیت شده است. تغییر این بخش فقط با تأیید صریح مالک پروژه مجاز است. */
+/* وضعیت: T1 و T2 نهایی؛ رجیستری، پوسته مشترک و API نمونه TextBox تثبیت شده‌اند. تغییر بعدی فقط با تأیید صریح مالک پروژه مجاز است. */
 (function(){
 "use strict";
 const Core=window.AryaControlsCore||window.ModernControlsCore||{};
@@ -81,7 +81,70 @@ function init(el,options={}){
  const onClear=()=>{if(clear.disabled)return;el.value="";validate();refresh();dispatch(el,"input");dispatch(el,"change");el.focus()};
  el.addEventListener("input",onInput);el.addEventListener("change",onChange);el.addEventListener("blur",onBlur);el.addEventListener("focus",onFocus);clear.addEventListener("click",onClear);
  sanitize();refresh();
- const api={get(){return latin(el.value)},parse(){return spec().parse(latin(el.value),el)},set(value){el.value=String(value??"");sanitize();refresh();validate();dispatch(el,"input");dispatch(el,"change");return latin(el.value)},get raw(){return el.value},get type(){return type},set type(v){setType(v)},get element(){return el},get host(){return host},get popupHost(){return popup},get adornments(){return{start,end}},setAdornment(side,value){adorn(side==="start"?start:end,value);return api},setDigitMode(mode){if(!["fa","en","preserve"].includes(mode))throw new TypeError("digit mode must be fa, en or preserve");el.dataset.aryaDigitMode=mode;el.value=display(latin(el.value));return mode},destroy(){el.removeEventListener("input",onInput);el.removeEventListener("change",onChange);el.removeEventListener("blur",onBlur);el.removeEventListener("focus",onFocus);clear.removeEventListener("click",onClear);if(host.parentNode)host.parentNode.replaceChild(el,host);message.remove();for(const n of [...el.getAttributeNames()])el.removeAttribute(n);for(const [n,v] of attrs)el.setAttribute(n,v);if(parent&&el.parentNode!==parent)parent.insertBefore(el,next?.parentNode===parent?next:null);instances.delete(el);destroyed.add(el)}};
+ const hooks={onOpen:null,onClose:null,onCommit:null,onKey:null};
+ const callHook=(name,event)=>{const fn=hooks[name];if(typeof fn==="function")fn.call(api,event,api)};
+ const onKey=event=>callHook("onKey",event);
+ const onChangeWithHook=event=>{onChange();callHook("onCommit",event)};
+ el.removeEventListener("change",onChange);el.addEventListener("change",onChangeWithHook);
+ el.addEventListener("keydown",onKey);
+ const api={
+  get(){return latin(el.value)},
+  parse(){return spec().parse(latin(el.value),el)},
+  set(value){el.value=String(value??"");sanitize();refresh();validate();dispatch(el,"input");dispatch(el,"change");return latin(el.value)},
+  get raw(){return el.value},
+  get value(){return latin(el.value)},
+  set value(v){api.set(v)},
+  get type(){return type},
+  set type(v){api.update({type:v})},
+  get required(){return el.required},set required(v){el.required=!!v},
+  get disabled(){return el.disabled},set disabled(v){el.disabled=!!v;refresh()},
+  get readOnly(){return el.readOnly},set readOnly(v){el.readOnly=!!v;refresh()},
+  get clearable(){return spec().clearable},
+  get element(){return el},get host(){return host},get popupHost(){return popup},
+  get adornments(){return{start,end}},
+  get hooks(){return Object.freeze({...hooks})},
+  setAdornment(side,value){adorn(side==="start"?start:end,value);return api},
+  setDigitMode(mode){if(!["fa","en","preserve"].includes(mode))throw new TypeError("digit mode must be fa, en or preserve");el.dataset.aryaDigitMode=mode;el.value=display(latin(el.value));return mode},
+  update(props={}){
+   if(!props||typeof props!=="object")throw new TypeError("update expects a properties object.");
+   const previousType=type,previousValue=latin(el.value);
+   if(props.type!==undefined||props.mode!==undefined)setType(props.type??props.mode);
+   if(props.required!==undefined)el.required=!!props.required;
+   if(props.disabled!==undefined)el.disabled=!!props.disabled;
+   if(props.readOnly!==undefined)el.readOnly=!!props.readOnly;
+   if(props.maxLength!==undefined)el.maxLength=props.maxLength==null?-1:Number(props.maxLength);
+   if(props.placeholder!==undefined)el.placeholder=String(props.placeholder??"");
+   if(props.dir!==undefined){el.dataset.aryaDir=String(props.dir);applyDirection()}
+   if(props.digits!==undefined)this.setDigitMode(props.digits);
+   if(props.clearable!==undefined){const current=TYPES[type];const copy={...current,clearable:!!props.clearable};Object.defineProperty(el,"__aryaTextboxClearable",{value:copy.clearable,writable:true,configurable:true});}
+   if(props.startAdornment!==undefined)adorn(start,props.startAdornment);
+   if(props.endAdornment!==undefined)adorn(end,props.endAdornment);
+   if(props.hooks!==undefined){for(const key of ["onOpen","onClose","onCommit","onKey"])hooks[key]=typeof props.hooks?.[key]==="function"?props.hooks[key]:null}
+   if(props.value!==undefined)el.value=String(props.value??"");else if(previousType!==type)el.value=previousValue;
+   sanitize();refresh();
+   if(previousType!==type&&!validate(false)){el.value="";message.textContent="";host.classList.remove("arya-invalid");el.setAttribute("aria-invalid","false");el.setCustomValidity("");refresh();dispatch(el,"input");dispatch(el,"change")}
+   else if(props.value!==undefined)validate();
+   return api;
+  },
+  focus(){el.focus();return api},
+  validate(){return validate(true)},
+  on(event,handler){if(typeof handler!=="function")throw new TypeError("event handler must be a function");el.addEventListener(event,handler);return api},
+  off(event,handler){el.removeEventListener(event,handler);return api},
+  runHook(name,event){if(!["onOpen","onClose","onCommit","onKey"].includes(name))throw new TypeError("Unknown TextBox hook: "+name);callHook(name,event);return api},
+  destroy(){
+   el.removeEventListener("input",onInput);el.removeEventListener("change",onChangeWithHook);el.removeEventListener("blur",onBlur);el.removeEventListener("focus",onFocus);el.removeEventListener("keydown",onKey);clear.removeEventListener("click",onClear);
+   if(host.parentNode)host.parentNode.replaceChild(el,host);message.remove();
+   for(const n of [...el.getAttributeNames()])el.removeAttribute(n);
+   for(const [n,v] of attrs)el.setAttribute(n,v);
+   if(parent&&el.parentNode!==parent)parent.insertBefore(el,next?.parentNode===parent?next:null);
+   instances.delete(el);destroyed.add(el)
+  }
+ };
+ el.removeEventListener("change",onChange);el.addEventListener("change",onChangeWithHook);
+ const focusWithHook=()=>{onFocus();callHook("onOpen")};
+ const blurWithHook=event=>{onBlur();callHook("onClose",event)};
+ el.removeEventListener("focus",onFocus);el.addEventListener("focus",focusWithHook);
+ el.removeEventListener("blur",onBlur);el.addEventListener("blur",blurWithHook);
  instances.set(el,api);return api;
 }
 function scan(root=document){const selector='input:not([data-arya-internal]):not([data-mc-internal]):not([data-mc-modern]):not([data-arya-modern]):not([type=hidden]):not([type=file]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=range]):not([type=color]):not([type=time]):not([type=date]):not(.date-display),textarea:not([data-arya-internal]):not([data-mc-internal]):not([data-mc-modern]):not([data-arya-modern])';if(root.matches?.(selector)&&!destroyed.has(root))init(root,{type:root.dataset.aryaType||root.dataset.aryaMode});root.querySelectorAll?.(selector).forEach(el=>{if(!destroyed.has(el))init(el,{type:el.dataset.aryaType||el.dataset.aryaMode})})}

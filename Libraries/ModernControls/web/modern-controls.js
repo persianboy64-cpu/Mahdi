@@ -308,6 +308,7 @@ return enhanceListBox;
 
 /* وضعیت: ماژول نهایی کتابخانه مستقل ModernControls.Web؛ هر تغییر بعدی فقط با تأیید صریح مالک مجاز است. */
 /* وضعیت: DatePicker فقط قواعد تخصصی تقویم شمسی را نگه می‌دارد؛ قاب، دکمه‌ها، فعال‌سازی ماشه و چرخه پنجره از قراردادهای مرکزی ModernControlsCore پیروی می‌کنند. تغییر بعدی نیازمند تأیید صریح مالک پروژه است. */
+/* وضعیت: DatePicker فقط قواعد تخصصی تقویم شمسی را نگه می‌دارد؛ قاب، دکمه‌ها، فعال‌سازی ماشه و چرخه پنجره از قراردادهای مرکزی ModernControlsCore پیروی می‌کنند. تغییر بعدی نیازمند تأیید صریح مالک پروژه است. */
 (function(){
 "use strict";
 const modules=window.ModernControlModules=window.ModernControlModules||{};
@@ -394,7 +395,7 @@ modules.date=function(context){
  function enhanceDate(input){
   if(instances.has(input)||input.hasAttribute(mark))return;
   const usesDateBehavior=input.dataset.mcInputKind==="date"||!input.dataset.mcInputKind;
-  input=Core.createTextBoxInput({input,type:"text",inputMode:"numeric",autocomplete:"off",placeholder:input.getAttribute("placeholder")||"۱۴۰۵/۰۱/۰۱"});input.setAttribute(mark,"date");input.maxLength=10;
+  input=Core.createTextBoxInput({input,type:"text",inputMode:usesDateBehavior?"numeric":null,autocomplete:usesDateBehavior?"off":null,placeholder:input.getAttribute("placeholder")||(usesDateBehavior?"۱۴۰۵/۰۱/۰۱":null)});input.setAttribute(mark,"date");if(usesDateBehavior)input.maxLength=10;
   const originalParent=input.parentElement,existingExternalButton=originalParent?.querySelector(".date-open-btn");let host=input.closest(".date-control");if(!host){host=document.createElement("span");host.className="date-control";input.parentNode.insertBefore(host,input);host.appendChild(input);if(existingExternalButton)host.appendChild(existingExternalButton)}host.classList.add("mc-modern-date");
   const message=attachMessage(host),clear=createClearButton("خالی کردن تاریخ","inline");
   const field=document.createElement("div");field.className="mc-control-entry mc-modern-field";
@@ -490,7 +491,7 @@ modules.date=function(context){
 function enhanceTime(el){
  if(el.hasAttribute(mark))return;
  const usesTimeBehavior=el.dataset.mcInputKind==="time"||!el.dataset.mcInputKind;
- el=Core.createTextBoxInput({input:el,type:"text",inputMode:"numeric",autocomplete:"off",spellcheck:false,placeholder:"ساعت:دقیقه:ثانیه",className:"ltr"});el.setAttribute(mark,"time");el.dataset.mcOriginalType=el.type;if(usesTimeBehavior)el.type="text";el.setAttribute("dir","ltr");const digitMode=()=>el.dataset.mcDigitMode||"en";const showDigits=value=>formatDigits?formatDigits(value,digitMode()):value;
+ el=Core.createTextBoxInput({input:el,type:"text",inputMode:usesTimeBehavior?"numeric":null,autocomplete:usesTimeBehavior?"off":null,spellcheck:usesTimeBehavior?false:null,placeholder:el.getAttribute("placeholder")||(usesTimeBehavior?"ساعت:دقیقه:ثانیه":null),className:usesTimeBehavior?"ltr":""});el.setAttribute(mark,"time");el.dataset.mcOriginalType=el.type;if(usesTimeBehavior){el.type="text";el.setAttribute("dir","ltr");}const digitMode=()=>el.dataset.mcDigitMode||"en";const showDigits=value=>formatDigits?formatDigits(value,digitMode()):value;
  const host=document.createElement("span");host.className="mc-modern-time";el.parentNode.insertBefore(host,el);host.appendChild(el);const message=attachMessage(host);
  const field=document.createElement("div");field.className="mc-control-entry mc-modern-field";host.insertBefore(field,el);
  const clear=createClearButton("خالی کردن");

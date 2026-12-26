@@ -160,6 +160,7 @@ assert.ok(moduleManifest.modules.modernControls.comboScript.includes('v=1.0.6') 
 new Function(chartEngineCode);
 assert.ok(fs.readFileSync(htmlPath.replace('index.html', 'chart-builder.html'), 'utf8').includes('/js/arya-chart-engine.js?v=1.4.2'), 'Shared chart engine must be loaded by the chart builder.');
 assert.ok(chartEngineCode.includes('window.AryaChartEngine') && chartEngineCode.includes("type=='gauge'"), 'Shared chart engine must expose the reference chart types.');
+assert.match(chartEngineCode,/window\.AryaChartEngine=\{version:'1\.4\.2'/, 'Shared chart engine version must match the refreshed asset.');
 assert.ok(chartEngineCode.includes('--arya-control-bg') && chartEngineCode.includes('--arya-control-ink') && chartEngineCode.includes('arya-chart-tooltip') && chartEngineCode.includes('syncChartControlTheme'), 'Chart surfaces, tooltip and settings dialog must use shared control tokens.');
 assert.ok(chartEngineCode.includes('data-gauge-gradient-segment') && chartEngineCode.includes('gaugeGradientColor') && chartEngineCode.includes('segments=120'), 'Gauge must use one continuous angle-mapped green-to-red gradient.');
 assert.ok(chartEngineCode.includes("const systemScheme=window.matchMedia?.('(prefers-color-scheme: dark)')") && chartEngineCode.includes("attributeFilter:['data-theme','data-skin']"), 'Charts must refresh on live theme, skin and OS color-scheme changes.');

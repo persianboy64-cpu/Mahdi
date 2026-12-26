@@ -8,6 +8,13 @@ on:
       - feat/modern-controls-input-contract-1405-10-05
     paths:
       - "Libraries/ModernControls/**"
+      - "ModernControlsWpf.csproj"
+      - "App.xaml"
+      - "App.xaml.cs"
+      - "MainWindow.xaml"
+      - "MainWindow.xaml.cs"
+      - "SqlItemStore.cs"
+      - "ChartData.cs"
       - "IRP-V1/src/IRP.Api/wwwroot/controls/**"
       - "IRP-V1/src/IRP.Api/wwwroot/js/modern-controls-v2.js"
       - "IRP-V1/e2e/arya-input-contract.*"
@@ -21,6 +28,13 @@ on:
   pull_request:
     paths:
       - "Libraries/ModernControls/**"
+      - "ModernControlsWpf.csproj"
+      - "App.xaml"
+      - "App.xaml.cs"
+      - "MainWindow.xaml"
+      - "MainWindow.xaml.cs"
+      - "SqlItemStore.cs"
+      - "ChartData.cs"
       - "IRP-V1/src/IRP.Api/wwwroot/controls/**"
       - "IRP-V1/src/IRP.Api/wwwroot/js/modern-controls-v2.js"
       - "IRP-V1/e2e/arya-input-contract.*"

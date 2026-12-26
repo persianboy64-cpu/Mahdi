@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>آزمون جامع کتابخانه ModernControls</title>
-<link rel="stylesheet" href="./modern-controls.css">
+<link id="modern-controls-css" rel="stylesheet" href="./modern-controls.css">
 <style>
 :root{color-scheme:light}
 *{box-sizing:border-box}
@@ -27,7 +27,7 @@ p{font-size:13px;line-height:1.9;color:#667085}
 #grid-host{min-width:0}
 .small{font-size:12px;color:#667085}
 </style>
-<script src="./modern-controls.js"></script>
+
 </head>
 <body>
 <main>
@@ -63,56 +63,81 @@ p{font-size:13px;line-height:1.9;color:#667085}
 </main>
 
 <script>
-document.addEventListener("DOMContentLoaded",function(){
+(function(){
 "use strict";
-const $=id=>document.getElementById(id);
-$("test-button").addEventListener("click",()=>$("button-result").textContent="دکمه فعال است.");
-$("test-checkbox").addEventListener("change",e=>$("checkbox-result").textContent="وضعیت: "+(e.target.checked?"روشن":"خاموش"));
-document.querySelectorAll('input[name="test-radio"]').forEach(x=>x.addEventListener("change",e=>$("radio-result").textContent=e.target.value));
-$("test-file").addEventListener("change",e=>$("file-result").textContent=e.target.files?.[0]?.name||"فایلی انتخاب نشده است.");
-
-const rows=[
- {id:1,date:"۱۴۰۵/۰۱/۰۵",device:"لودر ۱۲",work:"بارگیری",hours:8,amount:1250000},
- {id:2,date:"۱۴۰۵/۰۱/۱۲",device:"بیل مکانیکی",work:"استخراج",hours:7.5,amount:980000},
- {id:3,date:"۱۴۰۵/۰۲/۰۳",device:"کامیون ۲۱",work:"حمل",hours:9,amount:1430000},
- {id:4,date:"۱۴۰۵/۰۲/۱۷",device:"لودر ۱۲",work:"بارگیری",hours:6,amount:850000}
-];
-const columns=[
- {key:"date",title:"تاریخ",type:"date",required:true},
- {key:"device",title:"دستگاه",required:true},
- {key:"work",title:"نوع کار"},
- {key:"hours",title:"ساعت",type:"number",sum:true},
- {key:"amount",title:"مبلغ",type:"number",sum:true}
-];
-let gridError="";
-try{
- if(!window.ModernControls?.datagrid?.init)throw new Error("API مربوط به DataGrid در هسته پیدا نشد.");
- window.ModernControls.datagrid.init($("grid-host"),{columns,rows});
-}catch(e){gridError=e.message;}
-
-const required=["combo","listbox","date","time","button","checkbox","radio","file"];
-const loaded=window.ModernControls?.modules?.()||[];
-const missing=required.filter(x=>!loaded.includes(x));
-const markers={
- combo:$("test-combo").hasAttribute("data-mc-modern"),
- listbox:$("test-listbox").hasAttribute("data-mc-modern"),
- date:$("test-date").hasAttribute("data-mc-modern"),
- time:$("test-time").hasAttribute("data-mc-modern"),
- button:$("test-button").hasAttribute("data-mc-modern"),
- checkbox:$("test-checkbox").hasAttribute("data-mc-modern"),
- radio:document.querySelector('input[name="test-radio"]').hasAttribute("data-mc-modern"),
- file:$("test-file").hasAttribute("data-mc-modern")
-};
-const notEnhanced=required.filter(x=>!markers[x]);
-const status=$("test-status");
-if(gridError||missing.length||notEnhanced.length){
- status.className="warn";
- status.textContent="نیازمند بررسی — "+[...missing.map(x=>"ثبت ماژول "+x),...notEnhanced.map(x=>"عدم فعال‌سازی "+x),gridError].filter(Boolean).join("؛ ");
-}else{
- status.className="ok";
- status.textContent="موفق — هر ۸ ماژول ثبت و روی کنترل نمونه فعال شدند و API مربوط به DataGrid نیز در هسته اصلی در دسترس است. نسخه کتابخانه: "+(window.ModernControls.version||"نامشخص");
+const status=document.getElementById("test-status");
+const rawBase="https://raw.githubusercontent.com/persianboy64-cpu/Mahdi/feat/standalone-modern-controls/Libraries/ModernControls/web/";
+const css=document.getElementById("modern-controls-css");
+css.addEventListener("error",function(){css.href=rawBase+"modern-controls.css";},{once:true});
+const runtimeErrors=[];
+window.addEventListener("error",function(e){runtimeErrors.push(e.message||"خطای اجرای جاوااسکریپت");});
+function report(message,kind){
+ status.className=kind||"warn";
+ status.textContent=message;
 }
-});
+function loadLibrary(urls,index){
+ if(index>=urls.length){
+  report("بارگذاری کتابخانه ناموفق بود. فایل modern-controls.js در کنار HTML قرار ندارد و نسخه آنلاین نیز در دسترس نیست. هر دو فایل کتابخانه را در پوشه web نگه دارید یا اتصال اینترنت را بررسی کنید.","warn");
+  return;
+ }
+ const script=document.createElement("script");
+ script.src=urls[index];
+ script.onload=function(){runTests();};
+ script.onerror=function(){script.remove();loadLibrary(urls,index+1);};
+ document.head.appendChild(script);
+}
+function runTests(){
+ const $=id=>document.getElementById(id);
+ if(!window.ModernControls){
+  report("فایل جاوااسکریپت بارگذاری شد، اما شیء ModernControls ساخته نشد. خطاهای اجرا: "+(runtimeErrors.join(" | ")||"بدون جزئیات"),"warn");
+  return;
+ }
+ try{window.ModernControls.refresh();}catch(e){runtimeErrors.push("اسکن کنترل‌ها: "+e.message);}
+ $("test-button").addEventListener("click",()=>$("button-result").textContent="دکمه فعال است.");
+ $("test-checkbox").addEventListener("change",e=>$("checkbox-result").textContent="وضعیت: "+(e.target.checked?"روشن":"خاموش"));
+ document.querySelectorAll('input[name="test-radio"]').forEach(x=>x.addEventListener("change",e=>$("radio-result").textContent=e.target.value));
+ $("test-file").addEventListener("change",e=>$("file-result").textContent=e.target.files?.[0]?.name||"فایلی انتخاب نشده است.");
+ const rows=[
+  {id:1,date:"۱۴۰۵/۰۱/۰۵",device:"لودر ۱۲",work:"بارگیری",hours:8,amount:1250000},
+  {id:2,date:"۱۴۰۵/۰۱/۱۲",device:"بیل مکانیکی",work:"استخراج",hours:7.5,amount:980000},
+  {id:3,date:"۱۴۰۵/۰۲/۰۳",device:"کامیون ۲۱",work:"حمل",hours:9,amount:1430000},
+  {id:4,date:"۱۴۰۵/۰۲/۱۷",device:"لودر ۱۲",work:"بارگیری",hours:6,amount:850000}
+ ];
+ const columns=[
+  {key:"date",title:"تاریخ",type:"date",required:true},
+  {key:"device",title:"دستگاه",required:true},
+  {key:"work",title:"نوع کار"},
+  {key:"hours",title:"ساعت",type:"number",sum:true},
+  {key:"amount",title:"مبلغ",type:"number",sum:true}
+ ];
+ const failures=[];
+ const required=["combo","listbox","date","time","button","checkbox","radio","file"];
+ let registered=[];
+ try{registered=window.ModernControls.modules();}catch(e){failures.push("خواندن فهرست ماژول‌ها: "+e.message);}
+ required.filter(name=>!registered.includes(name)).forEach(name=>failures.push("ثبت ماژول "+name));
+ const markers={
+  combo:$("test-combo").getAttribute("data-mc-modern")==="combo",
+  listbox:$("test-listbox").getAttribute("data-mc-modern")==="listbox",
+  date:$("test-date").getAttribute("data-mc-modern")==="date",
+  time:$("test-time").getAttribute("data-mc-modern")==="time",
+  button:$("test-button").getAttribute("data-mc-modern")==="button",
+  checkbox:$("test-checkbox").getAttribute("data-mc-modern")==="checkbox",
+  radio:document.querySelector('input[name="test-radio"]').getAttribute("data-mc-modern")==="radio",
+  file:$("test-file").getAttribute("data-mc-modern")==="file"
+ };
+ required.filter(name=>!markers[name]).forEach(name=>failures.push("فعال‌سازی واقعی "+name));
+ let gridInstance=null;
+ try{
+  if(typeof window.ModernControls.datagrid?.init!=="function")throw new Error("API مربوط به DataGrid در هسته پیدا نشد.");
+  gridInstance=window.ModernControls.datagrid.init($("grid-host"),{columns,rows});
+  if(!gridInstance||typeof gridInstance.getData!=="function")throw new Error("نمونه DataGrid ساخته شد اما API خروجی معتبر نیست.");
+ }catch(e){failures.push("DataGrid: "+e.message);}
+ if(runtimeErrors.length)failures.push("خطای اجرای جاوااسکریپت: "+runtimeErrors.join(" | "));
+ if(failures.length)report("نیازمند بررسی — "+failures.join("؛ "),"warn");
+ else report("موفق — هر ۸ ماژول ثبت و واقعاً فعال شدند؛ DataGrid نیز با داده آزمایشی ساخته شد. نسخه کتابخانه: "+(window.ModernControls.version||"نامشخص"),"ok");
+}
+loadLibrary(["./modern-controls.js",rawBase+"modern-controls.js"],0);
+})();
 </script>
 </body>
 </html>

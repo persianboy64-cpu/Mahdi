@@ -44,8 +44,8 @@ modules.input=function(context){
    else if(kind==="mobile"&&!/^09\d{9}$/.test(value))error="شماره موبایل نادرست است";
    else if(kind==="phone"&&!/^0\d{9,10}$/.test(value))error="شماره تلفن نادرست است";
    else if(kind==="national-code"&&!nationalCodeValid(value))error="کد ملی نادرست است";
-   else if(["integer","number"].includes(kind)&&! /^-?\d+$/.test(value))error="عدد صحیح نادرست است";
-   else if(["decimal","money","currency","percentage"].includes(kind)&&! /^-?\d+(\.\d+)?$/.test(value))error="عدد نادرست است";
+   else if(kind==="integer"&&! /^-?\d+$/.test(value))error="عدد صحیح نادرست است";
+   else if(["number","decimal","money","currency","percentage"].includes(kind)&&! /^-?\d+(\.\d+)?$/.test(value))error="عدد نادرست است";
   }
   input.setCustomValidity(error);input.setAttribute("aria-invalid",String(!!error));
   return error;

@@ -37,8 +37,20 @@ code, did = replace_once(code,
     "private readonly System.Windows.Forms.Timer _debounce = new System.Windows.Forms.Timer { Interval = 250 };",
     "WinForms Timer qualification")
 changed |= did
+serialization_patches = [
+    ("public InputMode Mode", "[DefaultValue(InputMode.Text)]\n        public InputMode Mode", "Mode designer default"),
+    ("public bool Required { get; set; }", "[DefaultValue(false)]\n        public bool Required { get; set; }", "Required designer default"),
+    ("public bool ShowAdd", "[DefaultValue(false)]\n        public bool ShowAdd", "ShowAdd designer default"),
+    ("public string Placeholder { get { return _placeholder; }", "[DefaultValue(\"\")]\n        public string Placeholder { get { return _placeholder; }", "Placeholder designer default"),
+    ("public int MaxLength { get { return _box.MaxLength; }", "[DefaultValue(32767)]\n        public int MaxLength { get { return _box.MaxLength; }", "MaxLength designer default"),
+    ("public bool ReadOnly { get { return _box.ReadOnly; }", "[DefaultValue(false)]\n        public bool ReadOnly { get { return _box.ReadOnly; }", "ReadOnly designer default"),
+    ("public bool MultiSelect { get; set; }", "[DefaultValue(false)]\n        public bool MultiSelect { get; set; }", "MultiSelect designer default"),
+]
+for old_text, new_text, label in serialization_patches:
+    code, did = replace_once(code, old_text, new_text, label)
+    changed |= did
 code, did = replace_once(code,
-    "Text, Integer, Number, Decimal, Money, Currency, Date, Time,\n        Phone, Mobile, NationalCode, Email, Password, Url, Percentage",
+    "Text, Integer, Number, Decimal, Money, Currency, Date, Time,
     "Text, Integer, Number, Decimal, Money, Currency, Date, Time, DateTime,\n        Phone, Mobile, NationalCode, Email, Password, Url, Percentage",
     "DateTime InputKind")
 changed |= did

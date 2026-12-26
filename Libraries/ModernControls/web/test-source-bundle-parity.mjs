@@ -11,7 +11,7 @@ const [registry, input, date, time, bundle] = await Promise.all([
   readFile(root + "modern-controls.js", "utf8")
 ]);
 
-const registrationPattern = /(?:window\.ModernControls\.)?registerControl\("([^"]+)"/g;
+const registrationPattern = /(?:window\.ModernControls\.)?(?:registerControl|register)\("([^"]+)"/g;
 const names = source => [...source.matchAll(registrationPattern)].map(match => match[1]);
 assert.deepEqual(names(registry), names(bundle), "Source and bundle control registration order differs");
 

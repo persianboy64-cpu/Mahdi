@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>آزمون قرارداد TextBox</title>
+<link rel="stylesheet" href="modern-controls.css">
+<script defer src="modern-controls.js"></script>
+<style>
+body{font-family:Tahoma,Segoe UI,sans-serif;background:#f7f8fa;color:#344054;padding:24px}
+main{max-width:900px;margin:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+section{background:white;border:1px solid #e4e7ec;border-radius:10px;padding:14px}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:8px}
+input{width:100%;min-height:38px;box-sizing:border-box}
+</style>
+</head>
+<body>
+<main>
+<h1>آزمون قرارداد مشترک TextBox</h1>
+<p>آزمون مستقل نوع ورودی، دکمه عملیاتی و دکمه پاک‌کردن.</p>
+<div class="grid">
+<section><label for="email">Email</label><input id="email"></section>
+<section><label for="phone">Phone</label><input id="phone"></section>
+<section><label for="mobile">Mobile</label><input id="mobile"></section>
+<section><label for="national">NationalCode</label><input id="national"></section>
+<section><label for="integer">Integer</label><input id="integer"></section>
+<section><label for="number">Number</label><input id="number"></section>
+<section><label for="money">Money</label><input id="money"></section>
+<section><label for="password">Password</label><input id="password"></section>
+<section><label for="url">Url</label><input id="url"></section>
+<section><label for="date">Date with DatePicker</label><input id="date"></section>
+<section><label for="dateHidden">Date without action button</label><input id="dateHidden"></section>
+<section><label for="time">Time with TimePicker</label><input id="time"></section>
+<section><label for="custom">Custom action</label><input id="custom"></section>
+<section><label for="noClear">No clear button</label><input id="noClear"></section>
+</div>
+</main>
+<script>
+window.addEventListener("load",()=>{
+ const C=window.ModernControls;
+ const configure=(id,options)=>C.configureInput(document.getElementById(id),options);
+ configure("email",{inputKind:C.InputKind.Email,showActionButton:false});
+ configure("phone",{inputKind:C.InputKind.Phone,showActionButton:false});
+ configure("mobile",{inputKind:C.InputKind.Mobile,showActionButton:false});
+ configure("national",{inputKind:C.InputKind.NationalCode,showActionButton:false});
+ configure("integer",{inputKind:C.InputKind.Integer,showActionButton:false});
+ configure("number",{inputKind:C.InputKind.Number,showActionButton:false});
+ configure("money",{inputKind:C.InputKind.Money,showActionButton:false});
+ configure("password",{inputKind:C.InputKind.Password,showActionButton:false});
+ configure("url",{inputKind:C.InputKind.Url,showActionButton:false});
+ configure("date",{inputKind:C.InputKind.Date,showActionButton:true,actionButtonKind:C.ActionButtonKind.DatePicker});
+ configure("dateHidden",{inputKind:C.InputKind.Date,showActionButton:false,actionButtonKind:C.ActionButtonKind.DatePicker});
+ configure("time",{inputKind:C.InputKind.Time,showActionButton:true,actionButtonKind:C.ActionButtonKind.TimePicker});
+ configure("custom",{inputKind:C.InputKind.Text,showActionButton:true,actionButtonKind:C.ActionButtonKind.Custom});
+ configure("noClear",{inputKind:C.InputKind.Text,showClearButton:false});
+});
+</script>
+</body>
+</html>

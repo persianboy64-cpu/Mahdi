@@ -9,7 +9,7 @@ const [index,loader,sw,manifestText,text,date,time,modernControls]=await Promise
 ]);
 const manifest=JSON.parse(manifestText);
 const controls=manifest.modules?.modernControls;
-assert.equal(manifest.version,"1.0.24","PWA module manifest version is current");
+assert.equal(manifest.version,"1.0.25","PWA module manifest version is current");
 assert.equal(controls?.version,"2.0.16","PWA ModernControls version is current");
 assert.match(index,/arya-module-loader\.js\?v=1\.0\.3/,"PWA shell references the current module loader");
 assert.match(index,/arya-pwa-registration\.js/,"PWA shell registers its service worker");

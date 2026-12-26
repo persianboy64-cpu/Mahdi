@@ -115,7 +115,7 @@ function init(el,options={}){
    if(props.required!==undefined)el.required=!!props.required;
    if(props.disabled!==undefined)el.disabled=!!props.disabled;
    if(props.readOnly!==undefined)el.readOnly=!!props.readOnly;
-   if(props.maxLength!==undefined){maxLengthOverride=props.maxLength==null?null:Number(props.maxLength);el.maxLength=maxLengthOverride??(spec().maxLength??originalMaxLength)}
+   if(props.maxLength!==undefined){maxLengthOverride=props.maxLength==null?null:Number(props.maxLength);applyMaxLength()}
    if(props.placeholder!==undefined)el.placeholder=String(props.placeholder??"");
    if(props.dir!==undefined){el.dataset.aryaDir=String(props.dir);applyDirection()}
    if(props.digits!==undefined)this.setDigitMode(props.digits);

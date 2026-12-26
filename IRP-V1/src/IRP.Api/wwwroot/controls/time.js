@@ -47,7 +47,7 @@ function enhanceTime(el){
  el.addEventListener("change",validate);el.addEventListener("blur",()=>{validate();if(usesTimeBehavior)el.value=showDigits(latinDigits(el.value))});el.addEventListener("focus",()=>{if(usesTimeBehavior)el.value=latinDigits(el.value);refresh()});if(usesTimeBehavior)el.addEventListener("invalid",()=>{host.classList.add("arya-invalid");el.focus()});
  el.addEventListener("keydown",event=>{if(event.key==="Escape"){close();return}if(usesTimeBehavior&&(event.key==="ArrowUp"||event.key==="ArrowDown")){const max=[24,60,60],current=parse(el.value)||[0,0,0],i=event.altKey?0:event.shiftKey?2:1;parts=current.slice();parts[i]=(parts[i]+(event.key==="ArrowUp"?1:-1)+max[i])%max[i];write();event.preventDefault()}});
  document.addEventListener("pointerdown",event=>{if(!host.contains(event.target))close()});
- el.form?.addEventListener("reset",()=>setTimeout(()=>{if(usesTimeBehavior){el.setCustomValidity("");host.classList.remove("arya-invalid")}refresh();close()},0));if(usesTimeBehavior)el.value=showDigits(latinDigits(el.value));refresh();instances.add(el);
+ el.form?.addEventListener("reset",()=>setTimeout(()=>{if(usesTimeBehavior){el.setCustomValidity("");host.classList.remove("arya-invalid")}refresh();close()},0));if(usesTimeBehavior)el.value=showDigits(latinDigits(el.value));refresh();instances.add(el);el.dataset.aryaTimePickerAttached="true";
 }
 
 return enhanceTime;

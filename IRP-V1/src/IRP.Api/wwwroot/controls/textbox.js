@@ -107,7 +107,7 @@ function init(el,options={}){
   get adornments(){return{start,end}},
   get hooks(){return Object.freeze({...hooks})},
   setAdornment(side,value){adorn(side==="start"?start:end,value);return api},
-  setDigitMode(mode){if(!["fa","en","preserve"].includes(mode))throw new TypeError("digit mode must be fa, en or preserve");el.dataset.aryaDigitMode=mode;el.value=display(latin(el.value));return mode},
+  setDigitMode(mode){if(!["fa","en","preserve"].includes(mode))throw new TypeError("digit mode must be fa, en or preserve");el.dataset.aryaDigitMode=mode;el.value=mode==="preserve"?String(el.value??""):display(latin(el.value));return mode},
   update(props={}){
    if(!props||typeof props!=="object")throw new TypeError("update expects a properties object.");
    const previousType=type,previousValue=digitMode()==="preserve"?String(el.value):latin(el.value);

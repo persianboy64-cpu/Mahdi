@@ -6,7 +6,11 @@ function enhanceTime(el){
  const host=document.createElement("span");host.className="mc-modern-time";el.parentNode.insertBefore(host,el);host.appendChild(el);const message=attachMessage(host);
  const field=document.createElement("div");field.className="mc-control-entry mc-modern-field";host.insertBefore(field,el);
  const clear=createClearButton("خالی کردن");
- const trigger=Core.createActionButton({text:"◷",className:"mc-time-trigger",title:"انتخاب ساعت",label:"انتخاب ساعت",role:"popup-trigger"});trigger.setAttribute("aria-expanded","false");Core.createTextBoxField({field,input:el,action:trigger,clear,kind:"time"});
+ const actionKind=String(el.dataset.mcActionButtonKind||(el.dataset.mcInputKind?"none":"time-picker")).toLowerCase();
+ const showActionButton=el.dataset.mcShowActionButton==null?!el.dataset.mcInputKind:el.dataset.mcShowActionButton==="true";
+ const trigger=actionKind==="none"?null:Core.createActionButton({text:actionKind==="time-picker"?"◷":actionKind==="add"?"+":"⋯",className:"mc-time-trigger",title:actionKind==="time-picker"?"انتخاب ساعت":"عملیات",label:actionKind==="time-picker"?"انتخاب ساعت":"عملیات",role:actionKind==="time-picker"?"popup-trigger":actionKind});
+ if(trigger){trigger.setAttribute("aria-expanded","false");trigger.hidden=!showActionButton}
+ Core.createTextBoxField({field,input:el,action:trigger,clear,kind:"time"});
  const panel=document.createElement("div");panel.className="mc-time-panel mc-popup-surface";panel.dir="ltr";panel.style.direction="ltr";panel.hidden=true;panel.setAttribute("role","dialog");panel.setAttribute("aria-label","انتخاب ساعت");host.appendChild(panel);
  const popupController=Core.registerPopup({host:field,popup:panel,trigger,anchor:el,onClose:()=>trigger.setAttribute("aria-expanded","false")});
  const two=n=>String(n).padStart(2,"0");
@@ -17,7 +21,7 @@ function enhanceTime(el){
   return p[0]>=0&&p[0]<=23&&p[1]>=0&&p[1]<=59&&p[2]>=0&&p[2]<=59?p:null;
  };
  const formatted=p=>p.map(two).join(":");let parts=[0,0,0];
- const refresh=()=>{Core.syncFieldState(field,{disabled:el.disabled,invalid:host.classList.contains("mc-invalid"),readonly:el.readOnly,value:!!el.value});clear.hidden=!el.value;clear.disabled=el.disabled||el.readOnly;trigger.disabled=el.disabled||el.readOnly};
+ const refresh=()=>{Core.syncFieldState(field,{disabled:el.disabled,invalid:host.classList.contains("mc-invalid"),readonly:el.readOnly,value:!!el.value});clear.hidden=el.dataset.mcShowClearButton==="false"||!el.value;clear.disabled=el.disabled||el.readOnly;if(trigger){trigger.disabled=el.disabled||el.readOnly;trigger.hidden=!showActionButton}};
  const write=(notify=true)=>{el.value=showDigits(formatted(parts));el.setCustomValidity("");el.setAttribute("aria-invalid","false");host.classList.remove("mc-invalid");refresh();if(notify){dispatch(el,"input");dispatch(el,"change")}};
  const read=()=>{parts=parse(el.value)||(()=>{const n=new Date();return[n.getHours(),n.getMinutes(),0]})()};
  const close=()=>popupController.close("module");
@@ -29,8 +33,8 @@ function enhanceTime(el){
   panel.appendChild(makeButton("تأیید","تأیید ساعت",()=>{write();close()},"mc-time-accept"));
  }
  const validate=()=>{const v=el.value.trim(),p=v?parse(v):null,error=el.required&&!v?"این فیلد الزامی است":v&&!p?"ساعت نادرست است":"";el.setCustomValidity(error);el.setAttribute("aria-invalid",String(!!error));host.classList.toggle("mc-invalid",!!error);message.textContent=error;if(v&&p&&document.activeElement!==el)el.value=showDigits(formatted(p));refresh();return !error};
- const preventPickerFocus=e=>e.preventDefault();["pointerdown","mousedown"].forEach(type=>trigger.addEventListener(type,preventPickerFocus,{passive:false}));
- trigger.addEventListener("click",()=>{if(panel.hidden){read();draw();popupController.open();trigger.setAttribute("aria-expanded","true")}else close()});
+ const preventPickerFocus=e=>e.preventDefault();if(trigger){["pointerdown","mousedown"].forEach(type=>trigger.addEventListener(type,preventPickerFocus,{passive:false}));
+  trigger.addEventListener("click",()=>{if(actionKind==="time-picker"){if(panel.hidden){read();draw();popupController.open();trigger.setAttribute("aria-expanded","true")}else close()}else el.dispatchEvent(new CustomEvent("mc:action-button",{bubbles:true,detail:{kind:actionKind,input:el}}))});}
  clear.addEventListener("click",()=>{el.value="";el.setCustomValidity("");host.classList.remove("mc-invalid");refresh();dispatch(el,"input");dispatch(el,"change");el.focus()});
  el.addEventListener("input",()=>{el.value=latinDigits(el.value).replace(/[^\d:٫.]/g,"").slice(0,8);refresh();if(el.getAttribute("aria-invalid")==="true")validate()});
  el.addEventListener("change",validate);el.addEventListener("blur",()=>{validate();el.value=showDigits(latinDigits(el.value))});el.addEventListener("focus",()=>{el.value=latinDigits(el.value);refresh()});el.addEventListener("invalid",()=>{host.classList.add("mc-invalid");el.focus()});

@@ -237,7 +237,7 @@ document.getElementById("hostTokens").addEventListener("click",()=>{
  host.dataset.customTokens=host.dataset.customTokens==="true"?"false":"true";
  document.getElementById("providerStatus").textContent=host.dataset.customTokens==="true"?"توکن‌های سفارشی روی میزبان فعال شد؛ Popup تقویم را باز کنید.":"توکن‌های سفارشی میزبان غیرفعال شد.";
 });
-document.getElementById("openDate").addEventListener("click",()=>document.getElementById("date").click());
+document.getElementById("openDate").addEventListener("click",()=>document.querySelector("#date").parentElement.querySelector(".arya-date-trigger")?.click());
 document.getElementById("openTime").addEventListener("click",()=>document.querySelector("#time").parentElement.querySelector(".arya-time-trigger")?.click());
 document.getElementById("normalButton").addEventListener("click",()=>document.getElementById("actionStatus").textContent="دکمه استاندارد کار می‌کند.");
 document.getElementById("openDialog").addEventListener("click",()=>document.getElementById("sampleDialog").showModal());

@@ -392,7 +392,7 @@ modules.date=function(context){
   }
   return isoFromJalali(y,m,d);
  }
- window.ModernControlsDateParser=Object.freeze({parse:parseBuiltin});
+ window.ModernControlsDateParser=Object.freeze({parse:parseBuiltin,format(iso){const p=jalaliFromIso(iso);return p?[p.year,p.month,p.day].map(x=>String(x).padStart(2,"0")).join("/"):""},today(){return builtinAdapter.format(localIso())}});
  const builtinAdapter={parse:parseBuiltin,format(iso){const p=jalaliFromIso(iso);return p?[p.year,p.month,p.day].map(x=>String(x).padStart(2,"0")).join("/"):""},commit(input){const raw=String(input.value||"").trim(),hidden=findHidden(input);if(!raw){input.setCustomValidity("");if(hidden&&hidden.value){hidden.value="";dispatch(hidden,"change")}return true}const iso=parseBuiltin(raw);if(!iso){input.setCustomValidity("تاریخ معتبر نیست؛ نمونه: ۱۴۰۵/۰۱/۰۱");return false}input.setCustomValidity("");input.value=this.format(iso);if(hidden&&hidden.value!==iso){hidden.value=iso;dispatch(hidden,"change")}return true},step(input,delta){const hidden=findHidden(input),iso=parseBuiltin(input.value)||hidden?.value,date=iso&&fromIso(iso);if(!date)return null;date.setUTCDate(date.getUTCDate()+delta);const next=utcIso(date);if(hidden&&hidden.value!==next){hidden.value=next;dispatch(hidden,"change")}return this.format(next)}};
  function adapter(){return context.getDateAdapter?.()||builtinAdapter}
  function findHidden(input){const key=input.dataset.dateKey;if(!key)return null;return [...document.querySelectorAll("[data-date-value]")].find(x=>x.dataset.dateValue===key)||null}
@@ -402,6 +402,7 @@ modules.date=function(context){
  function enhanceDate(input){
   const inputEnhanced=input.getAttribute(mark)==="input";
   if(instances.has(input)||(input.hasAttribute(mark)&&!inputEnhanced))return;
+  const isDateTimeKind=input.dataset.mcInputKind==="datetime";
   const usesDateBehavior=input.dataset.mcInputKind==="date"||!input.dataset.mcInputKind;
   const actionKind=String(input.dataset.mcActionButtonKind||(input.dataset.mcInputKind?"none":"date-picker")).toLowerCase();
   const showActionButton=input.dataset.mcShowActionButton==null?!input.dataset.mcInputKind:input.dataset.mcShowActionButton==="true";
@@ -440,7 +441,7 @@ modules.date=function(context){
   const syncAction=()=>{if(dateTrigger){dateTrigger.disabled=input.disabled||input.readOnly;dateTrigger.hidden=!showActionButton}};
   let popup=null,anchorIso=null,popupController=null;
   const hidden=()=>findHidden(input);
-  const selectedIso=()=>adapter().parse(input.value)||hidden()?.value||null;
+  const selectedIso=()=>adapter().parse(isDateTimeKind?String(input.value||"").split(/[ T]/)[0]:input.value)||hidden()?.value||null;
   const syncClear=()=>{Core.syncFieldState(field,{disabled:input.disabled,invalid:host.classList.contains("mc-invalid"),readonly:input.readOnly,value:!!input.value});if(clear){clear.hidden=!showClearButton||!input.value||input.disabled;clear.disabled=input.disabled||input.readOnly}syncAction()};
   let validationRequested=false;
   const validate=(force=false)=>{
@@ -490,7 +491,9 @@ modules.date=function(context){
    validationRequested=true;
    const a=adapter(),h=hidden();
    if(h&&h.value!==iso){h.value=iso;dispatch(h,"change")}
-   input.value=showDigits(iso?a.format(iso):"",input);input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();close();input.value=showDigits(input.value,input);
+   const formatted=showDigits(iso?a.format(iso):"",input);
+   if(isDateTimeKind){const currentTime=String(input.value||"").match(/(?:^|[ T])(d{2}:d{2})$/)?.[1]||"00:00";input.value=formatted+" "+currentTime;}else input.value=formatted;
+   input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();close();input.value=showDigits(input.value,input);
   };
   const clearValue=()=>{validationRequested=true;const h=hidden();if(h&&h.value){h.value="";dispatch(h,"change")}input.value="";input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();input.focus()};
   if(clear&&!inputEnhanced){clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",clearValue);}
@@ -526,6 +529,7 @@ function enhanceTime(el){
  if(instances.has(el))return;
  const inputEnhanced=el.getAttribute(mark)==="input";
  if(el.hasAttribute(mark)&&!inputEnhanced)return;
+ const isDateTimeKind=el.dataset.mcInputKind==="datetime";
  const usesTimeBehavior=el.dataset.mcInputKind==="time"||!el.dataset.mcInputKind;
  const actionKind=String(el.dataset.mcActionButtonKind||(el.dataset.mcInputKind?"none":"time-picker")).toLowerCase();
  const showActionButton=el.dataset.mcShowActionButton==null?!el.dataset.mcInputKind:el.dataset.mcShowActionButton==="true";
@@ -567,8 +571,8 @@ function enhanceTime(el){
  };
  const formatted=p=>p.map(two).join(":");let parts=[0,0,0];
  const refresh=()=>{Core.syncFieldState(field,{disabled:el.disabled,invalid:host.classList.contains("mc-invalid"),readonly:el.readOnly,value:!!el.value});if(clear){clear.hidden=!showClearButton||!el.value||el.disabled;clear.disabled=el.disabled||el.readOnly}if(trigger){trigger.disabled=el.disabled||el.readOnly;trigger.hidden=!showActionButton}};
- const write=(notify=true)=>{el.value=showDigits(formatted(parts));if(usesTimeBehavior){el.setCustomValidity("");el.setAttribute("aria-invalid","false");host.classList.remove("mc-invalid")}refresh();if(notify){dispatch(el,"input");dispatch(el,"change")}};
- const read=()=>{parts=parse(el.value)||(()=>{const n=new Date();return[n.getHours(),n.getMinutes(),0]})()};
+ const write=(notify=true)=>{const time=showDigits(formatted(parts));if(isDateTimeKind){const date=String(el.value||"").match(/^(d{4}/d{2}/d{2})/)?.[1]||window.ModernControlsDateParser?.today?.()||"";el.value=date?date+" "+time:time}else el.value=time;if(usesTimeBehavior){el.setCustomValidity("");el.setAttribute("aria-invalid","false");host.classList.remove("mc-invalid")}refresh();if(notify){dispatch(el,"input");dispatch(el,"change")}};
+ const read=()=>{const value=isDateTimeKind?(String(el.value||"").match(/(?:^|[ T])(d{2}:d{2}(?::d{2})?)$/)?.[1]||""):el.value;parts=parse(value)||(()=>{const n=new Date();return[n.getHours(),n.getMinutes(),0]})()};
  const close=()=>popupController.close("module");
  const change=(i,d)=>{const max=[24,60,60];parts[i]=(parts[i]+d+max[i])%max[i];draw()};
  const makeButton=(txt,label,fn,cls="")=>{const b=Core.createActionButton({text:txt,className:"mc-time-step "+cls,title:label,label,role:"time-step"});b.addEventListener("click",fn);return b};
@@ -580,7 +584,7 @@ function enhanceTime(el){
  const validate=()=>{if(!usesTimeBehavior)return true;const v=el.value.trim(),p=v?parse(v):null,error=el.required&&!v?"این فیلد الزامی است":v&&!p?"ساعت نادرست است":"";el.setCustomValidity(error);el.setAttribute("aria-invalid",String(!!error));host.classList.toggle("mc-invalid",!!error);message.textContent=error;if(v&&p&&document.activeElement!==el)el.value=showDigits(formatted(p));refresh();return !error};
  const preventPickerFocus=e=>e.preventDefault();if(trigger){["pointerdown","mousedown"].forEach(type=>trigger.addEventListener(type,preventPickerFocus,{passive:false}));
   trigger.addEventListener("click",()=>{if(actionKind==="time-picker"){if(panel.hidden){read();draw();popupController.open();trigger.setAttribute("aria-expanded","true")}else close()}else el.dispatchEvent(new CustomEvent("mc:action-button",{bubbles:true,detail:{kind:actionKind,input:el}}))});}
- clear.addEventListener("click",()=>{el.value="";el.setCustomValidity("");host.classList.remove("mc-invalid");refresh();dispatch(el,"input");dispatch(el,"change");el.focus()});
+ if(clear)clear.addEventListener("click",()=>{el.value="";el.setCustomValidity("");host.classList.remove("mc-invalid");refresh();dispatch(el,"input");dispatch(el,"change");el.focus()});
  el.addEventListener("input",()=>{if(usesTimeBehavior)el.value=latinDigits(el.value).replace(/[^\d:٫.]/g,"").slice(0,8);refresh();if(usesTimeBehavior&&el.getAttribute("aria-invalid")==="true")validate()});
  el.addEventListener("change",validate);el.addEventListener("blur",()=>{validate();if(usesTimeBehavior)el.value=showDigits(latinDigits(el.value))});el.addEventListener("focus",()=>{if(usesTimeBehavior)el.value=latinDigits(el.value);refresh()});if(usesTimeBehavior)el.addEventListener("invalid",()=>{host.classList.add("mc-invalid");el.focus()});
  el.addEventListener("keydown",event=>{if(event.key==="Escape"){close();return}if(usesTimeBehavior&&(event.key==="ArrowUp"||event.key==="ArrowDown")){const max=[24,60,60],current=parse(el.value)||[0,0,0],i=event.altKey?0:event.shiftKey?2:1;parts=current.slice();parts[i]=(parts[i]+(event.key==="ArrowUp"?1:-1)+max[i])%max[i];write();event.preventDefault()}});
@@ -669,7 +673,7 @@ window.ModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("
 /* وضعیت: پل سازگاری API قدیمی فقط به اسکنر مرکزی ارجاع می‌دهد؛ enhancer موازی وجود ندارد و کلاس mc-v2-combo-field در ماژول‌های مستقل اعمال می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 window.ModernControlsV2 = Object.freeze({
  refresh: root => window.ModernControls?.refresh?.(root),
- version: "2.0.13"
+ version: "2.0.14"
 });
 
 
@@ -815,9 +819,9 @@ const modules=window.ModernControlModules=window.ModernControlModules||{};
 modules.input=function(context){
  const {mark,Core,dispatch,attachMessage}=context;
  const digits=value=>Core.normalizeDigits(value);
- const kinds=new Set(["text","integer","number","decimal","money","currency","percentage","email","phone","mobile","national-code","password","url"]);
+ const kinds=new Set(["text","integer","number","decimal","money","currency","percentage","email","phone","mobile","national-code","password","url","datetime"]);
  const inputTypes={email:"email",phone:"tel",mobile:"tel",password:"password",url:"url"};
- const inputModes={integer:"numeric",number:"decimal",decimal:"decimal",money:"decimal",currency:"decimal",percentage:"decimal",phone:"tel",mobile:"tel","national-code":"numeric"};
+ const inputModes={integer:"numeric",number:"decimal",decimal:"decimal",money:"decimal",currency:"decimal",percentage:"decimal",datetime:"numeric",phone:"tel",mobile:"tel","national-code":"numeric"};
  function normalizeKind(value){const kind=String(value||"text").trim().toLowerCase();return kinds.has(kind)?kind:"text"}
  function applyKind(input){
   const kind=normalizeKind(input.dataset.mcInputKind);
@@ -839,6 +843,15 @@ modules.input=function(context){
   if(["text","email","password","url"].includes(kind))return value;
   let result=digits(value);
   if(kind==="integer")return result.replace(/(?!^)-|[^\d-]/g,"");
+  if(kind==="datetime"){
+   const d=digits(value).replace(/\D/g,"").slice(0,12);
+   let out=d.slice(0,4);
+   if(d.length>4)out+="/"+d.slice(4,6);
+   if(d.length>6)out+="/"+d.slice(6,8);
+   if(d.length>8)out+=" "+d.slice(8,10);
+   if(d.length>10)out+=":"+d.slice(10,12);
+   return out;
+  }
   if(["number","decimal","money","currency","percentage"].includes(kind)){
    result=result.replace(/[^\d.-]/g,"");const negative=result.startsWith("-")?"-":"";result=result.replace(/-/g,"");
    const parts=result.split(".");return negative+parts.shift()+(parts.length?"."+parts.join(""):"");
@@ -850,6 +863,11 @@ modules.input=function(context){
   if(input.required&&!value)error="این فیلد الزامی است";
   else if(value){
    if(kind==="email"&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value))error="ایمیل نادرست است";
+   else if(kind==="datetime"){
+    const match=value.match(/^(\d{4}\/\d{2}\/\d{2})\s+(\d{2}):(\d{2})$/);
+    const validDate=match&&window.ModernControlsDateParser?.parse?.(match[1]);
+    if(!match||!validDate||Number(match[2])>23||Number(match[3])>59)error="تاریخ و ساعت نادرست است";
+   }
    else if(kind==="url"&&!/^(https?:\/\/)?[\w.-]+\.[A-Za-z]{2,}([/?#].*)?$/.test(value))error="نشانی اینترنتی نادرست است";
    else if(kind==="mobile"&&!/^09\d{9}$/.test(value))error="شماره موبایل نادرست است";
    else if(kind==="phone"&&!/^0\d{9,10}$/.test(value))error="شماره تلفن نادرست است";
@@ -889,7 +907,14 @@ modules.input=function(context){
    const error=validate(input,kind);message.textContent=error;host.classList.toggle("mc-invalid",!!error);sync();return !error;
   };
   input.addEventListener("input",()=>{
-   const next=clean(input.value,kind);if(next!==input.value){const at=input.selectionStart;input.value=next;input.setSelectionRange(Math.min(at,next.length),Math.min(at,next.length))}
+   const raw=input.value,at=input.selectionStart;
+   const digitAt=kind==="datetime"?digits(raw.slice(0,at)).replace(/\D/g,"").length:at;
+   const next=clean(raw,kind);
+   if(next!==raw){
+    input.value=next;
+    const caret=kind==="datetime"?digitAt+(digitAt>4?1:0)+(digitAt>6?1:0)+(digitAt>8?1:0)+(digitAt>10?1:0):at;
+    input.setSelectionRange(Math.min(caret,next.length),Math.min(caret,next.length));
+   }
    if(input.getAttribute("aria-invalid")==="true")check();else sync();
   });
   input.addEventListener("change",check);input.addEventListener("blur",check);
@@ -948,7 +973,7 @@ function configureInput(element,options={}){
  if(!element||!element.matches?.("input"))throw new TypeError("configureInput expects an input or textarea element.");
  if(element.hasAttribute(mark))throw new Error("نوع ورودی باید پیش از فعال‌سازی کنترل تنظیم شود.");
  const kind=String(options.inputKind||"text").trim().toLowerCase();
- const allowed=["text","integer","number","decimal","money","currency","percentage","email","phone","mobile","national-code","password","url","date","time"];
+ const allowed=["text","integer","number","decimal","money","currency","percentage","email","phone","mobile","national-code","password","url","date","time","datetime"]
  if(!allowed.includes(kind))throw new TypeError("InputKind نامعتبر است: "+kind);
  const action=String(options.actionButtonKind||"none").trim().toLowerCase();
  const actions=["none","add","date-picker","time-picker","custom"];
@@ -963,9 +988,9 @@ function configureInput(element,options={}){
 }
 Object.assign(window.ModernControls,{
  configureInput,
- InputKind:Object.freeze({Text:"text",Integer:"integer",Number:"number",Decimal:"decimal",Money:"money",Currency:"currency",Percentage:"percentage",Email:"email",Phone:"phone",Mobile:"mobile",NationalCode:"national-code",Password:"password",Url:"url",Date:"date",Time:"time"}),
+ InputKind:Object.freeze({Text:"text",Integer:"integer",Number:"number",Decimal:"decimal",Money:"money",Currency:"currency",Percentage:"percentage",Email:"email",Phone:"phone",Mobile:"mobile",NationalCode:"national-code",Password:"password",Url:"url",Date:"date",Time:"time",DateTime:"datetime"}),
  ActionButtonKind:Object.freeze({None:"none",Add:"add",DatePicker:"date-picker",TimePicker:"time-picker",Custom:"custom"}),
- version:"2.4.0"
+ version:"2.4.1"
 });
 window.ModernControls.refresh();
 })();

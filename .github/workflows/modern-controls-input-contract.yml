@@ -122,6 +122,10 @@ jobs:
           node --check Libraries/ModernControls/web/src/time.js
           node --check Libraries/ModernControls/web/src/registry.js
           node --check Libraries/ModernControls/web/modern-controls.js
+          node --check Libraries/ModernControls/web/test-all-controls.mjs
+          node --check Libraries/ModernControls/web/test-input-contract.mjs
+          node --check Libraries/ModernControls/web/test-source-bundle-parity.mjs
+          node Libraries/ModernControls/web/test-source-bundle-parity.mjs
           node --check IRP-V1/src/IRP.Api/wwwroot/controls/text.js
           node --check IRP-V1/src/IRP.Api/wwwroot/controls/date.js
           node --check IRP-V1/src/IRP.Api/wwwroot/controls/time.js

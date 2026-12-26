@@ -1,9 +1,10 @@
 /* وضعیت: آزمون مرورگر داشبورد؛ فیلتر خودکار، نمودار ترکیبی، گرادیانت پیوسته موتور ۱.۴.۲ و نسخه جدید کنترل‌های مشترک بررسی می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 
 const baseURL = (process.env.IRP_BASE_URL || 'https://irp-v1-preview.onrender.com').replace(/\/$/, '');
+const assetVersions = JSON.parse(readFileSync(new URL('../src/IRP.Api/wwwroot/asset-versions.json', import.meta.url), 'utf8'));
 const healthResponse = await fetch(baseURL + '/health/ready');
 assert.equal(healthResponse.status, 200, 'Preview API readiness endpoint must return HTTP 200.');
 const healthPayload = await healthResponse.json();
@@ -502,8 +503,8 @@ try {
      await go('settings');
     const planningAsset = await page.locator('script[src*="arya-load-planning.js"]').getAttribute('src');
     const dashboardAsset = await page.locator('script[src*="arya-users-dashboard.js"]').getAttribute('src');
-    assert.equal(planningAsset, '/js/arya-load-planning.js?v=1.0.6', 'Monthly planning script must bypass stale browser cache');
-    assert.equal(dashboardAsset, '/js/arya-users-dashboard.js?v=1.3.4', 'Monthly KPI script must bypass stale browser cache');
+    assert.equal(planningAsset, '/js/arya-load-planning.js?v=' + assetVersions.assets['/js/arya-load-planning.js'], 'Monthly planning script must use the centralized cache version');
+    assert.equal(dashboardAsset, '/js/arya-users-dashboard.js?v=' + assetVersions.assets['/js/arya-users-dashboard.js'], 'Monthly KPI script must use the centralized cache version');
     if (visualMode) await captureVisualScreenshot(artifactDir + '/screenshots/settings-desktop-home.png', false);
     const frame = await page.locator('#page-settings').evaluate(el => {
       const r = el.getBoundingClientRect();

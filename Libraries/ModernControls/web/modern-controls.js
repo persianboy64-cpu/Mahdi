@@ -48,7 +48,7 @@ function enhanceSelect(sel){
  /* وضعیت: متن کامل گزینه انتخاب‌شده هنگام سرریز در راهنمای شناور نمایش داده می‌شود؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
  const measureCanvas=document.createElement("canvas"),measureContext=measureCanvas.getContext("2d");
  const syncTitle=()=>{const label=selectedText();if(!label){input.removeAttribute("title");return}if(!measureContext){input.title=label;return}measureContext.font=getComputedStyle(input).font;input.title=measureContext.measureText(label).width>Math.max(0,input.clientWidth-16)?label:""};
- const sync=()=>{if(document.activeElement!==input&&!host.classList.contains("open"))input.value=selectedText();syncTitle();input.disabled=sel.disabled;add.hidden=!managerKey||!listProvider()?.canManage?.();add.disabled=sel.disabled||!input.value.trim();clear.hidden=sel.disabled||!canClear()||!sel.value;clear.disabled=sel.disabled;entry.classList.toggle("has-value",!!input.value);input.setAttribute("aria-required",String(sel.required));input.setAttribute("aria-disabled",String(sel.disabled));if(input.getAttribute("aria-invalid")==="true")validate();};
+ const sync=()=>{if(document.activeElement!==input&&!host.classList.contains("open"))input.value=selectedText();syncTitle();input.disabled=sel.disabled;add.hidden=!managerKey||!listProvider()?.canManage?.();add.disabled=sel.disabled||!input.value.trim();clear.hidden=sel.disabled||!canClear()||!sel.value;clear.disabled=sel.disabled;Core.syncFieldState(entry,{disabled:sel.disabled,invalid:host.classList.contains("mc-invalid"),readonly:input.readOnly,value:!!input.value});input.setAttribute("aria-required",String(sel.required));input.setAttribute("aria-disabled",String(sel.disabled));if(input.getAttribute("aria-invalid")==="true")validate();};
   const positionPopup=()=>{
    if(!host.classList.contains("open"))return;
    const rect=entry.getBoundingClientRect(),gap=4,pad=8;
@@ -214,7 +214,7 @@ function enhanceListBox(sel){
  const managerKey=sel.dataset.mcList||"";let managerRows=[],version=0,managerLoading=!!managerKey,managerRequesting=false,managerError=null;
  const managerButton=(label,title,cls,fn)=>{const b=document.createElement("button");b.type="button";b.className="mc-list-action "+cls;b.textContent=label;b.title=title;b.setAttribute("aria-label",title);b.setAttribute("data-mc-internal","true");b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();fn()});return b};
  const validate=()=>{const hasSelection=[...sel.selectedOptions].some(x=>x.value!=="");const error=sel.required&&(multi?!hasSelection:!sel.value)?"حداقل یک مورد انتخاب کنید":"";message.textContent=error;host.classList.toggle("mc-invalid",!!error);entry.classList.toggle("mc-invalid",!!error);search.setAttribute("aria-invalid",String(!!error));return !error};
- const sync=()=>{search.disabled=sel.disabled;add.hidden=!managerKey||!listProvider()?.canManage?.();add.disabled=sel.disabled||!search.value.trim();clear.hidden=!search.value&&![...sel.selectedOptions].some(x=>x.value!=="");clear.disabled=sel.disabled;search.setAttribute("aria-disabled",String(sel.disabled));list.setAttribute("aria-disabled",String(sel.disabled));list.hidden=sel.disabled;host.classList.toggle("disabled",sel.disabled);entry.classList.toggle("has-value",!!search.value);validate()};
+ const sync=()=>{search.disabled=sel.disabled;add.hidden=!managerKey||!listProvider()?.canManage?.();add.disabled=sel.disabled||!search.value.trim();clear.hidden=!search.value&&![...sel.selectedOptions].some(x=>x.value!=="");clear.disabled=sel.disabled;search.setAttribute("aria-disabled",String(sel.disabled));list.setAttribute("aria-disabled",String(sel.disabled));list.hidden=sel.disabled;host.classList.toggle("disabled",sel.disabled);Core.syncFieldState(entry,{disabled:sel.disabled,invalid:host.classList.contains("mc-invalid"),readonly:search.readOnly,value:!!search.value});validate()};
  /* وضعیت: بازخوانی ListBox فقط گزینه‌های ساخته‌شده از منبع داده را جایگزین می‌کند؛ گزینه‌های ثابت HTML و انتخاب‌های قبلی حفظ می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
  const refreshManager=async()=>{
   if(!managerKey||!listProvider()||managerRequesting)return;
@@ -373,7 +373,7 @@ modules.date=function(context){
   let popup=null,anchorIso=null,popupController=null;
   const hidden=()=>findHidden(input);
   const selectedIso=()=>adapter().parse(input.value)||hidden()?.value||null;
-  const syncClear=()=>{clear.hidden=!input.value||input.disabled;clear.disabled=input.disabled||input.readOnly};
+  const syncClear=()=>{Core.syncFieldState(host,{disabled:input.disabled,invalid:host.classList.contains("mc-invalid"),readonly:input.readOnly,value:!!input.value});clear.hidden=!input.value||input.disabled;clear.disabled=input.disabled||input.readOnly};
   let validationRequested=false;
   const validate=(force=false)=>{
    if(force)validationRequested=true;
@@ -487,7 +487,7 @@ function enhanceTime(el){
   return p[0]>=0&&p[0]<=23&&p[1]>=0&&p[1]<=59&&p[2]>=0&&p[2]<=59?p:null;
  };
  const formatted=p=>p.map(two).join(":");let parts=[0,0,0];
- const refresh=()=>{field.classList.toggle("has-value",!!el.value&&!el.disabled&&!el.readOnly);clear.hidden=!el.value;clear.disabled=el.disabled||el.readOnly;trigger.disabled=el.disabled};
+ const refresh=()=>{Core.syncFieldState(field,{disabled:el.disabled,invalid:host.classList.contains("mc-invalid"),readonly:el.readOnly,value:!!el.value});clear.hidden=!el.value;clear.disabled=el.disabled||el.readOnly;trigger.disabled=el.disabled};
  const write=(notify=true)=>{el.value=showDigits(formatted(parts));el.setCustomValidity("");el.setAttribute("aria-invalid","false");host.classList.remove("mc-invalid");refresh();if(notify){dispatch(el,"input");dispatch(el,"change")}};
  const read=()=>{parts=parse(el.value)||(()=>{const n=new Date();return[n.getHours(),n.getMinutes(),0]})()};
  const close=()=>popupController.close("module");
@@ -520,7 +520,7 @@ return enhanceTime;
 (function(){ "use strict";const modules=window.ModernControlModules=window.ModernControlModules||{};modules.checkbox=function(context){const mark=context.mark;return function enhanceCheckbox(el){if(el.hasAttribute(mark))return;el.setAttribute(mark,"checkbox");el.classList.add("mc-modern-choice");context.Core.applyActionContract(el,"choice");el.setAttribute("aria-checked",String(!!el.checked));const sync=()=>el.setAttribute("aria-checked",String(!!el.checked));el.addEventListener("change",sync);el.addEventListener("input",sync);};};})();
 
 /* وضعیت: ماژول نهایی کتابخانه مستقل ModernControls.Web؛ هر تغییر بعدی فقط با تأیید صریح مالک مجاز است. */
-(function(){ "use strict";const modules=window.ModernControlModules=window.ModernControlModules||{};modules.radio=function(context){const mark=context.mark;return function enhanceRadio(el){if(el.hasAttribute(mark))return;el.setAttribute(mark,"radio");el.classList.add("mc-modern-choice");el.setAttribute("aria-checked",String(!!el.checked));const sync=()=>el.setAttribute("aria-checked",String(!!el.checked));el.addEventListener("change",sync);el.addEventListener("input",sync);};};})();
+(function(){ "use strict";const modules=window.ModernControlModules=window.ModernControlModules||{};modules.radio=function(context){const mark=context.mark;return function enhanceRadio(el){if(el.hasAttribute(mark))return;el.setAttribute(mark,"radio");el.classList.add("mc-modern-choice");context.Core.applyActionContract(el,"choice");el.setAttribute("aria-checked",String(!!el.checked));const sync=()=>el.setAttribute("aria-checked",String(!!el.checked));el.addEventListener("change",sync);el.addEventListener("input",sync);};};})();
 
 /* وضعیت: ماژول نهایی کتابخانه مستقل ModernControls.Web؛ هر تغییر بعدی فقط با تأیید صریح مالک مجاز است. */
 (function(){ "use strict";const modules=window.ModernControlModules=window.ModernControlModules||{};modules.file=function(context){const mark=context.mark;return function enhanceFile(el){if(el.hasAttribute(mark))return;el.setAttribute(mark,"file");const host=document.createElement("span");host.className="mc-modern-file mc-control-shell";el.parentNode.insertBefore(host,el);host.appendChild(el);const button=document.createElement("button");button.type="button";button.className="mc-file-trigger mc-modern-button";context.Core.applyActionContract(button,"file-trigger");button.textContent="انتخاب فایل";const name=document.createElement("span");name.className="mc-file-name";name.textContent="فایلی انتخاب نشده است";host.append(button,name);const sync=()=>{button.disabled=el.disabled;host.classList.toggle("disabled",el.disabled);name.textContent=el.files?.length?[...el.files].map(file=>file.name).join("، "):"فایلی انتخاب نشده است"};button.addEventListener("click",()=>{if(!el.disabled)el.click()});el.addEventListener("change",sync);el.form?.addEventListener("reset",()=>setTimeout(sync,0));sync();};};})();

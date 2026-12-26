@@ -1,4 +1,4 @@
-/* وضعیت: کش پوسته آریا نسخه ۹۴؛ بسته مستقل ModernControls.Web، آداپتور و TextBox در Manifest پیش‌کش می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: کش پوسته آریا نسخه ۹۸؛ APP_SHELL از asset-versions.json همگام می‌شود و منابع Manifest و فونت‌ها هنگام نصب پیش‌کش می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 const CACHE_NAME = 'arya-shell-v98';
 const API_CACHE = 'arya-api-v11';
 const DB_NAME = 'arya-offline-queue';
@@ -49,6 +49,14 @@ const APP_SHELL = [
   "/js/arya-users-dashboard.js?v=1.3.5",
   "/modules/manifest.json"
 ];
+
+async function cacheApplicationShell() {
+  const cache = await caches.open(CACHE_NAME);
+  await cache.addAll(APP_SHELL);
+  const moduleResponse = await fetch('/modules/manifest.json', { cache: 'no-store' });
+  if (!moduleResponse.ok) throw new Error('Shared module manifest could not be loaded.');
+  const moduleManifest = await moduleResponse.json();
+  const moduleAssets = Array.isArray(moduleManifest.precache) ? moduleManifest.precache : [];
   if (moduleAssets.length === 0) throw new Error('Shared module manifest has no offline assets.');
   await cache.addAll(moduleAssets);
   try {

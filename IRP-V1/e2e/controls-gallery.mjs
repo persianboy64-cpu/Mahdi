@@ -11,8 +11,8 @@ try{
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(pathToFileURL(resolve('IRP-V1/e2e/controls-gallery.html')).href,{waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>window.AryaControls?.text&&window.AryaControls.modules().length===8);
-  assert.deepEqual(await page.evaluate(()=>window.AryaControls.modules()),['combo','listbox','date','time','button','checkbox','radio','file']);
+  await page.waitForFunction(()=>window.AryaControls?.text&&window.AryaModernControls?.modules().length===8);
+  assert.deepEqual(await page.evaluate(()=>window.AryaModernControls.modules()),['combo','listbox','date','time','button','checkbox','radio','file']);
   assert.equal(await page.locator('#integerText').inputValue(),'۱۲۳۴۵');
   assert.equal(await page.locator('#integerText').getAttribute('data-arya-modern'),'text');
   assert.equal(await page.locator('#notesText').getAttribute('data-arya-modern'),'text');

@@ -501,7 +501,9 @@ jobs:
             if (latest.data.commit.sha !== context.sha) {
               core.setFailed("This build was superseded by a newer commit; skipping release publication.");
             }
+      # وضعیت: فقط main مجاز به انتشار Release پایدار است؛ شاخه‌های آزمایشی صرفاً Artifact آزمون تولید می‌کنند.
       - name: Publish versioned update release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: arya-windows-v1.1.${{ github.run_number }}

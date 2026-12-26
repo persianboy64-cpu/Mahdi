@@ -30,6 +30,7 @@ try {
 
     assert(!!window.AryaModernControls.InputKind && !!window.AryaModernControls.ActionButtonKind, "InputKind and ActionButtonKind APIs are exposed");
     assert(window.AryaModernControls.InputKind.DateTime === "datetime", "DateTime InputKind is exposed");
+    assert(window.AryaModernControls.InputKind.Currency === "currency" && window.AryaModernControls.InputKind.Percentage === "percentage", "Currency and Percentage InputKinds are exposed");
 
     const email=get("email");
     email.value="invalid";input(email);blur(email);
@@ -79,6 +80,13 @@ try {
     assert(!!hiddenTrigger&&hiddenTrigger.hidden,"DatePicker action can be hidden independently");
     dateHidden.value="1405/13/01";blur(dateHidden);
     assert(!dateHidden.checkValidity(),"Date validation remains active when action button is hidden");
+
+    const currency=get("currency");
+    currency.value="1234567.89";input(currency);blur(currency);
+    assert(currency.dataset.aryaResolvedMode==="money"&&currency.value==="1,234,567.89"&&currency.checkValidity(),"Currency kind formats grouped decimal amounts");
+    const percentage=get("percentage");
+    percentage.value="12.5";input(percentage);blur(percentage);
+    assert(percentage.dataset.aryaResolvedMode==="decimal"&&percentage.value==="12.5"&&percentage.checkValidity(),"Percentage kind validates decimal percentages");
 
     const dateTime=get("dateTime");
     dateTime.value="1405/01/01 08:30";input(dateTime);blur(dateTime);

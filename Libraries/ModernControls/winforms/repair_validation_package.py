@@ -18,10 +18,10 @@ for required in (code_path, tests_path, readme_path):
         raise SystemExit("Required WinForms package file missing: " + required)
 
 def replace_once(text, old, new, label):
-    if old in text:
-        return text.replace(old, new, 1), True
     if new in text:
         return text, False
+    if old in text:
+        return text.replace(old, new, 1), True
     raise SystemExit("Could not apply package patch: " + label)
 
 changed = False

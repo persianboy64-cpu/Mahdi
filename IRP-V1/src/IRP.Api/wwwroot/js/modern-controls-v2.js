@@ -66,7 +66,7 @@ function configureInput(element,options={}){
  const actionButtonKind=String(options.actionButtonKind||"none").trim().toLowerCase();
  const actions=["none","add","date-picker","time-picker","custom"];
  if(!actions.includes(actionButtonKind))throw new TypeError("ActionButtonKind نامعتبر است: "+actionButtonKind);
- if(element.hasAttribute(mark)&&element.getAttribute(mark)!=="text")throw new Error("کنترل قبلاً توسط ماژول تخصصی فعال شده است.");
+ if(element.dataset.aryaDatePickerAttached==="true"||element.dataset.aryaTimePickerAttached==="true"||(element.hasAttribute(mark)&&element.getAttribute(mark)!=="text"))throw new Error("کنترل قبلاً توسط ماژول تخصصی فعال شده است.");
  if(element.getAttribute(mark)==="text")window.AryaControls?.text?.destroy(element);
  element.dataset.aryaInputKind=inputKind;
  element.dataset.aryaShowActionButton=String(options.showActionButton===true);

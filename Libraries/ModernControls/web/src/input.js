@@ -28,8 +28,8 @@ modules.input=function(context){
  function clean(value,kind){
   if(["text","email","password","url"].includes(kind))return value;
   let result=digits(value);
-  if(["integer","number"].includes(kind))return result.replace(/(?!^)-|[^\d-]/g,"");
-  if(["decimal","money","currency","percentage"].includes(kind)){
+  if(kind==="integer")return result.replace(/(?!^)-|[^\d-]/g,"");
+  if(["number","decimal","money","currency","percentage"].includes(kind)){
    result=result.replace(/[^\d.-]/g,"");const negative=result.startsWith("-")?"-":"";result=result.replace(/-/g,"");
    const parts=result.split(".");return negative+parts.shift()+(parts.length?"."+parts.join(""):"");
   }

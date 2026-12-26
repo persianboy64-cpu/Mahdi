@@ -15,12 +15,13 @@ try {
   await page.waitForTimeout(500);
   const bootstrap = await page.evaluate(() => ({
     version: window.ModernControls?.version || null,
+    dateTimeKind: window.ModernControls?.InputKind?.DateTime || null,
     modules: window.ModernControls?.modules?.() || [],
     emailMarker: document.querySelector("#email")?.getAttribute("data-mc-modern") || null,
     inputKindApi: !!window.ModernControls?.InputKind,
     configureApi: typeof window.ModernControls?.configureInput
   }));
-  if (bootstrap.version !== "2.4.0" || !bootstrap.emailMarker) {
+  if (bootstrap.version !== "2.4.1" || bootstrap.dateTimeKind !== "datetime" || !bootstrap.emailMarker) {
     throw new Error("Library bootstrap failed: " + JSON.stringify(bootstrap) + " | " + pageErrors.join(" | "));
   }
 
@@ -121,6 +122,34 @@ try {
     const timeDiag={kind:time.dataset.mcInputKind,action:time.dataset.mcActionButtonKind,host:time.closest(".mc-modern-time")?.className,trigger:timeTrigger?.className,expanded:timeTrigger?.getAttribute("aria-expanded"),panels:[...document.querySelectorAll(".mc-time-panel")].map(p=>({hidden:p.hidden,host:p.parentElement?.className}))};
     assert(!!timePanel, "TimePicker action opens its picker panel: "+JSON.stringify(timeDiag));
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+    const dateTime = get("dateTime");
+    dateTime.value = "1405/01/01 08:30"; inputEvent(dateTime); blur(dateTime);
+    assert(dateTime.checkValidity(), "DateTime kind accepts a valid Jalali date and time");
+    dateTime.value = "1405/13/01 08:30"; inputEvent(dateTime); blur(dateTime);
+    assert(!dateTime.checkValidity(), "DateTime kind rejects an invalid Jalali date");
+    dateTime.value = "1405/01/01 25:30"; inputEvent(dateTime); blur(dateTime);
+    assert(!dateTime.checkValidity(), "DateTime kind rejects an invalid 24-hour time");
+    dateTime.value = "1405/01/01 08:30"; inputEvent(dateTime);
+    const dateTimeTrigger = dateTime.closest(".mc-modern-date")?.querySelector(".mc-input-action");
+    assert(!!dateTimeTrigger && !dateTimeTrigger.hidden, "DatePicker action is available on DateTime");
+    dateTimeTrigger.click(); await delay();
+    const dateTimePopup = [...document.querySelectorAll(".mc-date-popup")].find(p => !p.hidden);
+    assert(!!dateTimePopup, "DateTime DatePicker opens the shared calendar");
+    dateTimePopup.querySelector(".mc-date-day[data-date-iso]")?.click(); await delay();
+    assert(dateTime.value.endsWith("08:30"), "DateTime DatePicker preserves the time component");
+
+    const dateTimeTime = get("dateTimeTime");
+    dateTimeTime.value = "1405/01/01 08:30"; inputEvent(dateTimeTime); blur(dateTimeTime);
+    const dateTimeTimeTrigger = dateTimeTime.closest(".mc-modern-time")?.querySelector(".mc-time-trigger");
+    assert(!!dateTimeTimeTrigger && !dateTimeTimeTrigger.hidden, "TimePicker action is available on DateTime");
+    assert(!dateTimeTime.closest(".mc-modern-input").querySelector(".mc-clear"), "DateTime can hide its clear button");
+    dateTimeTimeTrigger.click(); await delay();
+    const dateTimePanel = [...document.querySelectorAll(".mc-time-panel")].find(p => !p.hidden);
+    assert(!!dateTimePanel, "DateTime TimePicker opens its time panel");
+    dateTimePanel.querySelector(".mc-time-step")?.click();
+    dateTimePanel.querySelector(".mc-time-accept")?.click(); await delay();
+    assert(dateTimeTime.value.startsWith("1405/01/01 09:30"), "DateTime TimePicker preserves the date component");
 
     const custom = get("custom");
     let actionKind = "";

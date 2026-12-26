@@ -14,7 +14,7 @@ function init(el, options={}){
  const requestedKind=String(options.inputKind||el.dataset.aryaInputKind||options.mode||el.dataset.aryaMode||inferred).toLowerCase();
  const mode=aliases[requestedKind]||requestedKind;el.dataset.aryaInputKind=requestedKind;
  const nativeType=(el.type||"text").toLowerCase();
- if(["number","search","email","tel","url"].includes(nativeType)){el.dataset.aryaOriginalType=nativeType;el.type="text";}
+ if(["number","search","email","tel","url"].includes(nativeType)){el.dataset.aryaOriginalType=nativeType;el.type="text";}if(mode==="password")el.type="password";
  el.dataset.aryaResolvedMode=mode;
  if(mode==="integer"||mode==="nationalcode"||mode==="mobile")el.setAttribute("inputmode","numeric");
  else if(mode==="decimal"||mode==="money")el.setAttribute("inputmode","decimal");

@@ -93,10 +93,20 @@ try {
     assert(actionOnlyEmail.type === "email", "DatePicker action does not overwrite Email input semantics");
     actionOnlyEmail.value = "user@example.com"; blur(actionOnlyEmail);
     assert(actionOnlyEmail.checkValidity(), "DatePicker action does not impose date validation on Email kind");
-    const actionOnlyTrigger = actionOnlyEmail.closest(".mc-modern-date")?.querySelector(".mc-date-trigger");
+    const actionOnlyTrigger = actionOnlyEmail.closest(".mc-modern-date")?.querySelector(".mc-date-trigger,.mc-input-action");
     assert(!!actionOnlyTrigger && !actionOnlyTrigger.hidden, "DatePicker action works independently of Email kind");
     actionOnlyTrigger.click(); await delay();
     assert(!!document.querySelector(".mc-date-popup") && !document.querySelector(".mc-date-popup").hidden, "Action-only DatePicker opens without changing the input kind");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+    const actionOnlyTimeEmail = get("actionOnlyTimeEmail");
+    assert(actionOnlyTimeEmail.type === "email", "TimePicker action preserves Email input type");
+    actionOnlyTimeEmail.value = "user@example.com"; blur(actionOnlyTimeEmail);
+    assert(actionOnlyTimeEmail.checkValidity(), "TimePicker action does not impose time validation on Email kind");
+    const actionOnlyTimeTrigger = actionOnlyTimeEmail.closest(".mc-modern-time")?.querySelector(".mc-time-trigger,.mc-input-action");
+    assert(!!actionOnlyTimeTrigger && !actionOnlyTimeTrigger.hidden, "TimePicker action is attached independently to Email kind");
+    actionOnlyTimeTrigger.click(); await delay();
+    assert(!!document.querySelector(".mc-time-panel") && !document.querySelector(".mc-time-panel").hidden, "Action-only TimePicker opens its panel");
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 
     const time = get("time");

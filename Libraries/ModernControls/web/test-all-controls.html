@@ -64,7 +64,6 @@ p{font-size:13px;line-height:1.9;color:#667085}
 
 <script>
 document.addEventListener("DOMContentLoaded",function(){
-document.addEventListener("DOMContentLoaded",function(){
 "use strict";
 const $=id=>document.getElementById(id);
 $("test-button").addEventListener("click",()=>$("button-result").textContent="دکمه فعال است.");
@@ -112,11 +111,7 @@ if(gridError||missing.length||notEnhanced.length){
 }else{
  status.className="ok";
  status.textContent="موفق — هر ۸ ماژول ثبت و روی کنترل نمونه فعال شدند و API مربوط به DataGrid نیز در هسته اصلی در دسترس است. نسخه کتابخانه: "+(window.ModernControls.version||"نامشخص");
-}else{
- status.className="ok";
- status.textContent="موفق — همه ۸ ماژول فرم بارگذاری شدند و API مربوط به DataGrid نیز در هسته اصلی در دسترس است. نسخه کتابخانه: "+(window.ModernControls.version||"نامشخص");
 }
-})();
 });
 </script>
 </body>

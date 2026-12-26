@@ -958,7 +958,7 @@ try {
     await combo.click();
     await page.locator('.mc-combo-popup .mc-combo-option').filter({ hasText: managedPellaName }).waitFor({ state: 'visible' });
     const managedRow = page.locator('.mc-combo-popup .mc-combo-row').filter({ hasText: managedPellaName });
-    await managedRow.locator('.mc-combo-option').hover();
+    await managedRow.hover();
     await managedRow.locator('.mc-list-edit').waitFor({state:'visible'});
     const dialogThemeTokens = {'--arya-control-bg':'rgb(17, 24, 39)','--arya-control-ink':'rgb(248, 250, 252)','--arya-control-border':'rgb(100, 116, 139)','--arya-control-soft':'rgb(30, 41, 59)','--arya-control-muted':'rgb(203, 213, 225)','--arya-control-accent':'rgb(96, 165, 250)','--arya-control-on-accent':'rgb(15, 23, 42)','--arya-control-error':'rgb(248, 113, 113)'};
     await page.locator('#weightPella').locator('xpath=..').evaluate((host,tokens)=>Object.entries(tokens).forEach(([name,value])=>host.style.setProperty(name,value)),dialogThemeTokens);

@@ -1,4 +1,4 @@
-// وضعیت: اعتبارسنجی بارگذاری کامل CSS/JS کنترل‌های مرکزی، DatePicker، نبود CSS/JS موازی و نسخه کش آفلاین آریا؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
+// وضعیت نهایی: اعتبارسنجی بارگذاری CSS/JS کنترل‌های مرکزی، DatePicker، کش آفلاین و نحو ESM آزمون مرورگر با node --check؛ هر تغییر بعدی نیازمند تأیید مالک پروژه است.
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -414,8 +414,9 @@ assert.ok(operationsCode.includes("loadFuelPurchases(true)") && operationsCode.i
 
 
 const e2ePath = htmlPath.replace('src/IRP.Api/wwwroot/index.html', 'e2e/irp-preview.mjs');
-const e2eCode = fs.readFileSync(e2ePath, 'utf8').split(String.fromCharCode(10)).filter(line => !line.startsWith('import ')).join(String.fromCharCode(10));
-new Function('return (async () => {' + String.fromCharCode(10) + e2eCode + String.fromCharCode(10) + '})');
+const e2eCode = fs.readFileSync(e2ePath, 'utf8');
+const e2eSyntax = require('node:child_process').spawnSync(process.execPath, ['--check', e2ePath], { encoding: 'utf8' });
+assert.equal(e2eSyntax.status, 0, 'Browser E2E module must be valid native ECMAScript module syntax. ' + (e2eSyntax.stderr || e2eSyntax.stdout || ''));
 assert.ok(e2eCode.includes('.mc-control-add') && e2eCode.includes('.mc-list-edit') && e2eCode.includes('.mc-list-delete'), 'Browser E2E must exercise actual list manager CRUD buttons.');
 assert.ok(e2eCode.includes('.mc-listbox-search'), 'Browser E2E must exercise ListBox search behavior.');
 console.log('Web client, login, modern controls and chart builder checks passed.');

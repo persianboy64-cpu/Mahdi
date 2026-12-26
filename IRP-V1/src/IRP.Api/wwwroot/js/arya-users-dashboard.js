@@ -228,10 +228,10 @@ function aryaDialog(kind,message,options={}){
   ok.onclick=e=>{e.preventDefault();submit()};
   cancel.onclick=()=>{dialog.close();finish(kind==='confirm'?false:null)};
   dialog.onclose=()=>finish(kind==='confirm'?false:null);
-  /* وضعیت: توکن‌های پوسته کنترل فراخواننده به پنجره body-appended منتقل می‌شوند؛ تغییر بعدی نیازمند تأیید صریح مالک است. */
+  /* وضعیت نهایی: تشخیص کنترل مبدأ با کلاس‌های واقعی کنترل‌های آریا و نام‌های سازگاری قدیمی انجام می‌شود؛ انتقال توکن‌ها به dialog متصل به body تثبیت شد. تغییر بعدی نیازمند تأیید صریح مالک است. */
   const active=document.activeElement;
   const requested=options.sourceElement;
-  const selectors='.mc-modern-combo,.mc-modern-listbox,.mc-modern-date,.mc-modern-time';
+  const selectors='.arya-modern-combo,.arya-modern-listbox,.arya-modern-date,.arya-modern-time,.mc-modern-combo,.mc-modern-listbox,.mc-modern-date,.mc-modern-time';
   const candidate=requested?.closest?.(selectors)||requested||active?.closest?.(selectors)||active;
   /* پنجره قبلی ممکن است هنگام بازشدن مجدد activeElement باشد؛ هرگز Theme را از خود dialog نخوان. */
   const source=candidate&&candidate!==dialog&&!dialog.contains(candidate)?candidate:document.documentElement;

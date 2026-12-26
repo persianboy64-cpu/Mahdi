@@ -28,9 +28,9 @@ const identity=v=>v,valid=(test,message)=>v=>!v||test(v)?"":message;
 const make=(inputMode="text",dir="auto",sanitize=textSanitize,format=identity,parse=identity,validate=()=>"",maxLength=null,align="start",digitMode="preserve",clearable=true,adornments={start:false,end:false})=>Object.freeze({inputMode,dir,sanitize,format,parse,validate,maxLength,align,digits:digitMode,clearable,adornments:Object.freeze(adornments)});
 const TYPES=Object.freeze({
  text:make(),multiline:make("text","auto",textSanitize,identity,identity,()=>"",null,"start","preserve"),
- integer:make("numeric","ltr",integerSanitize,identity,v=>v,valid(v=>/^-?\d+$/.test(v),"عدد صحیح نادرست است"),null,"right","en"),
- decimal:make("decimal","ltr",decimalSanitize,identity,v=>v,valid(v=>/^-?\d+(?:\.\d+)?$/.test(v),"عدد اعشاری نادرست است"),null,"right","en"),
- money:make("decimal","ltr",moneySanitize,v=>{if(!v)return"";const p=v.split(".");p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,",");return p.join(".")},v=>v,valid(v=>/^-?\d+(?:\.\d+)?$/.test(v.replace(/,/g,"")),"مبلغ نادرست است"),null,"right","en"),
+ integer:make("numeric","ltr",integerSanitize,identity,v=>v===""?null:Number(v),valid(v=>/^-?\d+$/.test(v),"عدد صحیح نادرست است"),null,"right","en"),
+ decimal:make("decimal","ltr",decimalSanitize,identity,v=>v===""?null:Number(v),valid(v=>/^-?\d+(?:\.\d+)?$/.test(v),"عدد اعشاری نادرست است"),null,"right","en"),
+ money:make("decimal","ltr",moneySanitize,v=>{if(!v)return"";const p=v.split(".");p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,",");return p.join(".")},v=>v===""?null:Number(v.replace(/,/g,"")),valid(v=>/^-?\d+(?:\.\d+)?$/.test(v.replace(/,/g,"")),"مبلغ نادرست است"),null,"right","en"),
  mobile:make("tel","ltr",v=>digits(v).slice(0,11),identity,identity,valid(mobileValid,"شماره موبایل نادرست است"),11,"left","en"),
  tel:make("tel","ltr",phoneSanitize,identity,identity,valid(v=>/^[+]?[\d ()-]{5,20}$/.test(v),"شماره تلفن نادرست است"),40,"left","en"),
  nationalcode:make("numeric","ltr",v=>digits(v).slice(0,10),identity,identity,valid(nationalCodeValid,"کد ملی نادرست است"),10,"left","en"),
@@ -124,7 +124,7 @@ function init(el,options={}){
    if(props.hooks!==undefined){for(const key of ["onOpen","onClose","onCommit","onKey"])hooks[key]=typeof props.hooks?.[key]==="function"?props.hooks[key]:null}
    if(props.value!==undefined)el.value=String(props.value??"");else if(previousType!==type)el.value=previousValue;
    sanitize();refresh();
-   if(previousType!==type&&!validate(false)){el.value="";message.textContent="";host.classList.remove("arya-invalid");el.setAttribute("aria-invalid","false");el.setCustomValidity("");refresh();dispatch(el,"input");dispatch(el,"change")}
+   if(previousType!==type){if(!validate(false)){el.value="";message.textContent="";host.classList.remove("arya-invalid");el.setAttribute("aria-invalid","false");el.setCustomValidity("");refresh();dispatch(el,"input");dispatch(el,"change")}else{message.textContent="";host.classList.remove("arya-invalid");el.setAttribute("aria-invalid","false");el.setCustomValidity("")}}
    else if(props.value!==undefined)validate();
    return api;
   },

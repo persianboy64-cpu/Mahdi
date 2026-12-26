@@ -9,6 +9,11 @@ on:
       - "IRP-V1/src/IRP.Api/wwwroot/controls/**"
       - "IRP-V1/src/IRP.Api/wwwroot/js/modern-controls-v2.js"
       - "IRP-V1/e2e/arya-input-contract.*"
+      - "IRP-V1/e2e/arya-pwa-controls-contract.mjs"
+      - "IRP-V1/src/IRP.Api/wwwroot/index.html"
+      - "IRP-V1/src/IRP.Api/wwwroot/js/arya-module-loader.js"
+      - "IRP-V1/src/IRP.Api/wwwroot/modules/manifest.json"
+      - "IRP-V1/src/IRP.Api/wwwroot/sw.js"
       - ".github/workflows/modern-controls-input-contract.yml"
   pull_request:
     paths:
@@ -16,6 +21,11 @@ on:
       - "IRP-V1/src/IRP.Api/wwwroot/controls/**"
       - "IRP-V1/src/IRP.Api/wwwroot/js/modern-controls-v2.js"
       - "IRP-V1/e2e/arya-input-contract.*"
+      - "IRP-V1/e2e/arya-pwa-controls-contract.mjs"
+      - "IRP-V1/src/IRP.Api/wwwroot/index.html"
+      - "IRP-V1/src/IRP.Api/wwwroot/js/arya-module-loader.js"
+      - "IRP-V1/src/IRP.Api/wwwroot/modules/manifest.json"
+      - "IRP-V1/src/IRP.Api/wwwroot/sw.js"
       - ".github/workflows/modern-controls-input-contract.yml"
 jobs:
   browser-conformance:
@@ -34,6 +44,8 @@ jobs:
         run: node Libraries/ModernControls/web/test-input-contract.mjs
       - name: Run Arya app TextBox input contract tests
         run: node IRP-V1/e2e/arya-input-contract.mjs
+      - name: Run Arya PWA controls asset contract tests
+        run: node IRP-V1/e2e/arya-pwa-controls-contract.mjs
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
@@ -55,3 +67,5 @@ jobs:
           node --check IRP-V1/src/IRP.Api/wwwroot/controls/time.js
           node --check IRP-V1/src/IRP.Api/wwwroot/controls/standalone.js
           node --check IRP-V1/src/IRP.Api/wwwroot/js/modern-controls-v2.js
+          node --check IRP-V1/src/IRP.Api/wwwroot/js/arya-module-loader.js
+          node --check IRP-V1/src/IRP.Api/wwwroot/sw.js

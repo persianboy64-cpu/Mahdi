@@ -87,6 +87,7 @@ modules.date=function(context){
  function enhanceDate(input){
   const textEnhanced=input.getAttribute(mark)==="text";
   if(instances.has(input)||(input.hasAttribute(mark)&&!textEnhanced))return;
+  const isDateTimeKind=input.dataset.aryaInputKind==="datetime";
   const usesDateBehavior=input.dataset.aryaInputKind==="date"||!input.dataset.aryaInputKind;
   const showActionButton=input.dataset.aryaShowActionButton==null?!input.dataset.aryaInputKind:input.dataset.aryaShowActionButton==="true";
   const showClearButton=input.dataset.aryaShowClearButton!=="false";
@@ -102,7 +103,7 @@ modules.date=function(context){
   const dateTrigger=externalButton||textAction||ownButton;if(dateTrigger){dateTrigger.disabled=input.disabled||input.readOnly;dateTrigger.hidden=!showActionButton;if(ownButton)host.appendChild(ownButton);if(actionKind!=="date-picker")dateTrigger.addEventListener("click",()=>input.dispatchEvent(new CustomEvent("arya:action-button",{bubbles:true,detail:{kind:actionKind,value:input.value,control:input}})));}
   let popup=null,anchorIso=null;
   const hidden=()=>findHidden(input);
-  const selectedIso=()=>adapter().parse(input.value)||hidden()?.value||null;
+  const selectedIso=()=>adapter().parse(isDateTimeKind?String(input.value||"").split(/[ T]/)[0]:input.value)||hidden()?.value||null;
   const syncClear=()=>{if(clear){clear.hidden=!showClearButton||!input.value||input.disabled;clear.disabled=input.disabled||input.readOnly}if(dateTrigger){dateTrigger.disabled=input.disabled||input.readOnly;dateTrigger.hidden=!showActionButton}};
   let validationRequested=false;
   const validate=(force=false)=>{
@@ -172,11 +173,11 @@ modules.date=function(context){
    validationRequested=true;
    const a=adapter(),h=hidden();
    if(h&&h.value!==iso){h.value=iso;dispatch(h,"change")}
-   input.value=showDigits(iso?a.format(iso):"",input);input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();close();input.value=showDigits(input.value,input);
+   const formatted=showDigits(iso?a.format(iso):"",input);const currentTime=isDateTimeKind?(String(input.value||"").match(/(?:^|[ T])(\d{2}:\d{2})$/)?.[1]||"00:00"):"";input.value=isDateTimeKind?formatted+" "+currentTime:formatted;input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();close();input.value=showDigits(input.value,input);
   };
   const clearValue=()=>{validationRequested=true;const h=hidden();if(h&&h.value){h.value="";dispatch(h,"change")}input.value="";input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();input.focus()};
   if(clear&&!textEnhanced){clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",clearValue);}
-  const preventPickerFocus=e=>e.preventDefault();[ownButton,externalButton].filter(Boolean).forEach(button=>["pointerdown","mousedown"].forEach(type=>button.addEventListener(type,preventPickerFocus,{passive:false})));if(dateTrigger&&!externalButton&&actionKind==="date-picker")dateTrigger.addEventListener("click",open);
+  const preventPickerFocus=e=>e.preventDefault();[ownButton,externalButton].filter(Boolean).forEach(button=>["pointerdown","mousedown"].forEach(type=>button.addEventListener(type,preventPickerFocus,{passive:false})));if(dateTrigger&&actionKind==="date-picker")dateTrigger.addEventListener("click",open);
   input.addEventListener("input",()=>{if(usesDateBehavior){validationRequested=true;if(input.getAttribute("aria-invalid")==="true")validate()}syncClear()});
   input.addEventListener("change",()=>{if(usesDateBehavior){commit();input.value=showDigits(input.value,input)}});input.addEventListener("blur",()=>{if(usesDateBehavior){commit();input.value=showDigits(input.value,input)}});input.addEventListener("focus",()=>{if(usesDateBehavior)input.value=latin(input.value)});
   input.addEventListener("keydown",event=>{

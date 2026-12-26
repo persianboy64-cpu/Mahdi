@@ -95,10 +95,13 @@ assert.ok(controlsTheme.includes(':root,:root[data-theme],body') && controlsThem
 assert.ok(moduleManifest.modules.modernControls.themeStylesheet.includes('v=1.0.1'), 'The theme bridge asset must be versioned.');
 assert.ok(moduleManifest.precache.includes(moduleManifest.modules.modernControls.script) && moduleManifest.precache.includes(moduleManifest.modules.modernControls.stylesheet) && moduleManifest.precache.includes(moduleManifest.modules.modernControls.compatScript) && moduleManifest.precache.includes(moduleManifest.modules.modernControls.themeStylesheet), 'Standalone library assets must be precached for offline use.');
 
-assert.ok(moduleManifest.modules.modernControls.extendedStylesheet.includes('controls-extended.css?v=1.0.0'), 'The central manifest must load the extended stylesheet containing the DatePicker and additional control skins.');
+assert.ok(moduleManifest.modules.modernControls.extendedStylesheet.includes('controls-extended.css?v=1.0.1'), 'The central manifest must load the extended stylesheet containing the DatePicker and additional control skins.');
 assert.ok(moduleManifest.modules.modernControls.coreStylesheet.includes('v=1.0.7'), 'The shared control token stylesheet must use the refreshed version.');
-assert.ok(moduleManifest.modules.modernControls.textScript.includes('textbox.js?v=1.0.1'), 'The TextBox base script must use a refreshed cache version.');
-assert.ok(moduleManifest.modules.modernControls.dateScript.includes('v=1.0.4'), 'The central manifest must define the current DatePicker script version.');
+assert.ok(moduleManifest.modules.modernControls.textScript.includes('textbox.js?v=1.0.2'), 'The TextBox base script must use a refreshed cache version.');
+assert.ok(moduleManifest.modules.modernControls.dateScript.includes('v=1.0.5'), 'The central manifest must define the current DatePicker script version.');
+assert.equal(moduleManifest.version,'1.0.33','Module manifest cache version must be bumped with the DatePicker rebuild.');
+assert.equal(assetVersions.shellCacheVersion,105,'Service-worker shell cache must be bumped with the DatePicker rebuild.');
+assert.equal(assetVersions.assets['/js/arya-module-loader.js'],'1.0.12','Module loader asset version must match index and service worker.');
 assert.ok([moduleManifest.modules.modernControls.coreScript,moduleManifest.modules.modernControls.textScript,moduleManifest.modules.modernControls.comboScript,moduleManifest.modules.modernControls.listScript,moduleManifest.modules.modernControls.dateScript,moduleManifest.modules.modernControls.timeScript,moduleManifest.modules.modernControls.buttonScript,moduleManifest.modules.modernControls.checkboxScript,moduleManifest.modules.modernControls.radioScript,moduleManifest.modules.modernControls.fileScript,moduleManifest.modules.modernControls.coreStylesheet,moduleManifest.modules.modernControls.extendedStylesheet,moduleManifest.modules.modernControls.script,moduleManifest.modules.modernControls.stylesheet].every(x=>moduleManifest.precache.includes(x)), 'Manifest precaches all shared controls assets.');
 
 assert.ok(!html.includes('id="scaleCodeSlicer" data-mc-list="devices"'), 'Scale slicer must not be a managed CRUD list.');
@@ -326,6 +329,17 @@ assert.ok(dateCode.includes('window.AryaControlsDateParser=Object.freeze({parse:
   'The shared DatePicker module must expose its built-in parser for the application adapter.');
 assert.ok(dateCode.includes('a[2].length===2?1400+Number(a[2])'),
   'The shared parser must interpret D/M/YY as Jalali year 14YY.');
+assert.ok(dateCode.includes('textBox.init(input,{type:"date"') && dateCode.includes('textApi.setAdornment("end",calendarButton)'),
+  'DatePicker must use the shared TextBox base and its adornment slot.');
+assert.doesNotMatch(dateCode, /createClearButton|attachMessage|input\.setCustomValidity/,
+  'DatePicker must not own an input, clear, message, or validation shell.');
+assert.ok(textCode.includes('requiredAfterInteraction') && textCode.includes('el.__aryaUserInteracted'),
+  'Required date validation must wait until the user interacts with the field.');
+assert.ok(textCode.includes('const dateSanitize=v=>String(v??"").replace(') && textCode.includes('.slice(0,10);') && textCode.includes('10,"right","preserve"'),
+  'Date TextBox must preserve quick-entry separators before Jalali parsing.');
+const dateFieldTags=[...html.matchAll(/<input\b(?=[^>]*\bclass=["'][^"']*\bdate-display\b[^"']*["'])[^>]*>/gi)].map(match=>match[0]);
+assert.equal(dateFieldTags.length,19,'All 19 date fields must use the shared DatePicker.');
+assert.ok(dateFieldTags.every(tag=>!/\breadonly\b/i.test(tag)),'All date fields must be editable, not readonly display shells.');
 assert.doesNotMatch(appCoreCode, /function\s+parseManualDate\s*\(/,
   'The application must not keep a duplicate manual date parser.');
 assert.ok(appCoreCode.includes('window.AryaControlsDateParser?.parse'),

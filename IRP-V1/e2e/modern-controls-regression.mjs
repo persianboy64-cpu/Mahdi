@@ -589,10 +589,8 @@ function jalaliInputValue(iso){const p=getCalendarParts(fromIsoDate(iso));return
   const clearGeometry = clearAudit.map(({fontSize,fontWeight,width,height}) => [fontSize,fontWeight,width,height]);
   assert.equal(clearGeometry.every(x => JSON.stringify(x) === JSON.stringify(clearGeometry[0])), true,
     'All shared clear buttons must have identical font size/weight/width/height: ' + JSON.stringify(clearAudit));
-  assert.equal(clearAudit.filter(x => x.id !== '#modernDate').every(x => !x.overlap), true,
-    'Inline clear buttons must never overlap their value text: ' + JSON.stringify(clearAudit));
-  assert.ok(Number.parseFloat(clearAudit.find(x => x.id === '#modernDate').paddingLeft) >= 35,
-    'Date clear button must not overlap typed value text: ' + JSON.stringify(clearAudit));
+  assert.equal(clearAudit.every(x => !x.overlap), true,
+    'All shared TextBox clear buttons, including DatePicker, must never overlap value text: ' + JSON.stringify(clearAudit));
   await page.locator('#testModal').evaluate(el => { el.hidden = true; });
   const date = page.locator('#modernDate');
   assert.equal(await date.locator('xpath=..').locator('.arya-clear').count(), 1, 'Jalali date TextBox must expose the custom clear action');

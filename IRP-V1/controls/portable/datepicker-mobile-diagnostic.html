@@ -9,8 +9,7 @@
 <link rel="stylesheet" href="../../src/IRP.Api/wwwroot/controls/controls.css">
 <link rel="stylesheet" href="../../src/IRP.Api/wwwroot/controls/controls-extended.css">
 <style>
-
-:root{font-family:Tahoma,Arial,sans-serif;color:#202638;background:#f5f6fb;--arya-control-bg:#fff;--arya-control-ink:#344054;--arya-control-border:#cfd4df;--arya-control-soft:#f2f4f7;--arya-control-muted:#667085;--arya-control-accent:#6d4aff}
+:root{font-family:Tahoma,Arial,sans-serif;color:#344054;background:#f5f6fb;--arya-control-bg:#fff;--arya-control-ink:#344054;--arya-control-border:#cfd4df;--arya-control-soft:#f2f4f7;--arya-control-muted:#667085;--arya-control-accent:#6d4aff;--arya-control-error:#d92d20}
 *{box-sizing:border-box}
 body{margin:0;padding:16px;min-height:100vh}
 main{width:min(100%,560px);margin:0 auto}
@@ -18,9 +17,7 @@ h1{font-size:20px;margin:8px 0}
 p{font-size:13px;line-height:1.9;color:#596273}
 .card{margin-top:14px;padding:14px;border:1px solid #e1e4ed;border-radius:12px;background:#fff}
 .field{display:grid;gap:8px;margin:12px 0}
-.date-control{display:flex;align-items:center;gap:4px;width:100%;min-width:0;height:40px}
-.date-display{box-sizing:border-box;flex:1 1 0;width:1%;min-width:0;height:40px;padding:0 8px 0 36px;border:1px solid var(--arya-control-border);border-radius:8px;background:#fff;color:#344054;font:inherit;text-align:right;direction:ltr}
-.date-display:focus{outline:0;border-color:var(--arya-control-accent);box-shadow:0 0 0 1px #6d4aff30}
+.date-control{display:block;width:100%;min-width:0;height:auto;padding:0;border:0;background:transparent}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 button{font:inherit;cursor:pointer}
 .actions button{min-height:38px;padding:7px 12px;border:1px solid #d5d8e2;border-radius:8px;background:#f5f3ff;color:#40317c}
@@ -29,9 +26,9 @@ button{font:inherit;cursor:pointer}
 .pass{background:#eaf8f0;color:#087443}.fail{background:#fff0ee;color:#b42318}
 #under-calendar{margin-top:18px;padding:12px;border:1px dashed #b8bdca;border-radius:8px;color:#596273;font-size:12px}
 @media(max-width:420px){body{padding:8px}.card{padding:12px}}
-
-/* وضعیت: آزمون سه اصلاح DatePicker؛ دکمه تقویم راست، پاک‌کننده چپ و ورودی داخل قاب. تغییر بعدی نیازمند تأیید مالک پروژه است. */
-
+/* CSS میزبان عمداً مخرب است؛ پوسته مرجع باید اندازه و قاب کنترل را حفظ کند. */
+body .date-control input.date-display{box-sizing:content-box!important;width:290px!important;height:76px!important;padding:20px!important;border:5px solid #f00!important;background:#f0f!important;font-size:30px!important}
+body .date-control button{box-sizing:content-box!important;width:220px!important;height:72px!important;padding:20px!important;border:5px solid #f00!important}
 </style>
 </head>
 <body>
@@ -41,6 +38,9 @@ button{font:inherit;cursor:pointer}
 <section class="card">
 <label class="field">تاریخ شمسی
 <span class="date-control"><input id="diag-date" class="date-display" data-date-key="diagDate" value="۱۴۰۵/۰۱/۰۲" aria-label="تاریخ شمسی"><input type="hidden" data-date-value="diagDate" value="2026-03-22"></span>
+</label>
+<label class="field">تاریخ الزامی
+<span class="date-control"><input id="diag-required" class="date-display" data-date-key="diagRequired" required aria-label="تاریخ الزامی"><input type="hidden" data-date-value="diagRequired" value=""></span>
 </label>
 <div class="actions">
 <button type="button" id="open-calendar">باز کردن تقویم</button>
@@ -55,30 +55,34 @@ button{font:inherit;cursor:pointer}
 </section>
 </main>
 <script src="../../src/IRP.Api/wwwroot/controls/core.js"></script>
+<script src="../../src/IRP.Api/wwwroot/controls/textbox.js"></script>
 <script src="../../src/IRP.Api/wwwroot/controls/date.js"></script>
 <script>
 (function(){
  const context={
-  mark:"data-arya-modern",
   dispatch:(el,type)=>el.dispatchEvent(new Event(type,{bubbles:true})),
-  createClearButton:window.AryaControlsCore.createClearButton,
-  attachMessage:window.AryaControlsCore.attachMessage
+  formatDigits:window.AryaControlsCore.formatDigits,
+  getDateAdapter:()=>null
  };
  const enhance=window.AryaControlModules.date(context);
  const input=document.getElementById("diag-date");
- enhance(input);
- document.getElementById("open-calendar").addEventListener("click",()=>input.parentElement.querySelector(".arya-date-trigger")?.click());
- document.getElementById("clear-date").addEventListener("click",()=>{input.value="";input.dispatchEvent(new Event("input",{bubbles:true}));input.dispatchEvent(new Event("change",{bubbles:true}));});
+ const requiredInput=document.getElementById("diag-required");
+ enhance(input);enhance(requiredInput);
+ const host=input.closest(".arya-modern-field");
+ window.__enhanceDate=enhance;
+ window.__diagnosticReady=true;
+ document.getElementById("open-calendar").addEventListener("click",()=>host?.querySelector(".arya-date-trigger")?.click());
+ document.getElementById("clear-date").addEventListener("click",()=>host?.querySelector(".arya-clear")?.click());
  const results=document.getElementById("results");
  function check(label,ok,detail){const row=document.createElement("div");row.className="result "+(ok?"pass":"fail");row.textContent=(ok?"✓ ":"✕ ")+label+(detail?" — "+detail:"");results.appendChild(row)}
  function run(){
   results.replaceChildren();
   const viewport=window.visualViewport;
   check("عرض صفحه قابل خواندن است",document.documentElement.clientWidth>0,document.documentElement.clientWidth+"px");
-  check("ورودی تاریخ شمسی راه‌اندازی شده",input.getAttribute("data-arya-modern")==="date");
-  check("دکمه بازکردن تقویم ساخته شده",!!input.parentElement.querySelector(".arya-date-trigger"));
-  check("پاک‌کننده ساخته شده",!!input.parentElement.querySelector(".arya-clear"));
-  const host=input.parentElement,trigger=host.querySelector(".arya-date-trigger"),clear=host.querySelector(".arya-clear");
+  check("DatePicker inherits the TextBox base",!!host&&host.classList.contains("arya-modern-field")&&input.dataset.aryaDateReady==="1");
+  check("Calendar button uses the TextBox adornment slot",!!host?.querySelector(".arya-textbox-adornment-end .arya-date-trigger"));
+  check("Clear button is owned by the TextBox base",!!host?.querySelector(".arya-clear"));
+  const trigger=host?.querySelector(".arya-date-trigger"),clear=host?.querySelector(".arya-clear");
   if(trigger&&clear){
    const tr=trigger.getBoundingClientRect(),cr=clear.getBoundingClientRect(),hr=host.getBoundingClientRect();
    check("دکمه تقویم داخل کنترل و سمت راست است",tr.right<=hr.right+1&&tr.left>=hr.left-1&&tr.left>cr.left,Math.round(tr.left)+"px");

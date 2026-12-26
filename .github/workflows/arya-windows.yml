@@ -3,7 +3,7 @@ name: Arya Windows Offline Desktop
 # Build and publish the Windows package from the standalone repository.
 on:
   push:
-    branches: ["main", "database-postgresql-unification"]
+    branches: ["main", "database-postgresql-unification", "feat/arya-controls"]
     paths:
       - "IRP-V1/src/IRP.Desktop/**"
       - "IRP-V1/src/IRP.Updater/**"

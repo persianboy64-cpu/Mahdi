@@ -2,7 +2,7 @@ name: Arya Modern Controls 2 validation
 # وضعیت: اعتبارسنجی مستقل نسخه ۲ کنترل‌ها؛ فقط Build و آزمون است و هیچ انتشار یا استقرار انجام نمی‌دهد.
 on:
   push:
-    branches: ["integration/modern-controls-v2-arya"]
+    branches: ["integration/modern-controls-v2-arya", "feat/arya-controls"]
     paths:
       - "IRP-V1/src/IRP.Api/wwwroot/**"
       - "IRP-V1/e2e/**"
@@ -37,12 +37,16 @@ jobs:
           npm install --no-save playwright
           npx playwright install chromium
           node IRP-V1/e2e/standalone-controls.mjs
-      - name: Upload responsive standalone control screenshots
+      - name: Run standalone chart engine regression
+        run: node IRP-V1/e2e/portable-charts.mjs
+      - name: Run standalone DatePicker regression
+        run: node IRP-V1/e2e/portable-date.mjs
+      - name: Upload standalone controls, charts and DatePicker evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: standalone-controls-responsive-screenshots
-          path: artifacts/standalone-controls-*.png
+          name: standalone-controls-charts-datepicker-evidence
+          path: artifacts/
           if-no-files-found: warn
           retention-days: 14
       - name: Validate web controls and chart builder

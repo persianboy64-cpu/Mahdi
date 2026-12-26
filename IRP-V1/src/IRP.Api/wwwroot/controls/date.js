@@ -4,7 +4,7 @@
 "use strict";
 const modules=window.AryaControlModules=window.AryaControlModules||{};
 modules.date=function(context){
- const {mark,dispatch,createClearButton,attachMessage,formatDigits}=context;
+ const {dispatch,formatDigits}=context;
  const instances=new WeakMap();
  const showDigits=(value,input)=>formatDigits?formatDigits(value,input?.dataset.aryaDigitMode||"en"):value;
  const months=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
@@ -77,35 +77,40 @@ modules.date=function(context){
   return isoFromJalali(y,m,d);
  }
  window.AryaControlsDateParser=Object.freeze({parse:parseBuiltin});
- const builtinAdapter={parse:parseBuiltin,format(iso){const p=jalaliFromIso(iso);return p?[p.year,p.month,p.day].map(x=>String(x).padStart(2,"0")).join("/"):""},commit(input){const raw=String(input.value||"").trim(),hidden=findHidden(input);if(!raw){input.setCustomValidity("");if(hidden&&hidden.value){hidden.value="";dispatch(hidden,"change")}return true}const iso=parseBuiltin(raw);if(!iso){input.setCustomValidity("تاریخ معتبر نیست؛ نمونه: ۱۴۰۵/۰۱/۰۱");return false}input.setCustomValidity("");input.value=this.format(iso);if(hidden&&hidden.value!==iso){hidden.value=iso;dispatch(hidden,"change")}return true},step(input,delta){const hidden=findHidden(input),iso=parseBuiltin(input.value)||hidden?.value,date=iso&&fromIso(iso);if(!date)return null;date.setUTCDate(date.getUTCDate()+delta);const next=utcIso(date);if(hidden&&hidden.value!==next){hidden.value=next;dispatch(hidden,"change")}return this.format(next)}};
+ const builtinAdapter={parse:parseBuiltin,format(iso){const p=jalaliFromIso(iso);return p?[p.year,p.month,p.day].map(x=>String(x).padStart(2,"0")).join("/"):""},commit(input){const raw=String(input.value||"").trim();return !raw||!!parseBuiltin(raw)},step(input,delta){const hidden=findHidden(input),iso=parseBuiltin(input.value)||hidden?.value,date=iso&&fromIso(iso);if(!date)return null;date.setUTCDate(date.getUTCDate()+delta);return this.format(utcIso(date))}};
  function adapter(){return context.getDateAdapter?.()||builtinAdapter}
  function findHidden(input){const key=input.dataset.dateKey;if(!key)return null;return [...document.querySelectorAll("[data-date-value]")].find(x=>x.dataset.dateValue===key)||null}
  function monthStart(year,month){return isoFromJalali(year,month,1)}
  function monthMove(anchor,delta){const p=jalaliFromIso(anchor);if(!p)return anchor;let y=p.year,m=p.month+delta;if(m<1){m=12;y--}else if(m>12){m=1;y++}return monthStart(y,m)||anchor}
  function makeButton(text,className,label){const b=document.createElement("button");b.type="button";b.className=className;b.textContent=text;if(label)b.setAttribute("aria-label",label);b.setAttribute("data-arya-internal","true");return b}
  function enhanceDate(input){
-  if(instances.has(input)||input.hasAttribute(mark))return;
-  input.setAttribute(mark,"date");input.setAttribute("autocomplete","off");input.setAttribute("inputmode","numeric");input.setAttribute("placeholder",input.getAttribute("placeholder")||"۱۴۰۵/۰۱/۰۱");input.maxLength=10;
-  const host=input.parentElement;if(!host)return;
-  const message=attachMessage(host),clear=createClearButton("خالی کردن تاریخ","overlay-left");host.appendChild(clear);
-  const externalButton=host.querySelector(".date-open-btn");
-  if(!externalButton)host.classList.add("arya-date-host");
-  const ownButton=externalButton?null:makeButton("▦","arya-date-trigger","باز کردن تقویم شمسی");
-  if(ownButton){ownButton.disabled=input.disabled||input.readOnly;host.appendChild(ownButton);}
-  let popup=null,anchorIso=null;
+  if(!input||instances.has(input)||input.dataset.aryaDateReady==="1")return;
+  const textBox=window.AryaControls?.textbox;
+  if(!textBox||typeof textBox.init!=="function")throw new Error("DatePicker requires the shared ModernTextBox base.");
+  const initialAdapter=adapter(),initialHidden=findHidden(input);
+  if(!input.value&&initialHidden?.value){const formatted=initialAdapter.format(initialHidden.value);if(formatted)input.value=showDigits(formatted,input)}
+  else if(input.value){const parsed=initialAdapter.parse(input.value);if(parsed){input.value=showDigits(initialAdapter.format(parsed),input);if(initialHidden&&!initialHidden.value)initialHidden.value=parsed}}
+  const textApi=textBox.init(input,{type:"date",clearLabel:"پاک کردن تاریخ",requiredAfterInteraction:true});
+  if(!textApi)throw new Error("DatePicker could not initialize the shared TextBox base.");
+  input.dataset.aryaDateReady="1";
+  input.autocomplete="off";
+  const host=textApi.host;host.classList.add("arya-date-host");
   const hidden=()=>findHidden(input);
-  const selectedIso=()=>adapter().parse(input.value)||hidden()?.value||null;
-  const syncClear=()=>{clear.hidden=!input.value||input.disabled;clear.disabled=input.disabled||input.readOnly};
-  let validationRequested=false;
-  const validate=(force=false)=>{
-   if(force)validationRequested=true;
-   if(!validationRequested){input.setCustomValidity("");input.setAttribute("aria-invalid","false");host.classList.remove("arya-invalid");message.textContent="";return true;}
-   const value=String(input.value||"").trim(),a=adapter();let valid=!value||!!a.parse(value);
-   const error=input.required&&!value?"تاریخ الزامی است":value&&!valid?"تاریخ معتبر نیست؛ نمونه: ۱۴۰۵/۰۱/۰۱":"";
-   input.setCustomValidity(error);input.setAttribute("aria-invalid",String(!!error));host.classList.toggle("arya-invalid",!!error);message.textContent=error;return !error;
+  let popup=null,anchorIso=null,committing=false;
+  const selectedIso=()=>adapter().parse(textApi.get())||hidden()?.value||null;
+  const close=()=>{if(!popup)return;popup.remove();popup=null};
+  const commit=()=>{
+   if(committing)return true;
+   const raw=String(textApi.get()||"").trim(),h=hidden();
+   if(!raw){if(h&&h.value){h.value="";dispatch(h,"change")}return textApi.validate()}
+   const a=adapter();let iso=a.parse(raw);
+   if(!iso)return textApi.validate();
+   if(a!==builtinAdapter&&typeof a.commit==="function"){committing=true;const accepted=a.commit(input);committing=false;if(!accepted)return textApi.validate();iso=a.parse(input.value)||iso}
+   const formatted=showDigits(a.format(iso),input);
+   if(input.value!==formatted){committing=true;textApi.set(formatted);committing=false}
+   if(h&&h.value!==iso){h.value=iso;dispatch(h,"change")}
+   return textApi.validate();
   };
-  const commit=()=>{validationRequested=true;const ok=adapter().commit(input);validate();syncClear();return ok};
-  const close=()=>{if(!popup)return;popup.hidden=true;};
   const render=()=>{
    if(!popup||!anchorIso)return;
    const p=jalaliFromIso(anchorIso);if(!p)return;
@@ -153,39 +158,36 @@ modules.date=function(context){
    const top=Math.max(viewTop+edge,Math.min(viewTop+viewHeight-height-edge,rawTop));
    popup.style.left=left+"px";popup.style.top=top+"px";
   };
+
   const open=()=>{
-   if(input.disabled||input.readOnly||externalButton)return;
-   if(!popup){popup=document.createElement("div");popup.className="arya-date-popup";popup.hidden=true;popup.setAttribute("role","dialog");popup.setAttribute("aria-label","تقویم شمسی");document.body.appendChild(popup)}
-   window.AryaControlsCore?.syncControlTheme?.(input,popup);
-   anchorIso=selectedIso()||localIso();render();popup.hidden=false;position();
+   if(input.disabled||input.readOnly)return;
+   anchorIso=selectedIso()||localIso();
+   if(!popup){popup=document.createElement("div");popup.className="arya-date-popup";popup.setAttribute("role","dialog");popup.setAttribute("aria-label","تقویم شمسی");document.body.appendChild(popup)}
+   window.AryaControlsCore?.syncControlTheme?.(input,popup);render();position();
   };
-  const select=iso=>{
-   validationRequested=true;
-   const a=adapter(),h=hidden();
-   if(h&&h.value!==iso){h.value=iso;dispatch(h,"change")}
-   input.value=showDigits(iso?a.format(iso):"",input);input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();close();input.value=showDigits(input.value,input);
-  };
-  const clearValue=()=>{validationRequested=true;const h=hidden();if(h&&h.value){h.value="";dispatch(h,"change")}input.value="";input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();input.focus()};
-  clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",clearValue);
-  const preventPickerFocus=e=>e.preventDefault();[ownButton,externalButton].filter(Boolean).forEach(button=>["pointerdown","mousedown"].forEach(type=>button.addEventListener(type,preventPickerFocus,{passive:false})));ownButton?.addEventListener("click",open);
-  input.addEventListener("input",()=>{validationRequested=true;syncClear();if(input.getAttribute("aria-invalid")==="true")validate()});
-  input.addEventListener("change",()=>{commit();input.value=showDigits(input.value,input)});input.addEventListener("blur",()=>{commit();input.value=showDigits(input.value,input)});input.addEventListener("focus",()=>{input.value=latin(input.value)});
-  input.addEventListener("keydown",event=>{
+  const select=iso=>{if(iso)textApi.set(showDigits(adapter().format(iso),input));else textApi.set("");close();input.focus()};
+  const onKey=event=>{
    if(event.key==="Escape"){close();return}
-   if(event.key==="ArrowUp"||event.key==="ArrowDown"){
-    const a=adapter(),next=typeof a.step==="function"?a.step(input,event.key==="ArrowUp"?1:-1):null;
-    if(next){input.value=next;dispatch(input,"input");dispatch(input,"change");validate();syncClear();event.preventDefault()}
-   }else if(event.key==="F4"||event.altKey&&event.key==="ArrowDown"){open();event.preventDefault()}
-  });
-  document.addEventListener("pointerdown",event=>{if(popup&&!popup.hidden&&!popup.contains(event.target)&&event.target!==ownButton)close()});
-  document.addEventListener("keydown",event=>{if(event.key==="Escape")close()});
+   if(event.key==="ArrowUp"||event.key==="ArrowDown"){const next=adapter().step?.(input,event.key==="ArrowUp"?1:-1);if(next){event.preventDefault();textApi.set(showDigits(next,input))}}
+   else if(event.key==="F4"||(event.altKey&&event.key==="ArrowDown")){event.preventDefault();open()}
+   else if(event.key==="Enter"||event.key==="Tab")commit();
+  };
+  const calendarButton=makeButton("▦","arya-date-trigger","باز کردن تقویم شمسی");
+  textApi.setAdornment("end",calendarButton);
+  textApi.update({placeholder:input.getAttribute("placeholder")||"۱۴۰۵/۰۱/۰۱",hooks:{onCommit:commit,onClose:commit,onKey}});
+  textApi.validate();
+  calendarButton.addEventListener("pointerdown",event=>event.preventDefault());
+  calendarButton.addEventListener("mousedown",event=>event.preventDefault());
+  calendarButton.addEventListener("click",open);
+  const syncButtonState=()=>{calendarButton.disabled=!!(input.disabled||input.readOnly)};syncButtonState();
+  const disabledObserver=new MutationObserver(syncButtonState);disabledObserver.observe(input,{attributes:true,attributeFilter:["disabled","readonly"]});
+  document.addEventListener("pointerdown",event=>{if(popup&&!host.contains(event.target)&&!popup.contains(event.target))close()});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&popup)close()});
   window.addEventListener("resize",position);window.addEventListener("scroll",position,true);
-  window.visualViewport?.addEventListener("resize",position);window.visualViewport?.addEventListener("scroll",position);
-  input.addEventListener("invalid",()=>{validationRequested=true;validate()});
-  input.form?.addEventListener("submit",()=>{validationRequested=true;validate()},true);
-  input.form?.addEventListener("reset",()=>setTimeout(()=>{close();validationRequested=false;input.setCustomValidity("");input.setAttribute("aria-invalid","false");host.classList.remove("arya-invalid");message.textContent="";syncClear()},0));
-  syncClear();input.setAttribute("aria-invalid","false");input.value=showDigits(input.value,input);
-  instances.set(input,{open,close,validate,commit});
+  input.form?.addEventListener("reset",()=>setTimeout(()=>{close();textApi.validate();syncButtonState()},0));
+  input.addEventListener("invalid",()=>{input.__aryaUserInteracted=true;textApi.validate()});
+  input.form?.addEventListener("submit",()=>{input.__aryaUserInteracted=true;commit()},true);
+  instances.set(input,{open,close,validate:()=>textApi.validate(),commit});
  }
  return enhanceDate;
 };

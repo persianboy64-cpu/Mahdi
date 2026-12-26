@@ -23,7 +23,7 @@ const decimalSanitize=v=>latin(v).replace(/[٫٬]/g,".").replace(/[^\d.-]/g,"").
 const moneySanitize=v=>{let s=latin(v).replace(/[^\d.-]/g,"").replace(/(?!^)-/g,"");const p=s.split(".");return p.length>1?p.shift()+"."+p.join(""):s};
 const phoneSanitize=v=>latin(v).replace(/[^\d+()\- ]/g,"");
 const noSpace=v=>String(v??"").replace(/\s/g,"");
-const dateSanitize=v=>{const d=digits(v).slice(0,8);return d.length>6?d.slice(0,4)+"/"+d.slice(4,6)+"/"+d.slice(6):d.length>4?d.slice(0,4)+"/"+d.slice(4):d};
+const dateSanitize=v=>String(v??"").replace(/[^\d۰-۹٠-٩/.-]/g,"").slice(0,10);
 const timeSanitize=v=>{const d=digits(v).slice(0,4);return d.length>2?d.slice(0,2)+":"+d.slice(2):d};
 const identity=v=>v,valid=(test,message)=>v=>!v||test(v)?"":message;
 const make=(inputMode="text",dir="auto",sanitize=textSanitize,format=identity,parse=identity,validate=()=>"",maxLength=null,align="start",digitMode="preserve",clearable=true,adornments={start:false,end:false})=>Object.freeze({inputMode,dir,sanitize,format,parse,validate,maxLength,align,digits:digitMode,clearable,adornments:Object.freeze(adornments)});
@@ -40,7 +40,7 @@ const TYPES=Object.freeze({
  url:make("url","ltr",v=>String(v??"").trim(),identity,identity,valid(urlValid,"نشانی وب نادرست است"),2048,"left","preserve"),
  password:make("text","ltr",textSanitize,identity,identity,()=>"",null,"left","preserve"),
  search:make("search","auto",textSanitize,identity,identity,()=>"",null,"start","preserve"),
- date:make("numeric","ltr",dateSanitize,identity,identity,valid(dateValid,"تاریخ شمسی نادرست است"),10,"left","en"),
+ date:make("numeric","ltr",dateSanitize,identity,identity,valid(dateValid,"تاریخ شمسی نادرست است"),10,"right","preserve"),
  time:make("numeric","ltr",timeSanitize,identity,identity,valid(timeValid,"ساعت نادرست است"),5,"left","en"),
  combo:make("text","auto",textSanitize,identity,identity,()=>"",null,"start","preserve"),
  listsearch:make("search","auto",textSanitize,identity,identity,()=>"",null,"start","preserve"),
@@ -52,7 +52,7 @@ function node(tag,className){const n=document.createElement(tag);n.className=cla
 function init(el,options={}){
  if(!el||!el.matches?.("input,textarea"))throw new TypeError("TextBox فقط روی input یا textarea نصب می‌شود.");
  if(instances.has(el))return instances.get(el);
- if(el.hidden||el.type==="time"||el.type==="date"||el.hasAttribute("data-arya-internal")||el.hasAttribute("data-mc-internal")||el.hasAttribute("data-mc-modern")||el.hasAttribute(mark)||el.type==="hidden"||el.type==="file"||el.type==="checkbox"||el.type==="radio"||el.type==="submit"||el.type==="button"||el.type==="range"||el.type==="color"||el.classList.contains("date-display"))return null;
+ if(el.hidden||el.type==="time"||el.type==="date"||el.hasAttribute("data-arya-internal")||el.hasAttribute("data-mc-internal")||el.hasAttribute("data-mc-modern")||el.hasAttribute(mark)||el.type==="hidden"||el.type==="file"||el.type==="checkbox"||el.type==="radio"||el.type==="submit"||el.type==="button"||el.type==="range"||el.type==="color")return null;
  const attrs=[...el.attributes].map(a=>[a.name,a.value]),parent=el.parentNode,next=el.nextSibling,originalType=el.type,originalMaxLength=el.maxLength;
  const host=node("span","arya-modern-field");host.dataset.aryaTextbox="1";
  const start=node("span","arya-textbox-adornment arya-textbox-adornment-start");start.dataset.aryaSlot="start";start.hidden=true;
@@ -73,12 +73,13 @@ function init(el,options={}){
  const adorn=(slot,value)=>{slot.replaceChildren();if(value==null||value===false){slot.hidden=true;return}slot.hidden=false;if(value instanceof Node)slot.append(value);else slot.textContent=String(value)};
  const refresh=()=>{host.classList.toggle("has-value",!!el.value&&!el.disabled&&!el.readOnly);clear.hidden=!(el.__aryaTextboxClearable??spec().clearable)||!el.value;clear.disabled=el.disabled||el.readOnly;clear.tabIndex=clear.hidden?-1:0;if(add)add.disabled=el.disabled||el.readOnly||!el.value.trim()};
  const sanitize=()=>{const s=spec(),raw=s.sanitize(el.value,el),limit=maxLengthOverride??s.maxLength??originalMaxLength,limited=limit==null||limit<0?raw:String(raw).slice(0,limit);el.value=display(s.format(limited,el))};
- const validate=(show=true)=>{const v=latin(el.value).trim();let error="";if(el.required&&!v)error="این فیلد الزامی است";else error=spec().validate(v,el)||"";if(!error&&v&&["integer","decimal","money"].includes(type)){const n=Number(v.replace(/,/g,"")),min=el.getAttribute("min"),max=el.getAttribute("max"),step=el.getAttribute("step");if(min!==null&&min!==""&&n<Number(min))error="مقدار کمتر از حداقل مجاز است";else if(max!==null&&max!==""&&n>Number(max))error="مقدار بیشتر از حداکثر مجاز است";else if(step&&step!=="any"&&Number(step)>0){const base=min!==null&&min!==""?Number(min):Number(el.getAttribute("value")||0),q=(n-base)/Number(step);if(Math.abs(q-Math.round(q))>1e-8*Math.max(1,Math.abs(q)))error="مقدار با گام مجاز سازگار نیست"}}if(show){host.classList.toggle("arya-invalid",!!error);message.textContent=error;el.setAttribute("aria-invalid",String(!!error));el.setCustomValidity(error)}return !error};
+ const validate=(show=true)=>{const v=latin(el.value).trim();let error="";if(el.required&&(!el.__aryaRequiredAfterInteraction||el.__aryaUserInteracted)&&!v)error=type==="date"?"تاریخ الزامی است":"این فیلد الزامی است";else error=spec().validate(v,el)||"";if(!error&&v&&["integer","decimal","money"].includes(type)){const n=Number(v.replace(/,/g,"")),min=el.getAttribute("min"),max=el.getAttribute("max"),step=el.getAttribute("step");if(min!==null&&min!==""&&n<Number(min))error="مقدار کمتر از حداقل مجاز است";else if(max!==null&&max!==""&&n>Number(max))error="مقدار بیشتر از حداکثر مجاز است";else if(step&&step!=="any"&&Number(step)>0){const base=min!==null&&min!==""?Number(min):Number(el.getAttribute("value")||0),q=(n-base)/Number(step);if(Math.abs(q-Math.round(q))>1e-8*Math.max(1,Math.abs(q)))error="مقدار با گام مجاز سازگار نیست"}}if(show){host.classList.toggle("arya-invalid",!!error);message.textContent=error;el.setAttribute("aria-invalid",String(!!error));el.setCustomValidity(error)}return !error};
  const setType=value=>{type=resolveType(value);el.dataset.aryaType=type;el.dataset.aryaResolvedType=type;el.dataset.aryaResolvedMode=type;applyDirection();if(type==="password")el.type="password";else if(el.tagName==="INPUT")el.type="text";applyMaxLength();sanitize();refresh();return type};
  el.dataset.aryaType=type;el.dataset.aryaResolvedType=type;el.dataset.aryaResolvedMode=type;applyDirection();
  applyMaxLength();
+ if(options.requiredAfterInteraction!==undefined)el.__aryaRequiredAfterInteraction=!!options.requiredAfterInteraction;
  if(options.startAdornment!==undefined)adorn(start,options.startAdornment);if(options.endAdornment!==undefined)adorn(end,options.endAdornment);
- const onInput=()=>{sanitize();refresh();if(el.getAttribute("aria-invalid")==="true")validate()};
+ const onInput=()=>{el.__aryaUserInteracted=true;sanitize();refresh();if(el.getAttribute("aria-invalid")==="true")validate()};
  const onChange=()=>{refresh();validate()};
  const onBlur=()=>{sanitize();refresh();validate()};
  const onFocus=()=>{if(digitMode()!=="preserve")el.value=latin(el.value);refresh()};
@@ -114,6 +115,7 @@ function init(el,options={}){
    const previousType=type,previousValue=digitMode()==="preserve"?String(el.value):latin(el.value);
    if(props.type!==undefined||props.mode!==undefined)setType(props.type??props.mode);
    if(props.required!==undefined)el.required=!!props.required;
+   if(props.requiredAfterInteraction!==undefined)el.__aryaRequiredAfterInteraction=!!props.requiredAfterInteraction;
    if(props.disabled!==undefined)el.disabled=!!props.disabled;
    if(props.readOnly!==undefined)el.readOnly=!!props.readOnly;
    if(props.maxLength!==undefined){maxLengthOverride=props.maxLength==null?null:Number(props.maxLength);applyMaxLength()}

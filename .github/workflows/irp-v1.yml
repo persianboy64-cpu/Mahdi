@@ -2,7 +2,7 @@ name: Arya application validation
  # وضعیت: اعتبارسنجی مستقل آریا؛ تغییرات بعدی نیازمند تأیید است.
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "feat/arya-controls"]
     paths: ["IRP-V1/**"]
   pull_request:
     paths: ["IRP-V1/**"]

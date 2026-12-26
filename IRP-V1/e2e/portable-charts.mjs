@@ -49,7 +49,24 @@ try{
     assert.equal(colors.svgInk,colors.ink,mode+' chart text/axis/legend must follow --arya-control-ink');
     assert.equal(colors.hostBg,colors.bg,mode+' chart card must follow --arya-control-bg');
     assert.ok(contrastRatio(colors.bg,colors.ink)>=4.5,mode+' chart text contrast must be at least 4.5:1');
-    await page.locator('#theme-chart .arya-chart-point').first().hover();
+  const buttonColors=await page.locator('#theme-button').evaluate(el=>{
+    const probe=document.createElement('span');probe.style.backgroundColor='var(--arya-control-bg)';probe.style.color='var(--arya-control-ink)';probe.style.borderColor='var(--arya-control-border)';document.body.appendChild(probe);
+    const tokens=getComputedStyle(probe),style=getComputedStyle(el);const result={bg:style.backgroundColor,ink:style.color,border:style.borderColor,radius:style.borderRadius,tokenBg:tokens.backgroundColor,tokenInk:tokens.color,tokenBorder:tokens.borderColor};probe.remove();return result;
+  });
+  assert.equal(buttonColors.bg,buttonColors.tokenBg,mode+' registered button background must use control tokens');
+  assert.equal(buttonColors.ink,buttonColors.tokenInk,mode+' registered button text must use control tokens');
+  assert.equal(buttonColors.border,buttonColors.tokenBorder,mode+' registered button border must use control tokens');
+  assert.equal(buttonColors.radius,'8px','Registered button radius must be 8px');
+    await page.locator('#theme-button').hover();
+  const buttonHover=await page.locator('#theme-button').evaluate(el=>{const probe=document.createElement('span');probe.style.backgroundColor='var(--arya-control-soft)';document.body.appendChild(probe);const expected=getComputedStyle(probe).backgroundColor,actual=getComputedStyle(el).backgroundColor;probe.remove();return {expected,actual}});
+  assert.equal(buttonHover.actual,buttonHover.expected,mode+' button hover must follow --arya-control-soft');
+  await page.keyboard.press('Tab');
+  const focusVisible=await page.locator('#theme-button').evaluate(el=>({focused:document.activeElement===el,shadow:getComputedStyle(el).boxShadow}));
+  assert.equal(focusVisible.focused,true,'Registered button must remain keyboard focusable');
+  assert.notEqual(focusVisible.shadow,'none','Registered button must show a focus-visible indicator');
+  const disabled=await page.locator('#theme-button').evaluate(el=>{el.disabled=true;const style=getComputedStyle(el);const value={opacity:style.opacity,cursor:style.cursor};el.disabled=false;el.blur();return value});
+  assert.equal(disabled.opacity,'0.5');assert.equal(disabled.cursor,'not-allowed');
+  await page.locator('#theme-chart .arya-chart-point').first().hover();
     const tooltip=await page.locator('#aryaChartTooltip').evaluate(el=>({bg:getComputedStyle(el).backgroundColor,ink:getComputedStyle(el).color,display:getComputedStyle(el).display}));
     assert.equal(tooltip.bg,colors.bg,mode+' tooltip background must follow chart tokens');
     assert.equal(tooltip.ink,colors.ink,mode+' tooltip text must follow chart tokens');
@@ -91,6 +108,10 @@ try{
   });
   assert.equal(osDark.svgBg,osDark.bg,'System dark mode without data-theme must re-render chart background');
   assert.equal(osDark.svgInk,osDark.ink,'System dark mode without data-theme must re-render chart text');
+  const osDarkButton=await page.locator('#theme-button').evaluate(el=>{const probe=document.createElement('span');probe.style.backgroundColor='var(--arya-control-bg)';probe.style.color='var(--arya-control-ink)';document.body.appendChild(probe);const tokens=getComputedStyle(probe),style=getComputedStyle(el);const result={bg:style.backgroundColor,ink:style.color,expectedBg:tokens.backgroundColor,expectedInk:tokens.color,hasTheme:document.documentElement.hasAttribute('data-theme')};probe.remove();return result});
+  assert.equal(osDarkButton.hasTheme,false,'System color-scheme test must run without data-theme');
+  assert.equal(osDarkButton.bg,osDarkButton.expectedBg,'Button must follow prefers-color-scheme without data-theme');
+  assert.equal(osDarkButton.ink,osDarkButton.expectedInk,'Button text must follow prefers-color-scheme without data-theme');
   const previousSvg=await page.locator('#theme-chart svg').elementHandle();
   await page.evaluate(()=>document.documentElement.dataset.skin='rose');
   await page.waitForFunction(svg=>!svg.isConnected,previousSvg);await previousSvg.dispose();

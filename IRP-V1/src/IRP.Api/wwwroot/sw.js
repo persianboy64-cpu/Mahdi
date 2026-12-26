@@ -1,5 +1,5 @@
 /* وضعیت: کش پوسته آریا نسخه ۹۸؛ APP_SHELL از asset-versions.json همگام می‌شود و منابع Manifest و فونت‌ها هنگام نصب پیش‌کش می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
-const CACHE_NAME = 'arya-shell-v99';
+const CACHE_NAME = 'arya-shell-v100';
 const API_CACHE = 'arya-api-v11';
 const DB_NAME = 'arya-offline-queue';
 const DB_VERSION = 2;
@@ -46,7 +46,7 @@ const APP_SHELL = [
   "/js/arya-reference-reports-import.js?v=1.0.0",
   "/js/arya-report-chart-bridge.js?v=1.0.0",
   "/js/arya-update-manager.js?v=1.0.0",
-  "/js/arya-users-dashboard.js?v=1.3.6",
+  "/js/arya-users-dashboard.js?v=1.3.7",
   "/modules/manifest.json"
 ];
 

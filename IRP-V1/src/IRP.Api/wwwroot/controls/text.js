@@ -3,27 +3,34 @@
 function init(el, options={}){
  destroyed.delete(el);
  if(instances.has(el))return instances.get(el);
- if(el.hasAttribute(mark)||el.hasAttribute("data-arya-internal")||el.matches(".date-display")||el.type==="time"||el.type==="date"||el.type==="hidden"||el.type==="file"||el.type==="checkbox"||el.type==="radio"||el.type==="submit"||el.type==="button"||el.type==="range"||el.type==="color")return null;
+ if(el.hasAttribute(mark)||el.hasAttribute("data-arya-internal")||el.matches(".date-display")||el.type==="time"||el.type==="date"||["date","time"].includes(String(el.dataset.aryaInputKind||"").toLowerCase())||["date-picker","time-picker"].includes(String(el.dataset.aryaActionButtonKind||"").toLowerCase())||el.type==="hidden"||el.type==="file"||el.type==="checkbox"||el.type==="radio"||el.type==="submit"||el.type==="button"||el.type==="range"||el.type==="color")return null;
  if(!textTypes.has((el.type||"text").toLowerCase())&&!el.matches("textarea"))return null;
  const originalAttributes=Array.from(el.attributes,x=>[x.name,x.value]);
  const controller=new AbortController();
  const listen=(target,type,handler,opts={})=>target.addEventListener(type,handler,{...opts,signal:controller.signal});
  el.setAttribute(mark,"text");
  const inferred=el.matches("textarea")?"text":el.type==="number"?(el.step==="1"?"integer":"decimal"):(el.type||"text");
- const aliases={int:"integer",dec:"decimal",nat:"nationalcode",nationalcode:"nationalcode",mail:"email"};
- const mode=aliases[(options.mode||el.dataset.aryaMode||inferred).toLowerCase()]||(options.mode||el.dataset.aryaMode||inferred).toLowerCase();
+ const aliases={int:"integer",number:"decimal",dec:"decimal",nat:"nationalcode",nationalcode:"nationalcode",mail:"email",currency:"money",percentage:"decimal",tel:"phone"};
+ const requestedKind=String(options.inputKind||el.dataset.aryaInputKind||options.mode||el.dataset.aryaMode||inferred).toLowerCase();
+ const mode=aliases[requestedKind]||requestedKind;el.dataset.aryaInputKind=requestedKind;
  const nativeType=(el.type||"text").toLowerCase();
  if(["number","search","email","tel","url"].includes(nativeType)){el.dataset.aryaOriginalType=nativeType;el.type="text";}
  el.dataset.aryaResolvedMode=mode;
  if(mode==="integer"||mode==="nationalcode"||mode==="mobile")el.setAttribute("inputmode","numeric");
  else if(mode==="decimal"||mode==="money")el.setAttribute("inputmode","decimal");
- else if(nativeType==="tel"||mode==="tel")el.setAttribute("inputmode","tel");
+ else if(nativeType==="tel"||mode==="tel"||mode==="phone"||mode==="mobile")el.setAttribute("inputmode","tel");
  else if(nativeType==="search"||mode==="search")el.setAttribute("inputmode","search");
  else if(nativeType==="email"||mode==="email")el.setAttribute("inputmode","email");
  if(mode!=="text"&&!el.classList.contains("ltr"))el.classList.add("ltr");
  const host=document.createElement("span");host.className="arya-modern-field";
  el.parentNode.insertBefore(host,el);host.appendChild(el);const message=Core.attachMessage(host);
- const clear=Core.createClearButton(options.clearLabel||"پاک کردن");host.appendChild(clear);
+ const showClearButton=options.showClearButton!==undefined?!!options.showClearButton:el.dataset.aryaShowClearButton!=="false";
+ const clear=showClearButton?Core.createClearButton(options.clearLabel||"پاک کردن"):null;if(clear)host.appendChild(clear);
+ const actionKind=String(options.actionButtonKind||el.dataset.aryaActionButtonKind||"none").toLowerCase();
+ const showActionButton=options.showActionButton!==undefined?!!options.showActionButton:el.dataset.aryaShowActionButton==="true";
+ el.dataset.aryaActionButtonKind=actionKind;el.dataset.aryaShowActionButton=String(showActionButton);el.dataset.aryaShowClearButton=String(showClearButton);
+ const action=showActionButton&&actionKind!=="none"?document.createElement("button"):null;
+ if(action){action.type="button";action.className="arya-text-action";action.textContent=actionKind==="add"?"+":actionKind==="date-picker"?"▦":actionKind==="time-picker"?"◷":"⋯";action.title=options.actionLabel||"عملیات";action.setAttribute("aria-label",action.title);action.setAttribute("data-arya-internal","true");host.insertBefore(action,el)}
  const add=el.hasAttribute("data-arya-add")?document.createElement("button"):null;
  if(add){add.type="button";add.className="arya-text-add";add.textContent="+";add.title=options.addLabel||el.dataset.aryaAddLabel||"افزودن";add.setAttribute("aria-label",options.addLabel||el.dataset.aryaAddLabel||"افزودن");add.setAttribute("data-arya-internal","true");host.appendChild(add);listen(add,"mousedown",e=>e.preventDefault());listen(add,"click",()=>{if(!add.disabled)el.dispatchEvent(new CustomEvent("arya:add",{bubbles:true,detail:{value:el.value,control:el}}))})}
  const latin=value=>Core.normalizeDigits(value);const digitMode=()=>el.dataset.aryaDigitMode||options.digitMode||(mode==="text"?"preserve":"en");const displayDigits=value=>digitMode()==="preserve"?String(value??""):Core.formatDigits(value,digitMode());
@@ -34,17 +41,17 @@ function init(el, options={}){
   if(typeof pos==="number"&&document.activeElement===el){const next=Math.min(value.length,pos);try{el.setSelectionRange(next,next)}catch{}}
  };
  const formatInput=()=>{
-  if(mode==="text"||mode==="email")return;
+  if(["text","email","password","url"].includes(mode))return;
   const raw=latin(el.value);
   if(mode==="nationalcode")setValue(digits(raw).slice(0,10));
   else if(mode==="mobile")setValue(digits(raw).slice(0,11));
   else if(mode==="integer"&&el.type!=="number")setValue(raw.replace(/[^\d-]/g,"").replace(/(?!^)-/g,""));
-  else if(mode==="decimal"&&el.type!=="number")setValue(raw.replace(/[٫/]/g,".").replace(/[^\d.-]/g,"").replace(/(?!^)-/g,"").replace(/(\..*)\./g,"$1"));
+  else if(["decimal","phone"].includes(mode)&&el.type!=="number")setValue(mode==="phone"?digits(raw).slice(0,11):raw.replace(/[٫/]/g,".").replace(/[^\d.-]/g,"").replace(/(?!^)-/g,"").replace(/(\..*)\./g,"$1"));
   else if(mode==="money")setValue(digits(raw).replace(/\B(?=(\d{3})+(?!\d))/g,","));
   else if(mode==="date"){const d=digits(raw).slice(0,8);setValue(d.length>6?d.slice(0,4)+"/"+d.slice(4,6)+"/"+d.slice(6):d.length>4?d.slice(0,4)+"/"+d.slice(4):d)}
   else if(mode==="time"){const d=digits(raw).slice(0,4);setValue(d.length>2?d.slice(0,2)+":"+d.slice(2):d)}
  };
- const refresh=()=>{host.classList.toggle("has-value",!!el.value&&!el.readOnly&&!el.disabled);clear.hidden=!el.value;clear.disabled=el.disabled||el.readOnly;if(add)add.disabled=el.disabled||el.readOnly||!el.value.trim();};
+ const refresh=()=>{host.classList.toggle("has-value",!!el.value&&!el.readOnly&&!el.disabled);if(clear){clear.hidden=!el.value||el.disabled;clear.disabled=el.disabled||el.readOnly}if(add)add.disabled=el.disabled||el.readOnly||!el.value.trim();if(action)action.disabled=el.disabled||el.readOnly;};
  const originalTitle=el.getAttribute("title");
  const stepMismatch=()=>{if(!["integer","decimal"].includes(mode))return false;const raw=el.getAttribute("step");const step=raw==="any"?0:Number(raw||(el.dataset.aryaOriginalType==="number"?"1":"0"));if(!(step>0))return false;const base=el.hasAttribute("min")?Number(el.getAttribute("min")):0;const value=Number(Core.normalizeDigits(el.value||"").replace(/,/g,""));const ratio=(value-base)/step;return Number.isFinite(ratio)&&Math.abs(ratio-Math.round(ratio))>1e-7};
  const validate=()=>{
@@ -52,6 +59,7 @@ function init(el, options={}){
   if(el.required&&!v)error="این فیلد الزامی است";
   else if(mode==="nationalcode"&&v&&!validNationalCode(v))error="کد ملی نادرست است";
   else if(mode==="mobile"&&v&&!/^09\d{9}$/.test(v))error="شماره موبایل نادرست است";
+  else if(mode==="phone"&&v&&!/^0\d{9,10}$/.test(v))error="شماره تلفن نادرست است";
   else if(mode==="integer"&&v&&!/^-?\d+$/.test(v))error="عدد صحیح نادرست است";
   else if(mode==="decimal"&&v&&!/^-?\d+(?:[.,]\d+)?$/.test(v))error="عدد اعشاری نادرست است";
   else if(mode==="money"&&v&&!/^[\d,]+$/.test(v))error="مبلغ نادرست است";
@@ -61,6 +69,7 @@ function init(el, options={}){
   else if(mode==="date"&&v&&!jalaliDateIsValid(v))error="تاریخ شمسی نادرست است";
   else if(mode==="time"&&v&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(v))error="ساعت نادرست است";
   else if((mode==="email"||el.type==="email")&&v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))error="ایمیل نادرست است";
+  else if(mode==="url"&&v&&!/^(https?:\/\/)?[\w.-]+\.[A-Za-z]{2,}([/?#].*)?$/.test(v))error="نشانی اینترنتی نادرست است";
   host.classList.toggle("arya-invalid",!!error);message.textContent=error;el.setAttribute("aria-invalid",String(!!error));el.setCustomValidity(error);
   if(error)el.title=error;else if(originalTitle!==null)el.title=originalTitle;else el.removeAttribute("title");
   return !error;
@@ -69,11 +78,12 @@ function init(el, options={}){
  listen(el,"change",()=>{refresh();validate()});
  listen(el,"blur",()=>{if(mode==="money"&&el.value)el.value=digits(el.value).replace(/\B(?=(\d{3})+(?!\d))/g,",");validate();el.value=displayDigits(el.value);refresh()});listen(el,"focus",()=>{el.value=latin(el.value);refresh()});
  listen(el,"focus",refresh);
- listen(clear,"click",()=>{el.value="";dispatch(el,"input");dispatch(el,"change");validate();el.focus();refresh()});
+ if(clear)listen(clear,"click",()=>{el.value="";dispatch(el,"input");dispatch(el,"change");validate();el.focus();refresh()});
+ if(action)listen(action,"click",()=>{const detail={kind:actionKind,value:el.value,control:el};el.dispatchEvent(new CustomEvent("arya:action-button",{bubbles:true,detail}));if(actionKind==="add")el.dispatchEvent(new CustomEvent("arya:add",{bubbles:true,detail}))});
  formatInput();
  el.value=displayDigits(el.value);
  refresh();
- const instance={get(){return mode==="text"?el.value:latin(el.value);},set(value){el.value=mode==="text"?String(value??""):latin(String(value??""));formatInput();el.value=displayDigits(el.value);refresh();validate();dispatch(el,"input");dispatch(el,"change");return latin(el.value);},setDigitMode(value){if(value!=="fa"&&value!=="en")throw TypeError("digitMode must be fa or en");el.dataset.aryaDigitMode=value;el.value=displayDigits(latin(el.value));return value;},destroy(){destroyed.add(el);controller.abort();host.replaceWith(el);message.remove();for(const n of [...el.getAttributeNames()])el.removeAttribute(n);for(const [n,v] of originalAttributes)el.setAttribute(n,v);instances.delete(el);}};
+ const instance={get inputKind(){return requestedKind;},get actionButtonKind(){return actionKind;},get showActionButton(){return showActionButton;},get showClearButton(){return showClearButton;},get(){return mode==="text"?el.value:latin(el.value);},set(value){el.value=mode==="text"?String(value??""):latin(String(value??""));formatInput();el.value=displayDigits(el.value);refresh();validate();dispatch(el,"input");dispatch(el,"change");return latin(el.value);},setDigitMode(value){if(value!=="fa"&&value!=="en")throw TypeError("digitMode must be fa or en");el.dataset.aryaDigitMode=value;el.value=displayDigits(latin(el.value));return value;},destroy(){destroyed.add(el);controller.abort();host.replaceWith(el);message.remove();for(const n of [...el.getAttributeNames()])el.removeAttribute(n);for(const [n,v] of originalAttributes)el.setAttribute(n,v);instances.delete(el);}};
  instances.set(el,instance);return instance;
 }
 function get(el){return instances.get(el)?.get()??(el?el.value:undefined)}function set(el,value){const x=instances.get(el);if(x)return x.set(value);if(el)el.value=String(value??"");return el?.value}function destroy(el){instances.get(el)?.destroy()}window.AryaControls=window.AryaControls||{};window.AryaControls.text=Object.freeze({init,get,set,destroy});const selector='input:not([data-arya-modern]):not([data-arya-internal]),textarea:not([data-arya-modern]):not([data-arya-internal])';function scan(root=document){if(root.matches?.(selector)&&!destroyed.has(root))init(root);root.querySelectorAll?.(selector).forEach(el=>{if(!destroyed.has(el))init(el)})}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(),{once:true});else scan();new MutationObserver(rs=>rs.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1)scan(n)}))).observe(document.documentElement,{childList:true,subtree:true})})();

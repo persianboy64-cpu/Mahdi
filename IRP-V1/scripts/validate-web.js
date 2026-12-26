@@ -27,6 +27,7 @@ const pwaRegistrationCode = readAsset('js/arya-pwa-registration.js');
 const reportChartBridgeCode = readAsset('js/arya-report-chart-bridge.js');
 const listManagerCode = readAsset('js/arya-list-manager.js');
 const chartBuilderCode = readAsset('js/arya-chart-builder.js');
+const chartBuilderCss = readAsset('css/arya-chart-builder.css');
 const desktopDialogCode = readAsset('js/arya-desktop-dialog.js');
 const onlineSetupCode = readAsset('js/arya-online-setup.js');
 const updateManagerCode = readAsset('js/arya-update-manager.js');
@@ -88,7 +89,7 @@ assert.ok(!html.includes('id="scaleCodeSlicer" data-arya-list="devices"'), 'Scal
 assert.ok(listManagerCode.includes("key.startsWith('base-categories')||key==='fuel-types'"), 'Remove must cover both base category aliases.');
 assert.ok(html.includes('/js/arya-module-loader.js'), 'Modern Controls 2 must be loaded through the shared module loader.');
 const pageModules = [
-  { page: 'chart-builder.html', js: 'js/arya-chart-builder.js?v=1.0.0', css: 'css/arya-chart-builder.css?v=1.0.0' },
+  { page: 'chart-builder.html', js: 'js/arya-chart-builder.js?v=1.0.0', css: 'css/arya-chart-builder.css?v=1.0.1' },
   { page: 'desktop-dialog.html', js: 'js/arya-desktop-dialog.js?v=1.0.0', css: 'css/arya-desktop-dialog.css?v=1.0.0' },
   { page: 'online-setup.html', js: 'js/arya-online-setup.js?v=1.0.0', css: 'css/arya-online-setup.css?v=1.0.0' },
   { page: 'update-manager.html', js: 'js/arya-update-manager.js?v=1.0.0', css: 'css/arya-update-manager.css?v=1.0.0' }
@@ -168,10 +169,10 @@ assert.doesNotMatch(chartEngineCode,/style="fill:#fff"/, 'Chart labels must inhe
 assert.ok(chartEngineCode.includes('data-gauge-gradient-segment') && chartEngineCode.includes('gaugeGradientColor') && chartEngineCode.includes('segments=120'), 'Gauge must use one continuous angle-mapped green-to-red gradient.');
 assert.ok(chartEngineCode.includes("const systemScheme=window.matchMedia?.('(prefers-color-scheme: dark)')") && chartEngineCode.includes("attributeFilter:['data-theme','data-skin']"), 'Charts must refresh on live theme, skin and OS color-scheme changes.');
 assert.ok(chartEngineCode.includes("gradient:true") && chartEngineCode.includes("check('gradient'"), 'Shared chart engine must expose gradient settings for every chart.');
-assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v82'/, 'PWA shell cache must be refreshed for central module loading.');
+assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v83'/, 'PWA shell cache must be refreshed for central module loading.');
 assert.ok(serviceWorkerCode.includes('await cache.addAll(moduleAssets)'), 'PWA activation must not succeed unless all manifest-controlled assets are cached.');
 assert.ok(serviceWorkerCode.includes("url.pathname === '/modules/manifest.json'") && serviceWorkerCode.includes("fetch(request, { cache: 'no-store' })"), 'PWA must refresh the shared module manifest on each online load and retain an offline fallback.');
-for (const asset of ['/chart-builder.html', '/modules/manifest.json?v=1.0.19', '/js/arya-module-loader.js?v=1.0.1', '/js/arya-chart-engine.js?v=1.4.2', '/css/arya-app.css?v=1.0.2', '/css/arya-app-overrides.css?v=1.0.3', '/js/arya-app-core.js?v=1.0.4', '/js/arya-api-runtime.js?v=1.0.0', '/js/arya-auth-settings.js?v=1.0.0', '/js/arya-load-planning.js?v=1.0.6', '/js/arya-users-dashboard.js?v=1.3.2', '/js/arya-operations.js?v=1.0.2', '/js/arya-reference-reports-import.js?v=1.0.0', '/js/arya-pwa-registration.js?v=1.0.0', '/js/arya-report-chart-bridge.js?v=1.0.0', '/js/arya-list-manager.js?v=1.0.0', '/js/arya-chart-builder.js?v=1.0.0', '/css/arya-chart-builder.css?v=1.0.0', '/js/arya-desktop-dialog.js?v=1.0.0', '/css/arya-desktop-dialog.css?v=1.0.0', '/js/arya-online-setup.js?v=1.0.0', '/css/arya-online-setup.css?v=1.0.0', '/js/arya-update-manager.js?v=1.0.0', '/css/arya-update-manager.css?v=1.0.0']) assert.ok(serviceWorkerCode.includes(asset), `PWA shell must cache ${asset} for offline use.`);
+for (const asset of ['/chart-builder.html', '/modules/manifest.json?v=1.0.19', '/js/arya-module-loader.js?v=1.0.1', '/js/arya-chart-engine.js?v=1.4.2', '/css/arya-app.css?v=1.0.2', '/css/arya-app-overrides.css?v=1.0.3', '/js/arya-app-core.js?v=1.0.4', '/js/arya-api-runtime.js?v=1.0.0', '/js/arya-auth-settings.js?v=1.0.0', '/js/arya-load-planning.js?v=1.0.6', '/js/arya-users-dashboard.js?v=1.3.2', '/js/arya-operations.js?v=1.0.2', '/js/arya-reference-reports-import.js?v=1.0.0', '/js/arya-pwa-registration.js?v=1.0.0', '/js/arya-report-chart-bridge.js?v=1.0.0', '/js/arya-list-manager.js?v=1.0.0', '/js/arya-chart-builder.js?v=1.0.0', '/css/arya-chart-builder.css?v=1.0.1', '/js/arya-desktop-dialog.js?v=1.0.0', '/css/arya-desktop-dialog.css?v=1.0.0', '/js/arya-online-setup.js?v=1.0.0', '/css/arya-online-setup.css?v=1.0.0', '/js/arya-update-manager.js?v=1.0.0', '/css/arya-update-manager.css?v=1.0.0']) assert.ok(serviceWorkerCode.includes(asset), `PWA shell must cache ${asset} for offline use.`);
 new Function(loadPlanningCode);
 
 assert.ok(html.includes('id="monthlyLoadTargetsPanel"') && html.includes('id="loadTargetRows"'), 'Monthly load targets settings UI is missing.');
@@ -338,6 +339,8 @@ assert.equal(chartScripts.filter(match => match[1].trim()).length, 0, 'Chart bui
 assert.ok(chartBuilder.includes('/js/arya-module-loader.js'), 'Chart builder must load Modern Controls 2 through the central module loader.');
 assert.doesNotMatch(chartBuilder, /\/js\/modern-controls\.js\?v=/, 'Chart builder must not load legacy controls.');
 assert.ok(chartBuilderCode.includes('arya-chart-data'), 'Chart builder must accept report data from Arya.');
+assert.ok(chartBuilderCss.includes('--bg:var(--arya-control-soft)') && chartBuilderCss.includes('--card:var(--arya-control-bg)') && chartBuilderCss.includes('--ink:var(--arya-control-ink)') && chartBuilderCss.includes('--line:var(--arya-control-border)'), 'Chart builder surfaces and text must use shared control theme tokens.');
+assert.doesNotMatch(chartBuilderCss,/--(?:bg|card|ink|line):#[0-9a-f]{3,8}/i, 'Chart builder must not hardcode surface or text theme colors.');
 assert.match(clientCode, /function openAryaChartBuilder\s*\(/, 'Arya report-to-chart bridge is missing.');
 assert.match(clientCode, /const columns=\[0,1,2,3,7,8,9\]/, 'Monthly contractor report chart mapping is missing.');
 assert.ok(chartBuilderCode.includes("type:'bar'") && chartBuilderCode.includes("stacked:'ستونی انباشته'"), 'Column chart modes are incomplete.');

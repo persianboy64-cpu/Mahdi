@@ -1,6 +1,15 @@
-/* وضعیت: قرارداد InputKind و دکمه عملیاتی TextBox نهایی؛ تغییر بعدی فقط با تأیید مالک پروژه. */
+/* وضعیت: قرارداد InputKind شامل DateTime و دکمه عملیاتی TextBox نهایی؛ تغییر بعدی فقط با تأیید مالک پروژه. تاریخ: ۱۴۰۵/۱۰/۰۵ */
 /* وضعیت: ماژول مستقل TextBox آریا؛ API عمومی init/get/set/destroy و انتخاب مستقل ارقام فارسی/لاتین برای هر ورودی. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (function(){"use strict";const Core=window.AryaControlsCore;if(!Core)throw new Error("هسته مشترک کنترل‌های آریا بارگذاری نشده است.");const mark="data-arya-modern",textTypes=new Set(["text","number","email","tel","search","date","url","password"]),instances=new WeakMap(),destroyed=new WeakSet();const dispatch=(el,type)=>el.dispatchEvent(new Event(type,{bubbles:true}));function validNationalCode(value){const code=Core.normalizeDigits(value).replace(/\D/g,"");if(!/^\d{10}$/.test(code)||/^(\d)\1{9}$/.test(code))return false;let sum=0;for(let i=0;i<9;i++)sum+=Number(code[i])*(10-i);const r=sum%11;return Number(code[9])===(r<2?r:11-r)}function jalaliDateIsValid(value){const m=String(value||"").match(/^(1[34]\d{2})\/(\d{1,2})\/(\d{1,2})$/);if(!m)return false;const [y,mo,d]=m.slice(1).map(Number);if(mo<1||mo>12||d<1||d>(mo<=6?31:30))return false;try{const fmt=new Intl.DateTimeFormat("en-US-u-ca-persian",{year:"numeric",month:"numeric",day:"numeric"}),base=new Date(y+621,2,20,12);for(let n=-3;n<=3;n++){const date=new Date(base);date.setDate(date.getDate()+n);const p={};fmt.formatToParts(date).forEach(x=>p[x.type]=Number(x.value));if(p.year===y&&p.month===mo&&p.day===d)return true}}catch{}return false}
+function formatJalaliDateTime(value){
+ const d=Core.normalizeDigits(value).replace(/\D/g,"").slice(0,12);
+ let out=d.slice(0,4);
+ if(d.length>4)out+="/"+d.slice(4,6);
+ if(d.length>6)out+="/"+d.slice(6,8);
+ if(d.length>8)out+=" "+d.slice(8,10);
+ if(d.length>10)out+=":"+d.slice(10,12);
+ return out;
+}
 function init(el, options={}){
  destroyed.delete(el);
  if(instances.has(el))return instances.get(el);
@@ -19,6 +28,7 @@ function init(el, options={}){
  el.dataset.aryaResolvedMode=mode;
  if(mode==="integer"||mode==="nationalcode"||mode==="mobile")el.setAttribute("inputmode","numeric");
  else if(mode==="decimal"||mode==="money")el.setAttribute("inputmode","decimal");
+ else if(mode==="datetime")el.setAttribute("inputmode","numeric");
  else if(nativeType==="tel"||mode==="tel"||mode==="phone"||mode==="mobile")el.setAttribute("inputmode","tel");
  else if(nativeType==="search"||mode==="search")el.setAttribute("inputmode","search");
  else if(nativeType==="email"||mode==="email")el.setAttribute("inputmode","email");

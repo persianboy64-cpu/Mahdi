@@ -30,8 +30,6 @@ if (!worker.includes("const CACHE_NAME = '" + cacheName + "';")) throw new Error
 const manifestPath = '/modules/manifest.json';
 const manifestPattern = /\/modules\/manifest\.json(?:\?v=[^"'\s]+)?/g;
 const manifestUrl = manifestPath + '?v=' + moduleManifest.version;
-html = html.replace(manifestPattern, manifestUrl);
-worker = worker.replace(manifestPattern, manifestUrl);
 loader = loader.replace(manifestPattern, manifestUrl);
 const files = [[indexPath, html], [workerPath, worker], [loaderPath, loader]];
 const stale = files.filter(([file, content]) => fs.readFileSync(file, 'utf8') !== content).map(([file]) => path.relative(root, file));

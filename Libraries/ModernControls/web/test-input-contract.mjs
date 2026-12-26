@@ -1,0 +1,117 @@
+import { chromium } from "playwright";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+const pageErrors = [];
+page.on("pageerror", error => pageErrors.push(error.message));
+
+try {
+  const html = resolve("Libraries/ModernControls/web/test-input-contract.html");
+  await page.goto(pathToFileURL(html).href, { waitUntil: "load" });
+  await page.waitForFunction(() =>
+    window.ModernControls?.version === "2.4.0" &&
+    document.querySelector("#email")?.hasAttribute("data-mc-modern")
+  );
+
+  const results = await page.evaluate(async () => {
+    const passed = [];
+    const assert = (condition, message) => {
+      if (!condition) throw new Error(message);
+      passed.push(message);
+    };
+    const get = id => document.getElementById(id);
+    const inputEvent = el => el.dispatchEvent(new Event("input", { bubbles: true }));
+    const blur = el => el.dispatchEvent(new Event("blur", { bubbles: true }));
+    const delay = () => new Promise(resolve => setTimeout(resolve, 40));
+
+    const email = get("email");
+    email.value = "not-an-email"; inputEvent(email); blur(email);
+    assert(!email.checkValidity(), "Email kind rejects invalid addresses");
+    email.value = "user@example.com"; inputEvent(email); blur(email);
+    assert(email.checkValidity(), "Email kind accepts valid addresses");
+    assert(email.type === "email", "Email kind selects email input semantics");
+    assert(!email.closest(".mc-modern-input").querySelector(".mc-input-action"), "Hidden action button remains independent from Email kind");
+
+    const phone = get("phone");
+    phone.value = "123"; inputEvent(phone); blur(phone);
+    assert(!phone.checkValidity(), "Phone kind rejects invalid numbers");
+    phone.value = "02112345678"; inputEvent(phone); blur(phone);
+    assert(phone.checkValidity(), "Phone kind accepts valid landline numbers");
+
+    const mobile = get("mobile");
+    mobile.value = "09123456789"; inputEvent(mobile); blur(mobile);
+    assert(mobile.checkValidity(), "Mobile kind accepts valid mobile numbers");
+
+    const national = get("national");
+    national.value = "0010010009"; inputEvent(national); blur(national);
+    assert(national.checkValidity(), "NationalCode kind validates checksum");
+
+    const integer = get("integer");
+    integer.value = "12a3"; inputEvent(integer);
+    assert(integer.value === "123", "Integer kind filters non-numeric characters");
+
+    const number = get("number");
+    number.value = "12.5"; inputEvent(number); blur(number);
+    assert(number.checkValidity(), "Number kind accepts decimal values");
+
+    const money = get("money");
+    money.value = "1234567.89"; inputEvent(money); blur(money);
+    assert(money.checkValidity(), "Money kind accepts decimal monetary values");
+
+    const password = get("password");
+    assert(password.type === "password", "Password kind enables password masking");
+
+    const url = get("url");
+    url.value = "https://example.com"; inputEvent(url); blur(url);
+    assert(url.checkValidity(), "Url kind accepts a valid URL");
+
+    const date = get("date");
+    const dateTrigger = date.closest(".mc-modern-date")?.querySelector(".mc-date-trigger");
+    assert(!!dateTrigger && !dateTrigger.hidden, "DatePicker action is visible when explicitly enabled");
+    dateTrigger.click(); await delay();
+    assert(!!document.querySelector(".mc-date-popup") && !document.querySelector(".mc-date-popup").hidden, "DatePicker action opens the shared calendar popup");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+    const dateHidden = get("dateHidden");
+    const hiddenDateTrigger = dateHidden.closest(".mc-modern-date")?.querySelector(".mc-date-trigger");
+    assert(!!hiddenDateTrigger && hiddenDateTrigger.hidden, "DatePicker action can be hidden without changing Date input kind");
+    dateHidden.value = "1405/13/01"; blur(dateHidden);
+    assert(!dateHidden.checkValidity(), "Date validation remains active when its action button is hidden");
+
+    const actionOnlyEmail = get("actionOnlyEmail");
+    assert(actionOnlyEmail.type === "email", "DatePicker action does not overwrite Email input semantics");
+    actionOnlyEmail.value = "user@example.com"; blur(actionOnlyEmail);
+    assert(actionOnlyEmail.checkValidity(), "DatePicker action does not impose date validation on Email kind");
+    const actionOnlyTrigger = actionOnlyEmail.closest(".mc-modern-date")?.querySelector(".mc-date-trigger");
+    assert(!!actionOnlyTrigger && !actionOnlyTrigger.hidden, "DatePicker action works independently of Email kind");
+    actionOnlyTrigger.click(); await delay();
+    assert(!!document.querySelector(".mc-date-popup") && !document.querySelector(".mc-date-popup").hidden, "Action-only DatePicker opens without changing the input kind");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+    const time = get("time");
+    const timeTrigger = time.closest(".mc-modern-time")?.querySelector(".mc-time-trigger");
+    assert(!!timeTrigger && !timeTrigger.hidden, "TimePicker action is visible when explicitly enabled");
+    timeTrigger.click(); await delay();
+    assert(!!document.querySelector(".mc-time-panel") && !document.querySelector(".mc-time-panel").hidden, "TimePicker action opens its picker panel");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+    const custom = get("custom");
+    let actionKind = "";
+    custom.addEventListener("mc:action-button", event => actionKind = event.detail.kind);
+    custom.closest(".mc-modern-input").querySelector(".mc-input-action").click();
+    assert(actionKind === "custom", "Custom action dispatches a typed action event");
+
+    const noClear = get("noClear");
+    assert(!noClear.closest(".mc-modern-input").querySelector(".mc-clear"), "ShowClearButton false removes the clear action");
+
+    return passed;
+  });
+
+  if (pageErrors.length) throw new Error("Browser runtime errors: " + pageErrors.join(" | "));
+  console.log("ModernControls input contract: " + results.length + " assertions passed.");
+  for (const result of results) console.log("PASS " + result);
+} finally {
+  await browser.close();
+}

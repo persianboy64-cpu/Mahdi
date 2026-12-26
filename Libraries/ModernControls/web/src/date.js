@@ -86,11 +86,11 @@ modules.date=function(context){
   if(instances.has(input)||input.hasAttribute(mark))return;
   input.setAttribute(mark,"date");input.setAttribute("autocomplete","off");input.setAttribute("inputmode","numeric");input.setAttribute("placeholder",input.getAttribute("placeholder")||"۱۴۰۵/۰۱/۰۱");input.maxLength=10;
   const originalParent=input.parentElement,existingExternalButton=originalParent?.querySelector(".date-open-btn");let host=input.closest(".date-control");if(!host){host=document.createElement("span");host.className="date-control";input.parentNode.insertBefore(host,input);host.appendChild(input);if(existingExternalButton)host.appendChild(existingExternalButton)}Core.applyFieldContract(host,"date");
-  const message=attachMessage(host),clear=createClearButton("خالی کردن تاریخ","inline");host.appendChild(clear);
+  const message=attachMessage(host),clear=createClearButton("خالی کردن تاریخ","inline");
   const externalButton=host.querySelector(".date-open-btn");if(externalButton){Core.applyActionContract(externalButton,"popup-trigger");host.insertBefore(externalButton,input)}
   if(!externalButton)host.classList.add("mc-date-host");
   const ownButton=externalButton?null:makeButton("▦","mc-date-trigger","باز کردن تقویم شمسی");if(ownButton)Core.applyActionContract(ownButton,"popup-trigger");
-  if(ownButton){ownButton.disabled=input.disabled||input.readOnly;host.insertBefore(ownButton,input);}
+  const dateTrigger=externalButton||ownButton;if(dateTrigger)dateTrigger.disabled=input.disabled||input.readOnly;Core.createTextBoxField({field:host,input,action:dateTrigger,clear,kind:"date"});
   let popup=null,anchorIso=null,popupController=null;
   const hidden=()=>findHidden(input);
   const selectedIso=()=>adapter().parse(input.value)||hidden()?.value||null;

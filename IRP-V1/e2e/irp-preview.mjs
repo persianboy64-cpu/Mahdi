@@ -860,36 +860,41 @@ try {
     assert.deepEqual(raceStatuses, [201,409], 'Concurrent duplicate pella creation must produce one success and one conflict');
   });
 
-  await check('Registered buttons follow control tokens while app button classes keep their original appearance', async () => {
+  await check('Registered buttons follow control tokens while existing app buttons remain unchanged', async () => {
     await page.waitForFunction(()=>Array.from(document.styleSheets).some(sheet=>sheet.href?.includes('modern-controls-v2.css?v=2.0.15')),'Modern Controls 2 theme stylesheet must be loaded before button appearance checks.');
     const originalTheme=await page.evaluate(()=>document.documentElement.getAttribute('data-theme'));
-    const result=await page.evaluate(()=>{
+    const result=await page.evaluate(async()=>{
       const host=document.createElement('div');host.id='button-theme-probe-host';
-      const button=document.createElement('button');button.type='button';button.id='button-theme-probe';button.textContent='آزمون';host.appendChild(button);document.body.appendChild(host);
+      const button=document.createElement('button');button.type='button';button.id='button-theme-probe';button.textContent='آزمون';button.style.transition='none';host.appendChild(button);document.body.appendChild(host);
       window.AryaModernControls?.refresh?.(host);
-      const modes=['light','dark','contrast'].map(mode=>{
+      const modes=[];
+      for(const mode of ['light','dark','contrast']){
         document.documentElement.dataset.theme=mode;
-        const style=getComputedStyle(button),probe=document.createElement('span');probe.style.backgroundColor='var(--arya-control-bg)';probe.style.color='var(--arya-control-ink)';probe.style.borderColor='var(--arya-control-border)';document.body.appendChild(probe);const tokens=getComputedStyle(probe);const result={mode,bg:style.backgroundColor,ink:style.color,border:style.borderColor,radius:style.borderRadius,appearance:style.appearance,background:style.background,inline:button.style.cssText,buttonTokenBg:style.getPropertyValue('--arya-control-bg'),tokenBg:tokens.backgroundColor,tokenInk:tokens.color,tokenBorder:tokens.borderColor};probe.remove();return result;
-      });
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        const style=getComputedStyle(button),probe=document.createElement('span');
+        probe.style.backgroundColor='var(--arya-control-bg)';probe.style.color='var(--arya-control-ink)';probe.style.borderColor='var(--arya-control-border)';document.body.appendChild(probe);
+        const tokens=getComputedStyle(probe);
+        modes.push({mode,bg:style.backgroundColor,ink:style.color,border:style.borderColor,radius:style.borderRadius,tokenBg:tokens.backgroundColor,tokenInk:tokens.color,tokenBorder:tokens.borderColor});
+        probe.remove();
+      }
       const appButton=document.querySelector('button.btn');let appButtonStable=true,appButtonDiffs=[];
       if(appButton){
-        const clone=appButton.cloneNode(true);clone.classList.remove('arya-modern-button');clone.removeAttribute('data-arya-modern');clone.removeAttribute('data-arya-internal');clone.style.font='inherit';clone.style.transition='background-color .15s, border-color .15s, box-shadow .15s';clone.style.position='absolute';clone.style.visibility='hidden';document.body.appendChild(clone);
+        const clone=appButton.cloneNode(true);clone.removeAttribute('data-arya-modern');clone.removeAttribute('data-arya-internal');clone.style.position='absolute';clone.style.visibility='hidden';document.body.appendChild(clone);
         const keys=['backgroundColor','color','borderColor','borderWidth','borderStyle','borderRadius','padding','height','fontSize','fontFamily','fontWeight','lineHeight','boxShadow','cursor'];
         const a=getComputedStyle(appButton),b=getComputedStyle(clone);appButtonDiffs=keys.filter(key=>a[key]!==b[key]).map(key=>({key,app:a[key],baseline:b[key]}));appButtonStable=appButtonDiffs.length===0;clone.remove();
       }
-      const importantProbe=button.cloneNode(false);importantProbe.id='button-important-probe';importantProbe.style.setProperty('background-color','var(--arya-control-bg)','important');importantProbe.style.setProperty('border-color','var(--arya-control-border)','important');document.body.appendChild(importantProbe);const importantProbeResult={bg:getComputedStyle(importantProbe).backgroundColor,border:getComputedStyle(importantProbe).borderColor,appearance:getComputedStyle(importantProbe).appearance};importantProbe.remove();button.disabled=true;const disabled={opacity:getComputedStyle(button).opacity,cursor:getComputedStyle(button).cursor};
-      const matchingRules=[];
-      const inspectRules=(rules,href)=>{for(const rule of rules){if(rule.selectorText){try{if(button.matches(rule.selectorText)&&rule.style?.cssText)matchingRules.push({href,selector:rule.selectorText,css:rule.style.cssText})}catch{}}else if(rule.cssRules)inspectRules(rule.cssRules,href)}};
-      for(const sheet of document.styleSheets){try{inspectRules(sheet.cssRules,sheet.href||'inline')}catch{}}
-      host.remove();return {modes,appButtonStable,appButtonDiffs,disabled,probeClass:button.className,probeMarker:button.getAttribute('data-arya-modern'),importantProbeResult,stylesheets:[...document.styleSheets].map(sheet=>({href:sheet.href,media:sheet.media?.mediaText,disabled:sheet.disabled})),matchingRules};
+      button.disabled=true;const disabled={opacity:getComputedStyle(button).opacity,cursor:getComputedStyle(button).cursor};
+      const preservedButtons=[...document.querySelectorAll('button[class]:not([data-arya-internal])')].filter(el=>el.classList.contains('arya-modern-button')).length;
+      host.remove();return {modes,appButtonStable,appButtonDiffs,disabled,preservedButtons,probeClass:button.className,probeMarker:button.getAttribute('data-arya-modern')};
     });
     for(const mode of result.modes){
-      assert.equal(mode.bg,mode.tokenBg,mode.mode+' button background must use --arya-control-bg; probe='+JSON.stringify(result));
+      assert.equal(mode.bg,mode.tokenBg,mode.mode+' button background must use --arya-control-bg');
       assert.equal(mode.ink,mode.tokenInk,mode.mode+' button text must use --arya-control-ink');
       assert.equal(mode.border,mode.tokenBorder,mode.mode+' button border must use --arya-control-border');
       assert.equal(mode.radius,'8px','Registered button radius must be 8px');
     }
-    assert.equal(result.appButtonStable,true,'Existing .btn appearance must remain pixel-identical under the low-specificity button base');
+    assert.equal(result.appButtonStable,true,'Existing .btn appearance must remain pixel-identical.');
+    assert.equal(result.preservedButtons,0,'Existing classed app buttons must not receive the modern button class.');
     assert.equal(result.disabled.opacity,'0.5');assert.equal(result.disabled.cursor,'not-allowed');
     await page.evaluate(value=>{if(value===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',value)},originalTheme);
   });

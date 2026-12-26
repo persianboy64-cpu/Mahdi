@@ -11,8 +11,9 @@ assert.ok(scripts.length > 0, 'No script elements found in index.html.');
 
 const readAsset = name => fs.readFileSync(htmlPath.replace('index.html', name), 'utf8');
 const moduleManifest = JSON.parse(readAsset('modules/manifest.json'));
-assert.equal(moduleManifest.version, '1.0.32', 'Central module manifest cache version must match the loader query.');
-assert.ok(readAsset('js/arya-module-loader.js').includes('/modules/manifest.json?v=1.0.32'), 'Module loader must fetch the current manifest without stale cache reuse.');
+const assetVersions = JSON.parse(readAsset('asset-versions.json'));
+const moduleManifestUrl = '/modules/manifest.json?v=' + moduleManifest.version;
+assert.ok(readAsset('js/arya-module-loader.js').includes(moduleManifestUrl), 'Module loader must fetch the current manifest without stale cache reuse.');
 const moduleLoaderCode = readAsset('js/arya-module-loader.js');
 new Function(moduleLoaderCode);
 assert.ok(moduleLoaderCode.includes('XMLHttpRequest') && moduleLoaderCode.includes('document.write'), 'Central module loader must load shared assets from the manifest.');
@@ -77,7 +78,7 @@ const apiModulePaths = ['ApiServiceRegistration.cs', 'ApiMiddlewarePipeline.cs',
 const apiModuleCode = apiModulePaths.map(path => fs.readFileSync(htmlPath.replace('wwwroot/index.html', path), 'utf8')).join('\n');
 const apiCode = fs.readFileSync(apiPath, 'utf8') + '\n' + apiModuleCode;
 assert.ok(html.includes('/js/arya-module-loader.js'), 'The application must load the central module loader.');
-assert.ok(html.includes('/js/arya-users-dashboard.js?v=1.3.5'), 'The shared custom dialog theme bridge must be loaded.');
+assert.ok(html.includes('/js/arya-users-dashboard.js?v=' + assetVersions.assets['/js/arya-users-dashboard.js']), 'The shared custom dialog theme bridge must be loaded using the central asset version.');
 assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.1') && listManagerCode.includes('async edit(key,item,sourceElement)') && listManagerCode.includes('async remove(key,item,sourceElement)'), 'List manager must forward the invoking control to custom dialogs.');
 assert.doesNotMatch(html, /modern-controls-v2\.(?:js|css)\?v=/, 'The application must not hardcode Modern Controls 2 asset versions.');
 assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.3.8'), 'The central manifest must define the current Modern Controls 2 script version.');
@@ -175,7 +176,7 @@ assert.match(coreCss, /\.arya-clear\{[^}]*position:static[^}]*flex:0 0 30px/, 'S
 assert.match(controlsCss, /\.arya-clear\[data-arya-clear-placement="overlay-left"\]\{position:absolute/, 'Only the explicit date placement may overlay its control.');
 assert.doesNotMatch(chartEngineCode, /\.arya-modern-field \.arya-clear|\.arya-modern-field input|\.arya-combo-input\{/, 'Chart engine must not style Modern Controls internals.');
 const serviceWorkerCode = fs.readFileSync(serviceWorkerPath, 'utf8');
-assert.ok(html.includes('/js/arya-app-core.js?v=1.0.4') && serviceWorkerCode.includes('/js/arya-app-core.js?v=1.0.4'), 'The app core asset version loaded by index.html must match the service worker cache.');
+assert.ok(html.includes('/js/arya-app-core.js?v=' + assetVersions.assets['/js/arya-app-core.js']) && serviceWorkerCode.includes('/js/arya-app-core.js?v=' + assetVersions.assets['/js/arya-app-core.js']), 'The app core asset version loaded by index.html must match the central asset manifest and service worker cache.');
 assert.ok(moduleManifest.modules.modernControls.comboScript.includes('v=1.0.6') && moduleManifest.modules.modernControls.listScript.includes('v=1.0.5'), 'Updated Combo and ListBox modules must use refreshed asset versions.');
 new Function(chartEngineCode);
 assert.ok(fs.readFileSync(htmlPath.replace('index.html', 'chart-builder.html'), 'utf8').includes('/js/arya-chart-engine.js?v=1.4.2'), 'Shared chart engine must be loaded by the chart builder.');
@@ -186,10 +187,11 @@ assert.doesNotMatch(chartEngineCode,/style="fill:#fff"/, 'Chart labels must inhe
 assert.ok(chartEngineCode.includes('data-gauge-gradient-segment') && chartEngineCode.includes('gaugeGradientColor') && chartEngineCode.includes('segments=120'), 'Gauge must use one continuous angle-mapped green-to-red gradient.');
 assert.ok(chartEngineCode.includes("const systemScheme=window.matchMedia?.('(prefers-color-scheme: dark)')") && chartEngineCode.includes("attributeFilter:['data-theme','data-skin']"), 'Charts must refresh on live theme, skin and OS color-scheme changes.');
 assert.ok(chartEngineCode.includes("gradient:true") && chartEngineCode.includes("check('gradient'"), 'Shared chart engine must expose gradient settings for every chart.');
-assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v97'/, 'PWA shell cache must be refreshed for the button module.');
+assert.ok(serviceWorkerCode.includes("const CACHE_NAME = 'arya-shell-v" + assetVersions.shellCacheVersion + "';"), 'PWA shell cache name must match the central asset manifest.');
 assert.ok(serviceWorkerCode.includes('await cache.addAll(moduleAssets)'), 'PWA activation must not succeed unless all manifest-controlled assets are cached.');
 assert.ok(serviceWorkerCode.includes("url.pathname === '/modules/manifest.json'") && serviceWorkerCode.includes("fetch(request, { cache: 'no-store' })"), 'PWA must refresh the shared module manifest on each online load and retain an offline fallback.');
-for (const asset of ['/chart-builder.html', '/modules/manifest.json?v=1.0.32', '/js/arya-module-loader.js?v=1.0.11', '/js/arya-chart-engine.js?v=1.4.2', '/css/arya-app.css?v=1.0.2', '/css/arya-app-overrides.css?v=1.0.3', '/js/arya-app-core.js?v=1.0.4', '/js/arya-api-runtime.js?v=1.0.0', '/js/arya-auth-settings.js?v=1.0.0', '/js/arya-load-planning.js?v=1.0.6', '/js/arya-users-dashboard.js?v=1.3.4', '/js/arya-operations.js?v=1.0.2', '/js/arya-reference-reports-import.js?v=1.0.0', '/js/arya-pwa-registration.js?v=1.0.0', '/js/arya-report-chart-bridge.js?v=1.0.0', '/js/arya-list-manager.js?v=1.0.1', '/js/arya-chart-builder.js?v=1.0.0', '/css/arya-chart-builder.css?v=1.0.1', '/js/arya-desktop-dialog.js?v=1.0.0', '/css/arya-desktop-dialog.css?v=1.0.0', '/js/arya-online-setup.js?v=1.0.0', '/css/arya-online-setup.css?v=1.0.0', '/js/arya-update-manager.js?v=1.0.0', '/css/arya-update-manager.css?v=1.0.0']) assert.ok(serviceWorkerCode.includes(asset), `PWA shell must cache ${asset} for offline use.`);
+for (const [asset, version] of Object.entries(assetVersions.assets)) assert.ok(serviceWorkerCode.includes(asset + '?v=' + version), `PWA shell must cache centrally versioned asset ${asset}.`);
+assert.ok(serviceWorkerCode.includes(moduleManifestUrl), 'PWA shell must cache the current shared module manifest.');
 new Function(loadPlanningCode);
 
 assert.ok(html.includes('id="monthlyLoadTargetsPanel"') && html.includes('id="loadTargetRows"'), 'Monthly load targets settings UI is missing.');

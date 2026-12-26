@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>آزمون جامع کتابخانه ModernControls</title>
+<link rel="stylesheet" href="./modern-controls.css">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;font-family:Tahoma,"Segoe UI",sans-serif;background:#f5f7fa;color:#202939}
+main{max-width:1180px;margin:auto}
+h1{font-size:22px;margin:0 0 8px}
+h2{font-size:16px;margin:0 0 14px}
+p{font-size:13px;line-height:1.9;color:#667085}
+.panel{background:#fff;border:1px solid #e4e7ec;border-radius:12px;padding:18px;margin:16px 0}
+.samples{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.sample{min-width:0;padding:12px;border:1px solid #eaecf0;border-radius:9px}
+.sample>label:first-child{display:block;font-weight:700;font-size:13px;margin-bottom:9px}
+.sample select,.sample input:not([type=checkbox]):not([type=radio]),.sample button{max-width:100%;font:inherit}
+.sample select,.sample input[type=text],.sample input[type=time]{width:100%;min-height:38px}
+.choice{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px}
+#test-status{padding:12px;border-radius:8px;background:#eff8ff;color:#175cd3;line-height:1.9;font-size:13px}
+#test-status.ok{background:#ecfdf3;color:#027a48}
+#test-status.warn{background:#fffaeb;color:#b54708}
+#grid-host{min-width:0}
+.small{font-size:12px;color:#667085}
+</style>
+<script defer src="./modern-controls.js"></script>
+</head>
+<body>
+<main>
+<header>
+<h1>آزمون جامع کنترل‌های سفارشی ModernControls</h1>
+<p>این صفحه برای بررسی یکپارچگی کنترل‌ها و DataGrid در هسته اصلی کتابخانه است. فقط دو فایل اصلی کتابخانه بارگذاری می‌شوند؛ DataGrid فایل جداگانه‌ای ندارد.</p>
+</header>
+
+<section class="panel">
+<h2>۱) کنترل‌های فرم</h2>
+<div class="samples">
+<div class="sample"><label for="test-combo">ComboBox</label><select id="test-combo"><option value="">انتخاب کنید</option><option>لودر ۱۲</option><option>بیل مکانیکی</option><option>کامیون</option></select></div>
+<div class="sample"><label for="test-listbox">ListBox چندانتخابی</label><select id="test-listbox" multiple size="4"><option>فروردین</option><option>اردیبهشت</option><option>خرداد</option><option>تیر</option></select></div>
+<div class="sample"><label for="test-date">DatePicker شمسی</label><input id="test-date" class="date-display" type="text" inputmode="none" placeholder="انتخاب تاریخ" data-mc-digit-mode="fa"></div>
+<div class="sample"><label for="test-time">TimePicker</label><input id="test-time" type="time" step="1" data-mc-digit-mode="fa"></div>
+<div class="sample"><label for="test-button">Button</label><button id="test-button" type="button" class="mc-modern-button">دکمه آزمایشی</button><p class="small" id="button-result">هنوز کلیک نشده است.</p></div>
+<div class="sample"><label>Checkbox</label><label class="choice"><input id="test-checkbox" type="checkbox"> گزینه آزمایشی</label><p class="small" id="checkbox-result">وضعیت: خاموش</p></div>
+<div class="sample"><label>Radio</label><label class="choice"><input type="radio" name="test-radio" value="اول" checked> گزینه اول</label><label class="choice"><input type="radio" name="test-radio" value="دوم"> گزینه دوم</label><p class="small" id="radio-result">گزینه اول</p></div>
+<div class="sample"><label for="test-file">FilePicker</label><input id="test-file" type="file"><p class="small" id="file-result">فایلی انتخاب نشده است.</p></div>
+</div>
+</section>
+
+<section class="panel">
+<h2>۲) DataGrid یکپارچه با هسته</h2>
+<p>امکانات مورد آزمون: مرتب‌سازی، فیلتر ستون، فیلتر تاریخ، افزودن، ویرایش، حذف، جمع ستون و حالت تمام‌صفحه.</p>
+<div id="grid-host"></div>
+</section>
+
+<section class="panel">
+<h2>۳) نتیجه بررسی بارگذاری</h2>
+<div id="test-status">در حال بررسی ماژول‌ها…</div>
+</section>
+</main>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+$("test-button").addEventListener("click",()=>$("button-result").textContent="دکمه فعال است.");
+$("test-checkbox").addEventListener("change",e=>$("checkbox-result").textContent="وضعیت: "+(e.target.checked?"روشن":"خاموش"));
+document.querySelectorAll('input[name="test-radio"]').forEach(x=>x.addEventListener("change",e=>$("radio-result").textContent=e.target.value));
+$("test-file").addEventListener("change",e=>$("file-result").textContent=e.target.files?.[0]?.name||"فایلی انتخاب نشده است.");
+
+const rows=[
+ {id:1,date:"۱۴۰۵/۰۱/۰۵",device:"لودر ۱۲",work:"بارگیری",hours:8,amount:1250000},
+ {id:2,date:"۱۴۰۵/۰۱/۱۲",device:"بیل مکانیکی",work:"استخراج",hours:7.5,amount:980000},
+ {id:3,date:"۱۴۰۵/۰۲/۰۳",device:"کامیون ۲۱",work:"حمل",hours:9,amount:1430000},
+ {id:4,date:"۱۴۰۵/۰۲/۱۷",device:"لودر ۱۲",work:"بارگیری",hours:6,amount:850000}
+];
+const columns=[
+ {key:"date",title:"تاریخ",type:"date",required:true},
+ {key:"device",title:"دستگاه",required:true},
+ {key:"work",title:"نوع کار"},
+ {key:"hours",title:"ساعت",type:"number",sum:true},
+ {key:"amount",title:"مبلغ",type:"number",sum:true}
+];
+let gridError="";
+try{
+ if(!window.ModernControls?.datagrid?.init)throw new Error("API مربوط به DataGrid در هسته پیدا نشد.");
+ window.ModernControls.datagrid.init($("grid-host"),{columns,rows});
+}catch(e){gridError=e.message;}
+
+const required=["combo","listbox","date","time","button","checkbox","radio","file"];
+const loaded=window.ModernControls?.modules?.()||[];
+const missing=required.filter(x=>!loaded.includes(x));
+const status=$("test-status");
+if(gridError||missing.length){
+ status.className="warn";
+ status.textContent="نیازمند بررسی — "+[...missing.map(x=>"ماژول "+x),gridError].filter(Boolean).join("؛ ");
+}else{
+ status.className="ok";
+ status.textContent="موفق — همه ۸ ماژول فرم بارگذاری شدند و API مربوط به DataGrid نیز در هسته اصلی در دسترس است. نسخه کتابخانه: "+(window.ModernControls.version||"نامشخص");
+}
+})();
+</script>
+</body>
+</html>

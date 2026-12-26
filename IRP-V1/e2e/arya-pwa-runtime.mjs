@@ -113,6 +113,12 @@ try {
   });
   assert.equal(offlineAsset.ok, true, "Cached control asset must load while offline");
   assert.equal(offlineAsset.hasCore, true, "Offline control asset must contain the shared core");
+  const offlineDateTime = await page.evaluate(async () => {
+    const response = await fetch("/controls/text.js?v=1.0.2");
+    const body = await response.text();
+    return { ok: response.ok, hasDateTime: body.includes("formatJalaliDateTime") };
+  });
+  assert.equal(offlineDateTime.ok && offlineDateTime.hasDateTime, true, "DateTime TextBox module must remain available offline");
 
   await page.reload({ waitUntil: "domcontentloaded", timeout: 20000 });
   const offlineShell = await page.evaluate(() => ({

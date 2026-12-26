@@ -12,6 +12,16 @@ on:
       - "IRP-V1/scripts/sync-asset-versions.js"
       - "IRP-V1/src/IRP.Api/**"
       - ".github/workflows/irp-preview-e2e.yml"
+  pull_request:
+    branches: ["fix/modern-controls-regression-20261223"]
+    types: [opened, synchronize, reopened]
+    paths:
+      - "IRP-V1/e2e/**"
+      - "IRP-V1/controls/**"
+      - "IRP-V1/scripts/validate-web.js"
+      - "IRP-V1/scripts/sync-asset-versions.js"
+      - "IRP-V1/src/IRP.Api/**"
+      - ".github/workflows/irp-preview-e2e.yml"
   schedule:
     - cron: "23 2 * * *"
   workflow_dispatch:
@@ -43,7 +53,10 @@ jobs:
             if curl --fail --silent "$IRP_BASE_URL/health/ready" >/dev/null \
               && curl --fail --silent "$IRP_BASE_URL/index.html" | grep -q 'settings-card-copy' \
               && curl --fail --silent "$IRP_BASE_URL/api/operations/fuel" >/dev/null \
-              && curl --fail --silent "$IRP_BASE_URL/modules/manifest.json?v=1.0.32" | grep -Fq 'button.js?v=1.0.1' \
+              && curl --fail --silent "$IRP_BASE_URL/modules/manifest.json?v=1.0.33" | grep -Fq 'button.js?v=1.0.1' \
+              && curl --fail --silent "$IRP_BASE_URL/modules/manifest.json?v=1.0.33" | grep -Fq 'textbox.js?v=1.0.2' \
+              && curl --fail --silent "$IRP_BASE_URL/modules/manifest.json?v=1.0.33" | grep -Fq 'date.js?v=1.0.5' \
+              && curl --fail --silent "$IRP_BASE_URL/modules/manifest.json?v=1.0.33" | grep -Fq 'controls-extended.css?v=1.0.1' \
               && curl --fail --silent "$IRP_BASE_URL/css/modern-controls-v2.css?v=2.0.15" | grep -Fq ':where(button.arya-modern-button)' \
               && curl --fail --silent "$IRP_BASE_URL/css/modern-controls-v2.css?v=2.0.15" | grep -Fq 'appearance:none;-webkit-appearance:none' \
               && curl --fail --silent "$IRP_BASE_URL/controls/button.js?v=1.0.1" | grep -Fq 'button-preserved' \
@@ -84,16 +97,28 @@ jobs:
       - name: Run every E2E script from repository root
         shell: bash
         run: |
-          set -euo pipefail
+          set -uo pipefail
           mkdir -p artifacts
+          failed=0
           for test in IRP-V1/e2e/*.mjs; do
             echo "=== $test ==="
+            log="artifacts/$(basename "$test").log"
             if [[ "$test" == "IRP-V1/e2e/irp-preview.mjs" ]]; then
-              xvfb-run -a --server-args="-screen 0 1600x1200x24" node "$test" 2>&1 | tee artifacts/run.log
+              if ! xvfb-run -a --server-args="-screen 0 1600x1200x24" node "$test" 2>&1 | tee "$log"; then
+                echo "::error::E2E script failed: $test"
+                failed=1
+              fi
             else
-              node "$test"
+              if ! node "$test" 2>&1 | tee "$log"; then
+                echo "::error::E2E script failed: $test"
+                failed=1
+              fi
             fi
           done
+          if [[ "$failed" -ne 0 ]]; then
+            echo "::error::One or more E2E scripts failed; no assertions were skipped."
+            exit 1
+          fi
       - name: Upload screenshots, video, trace and logs
         if: always()
         uses: actions/upload-artifact@v4

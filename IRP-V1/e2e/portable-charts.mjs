@@ -9,8 +9,27 @@ const artifactDir='artifacts';mkdirSync(artifactDir,{recursive:true});
 const browser=await chromium.launch({headless:true});
 try{
   const page=await browser.newPage({viewport:{width:1280,height:900}});
+  const pageErrors=[];
+  const failedRequests=[];
+  page.on('pageerror',error=>pageErrors.push(error.stack||error.message));
+  page.on('requestfailed',request=>failedRequests.push(request.url()+': '+(request.failure()?.errorText||'request failed')));
   await page.goto(pathToFileURL(htmlPath).href);
-  await page.waitForFunction(()=>window.portableChartResults?.ready===true);
+  if(pageErrors.length||failedRequests.length){
+    throw new Error('Portable chart page failed before readiness. Page errors: '+pageErrors.join(' | ')+'; failed requests: '+failedRequests.join(' | '));
+  }
+  try {
+    await page.waitForFunction(()=>window.portableChartResults?.ready===true);
+  } catch(error) {
+    const state=await page.evaluate(()=>({
+      ready:window.portableChartResults?.ready===true,
+      engine:typeof window.AryaChartEngine,
+      protocol:location.protocol,
+      chartHosts:document.querySelectorAll('#charts .chart-host').length,
+      svgCount:document.querySelectorAll('svg').length,
+      bodyText:document.body.innerText.slice(0,1200)
+    }));
+    throw new Error('Portable chart readiness timed out. State: '+JSON.stringify(state)+'; page errors: '+pageErrors.join(' | ')+'; failed requests: '+failedRequests.join(' | '),{cause:error});
+  }
   const result=await page.evaluate(()=>window.portableChartResults);
   assert.equal(result.version,'1.4.2','Standalone chart engine version mismatch');
   assert.equal(result.fileProtocol,true,'Portable chart demo must run from local files');
@@ -26,6 +45,7 @@ try{
   assert.equal(result.settingsOpens,true,'Native chart settings must work without ModernControls globals');
   assert.equal(result.destroyed,true);
   assert.equal(result.afterDestroy,null);
+  const normalizeColor=value=>{const v=String(value).trim().toLowerCase(),h=/^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(v);if(h){const x=h[1].length===3?[...h[1]].map(ch=>ch+ch).join(''):h[1];return x.match(/../g).map(part=>parseInt(part,16)).join(',')}const m=/^rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(v);return m?[+m[1],+m[2],+m[3]].join(','):v};
   const contrastRatio=(a,b)=>{
     const rgb=value=>{const m=String(value).match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);if(m)return [+m[1],+m[2],+m[3]];const h=String(value).replace('#','');return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16));};
     const lum=value=>{const channels=rgb(value).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*channels[0]+.7152*channels[1]+.0722*channels[2]};
@@ -38,7 +58,7 @@ try{
       const host=document.querySelector('#theme-chart'),svg=host?.querySelector('svg');
       if(!svg)return false;
       const probe=document.createElement('span');probe.style.backgroundColor='var(--arya-control-bg)';probe.style.color='var(--arya-control-ink)';host.appendChild(probe);
-      const expected=getComputedStyle(probe).color,actual=svg.getAttribute('fill');probe.remove();return actual===expected;
+      const expected=getComputedStyle(probe).color,actual=svg.getAttribute('fill');probe.remove();const norm=value=>{const v=String(value).trim().toLowerCase(),h=/^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(v);if(h){const x=h[1].length===3?[...h[1]].map(ch=>ch+ch).join(''):h[1];return x.match(/../g).map(part=>parseInt(part,16)).join(',')}const m=/^rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(v);return m?[+m[1],+m[2],+m[3]].join(','):v};return norm(actual)===norm(expected);
     });
     const colors=await page.evaluate(()=>{
       const host=document.querySelector('#theme-chart'),svg=host.querySelector('svg');
@@ -46,9 +66,9 @@ try{
       const expectedBg=getComputedStyle(probe).backgroundColor,expectedInk=getComputedStyle(probe).color;probe.remove();
       return {bg:expectedBg,ink:expectedInk,hostBg:getComputedStyle(host).backgroundColor,svgBg:svg.querySelector('rect').getAttribute('fill'),svgInk:svg.getAttribute('fill')};
     });
-    assert.equal(colors.svgBg,colors.bg,mode+' chart background must follow --arya-control-bg');
-    assert.equal(colors.svgInk,colors.ink,mode+' chart text/axis/legend must follow --arya-control-ink');
-    assert.equal(colors.hostBg,colors.bg,mode+' chart card must follow --arya-control-bg');
+    assert.equal(normalizeColor(colors.svgBg),normalizeColor(colors.bg),mode+' chart background must follow --arya-control-bg');
+    assert.equal(normalizeColor(colors.svgInk),normalizeColor(colors.ink),mode+' chart text/axis/legend must follow --arya-control-ink');
+    assert.equal(normalizeColor(colors.hostBg),normalizeColor(colors.bg),mode+' chart card must follow --arya-control-bg');
     assert.ok(contrastRatio(colors.bg,colors.ink)>=4.5,mode+' chart text contrast must be at least 4.5:1');
   const buttonColors=await page.locator('#theme-button').evaluate(el=>{
     const probe=document.createElement('span');probe.style.backgroundColor='var(--arya-control-bg)';probe.style.color='var(--arya-control-ink)';probe.style.borderColor='var(--arya-control-border)';document.body.appendChild(probe);
@@ -59,6 +79,8 @@ try{
   assert.equal(buttonColors.border,buttonColors.tokenBorder,mode+' registered button border must use control tokens');
   assert.equal(buttonColors.radius,'8px','Registered button radius must be 8px');
     await page.locator('#theme-button').hover();
+    // Wait for the 150ms custom-button hover transition before reading computed styles.
+    await page.waitForFunction(()=>{const el=document.querySelector('#theme-button');const probe=document.createElement('span');probe.style.backgroundColor='var(--arya-control-soft)';document.body.appendChild(probe);const expected=getComputedStyle(probe).backgroundColor;probe.remove();return !!el&&getComputedStyle(el).backgroundColor===expected;},null,{timeout:1000});
   const buttonHover=await page.locator('#theme-button').evaluate(el=>{const probe=document.createElement('span');probe.style.backgroundColor='var(--arya-control-soft)';document.body.appendChild(probe);const expected=getComputedStyle(probe).backgroundColor,actual=getComputedStyle(el).backgroundColor;probe.remove();return {expected,actual}});
   assert.equal(buttonHover.actual,buttonHover.expected,mode+' button hover must follow --arya-control-soft');
   await page.keyboard.press('Tab');
@@ -107,8 +129,8 @@ try{
     const bg=getComputedStyle(probe).backgroundColor,ink=getComputedStyle(probe).color;probe.remove();
     return {bg,ink,svgBg:svg.querySelector('rect').getAttribute('fill'),svgInk:svg.getAttribute('fill')};
   });
-  assert.equal(osDark.svgBg,osDark.bg,'System dark mode without data-theme must re-render chart background');
-  assert.equal(osDark.svgInk,osDark.ink,'System dark mode without data-theme must re-render chart text');
+  assert.equal(normalizeColor(osDark.svgBg),normalizeColor(osDark.bg),'System dark mode without data-theme must re-render chart background');
+  assert.equal(normalizeColor(osDark.svgInk),normalizeColor(osDark.ink),'System dark mode without data-theme must re-render chart text');
   const osDarkButton=await page.locator('#theme-button').evaluate(el=>{const probe=document.createElement('span');probe.style.backgroundColor='var(--arya-control-bg)';probe.style.color='var(--arya-control-ink)';document.body.appendChild(probe);const tokens=getComputedStyle(probe),style=getComputedStyle(el);const result={bg:style.backgroundColor,ink:style.color,expectedBg:tokens.backgroundColor,expectedInk:tokens.color,hasTheme:document.documentElement.hasAttribute('data-theme')};probe.remove();return result});
   assert.equal(osDarkButton.hasTheme,false,'System color-scheme test must run without data-theme');
   assert.equal(osDarkButton.bg,osDarkButton.expectedBg,'Button must follow prefers-color-scheme without data-theme');
@@ -118,12 +140,14 @@ try{
   await page.waitForFunction(svg=>!svg.isConnected,previousSvg);await previousSvg.dispose();
   await page.emulateMedia({colorScheme:'light'});await page.waitForTimeout(80);
   await page.evaluate(()=>document.documentElement.dataset.theme='dark');await page.waitForTimeout(80);
-  const themeExport=await page.locator('#theme-chart svg').evaluate(svg=>new XMLSerializer().serializeToString(svg));
+  const themeExport=await page.locator('#theme-chart svg').evaluate(svg=>({serialized:new XMLSerializer().serializeToString(svg),bg:svg.querySelector('rect').getAttribute('fill'),ink:svg.getAttribute('fill')}));
   const themeExportTokens=await page.evaluate(()=>{
     const host=document.querySelector('#theme-chart'),probe=document.createElement('span');probe.style.backgroundColor='var(--arya-control-bg)';probe.style.color='var(--arya-control-ink)';host.appendChild(probe);
     const values={bg:getComputedStyle(probe).backgroundColor,ink:getComputedStyle(probe).color};probe.remove();return values;
   });
-  assert.ok(themeExport.includes(themeExportTokens.bg)&&themeExport.includes(themeExportTokens.ink),'SVG export must preserve the active theme background and text colors.');
+  assert.equal(normalizeColor(themeExport.bg),normalizeColor(themeExportTokens.bg),'SVG export must preserve the active theme background.');
+  assert.equal(normalizeColor(themeExport.ink),normalizeColor(themeExportTokens.ink),'SVG export must preserve the active theme text color.');
+  assert.ok(themeExport.serialized.includes(themeExport.bg)&&themeExport.serialized.includes(themeExport.ink),'SVG serialization must retain the rendered theme colors.');
   const customColors={bg:'#123456',fg:'#ffffff',grid:'#abcdef'};
   await page.evaluate(colors=>window.AryaChartEngine.set(document.querySelector('#theme-chart'),{...colors,customSurface:true}),customColors);
   await page.evaluate(()=>document.documentElement.dataset.theme='light');await page.waitForTimeout(80);

@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>آزمون مستقل موتور نمودار آریا</title>
   <link rel="stylesheet" href="../src/IRP.Api/wwwroot/controls/controls.css">
+  <link rel="stylesheet" href="../src/IRP.Api/wwwroot/lib/modern-controls/modern-controls.css">
   <link rel="stylesheet" href="../src/IRP.Api/wwwroot/css/modern-controls-v2.css?v=2.0.15">
   <style>
     /* وضعیت: پوسته خصمانه برای آزمون استقلال نمودارها از CSS میزبان؛ فقط همین صفحه آزمایشی است. */
     *{box-sizing:border-box}
-    body{margin:0;padding:16px;font-family:Tahoma,Arial,sans-serif;direction:rtl;background:var(--arya-control-soft);color:var(--arya-control-ink)}
+    body{margin:0;padding:16px;font-family:Tahoma,Arial,sans-serif;direction:rtl;background:var(--arya-control-soft);color:var(--arya-control-ink);--mc-control-bg:var(--arya-control-bg);--mc-control-ink:var(--arya-control-ink);--mc-control-border:var(--arya-control-border);--mc-control-soft:var(--arya-control-soft);--mc-control-muted:var(--arya-control-muted);--mc-control-accent:var(--arya-control-accent);--mc-control-on-accent:var(--arya-control-on-accent)}
     #charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
     .chart-host{min-width:0;width:100%;min-height:220px;padding:10px;border:1px solid var(--arya-control-border);border-radius:12px;background:var(--arya-control-bg);color:var(--arya-control-ink)}
     svg{display:block!important;max-width:100%!important;height:auto!important}
@@ -18,7 +19,7 @@
 </head>
 <body>
   <h1>آزمون مستقل نمودارها</h1>
-  <button id="theme-button" type="button" class="arya-modern-button">دکمه آزمون پوسته</button>
+  <button id="theme-button" type="button" class="mc-modern-button">دکمه آزمون پوسته</button>
   <main id="charts"></main>
    <section id="theme-chart" class="chart-host" aria-label="نمودار آزمون پوسته"></section>
    <section id="gauge-chart" class="chart-host" aria-label="گیج آزمون گرادیانت"></section>

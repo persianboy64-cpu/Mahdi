@@ -44,7 +44,7 @@ registerControl("listbox",'select[multiple]:not([data-mc-modern]):not([data-mc-i
 registerControl("date",'.date-display:not([data-mc-modern]):not([data-mc-internal]),input[data-mc-input-kind="date"]:not([data-mc-modern]):not([data-mc-internal]),input[data-mc-action-button-kind="date-picker"]:not([data-mc-modern]):not([data-mc-internal])',modules.date(controlContext));
 registerControl("time",'input[type=time]:not([data-mc-modern]):not([data-mc-internal]),input[data-mc-input-kind="time"]:not([data-mc-modern]):not([data-mc-internal]),input[data-mc-action-button-kind="time-picker"]:not([data-mc-modern]):not([data-mc-internal])',modules.time(controlContext));
 /* وضعیت: TextBox عمومی با InputKind مستقل از دکمه عملیاتی؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
-registerControl("input",'input[data-mc-input-kind]:not([data-mc-input-kind="date"]):not([data-mc-input-kind="time"]):not([data-mc-modern]):not([data-mc-internal])'modules.input(controlContext));
+registerControl("input",'input[data-mc-input-kind]:not([data-mc-input-kind="date"]):not([data-mc-input-kind="time"]):not([data-mc-modern]):not([data-mc-internal])',modules.input(controlContext));
 
 /* وضعیت: ثبت کنترل‌های Button، Checkbox، Radio و File از ماژول‌های مستقل؛ رفتار موجود بدون تغییر حفظ شده است. */
 for(const name of ["button","checkbox","radio","file"])if(typeof modules[name]!=="function")throw new Error("ماژول مستقل کنترل "+name+" بارگذاری نشده است.");

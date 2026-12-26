@@ -11,7 +11,7 @@
 ## ترتیب وابستگی
 
 1. `core.js`
-2. `text.js`
+2. `textbox.js`
 3. `combo.js`
 4. `listbox.js`
 5. `date.js`

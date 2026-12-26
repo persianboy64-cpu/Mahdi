@@ -41,8 +41,12 @@ try{
   const calendar=page.locator('.arya-date-popup');
   await calendar.waitFor({state:'visible'});
   assert.ok(await calendar.locator('.arya-date-day').count()>20);
-  const initialDateTheme=await page.evaluate(()=>({expected:getComputedStyle(document.querySelector('#date')).getPropertyValue('--arya-control-bg').trim(),actual:getComputedStyle(document.querySelector('.arya-date-popup')).backgroundColor}));
-  assert.equal(initialDateTheme.actual,initialDateTheme.expected==='white'?'rgb(255, 255, 255)':initialDateTheme.actual);
+  const initialDateTheme=await page.evaluate(()=>{
+    const input=document.querySelector('#date'),popup=document.querySelector('.arya-date-popup'),probe=document.createElement('span');
+    probe.style.backgroundColor='var(--arya-control-bg)';input.parentElement.appendChild(probe);
+    const expected=getComputedStyle(probe).backgroundColor,actual=getComputedStyle(popup).backgroundColor;probe.remove();return{expected,actual};
+  });
+  assert.equal(initialDateTheme.actual,initialDateTheme.expected,'Body-appended calendar must follow the host control tokens.');
   await calendar.locator('.arya-date-day:not(.empty):not(:disabled)').first().click();
 
   const time=page.locator('#time');
@@ -69,7 +73,12 @@ try{
   await page.locator('#openDialog').click();
   const dialog=page.locator('#sampleDialog');
   await dialog.waitFor({state:'visible'});
-  assert.equal(await dialog.evaluate(el=>getComputedStyle(el).backgroundColor),await dialog.evaluate(el=>getComputedStyle(el).getPropertyValue('--arya-control-bg').trim()==='#fff'?'rgb(255, 255, 255)':getComputedStyle(el).backgroundColor));
+  const dialogColors=await page.evaluate(()=>{
+    const dialog=document.querySelector('#sampleDialog'),probe=document.createElement('span');
+    probe.style.backgroundColor='var(--arya-control-bg)';document.body.appendChild(probe);
+    const expected=getComputedStyle(probe).backgroundColor,actual=getComputedStyle(dialog).backgroundColor;probe.remove();return{expected,actual};
+  });
+  assert.equal(dialogColors.actual,dialogColors.expected,'Custom dialog background must follow current theme tokens.');
   await page.locator('#dialogCancel').click();
   await page.locator('.action-menu summary').click();
   await page.locator('[data-menu-action="edit"]').waitFor({state:'visible'});

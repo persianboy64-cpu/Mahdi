@@ -6,14 +6,22 @@ const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
 const pageErrors = [];
 page.on("pageerror", error => pageErrors.push(error.message));
+page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
 
 try {
   const html = resolve("Libraries/ModernControls/web/test-input-contract.html");
   await page.goto(pathToFileURL(html).href, { waitUntil: "load" });
-  await page.waitForFunction(() =>
-    window.ModernControls?.version === "2.4.0" &&
-    document.querySelector("#email")?.hasAttribute("data-mc-modern")
-  );
+  await page.waitForTimeout(500);
+  const bootstrap = await page.evaluate(() => ({
+    version: window.ModernControls?.version || null,
+    modules: window.ModernControls?.modules?.() || [],
+    emailMarker: document.querySelector("#email")?.getAttribute("data-mc-modern") || null,
+    inputKindApi: !!window.ModernControls?.InputKind,
+    configureApi: typeof window.ModernControls?.configureInput
+  }));
+  if (bootstrap.version !== "2.4.0" || !bootstrap.emailMarker) {
+    throw new Error("Library bootstrap failed: " + JSON.stringify(bootstrap) + " | " + pageErrors.join(" | "));
+  }
 
   const results = await page.evaluate(async () => {
     const passed = [];

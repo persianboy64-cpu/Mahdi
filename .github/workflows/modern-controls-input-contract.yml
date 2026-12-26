@@ -53,10 +53,32 @@ jobs:
         shell: pwsh
         run: |
           $package = Join-Path $env:RUNNER_TEMP "ModernControls.WinForms.Validation"
-          Write-Host "Extracting standalone WinForms package..."
-          Expand-Archive -LiteralPath "Libraries/ModernControls/winforms/ModernControls.WinForms.Validation.zip" -DestinationPath $package -Force
+          $zipPath = "Libraries/ModernControls/winforms/ModernControls.WinForms.Validation.zip"
+          Write-Host "Inspecting standalone WinForms package..."
+          if (!(Test-Path -LiteralPath $zipPath)) { throw "WinForms validation archive not found: $zipPath" }
+          Add-Type -AssemblyName System.IO.Compression
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = $null
+          try {
+            $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $zipPath).Path)
+            Write-Host "Archive entries: $($archive.Entries.Count)"
+            $archive.Entries | ForEach-Object { Write-Host (" - " + $_.FullName + " (" + $_.Length + " bytes)") }
+            if ($archive.Entries.Count -eq 0) { throw "WinForms validation archive is empty." }
+            [System.IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path -LiteralPath $zipPath).Path, $package, $true)
+          }
+          catch {
+            Write-Host "ZIP extraction diagnostic:"
+            Write-Host ($_ | Format-List * -Force | Out-String)
+            throw
+          }
+          finally {
+            if ($null -ne $archive) { $archive.Dispose() }
+          }
           $project = Join-Path $package "ModernControls.WinForms.Validation/ModernControls.WinForms.Tests/ModernControls.WinForms.Tests.csproj"
-          if (!(Test-Path -LiteralPath $project)) { throw "WinForms test project was not extracted: $project" }
+          if (!(Test-Path -LiteralPath $project)) {
+            Get-ChildItem -LiteralPath $package -Recurse | ForEach-Object { Write-Host $_.FullName }
+            throw "WinForms test project was not extracted: $project"
+          }
           Write-Host "WinForms test project found: $project"
           dotnet --info
           dotnet test $project --configuration Release --verbosity normal

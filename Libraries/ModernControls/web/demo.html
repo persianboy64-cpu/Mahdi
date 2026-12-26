@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>آزمایش کتابخانه مستقل ModernControls</title>
+<link rel="stylesheet" href="modern-controls.css">
+<style>
+body{font-family:Tahoma,Segoe UI,sans-serif;background:#f7f8fa;color:#344054;margin:0;padding:24px}
+main{max-width:980px;margin:auto}h1{font-size:22px}p{line-height:1.9;color:#667085}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.card{background:#fff;border:1px solid #e4e7ec;border-radius:12px;padding:16px;min-width:0}
+label{display:block;margin-bottom:8px;font-size:13px;font-weight:600}
+select,input[type=text],input[type=time]{width:100%;box-sizing:border-box}
+.status{margin-top:16px;padding:12px;border-radius:8px;background:#ecfdf3;color:#027a48}
+</style>
+<script defer src="modern-controls.js"></script>
+</head>
+<body>
+<main>
+<h1>آزمایش مستقل کنترل‌های مدرن</h1>
+<p>این صفحه فقط از فایل‌های همین کتابخانه استفاده می‌کند و به API، دیتابیس یا فایل‌های پروژه آریا متصل نیست.</p>
+<div class="grid">
+<section class="card"><label for="combo">ComboBox</label><select id="combo" data-mc-digit-mode="fa"><option value="">انتخاب کنید</option><option value="1">دستگاه شماره ۱۲</option><option value="2">لودر</option><option value="3">کامیون</option></select></section>
+<section class="card"><label for="listbox">ListBox چندانتخابی</label><select id="listbox" multiple size="5"><option value="a">فروردین</option><option value="b">اردیبهشت</option><option value="c">خرداد</option><option value="d">تیر</option><option value="e">مرداد</option></select></section>
+<section class="card"><label for="date">DatePicker شمسی</label><input id="date" class="date-display" type="text" inputmode="none" placeholder="تاریخ را انتخاب کنید" data-mc-digit-mode="fa"></section>
+<section class="card"><label for="time">TimePicker</label><input id="time" type="time" step="1" data-mc-digit-mode="fa"></section>
+<section class="card"><label>Button</label><button type="button" id="sampleButton">دکمه آزمایشی</button></section>
+<section class="card"><label>Checkbox</label><label><input type="checkbox" id="sampleCheckbox"> گزینه آزمایشی</label></section>
+<section class="card"><label>Radio</label><label><input type="radio" name="sampleRadio" value="1" checked> گزینه اول</label><label><input type="radio" name="sampleRadio" value="2"> گزینه دوم</label></section>
+<section class="card"><label for="file">FilePicker</label><input id="file" type="file"></section>
+</div>
+<div class="status" id="status">در حال بررسی رجیستری کنترل‌ها…</div>
+</main>
+<script>
+window.addEventListener("load",()=>{
+ const required=["combo","listbox","date","time","button","checkbox","radio","file"];
+ const found=window.ModernControls?.modules?.()||[];
+ const missing=required.filter(x=>!found.includes(x));
+ document.getElementById("status").textContent=missing.length
+  ?"ماژول‌های بارگذاری‌نشده: "+missing.join("، ")
+  :"موفق: هر ۸ ماژول مستقل بارگذاری شدند. نسخه "+window.ModernControls.version;
+ document.getElementById("sampleButton").addEventListener("click",()=>alert("دکمه فعال است."));
+});
+</script>
+</body></html>

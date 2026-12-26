@@ -878,7 +878,10 @@ try {
         const a=getComputedStyle(appButton),b=getComputedStyle(clone);appButtonStable=keys.every(key=>a[key]===b[key]);clone.remove();
       }
       button.disabled=true;const disabled={opacity:getComputedStyle(button).opacity,cursor:getComputedStyle(button).cursor};
-      host.remove();return {modes,appButtonStable,disabled,probeClass:button.className,probeMarker:button.getAttribute('data-arya-modern'),stylesheets:[...document.styleSheets].map(sheet=>sheet.href).filter(Boolean).filter(href=>href.includes('modern-controls-v2.css'))};
+      const matchingRules=[];
+      const inspectRules=(rules,href)=>{for(const rule of rules){if(rule.selectorText){try{if(button.matches(rule.selectorText)&&rule.style?.cssText)matchingRules.push({href,selector:rule.selectorText,css:rule.style.cssText})}catch{}}else if(rule.cssRules)inspectRules(rule.cssRules,href)}};
+      for(const sheet of document.styleSheets){try{inspectRules(sheet.cssRules,sheet.href||'inline')}catch{}}
+      host.remove();return {modes,appButtonStable,disabled,probeClass:button.className,probeMarker:button.getAttribute('data-arya-modern'),stylesheets:[...document.styleSheets].map(sheet=>({href:sheet.href,media:sheet.media?.mediaText,disabled:sheet.disabled})),matchingRules};
     });
     for(const mode of result.modes){
       assert.equal(mode.bg,mode.tokenBg,mode.mode+' button background must use --arya-control-bg; probe='+JSON.stringify(result));

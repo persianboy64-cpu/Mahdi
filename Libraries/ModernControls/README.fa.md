@@ -50,12 +50,20 @@ DatePicker دارای موتور داخلی تقویم شمسی است. در ص�
 
 ## DataGrid سفارشی
 
-/* وضعیت: ماژول DataGrid به‌صورت فایل‌های مستقل و بدون تغییر در منطق کد اصلی اضافه شده است؛ هر تغییر بعدی فقط با تأیید صریح مالک مجاز است. */
+/* وضعیت: DataGrid در هسته اصلی ModernControls.Web یکپارچه شده است؛ هر تغییر بعدی فقط با تأیید صریح مالک مجاز است. */
 
-فایل‌های زیر به بسته وب اضافه شده‌اند:
-- `web/datagrid.css`
-- `web/datagrid.js`
+DataGrid بخشی از هسته اصلی کتابخانه است و به بارگذاری جداگانه فایل نیاز ندارد. با بارگذاری همان دو فایل اصلی کتابخانه فعال می‌شود:
 
-برای استفاده، فایل CSS و سپس فایل JavaScript را در صفحه بارگذاری کنید. پس از آن کنترل از طریق `AryaControls.datagrid.init(element,{columns,rows,provider})` در دسترس است. اتصال داده‌ها از طریق `provider` انجام می‌شود و عملیات `add`، `update` و `remove` اختیاری هستند.
+- `web/modern-controls.css`
+- `web/modern-controls.js`
 
-**توجه:** به درخواست مالک، کد DataGrid عیناً و بدون بازنویسی یا اصلاح منطق به کتابخانه افزوده شده است؛ بنابراین نام فضای سراسری آن همچنان `AryaControls` است. این ماژول در حال حاضر به فایل یکپارچه `modern-controls.js` ادغام نشده و باید جداگانه بارگذاری شود. ورودی‌های تاریخ آن برای تبدیل به DatePicker شمسی به اتصال تابع `AryaControls.refresh` در برنامه میزبان نیاز دارند.
+API عمومی:
+```javascript
+const grid = ModernControls.datagrid.init(element, {
+  columns,
+  rows,
+  provider
+});
+```
+
+برای عملیات داده، متدهای اختیاری `provider.add`، `provider.update` و `provider.remove` پشتیبانی می‌شوند. ورودی‌های تاریخ DataGrid نیز از اسکنر و DatePicker مشترک کتابخانه استفاده می‌کنند.

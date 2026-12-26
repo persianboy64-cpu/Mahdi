@@ -84,7 +84,7 @@ modules.date=function(context){
  function makeButton(text,className,label){return Core.createActionButton({text,className,label,role:"date-popup"})}
  function enhanceDate(input){
   if(instances.has(input)||input.hasAttribute(mark))return;
-  input.setAttribute(mark,"date");input.setAttribute("autocomplete","off");input.setAttribute("inputmode","numeric");input.setAttribute("placeholder",input.getAttribute("placeholder")||"۱۴۰۵/۰۱/۰۱");input.maxLength=10;
+  input=Core.createTextBoxInput({input,type:"text",inputMode:"numeric",autocomplete:"off",placeholder:input.getAttribute("placeholder")||"۱۴۰۵/۰۱/۰۱"});input.setAttribute(mark,"date");input.maxLength=10;
   const originalParent=input.parentElement,existingExternalButton=originalParent?.querySelector(".date-open-btn");let host=input.closest(".date-control");if(!host){host=document.createElement("span");host.className="date-control";input.parentNode.insertBefore(host,input);host.appendChild(input);if(existingExternalButton)host.appendChild(existingExternalButton)}host.classList.add("mc-modern-date");
   const message=attachMessage(host),clear=createClearButton("خالی کردن تاریخ","inline");
   const field=document.createElement("div");field.className="mc-control-entry mc-modern-field";

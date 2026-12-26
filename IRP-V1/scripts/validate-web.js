@@ -403,8 +403,8 @@ assert.ok(operationsCode.includes("loadFuelPurchases(true)") && operationsCode.i
 const e2ePath = htmlPath.replace('src/IRP.Api/wwwroot/index.html', 'e2e/irp-preview.mjs');
 const e2eCode = fs.readFileSync(e2ePath, 'utf8').split(String.fromCharCode(10)).filter(line => !line.startsWith('import ')).join(String.fromCharCode(10));
 new Function('return (async () => {' + String.fromCharCode(10) + e2eCode + String.fromCharCode(10) + '})');
-assert.ok(e2eCode.includes('.arya-control-add') && e2eCode.includes('.arya-list-edit') && e2eCode.includes('.arya-list-delete'), 'Browser E2E must exercise actual list manager CRUD buttons.');
-assert.ok(e2eCode.includes('.arya-listbox-search'), 'Browser E2E must exercise ListBox search behavior.');
+assert.ok(e2eCode.includes('.mc-control-add') && e2eCode.includes('.mc-list-edit') && e2eCode.includes('.mc-list-delete'), 'Browser E2E must exercise actual list manager CRUD buttons.');
+assert.ok(e2eCode.includes('.mc-listbox-search'), 'Browser E2E must exercise ListBox search behavior.');
 console.log('Web client, login, modern controls and chart builder checks passed.');
 
 const apiRoot = path.resolve(path.dirname(htmlPath), '..');

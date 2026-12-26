@@ -66,10 +66,10 @@ try {
       navigator.serviceWorker.ready,
       new Promise((_, reject) => setTimeout(() => reject(new Error("Service Worker install timed out")), 30000))
     ]);
-    return { scope: reg.scope, state: reg.active?.state || "" };
+    return { scope: reg.scope };
   });
-  assert.equal(registration.state, "activated", "Service Worker must activate");
-  await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15000 });
+  assert.ok(registration.scope.endsWith("/"), "Service Worker scope must cover the app shell");
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller && navigator.serviceWorker.controller.state === "activated", null, { timeout: 15000 });
 
   const installed = await page.evaluate(async () => {
     const keys = await caches.keys();

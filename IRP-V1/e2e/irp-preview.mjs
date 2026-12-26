@@ -850,8 +850,7 @@ try {
       window.AryaModernControls?.refresh?.(host);
       const modes=['light','dark','contrast'].map(mode=>{
         document.documentElement.dataset.theme=mode;
-        const style=getComputedStyle(button),root=getComputedStyle(document.documentElement);
-        return {mode,bg:style.backgroundColor,ink:style.color,border:style.borderColor,radius:style.borderRadius,tokenBg:root.getPropertyValue('--arya-control-bg').trim(),tokenInk:root.getPropertyValue('--arya-control-ink').trim(),tokenBorder:root.getPropertyValue('--arya-control-border').trim()};
+        const style=getComputedStyle(button),probe=document.createElement('span');probe.style.backgroundColor='var(--arya-control-bg)';probe.style.color='var(--arya-control-ink)';probe.style.borderColor='var(--arya-control-border)';document.body.appendChild(probe);const tokens=getComputedStyle(probe);const result={mode,bg:style.backgroundColor,ink:style.color,border:style.borderColor,radius:style.borderRadius,tokenBg:tokens.backgroundColor,tokenInk:tokens.color,tokenBorder:tokens.borderColor};probe.remove();return result;
       });
       const appButton=document.querySelector('button.btn');let appButtonStable=true;
       if(appButton){

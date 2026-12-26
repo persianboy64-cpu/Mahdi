@@ -162,6 +162,7 @@ assert.ok(fs.readFileSync(htmlPath.replace('index.html', 'chart-builder.html'), 
 assert.ok(chartEngineCode.includes('window.AryaChartEngine') && chartEngineCode.includes("type=='gauge'"), 'Shared chart engine must expose the reference chart types.');
 assert.match(chartEngineCode,/window\.AryaChartEngine=\{version:'1\.4\.2'/, 'Shared chart engine version must match the refreshed asset.');
 assert.ok(chartEngineCode.includes('--arya-control-bg') && chartEngineCode.includes('--arya-control-ink') && chartEngineCode.includes('arya-chart-tooltip') && chartEngineCode.includes('syncChartControlTheme'), 'Chart surfaces, tooltip and settings dialog must use shared control tokens.');
+assert.doesNotMatch(chartEngineCode,/style="fill:#fff"/, 'Chart labels must inherit the current theme text token rather than a hardcoded white.');
 assert.ok(chartEngineCode.includes('data-gauge-gradient-segment') && chartEngineCode.includes('gaugeGradientColor') && chartEngineCode.includes('segments=120'), 'Gauge must use one continuous angle-mapped green-to-red gradient.');
 assert.ok(chartEngineCode.includes("const systemScheme=window.matchMedia?.('(prefers-color-scheme: dark)')") && chartEngineCode.includes("attributeFilter:['data-theme','data-skin']"), 'Charts must refresh on live theme, skin and OS color-scheme changes.');
 assert.ok(chartEngineCode.includes("gradient:true") && chartEngineCode.includes("check('gradient'"), 'Shared chart engine must expose gradient settings for every chart.');

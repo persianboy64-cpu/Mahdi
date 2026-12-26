@@ -151,7 +151,7 @@ function renderChart(target,options={},inputData=''){
     let a=0;
     vals.forEach((v,i)=>{if(!v)return;const b=a+Math.min(v/sum*Math.PI*2,Math.PI*1.9999),big=b-a>Math.PI?1:0;
       s+=`<path class="arya-chart-point" data-chart-index="${i}" fill="${paint(i)}" stroke="${o.bg}" d="M${pt(a,R)}A${R},${R} 0 ${big} 1 ${pt(b,R)}L${pt(b,r)}${r?`A${r},${r} 0 ${big} 0 ${pt(a,r)}`:''}Z"><title>${esc(labels[i])}: ${num(v)}</title></path>`;
-      if(o.values){const [x,y]=pt((a+b)/2,(R+(r||R*.3))/2).split(',');s+=text(x,y,num(v/sum*100)+'٪','middle','style="fill:#fff"')}
+      if(o.values){const [x,y]=pt((a+b)/2,(R+(r||R*.3))/2).split(',');s+=text(x,y,num(v/sum*100)+'٪','middle')}
       a=b});
   } else {
     const stacked=o.type=='stacked';

@@ -55,6 +55,7 @@ try {
   assert.equal(loaderResult.error, undefined, 'Central module loader must run without error.');
   assert.deepEqual(loaderResult.writes, [
     '<link rel="stylesheet" href="' + moduleManifest.modules.modernControls.coreStylesheet + '">',
+    '<link rel="stylesheet" href="' + moduleManifest.modules.modernControls.extendedStylesheet + '">',
     '<link rel="stylesheet" href="' + moduleManifest.modules.modernControls.stylesheet + '">',
     '<script src="' + moduleManifest.modules.modernControls.coreScript + '" defer></script>',
     '<script src="' + moduleManifest.modules.modernControls.textScript + '" defer></script>',

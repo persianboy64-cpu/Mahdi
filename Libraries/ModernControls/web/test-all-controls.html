@@ -135,12 +135,27 @@ function runTests(){
  if(failures.length)report("نیازمند بررسی — "+failures.join("؛ "),"warn");
  else report("موفق — هر ۸ ماژول ثبت و واقعاً فعال شدند؛ DataGrid نیز با داده آزمایشی ساخته شد. نسخه کتابخانه: "+(window.ModernControls.version||"نامشخص"),"ok");
 }
-const libraryScript=document.createElement("script");
-libraryScript.crossOrigin="anonymous";
-libraryScript.src="https://cdn.jsdelivr.net/gh/persianboy64-cpu/Mahdi@feat/standalone-modern-controls/Libraries/ModernControls/web/modern-controls.js?v="+Date.now();
-libraryScript.onload=function(){runTests();};
-libraryScript.onerror=function(){report("دریافت modern-controls.js از GitHub ناموفق بود. اتصال اینترنت و دسترسی به raw.githubusercontent.com را بررسی کنید.","warn");};
-document.head.appendChild(libraryScript);
+const libraryUrls=[
+ "https://cdn.jsdelivr.net/gh/persianboy64-cpu/Mahdi@feat/standalone-modern-controls/Libraries/ModernControls/web/modern-controls.js",
+ "https://fastly.jsdelivr.net/gh/persianboy64-cpu/Mahdi@feat/standalone-modern-controls/Libraries/ModernControls/web/modern-controls.js",
+ "https://gcore.jsdelivr.net/gh/persianboy64-cpu/Mahdi@feat/standalone-modern-controls/Libraries/ModernControls/web/modern-controls.js"
+];
+function loadLibrary(index){
+ if(index>=libraryUrls.length){
+  report("بارگذاری modern-controls.js از هر سه مسیر CDN ناموفق بود. لینک مستقیم فایل را بررسی کنید یا نتیجه خطای شبکه مرورگر را ارسال کنید.","warn");
+  return;
+ }
+ const libraryScript=document.createElement("script");
+ libraryScript.crossOrigin="anonymous";
+ libraryScript.src=libraryUrls[index]+"?v="+Date.now();
+ libraryScript.onload=function(){runTests();};
+ libraryScript.onerror=function(){
+  libraryScript.remove();
+  loadLibrary(index+1);
+ };
+ document.head.appendChild(libraryScript);
+}
+loadLibrary(0);
 })();
 </script>
 </body>

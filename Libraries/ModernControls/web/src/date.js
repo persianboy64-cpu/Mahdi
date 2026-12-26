@@ -89,12 +89,19 @@ modules.date=function(context){
   const message=attachMessage(host),clear=createClearButton("خالی کردن تاریخ","inline");
   const field=document.createElement("div");field.className="mc-control-entry mc-modern-field";
   const externalButton=host.querySelector(".date-open-btn");if(externalButton)Core.applyActionContract(externalButton,"popup-trigger");
-  const ownButton=externalButton?null:makeButton("▦","mc-date-trigger","باز کردن تقویم شمسی");if(ownButton)Core.applyActionContract(ownButton,"popup-trigger");
-  const dateTrigger=externalButton||ownButton;if(dateTrigger)dateTrigger.disabled=input.disabled||input.readOnly;Core.createTextBoxField({field,input,action:dateTrigger,clear,kind:"date"});host.appendChild(field);
+  const actionKind=String(input.dataset.mcActionButtonKind||(input.dataset.mcInputKind?"none":"date-picker")).toLowerCase();
+  const showActionButton=input.dataset.mcShowActionButton==null?!input.dataset.mcInputKind:input.dataset.mcShowActionButton==="true";
+  const ownButton=externalButton?null:actionKind==="date-picker"?makeButton("▦","mc-date-trigger","باز کردن تقویم شمسی"):
+   actionKind==="add"?Core.createActionButton({text:"+",className:"mc-date-trigger",title:"افزودن",label:"افزودن",role:"add"}):
+   actionKind!=="none"?Core.createActionButton({text:"⋯",className:"mc-date-trigger",title:"عملیات",label:"عملیات",role:actionKind}):null;
+  if(ownButton)Core.applyActionContract(ownButton,actionKind==="date-picker"?"popup-trigger":actionKind);
+  const dateTrigger=externalButton||ownButton;
+  if(dateTrigger){dateTrigger.disabled=input.disabled||input.readOnly;dateTrigger.hidden=!showActionButton;}
+  Core.createTextBoxField({field,input,action:dateTrigger,clear,kind:"date"});host.appendChild(field);
   let popup=null,anchorIso=null,popupController=null;
   const hidden=()=>findHidden(input);
   const selectedIso=()=>adapter().parse(input.value)||hidden()?.value||null;
-  const syncClear=()=>{Core.syncFieldState(field,{disabled:input.disabled,invalid:host.classList.contains("mc-invalid"),readonly:input.readOnly,value:!!input.value});clear.hidden=!input.value||input.disabled;clear.disabled=input.disabled||input.readOnly;[ownButton,externalButton].filter(Boolean).forEach(button=>{button.disabled=input.disabled||input.readOnly})};
+  const syncClear=()=>{Core.syncFieldState(field,{disabled:input.disabled,invalid:host.classList.contains("mc-invalid"),readonly:input.readOnly,value:!!input.value});clear.hidden=input.dataset.mcShowClearButton==="false"||!input.value||input.disabled;clear.disabled=input.disabled||input.readOnly;[ownButton,externalButton].filter(Boolean).forEach(button=>{button.disabled=input.disabled||input.readOnly;button.hidden=!showActionButton})};
   let validationRequested=false;
   const validate=(force=false)=>{
    if(force)validationRequested=true;
@@ -146,7 +153,7 @@ modules.date=function(context){
   };
   const clearValue=()=>{validationRequested=true;const h=hidden();if(h&&h.value){h.value="";dispatch(h,"change")}input.value="";input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();input.focus()};
   clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",clearValue);
-  const preventPickerFocus=e=>e.preventDefault();[ownButton,externalButton].filter(Boolean).forEach(button=>["pointerdown","mousedown"].forEach(type=>button.addEventListener(type,preventPickerFocus,{passive:false})));[ownButton,externalButton].filter(Boolean).forEach(button=>button.addEventListener("click",open));
+  const preventPickerFocus=e=>e.preventDefault();[ownButton,externalButton].filter(Boolean).forEach(button=>["pointerdown","mousedown"].forEach(type=>button.addEventListener(type,preventPickerFocus,{passive:false})));[ownButton,externalButton].filter(Boolean).forEach(button=>button.addEventListener("click",()=>{if(actionKind==="date-picker")open();else input.dispatchEvent(new CustomEvent("mc:action-button",{bubbles:true,detail:{kind:actionKind,input}}))}));
   input.addEventListener("input",()=>{validationRequested=true;syncClear();if(input.getAttribute("aria-invalid")==="true")validate()});
   input.addEventListener("change",()=>{commit();input.value=showDigits(input.value,input)});input.addEventListener("blur",()=>{commit();input.value=showDigits(input.value,input)});input.addEventListener("focus",()=>{input.value=latin(input.value)});
   input.addEventListener("keydown",event=>{

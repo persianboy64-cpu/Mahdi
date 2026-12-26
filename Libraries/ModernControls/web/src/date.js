@@ -1,4 +1,4 @@
-/* وضعیت: DatePicker فقط قواعد تخصصی تقویم شمسی را نگه می‌دارد؛ قاب، دکمه‌ها و چرخه پنجره از ModernControlsCore می‌آیند. هر تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: DatePicker فقط قواعد تخصصی تقویم شمسی را نگه می‌دارد؛ قاب، دکمه‌ها، فعال‌سازی ماشه و چرخه پنجره از قراردادهای مرکزی ModernControlsCore پیروی می‌کنند. تغییر بعدی نیازمند تأیید صریح مالک پروژه است. */
 (function(){
 "use strict";
 const modules=window.ModernControlModules=window.ModernControlModules||{};
@@ -94,7 +94,7 @@ modules.date=function(context){
   let popup=null,anchorIso=null,popupController=null;
   const hidden=()=>findHidden(input);
   const selectedIso=()=>adapter().parse(input.value)||hidden()?.value||null;
-  const syncClear=()=>{Core.syncFieldState(host,{disabled:input.disabled,invalid:host.classList.contains("mc-invalid"),readonly:input.readOnly,value:!!input.value});clear.hidden=!input.value||input.disabled;clear.disabled=input.disabled||input.readOnly};
+  const syncClear=()=>{Core.syncFieldState(host,{disabled:input.disabled,invalid:host.classList.contains("mc-invalid"),readonly:input.readOnly,value:!!input.value});clear.hidden=!input.value||input.disabled;clear.disabled=input.disabled||input.readOnly;[ownButton,externalButton].filter(Boolean).forEach(button=>{button.disabled=input.disabled||input.readOnly})};
   let validationRequested=false;
   const validate=(force=false)=>{
    if(force)validationRequested=true;
@@ -153,10 +153,10 @@ modules.date=function(context){
    popup.style.left=left+"px";popup.style.top=top+"px";
   };
   const open=()=>{
-   if(input.disabled||input.readOnly||externalButton)return;
+   if(input.disabled||input.readOnly)return;
    if(!popup){popup=document.createElement("div");popup.className="mc-date-popup";popup.hidden=true;popup.setAttribute("role","dialog");popup.setAttribute("aria-label","تقویم شمسی");document.body.appendChild(popup)}
    window.ModernControlsCore?.syncControlTheme?.(input,popup);
-   anchorIso=selectedIso()||localIso();render();if(!popupController)popupController=Core.registerPopup({host,popup,trigger:ownButton||input,position,onClose:()=>{popup.hidden=true}});popupController.open();
+   anchorIso=selectedIso()||localIso();render();if(!popupController)popupController=Core.registerPopup({host,popup,trigger:externalButton||ownButton||input,position,onClose:()=>{popup.hidden=true}});popupController.open();
   };
   const select=iso=>{
    validationRequested=true;
@@ -166,7 +166,7 @@ modules.date=function(context){
   };
   const clearValue=()=>{validationRequested=true;const h=hidden();if(h&&h.value){h.value="";dispatch(h,"change")}input.value="";input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();input.focus()};
   clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",clearValue);
-  const preventPickerFocus=e=>e.preventDefault();[ownButton,externalButton].filter(Boolean).forEach(button=>["pointerdown","mousedown"].forEach(type=>button.addEventListener(type,preventPickerFocus,{passive:false})));ownButton?.addEventListener("click",open);
+  const preventPickerFocus=e=>e.preventDefault();[ownButton,externalButton].filter(Boolean).forEach(button=>["pointerdown","mousedown"].forEach(type=>button.addEventListener(type,preventPickerFocus,{passive:false})));[ownButton,externalButton].filter(Boolean).forEach(button=>button.addEventListener("click",open));
   input.addEventListener("input",()=>{validationRequested=true;syncClear();if(input.getAttribute("aria-invalid")==="true")validate()});
   input.addEventListener("change",()=>{commit();input.value=showDigits(input.value,input)});input.addEventListener("blur",()=>{commit();input.value=showDigits(input.value,input)});input.addEventListener("focus",()=>{input.value=latin(input.value)});
   input.addEventListener("keydown",event=>{

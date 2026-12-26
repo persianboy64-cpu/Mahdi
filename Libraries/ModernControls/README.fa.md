@@ -67,3 +67,27 @@ const grid = ModernControls.datagrid.init(element, {
 ```
 
 برای عملیات داده، متدهای اختیاری `provider.add`، `provider.update` و `provider.remove` پشتیبانی می‌شوند. ورودی‌های تاریخ DataGrid نیز از اسکنر و DatePicker مشترک کتابخانه استفاده می‌کنند.
+
+## قرارداد یکپارچه TextBox
+
+نوع ورودی و دکمه عملیاتی دو ویژگی مستقل‌اند. برای ورودی HTML می‌توان پیش از اسکن کنترل، قرارداد را با API مرکزی تنظیم کرد:
+
+```javascript
+const dateInput = document.querySelector("#workDate");
+ModernControls.configureInput(dateInput, {
+  inputKind: ModernControls.InputKind.Date,
+  showActionButton: true,
+  actionButtonKind: ModernControls.ActionButtonKind.DatePicker,
+  showClearButton: true
+});
+
+const emailInput = document.querySelector("#email");
+ModernControls.configureInput(emailInput, {
+  inputKind: ModernControls.InputKind.Email,
+  showActionButton: false
+});
+```
+
+انواع ورودی پشتیبانی‌شده: Text، Integer، Number، Decimal، Money، Currency، Percentage، Email، Phone، Mobile، NationalCode، Password، Url، Date و Time.
+
+انواع دکمه عملیاتی: None، Add، DatePicker، TimePicker و Custom. برای دکمه‌های Add و Custom رویداد `mc:action-button` با `detail.kind` و `detail.input` ارسال می‌شود. مخفی‌کردن دکمه عملیاتی، قواعد اعتبارسنجی نوع ورودی را غیرفعال نمی‌کند.

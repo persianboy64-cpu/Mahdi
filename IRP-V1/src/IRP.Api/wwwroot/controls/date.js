@@ -194,7 +194,7 @@ modules.date=function(context){
   input.form?.addEventListener("submit",()=>{validationRequested=true;validate()},true);}
   input.form?.addEventListener("reset",()=>setTimeout(()=>{close();if(usesDateBehavior){validationRequested=false;input.setCustomValidity("");input.setAttribute("aria-invalid","false");host.classList.remove("arya-invalid");message.textContent=""}syncClear()},0));
   syncClear();if(usesDateBehavior){input.setAttribute("aria-invalid","false");input.value=showDigits(input.value,input);}
-  instances.set(input,{open,close,validate,commit});
+  instances.set(input,{open,close,validate,commit});input.dataset.aryaDatePickerAttached="true";
  }
  return enhanceDate;
 };

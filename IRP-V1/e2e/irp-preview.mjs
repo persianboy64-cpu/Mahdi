@@ -862,7 +862,7 @@ try {
 
   /* وضعیت: آزمون B1؛ تغییر پوسته بدون انتظار انیمیشن و حفظ کامل دکمه‌های دارای کلاس برنامه بررسی می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
   await check('Registered buttons follow control tokens while existing app buttons remain unchanged', async () => {
-    await page.waitForFunction(()=>Array.from(document.styleSheets).some(sheet=>sheet.href?.includes('modern-controls-v2.css?v=2.0.15')),'Modern Controls 2 theme stylesheet must be loaded before button appearance checks.');
+    await page.waitForFunction(()=>Array.from(document.styleSheets).some(sheet=>sheet.href?.includes('lib/modern-controls/modern-controls.css?v=2.3.4')),'Modern Controls 2 theme stylesheet must be loaded before button appearance checks.');
     const originalTheme=await page.evaluate(()=>document.documentElement.getAttribute('data-theme'));
     const result=await page.evaluate(async()=>{
       const host=document.createElement('div');host.id='button-theme-probe-host';
@@ -882,13 +882,13 @@ try {
       if(appButton){
         const keys=['backgroundColor','color','borderColor','borderWidth','borderStyle','borderRadius','padding','height','fontSize','fontFamily','fontWeight','lineHeight','boxShadow','cursor'];
         const before=getComputedStyle(appButton),snapshot=Object.fromEntries(keys.map(key=>[key,before[key]]));
-        appButton.removeAttribute('data-arya-modern');
-        window.AryaControlModules.button({mark:'data-arya-modern'})(appButton);
+        appButton.removeAttribute('data-mc-modern');
+        window.AryaModernControls?.refresh?.(appButton.parentElement);
         const after=getComputedStyle(appButton);appButtonDiffs=keys.filter(key=>snapshot[key]!==after[key]).map(key=>({key,before:snapshot[key],after:after[key]}));appButtonStable=appButtonDiffs.length===0;
       }
       button.disabled=true;const disabled={opacity:getComputedStyle(button).opacity,cursor:getComputedStyle(button).cursor};
       const appButtonEnhanced=!!appButton?.classList.contains('arya-modern-button');
-      host.remove();return {modes,appButtonStable,appButtonDiffs,disabled,appButtonEnhanced,probeClass:button.className,probeMarker:button.getAttribute('data-arya-modern')};
+      host.remove();return {modes,appButtonStable,appButtonDiffs,disabled,appButtonEnhanced,probeClass:button.className,probeMarker:button.getAttribute('data-mc-modern')};
     });
     for(const mode of result.modes){
       assert.equal(mode.bg,mode.tokenBg,mode.mode+' button background must use --arya-control-bg');
@@ -907,13 +907,13 @@ try {
       const fixed=document.createElement('select');fixed.innerHTML='<option value="one">یک</option><option value="two">دو</option>';fixed.value='one';
       const clearable=document.createElement('select');clearable.innerHTML='<option value="">انتخاب کنید</option><option value="one">یک</option>';clearable.value='one';
       host.append(fixed,clearable);document.body.appendChild(host);window.AryaModernControls?.refresh?.(host);
-      const fixedClear=fixed.parentElement.querySelector('.arya-clear'),clearableButton=clearable.parentElement.querySelector('.arya-clear');
+      const fixedClear=fixed.parentElement.querySelector('.mc-clear'),clearableButton=clearable.parentElement.querySelector('.mc-clear');
       const fixedHidden=fixedClear.hidden,clearableInitiallyVisible=!clearableButton.hidden;
       clearableButton.click();const cleared=clearable.value==='';
       host.remove();return {fixedHidden,clearableInitiallyVisible,cleared};
     });
-    assert.equal(result.fixedHidden,true,'Select without an empty-value option must not show .arya-clear');
-    assert.equal(result.clearableInitiallyVisible,true,'Select with an empty-value option must show .arya-clear when selected');
+    assert.equal(result.fixedHidden,true,'Select without an empty-value option must not show .mc-clear');
+    assert.equal(result.clearableInitiallyVisible,true,'Select with an empty-value option must show .mc-clear when selected');
     assert.equal(result.cleared,true,'Clear button must reset a clearable select to its empty-value option');
   });
 
@@ -926,7 +926,7 @@ try {
     await combo.click();
     await combo.fill(managedPellaName);
     const createResponse = page.waitForResponse(r => r.url().includes('/api/pellas') && r.request().method() === 'POST');
-    await combo.locator('xpath=..').locator('.arya-control-add').click();
+    await combo.locator('xpath=..').locator('.mc-control-add').click();
     assert.equal((await createResponse).status(), 201, 'ComboBox add must create a pella through the API');
     await page.waitForFunction(name => [...document.querySelectorAll('#weightPella option')].some(x => x.textContent === name), managedPellaName);
     await combo.fill(pellaEdited);
@@ -946,24 +946,24 @@ try {
     const listbox = page.locator('#aryaE2EListbox');
     await listbox.waitFor({ state: 'attached' });
     const listboxHost = listbox.locator('xpath=..');
-    await listboxHost.locator('.arya-listbox-search').waitFor({ state: 'visible' });
+    await listboxHost.locator('.mc-listbox-search').waitFor({ state: 'visible' });
     await listbox.evaluate(el => { el.querySelector('option[value="two"]').selected = true; el.dispatchEvent(new Event('change', { bubbles: true })); });
     const listboxCount = await listbox.locator('option').count();
-    const listboxSearch = listboxHost.locator('.arya-listbox-search');
+    const listboxSearch = listboxHost.locator('.mc-listbox-search');
     await listboxSearch.fill('گزینه اول');
     assert.equal(await listbox.locator('option').count(), listboxCount, 'ListBox search must not remove native options');
     assert.deepEqual(await listbox.evaluate(el => [...el.selectedOptions].map(x => x.value)), ['two'], 'ListBox search must preserve native selection');
-    assert.equal(await listboxHost.locator('.arya-listbox-row').count(), 1, 'ListBox search must filter only the rendered rows');
+    assert.equal(await listboxHost.locator('.mc-listbox-row').count(), 1, 'ListBox search must filter only the rendered rows');
     await page.evaluate(() => document.querySelector('#aryaE2EListbox')?.parentElement.remove());
     await combo.click();
     await page.locator('.mc-combo-popup .mc-combo-option').filter({ hasText: managedPellaName }).waitFor({ state: 'visible' });
     const managedRow = page.locator('.mc-combo-popup .mc-combo-row').filter({ hasText: managedPellaName });
     await managedRow.locator('.mc-combo-option').hover();
-    await managedRow.locator('.arya-list-edit').waitFor({state:'visible'});
+    await managedRow.locator('.mc-list-edit').waitFor({state:'visible'});
     const dialogThemeTokens = {'--arya-control-bg':'rgb(17, 24, 39)','--arya-control-ink':'rgb(248, 250, 252)','--arya-control-border':'rgb(100, 116, 139)','--arya-control-soft':'rgb(30, 41, 59)','--arya-control-muted':'rgb(203, 213, 225)','--arya-control-accent':'rgb(96, 165, 250)','--arya-control-on-accent':'rgb(15, 23, 42)','--arya-control-error':'rgb(248, 113, 113)'};
     await page.locator('#weightPella').locator('xpath=..').evaluate((host,tokens)=>Object.entries(tokens).forEach(([name,value])=>host.style.setProperty(name,value)),dialogThemeTokens);
-    const actionTextColor = await managedRow.locator('.arya-list-edit').evaluate(el=>getComputedStyle(el).color);
-    await managedRow.locator('.arya-list-edit').click();
+    const actionTextColor = await managedRow.locator('.mc-list-edit').evaluate(el=>getComputedStyle(el).color);
+    await managedRow.locator('.mc-list-edit').click();
     await page.locator('#aryaCustomDialog').waitFor({ state: 'visible' });
     const dialogTheme = await page.locator('#aryaCustomDialog').evaluate(el=>{const style=getComputedStyle(el),source=getComputedStyle(document.querySelector('#weightPella').parentElement);return{bg:style.backgroundColor,ink:style.color,expectedBg:source.getPropertyValue('--arya-control-bg').trim(),expectedInk:source.getPropertyValue('--arya-control-ink').trim()}});
     assert.equal(actionTextColor,dialogTheme.expectedInk,'Action menu text must follow the invoking control tokens.');
@@ -987,7 +987,7 @@ try {
     await page.locator('.mc-combo-popup .mc-combo-option').filter({ hasText: managedPellaEdited }).waitFor({ state: 'visible' });
     const editedRow = page.locator('.mc-combo-popup .mc-combo-row').filter({ hasText: managedPellaEdited });
     await editedRow.hover();
-    await editedRow.locator('.arya-list-delete').click();
+    await editedRow.locator('.mc-list-delete').click();
     await page.locator('#aryaCustomDialog').waitFor({ state: 'visible' });
     const deleteResponse = page.waitForResponse(r => r.url().includes('/api/pellas/') && r.url().endsWith('/status') && r.request().method() === 'PUT');
     await page.locator('#aryaCustomDialog .arya-dialog-ok').click();

@@ -860,6 +860,7 @@ try {
     assert.deepEqual(raceStatuses, [201,409], 'Concurrent duplicate pella creation must produce one success and one conflict');
   });
 
+  /* وضعیت: آزمون B1؛ تغییر پوسته بدون انتظار انیمیشن و حفظ کامل دکمه‌های دارای کلاس برنامه بررسی می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
   await check('Registered buttons follow control tokens while existing app buttons remain unchanged', async () => {
     await page.waitForFunction(()=>Array.from(document.styleSheets).some(sheet=>sheet.href?.includes('modern-controls-v2.css?v=2.0.15')),'Modern Controls 2 theme stylesheet must be loaded before button appearance checks.');
     const originalTheme=await page.evaluate(()=>document.documentElement.getAttribute('data-theme'));

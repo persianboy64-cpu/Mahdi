@@ -1,5 +1,5 @@
 {
-  "version": "1.0.25",
+  "version": "1.0.26",
   "modules": {
     "modernControls": {
       "version": "2.3.5",
@@ -19,7 +19,7 @@
       "extendedStylesheet": "/controls/controls-extended.css?v=1.0.0",
       "textStylesheet": "/controls/controls.css?v=1.0.5",
       "themeStylesheet": "/css/arya-modern-controls-theme.css?v=1.0.1",
-      "compatScript": "/js/arya-modern-controls-compat.js?v=1.0.0"
+      "compatScript": "/js/arya-modern-controls-compat.js?v=1.0.1"
     }
   },
   "precache": [
@@ -40,7 +40,7 @@
     "/controls/text.js?v=1.0.1",
     "/lib/modern-controls/modern-controls.js?v=2.3.5",
     "/lib/modern-controls/modern-controls.css?v=2.3.5",
-    "/js/arya-modern-controls-compat.js?v=1.0.0",
+    "/js/arya-modern-controls-compat.js?v=1.0.1",
     "/css/arya-modern-controls-theme.css?v=1.0.1"
   ]
 }

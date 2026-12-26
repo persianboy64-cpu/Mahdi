@@ -740,6 +740,20 @@ try {
     console.log(JSON.stringify({ dashboardKpis: values }));
   });
 
+  await check('Dashboard fuel gauge uses the shared continuous green-to-amber-to-red gradient', async () => {
+    await page.evaluate(()=>go('dashboard'));
+    await page.waitForFunction(()=>document.querySelectorAll('#dashFuelGaugeChart [data-gauge-gradient-segment]').length===120,{timeout:15000});
+    const colors=await page.locator('#dashFuelGaugeChart [data-gauge-gradient-segment]').evaluateAll(nodes=>nodes.map(node=>({t:Number(node.getAttribute('data-gauge-position')),color:node.getAttribute('stroke')})));
+    assert.equal(colors.length,120,'Dashboard gauge must use the shared 120-segment arc gradient');
+    const rgb=color=>[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
+    const distance=(a,b)=>Math.sqrt(rgb(a).reduce((sum,v,i)=>sum+(v-rgb(b)[i])**2,0));
+    const hue=color=>{const [r,g,b]=rgb(color).map(v=>v/255),max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;if(!d)return 0;const h=max===r?((g-b)/d)%6:max===g?(b-r)/d+2:(r-g)/d+4;return (h*60+360)%360};
+    for(let i=1;i<colors.length;i++)assert.ok(distance(colors[i-1].color,colors[i].color)<=8,'Dashboard fuel gauge gradient has a hard color step at '+i);
+    const samples=[.03,.25,.5,.75,.97].map(t=>colors.reduce((best,item)=>Math.abs(item.t-t)<Math.abs(best.t-t)?item:best,colors[0])).map(x=>hue(x.color));
+    for(let i=1;i<samples.length;i++)assert.ok(samples[i]<=samples[i-1]+1,'Dashboard fuel gauge gradient must move monotonically from green through amber to red');
+    assert.ok(samples[0]>95&&samples[2]>25&&samples[2]<75&&samples[4]<15,'Dashboard fuel gauge must visibly sample green, amber and red');
+  });
+
   await check('Mobile dashboard KPI cards use balanced two-plus-three rows', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.evaluate(() => go('dashboard'));

@@ -1,0 +1,34 @@
+name: ModernControls Input Contract
+on:
+  push:
+    branches:
+      - feat/modern-controls-input-contract-1405-10-05
+    paths:
+      - "Libraries/ModernControls/**"
+      - ".github/workflows/modern-controls-input-contract.yml"
+  pull_request:
+    paths:
+      - "Libraries/ModernControls/**"
+      - ".github/workflows/modern-controls-input-contract.yml"
+jobs:
+  browser-conformance:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+      - name: Run TextBox input and action conformance tests
+        run: node Libraries/ModernControls/web/test-input-contract.mjs
+      - name: Check JavaScript syntax
+        run: |
+          node --check Libraries/ModernControls/web/src/input.js
+          node --check Libraries/ModernControls/web/src/date.js
+          node --check Libraries/ModernControls/web/src/time.js
+          node --check Libraries/ModernControls/web/src/registry.js
+          node --check Libraries/ModernControls/web/modern-controls.js

@@ -899,7 +899,7 @@ function configureInput(element,options={}){
  element.dataset.mcShowActionButton=String(options.showActionButton===true);
  element.dataset.mcActionButtonKind=action;
  element.dataset.mcShowClearButton=String(options.showClearButton!==false);
- if(kind==="date"||kind==="time"||action==="date-picker"||action==="time-picker")element.type="text";
+ if(kind==="date"||kind==="time")element.type="text";
  window.ModernControls.refresh(element);
  return element;
 }

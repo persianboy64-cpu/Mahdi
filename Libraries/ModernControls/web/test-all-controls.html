@@ -62,13 +62,14 @@ p{font-size:13px;line-height:1.9;color:#667085}
 </section>
 </main>
 
-<script id="modern-controls-live-js" src="https://raw.githubusercontent.com/persianboy64-cpu/Mahdi/feat/standalone-modern-controls/Libraries/ModernControls/web/modern-controls.js?v=1798281859167" onerror="document.getElementById('test-status').className='warn';document.getElementById('test-status').textContent='خطا در دریافت کتابخانه از GitHub؛ اتصال اینترنت یا دسترسی به مخزن را بررسی کنید.';"></script>
+
 <script>
 (function(){
 "use strict";
 const status=document.getElementById("test-status");
 const runtimeErrors=[];
-window.addEventListener("error",function(e){runtimeErrors.push(e.message||"خطای اجرای جاوااسکریپت");});
+window.addEventListener("error",function(e){runtimeErrors.push((e.message||"خطای اجرای جاوااسکریپت")+(e.filename?" | "+e.filename:"")+(e.lineno?":"+e.lineno:"")+(e.error?.stack?" | "+e.error.stack:""));});
+window.addEventListener("unhandledrejection",function(e){const r=e.reason;runtimeErrors.push("Promise: "+(r?.stack||r?.message||String(r)));});
 function report(message,kind){
  status.className=kind||"warn";
  status.textContent=message;
@@ -87,7 +88,7 @@ function loadLibrary(urls,index){
 function runTests(){
  const $=id=>document.getElementById(id);
  if(!window.ModernControls){
-  report("فایل جاوااسکریپت بارگذاری شد، اما شیء ModernControls ساخته نشد. خطاهای اجرا: "+(runtimeErrors.join(" | ")||"بدون جزئیات"),"warn");
+  report("فایل جاوااسکریپت دریافت شد، اما ModernControls ساخته نشد. جزئیات خطا: "+(runtimeErrors.join(" | ")||"هیچ خطای ثبت‌شده‌ای وجود ندارد؛ احتمالاً فایل ناقص/ناسازگار یا اجرای اسکریپت متوقف شده است."),"warn");
   return;
  }
  try{window.ModernControls.refresh();}catch(e){runtimeErrors.push("اسکن کنترل‌ها: "+e.message);}
@@ -134,7 +135,11 @@ function runTests(){
  if(failures.length)report("نیازمند بررسی — "+failures.join("؛ "),"warn");
  else report("موفق — هر ۸ ماژول ثبت و واقعاً فعال شدند؛ DataGrid نیز با داده آزمایشی ساخته شد. نسخه کتابخانه: "+(window.ModernControls.version||"نامشخص"),"ok");
 }
-runTests();
+const libraryScript=document.createElement("script");
+libraryScript.src="https://raw.githubusercontent.com/persianboy64-cpu/Mahdi/feat/standalone-modern-controls/Libraries/ModernControls/web/modern-controls.js?v="+Date.now();
+libraryScript.onload=function(){runTests();};
+libraryScript.onerror=function(){report("دریافت modern-controls.js از GitHub ناموفق بود. اتصال اینترنت و دسترسی به raw.githubusercontent.com را بررسی کنید.","warn");};
+document.head.appendChild(libraryScript);
 })();
 </script>
 </body>

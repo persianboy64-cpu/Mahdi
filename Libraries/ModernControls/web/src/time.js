@@ -22,6 +22,10 @@ function enhanceTime(el){
   if(!host||!field)return;
   message=host.nextElementSibling?.classList.contains("mc-field-message")?host.nextElementSibling:attachMessage(host);
   clear=showClearButton?field.querySelector(".mc-clear"):null;trigger=field.querySelector(".mc-input-action");
+  if(actionKind==="time-picker"&&trigger){
+   const pickerTrigger=Core.createActionButton({text:"◷",className:"mc-time-trigger",title:"انتخاب ساعت",label:"انتخاب ساعت",role:"popup-trigger"});
+   pickerTrigger.setAttribute("aria-expanded","false");trigger.replaceWith(pickerTrigger);trigger=pickerTrigger;
+  }
   host.classList.add("mc-modern-time");
  }else{
   host=document.createElement("span");host.className="mc-modern-time";el.parentNode.insertBefore(host,el);host.appendChild(el);message=attachMessage(host);

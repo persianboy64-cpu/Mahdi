@@ -58,8 +58,9 @@ function init(el,options={}){
  const end=node("span","arya-textbox-adornment arya-textbox-adornment-end");end.dataset.aryaSlot="end";end.hidden=true;
  const clear=Core.createClearButton?Core.createClearButton(options.clearLabel||"پاک کردن"):(()=>{const b=document.createElement("button");b.type="button";b.className="arya-clear";b.textContent="×";b.setAttribute("aria-label",options.clearLabel||"پاک کردن");return b})();
  clear.classList.add("arya-clear");clear.dataset.aryaTextboxClear="1";
+ const add=el.hasAttribute("data-arya-add")?node("button","arya-text-add"):null;if(add){add.type="button";add.textContent="+";add.title=options.addLabel||el.dataset.aryaAddLabel||"افزودن";add.setAttribute("aria-label",options.addLabel||el.dataset.aryaAddLabel||"افزودن");add.setAttribute("data-arya-internal","true");add.setAttribute("data-mc-internal","true");}
  const popup=node("div","arya-textbox-popup-host");popup.dataset.aryaPopupHost="1";popup.hidden=true;popup.setAttribute("aria-live","off");
- parent.insertBefore(host,el);host.append(start,el,end,clear,popup);
+ parent.insertBefore(host,el);host.append(start,el,end,clear);if(add)host.append(add);host.append(popup);
  const message=Core.attachMessage?Core.attachMessage(host):node("small","arya-field-message");if(!message.isConnected)host.after(message);
  el.setAttribute(mark,"text");
  const native=(originalType||"text").toLowerCase(),inferred=el.tagName==="TEXTAREA"?"multiline":native==="number"?(el.step==="1"?"integer":"decimal"):["search","email","tel","password"].includes(native)?native:"text";
@@ -69,7 +70,7 @@ function init(el,options={}){
  const display=v=>digitMode()==="fa"?fa(v):digitMode()==="preserve"?String(v??""):latin(v);
  const applyDirection=()=>{const s=spec();el.inputMode=s.inputMode;el.dir=el.dataset.aryaDir||s.dir;el.style.textAlign=s.align==="start"?"":s.align;el.classList.toggle("ltr",el.dir==="ltr");host.classList.toggle("arya-textbox-rtl",el.dir==="rtl");host.classList.toggle("arya-textbox-ltr",el.dir==="ltr")};
  const adorn=(slot,value)=>{slot.replaceChildren();if(value==null||value===false){slot.hidden=true;return}slot.hidden=false;if(value instanceof Node)slot.append(value);else slot.textContent=String(value)};
- const refresh=()=>{host.classList.toggle("has-value",!!el.value&&!el.disabled&&!el.readOnly);clear.hidden=!(el.__aryaTextboxClearable??spec().clearable)||!el.value;clear.disabled=el.disabled||el.readOnly;clear.tabIndex=clear.hidden?-1:0};
+ const refresh=()=>{host.classList.toggle("has-value",!!el.value&&!el.disabled&&!el.readOnly);clear.hidden=!(el.__aryaTextboxClearable??spec().clearable)||!el.value;clear.disabled=el.disabled||el.readOnly;clear.tabIndex=clear.hidden?-1:0;if(add)add.disabled=el.disabled||el.readOnly||!el.value.trim()};
  const sanitize=()=>{const s=spec(),raw=s.sanitize(el.value,el),limit=maxLengthOverride??s.maxLength??originalMaxLength,limited=limit==null||limit<0?raw:String(raw).slice(0,limit);el.value=display(s.format(limited,el))};
  const validate=(show=true)=>{const v=latin(el.value).trim();let error="";if(el.required&&!v)error="این فیلد الزامی است";else error=spec().validate(v,el)||"";if(show){host.classList.toggle("arya-invalid",!!error);message.textContent=error;el.setAttribute("aria-invalid",String(!!error));el.setCustomValidity(error)}return !error};
  const setType=value=>{type=resolveType(value);el.dataset.aryaType=type;el.dataset.aryaResolvedType=type;el.dataset.aryaResolvedMode=type;applyDirection();if(type==="password")el.type="password";else if(el.tagName==="INPUT")el.type="text";el.maxLength=maxLengthOverride??(spec().maxLength??originalMaxLength);sanitize();refresh();return type};
@@ -80,8 +81,8 @@ function init(el,options={}){
  const onChange=()=>{refresh();validate()};
  const onBlur=()=>{sanitize();refresh();validate()};
  const onFocus=()=>{if(digitMode()!=="preserve")el.value=latin(el.value);refresh()};
- const onClear=()=>{if(clear.disabled)return;el.value="";validate();refresh();dispatch(el,"input");dispatch(el,"change");el.focus()};
- el.addEventListener("input",onInput);el.addEventListener("change",onChange);el.addEventListener("blur",onBlur);el.addEventListener("focus",onFocus);clear.addEventListener("click",onClear);
+ const onClear=()=>{if(clear.disabled)return;el.value="";validate();refresh();dispatch(el,"input");dispatch(el,"change");el.focus()};const onAdd=()=>{if(add&&!add.disabled)el.dispatchEvent(new CustomEvent("arya:add",{bubbles:true,detail:{value:el.value,control:el}}))};
+ el.addEventListener("input",onInput);el.addEventListener("change",onChange);el.addEventListener("blur",onBlur);el.addEventListener("focus",onFocus);clear.addEventListener("click",onClear);if(add){add.addEventListener("mousedown",e=>e.preventDefault());add.addEventListener("click",onAdd)}
  sanitize();refresh();
  const hooks={onOpen:null,onClose:null,onCommit:null,onKey:null};
  const callHook=(name,event)=>{const fn=hooks[name];if(typeof fn==="function")fn.call(api,event,api)};
@@ -134,7 +135,7 @@ function init(el,options={}){
   off(event,handler){el.removeEventListener(event,handler);return api},
   runHook(name,event){if(!["onOpen","onClose","onCommit","onKey"].includes(name))throw new TypeError("Unknown TextBox hook: "+name);callHook(name,event);return api},
   destroy(){
-   el.removeEventListener("input",onInput);el.removeEventListener("change",onChangeWithHook);el.removeEventListener("blur",blurWithHook);el.removeEventListener("focus",focusWithHook);el.removeEventListener("keydown",onKey);clear.removeEventListener("click",onClear);delete el.__aryaTextboxClearable;
+   el.removeEventListener("input",onInput);el.removeEventListener("change",onChangeWithHook);el.removeEventListener("blur",blurWithHook);el.removeEventListener("focus",focusWithHook);el.removeEventListener("keydown",onKey);clear.removeEventListener("click",onClear);if(add){add.removeEventListener("click",onAdd)}delete el.__aryaTextboxClearable;
    if(host.parentNode)host.parentNode.replaceChild(el,host);message.remove();
    for(const n of [...el.getAttributeNames()])el.removeAttribute(n);
    for(const [n,v] of attrs)el.setAttribute(n,v);

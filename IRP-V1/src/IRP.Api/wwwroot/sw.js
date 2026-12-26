@@ -13,15 +13,42 @@ function userIdFromToken(token) {
   } catch { return ''; }
 }
 
-const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/arya-192.svg', '/icons/arya-512.svg', '/chart-builder.html', '/fonts/vazirmatn.css', '/fonts/sahel.css', '/fonts/shabnam.css', '/fonts/samim.css', '/fonts/gandom.css', '/js/arya-chart-engine.js?v=1.4.2 '/modules/manifest.json', '/js/arya-module-loader.js?v=1.0.11 '/css/arya-app.css?v=1.0.2 '/css/arya-app-overrides.css?v=1.0.3 '/js/arya-app-core.js?v=1.0.4 '/js/arya-api-runtime.js?v=1.0.0 '/js/arya-auth-settings.js?v=1.0.0 '/js/arya-load-planning.js?v=1.0.6 '/js/arya-users-dashboard.js?v=1.3.5 '/js/arya-operations.js?v=1.0.2 '/js/arya-reference-reports-import.js?v=1.0.0 '/js/arya-pwa-registration.js?v=1.0.0 '/js/arya-report-chart-bridge.js?v=1.0.0 '/js/arya-list-manager.js?v=1.0.1 '/js/arya-chart-builder.js?v=1.0.0 '/css/arya-chart-builder.css?v=1.0.1 '/js/arya-desktop-dialog.js?v=1.0.0 '/css/arya-desktop-dialog.css?v=1.0.0 '/js/arya-online-setup.js?v=1.0.0 '/css/arya-online-setup.css?v=1.0.0 '/js/arya-update-manager.js?v=1.0.0 '/css/arya-update-manager.css?v=1.0.0
-
-async function cacheApplicationShell() {
-  const cache = await caches.open(CACHE_NAME);
-  await cache.addAll(APP_SHELL);
-  const moduleResponse = await fetch('/modules/manifest.json', { cache: 'no-store' });
-  if (!moduleResponse.ok) throw new Error('Shared module manifest could not be loaded.');
-  const moduleManifest = await moduleResponse.json();
-  const moduleAssets = Array.isArray(moduleManifest.precache) ? moduleManifest.precache : [];
+const APP_SHELL = [
+  "/",
+  "/index.html",
+  "/manifest.webmanifest",
+  "/icons/arya-192.svg",
+  "/icons/arya-512.svg",
+  "/chart-builder.html",
+  "/fonts/vazirmatn.css",
+  "/fonts/sahel.css",
+  "/fonts/shabnam.css",
+  "/fonts/samim.css",
+  "/fonts/gandom.css",
+  "/css/arya-app-overrides.css?v=1.0.3",
+  "/css/arya-app.css?v=1.0.2",
+  "/css/arya-chart-builder.css?v=1.0.1",
+  "/css/arya-desktop-dialog.css?v=1.0.0",
+  "/css/arya-online-setup.css?v=1.0.0",
+  "/css/arya-update-manager.css?v=1.0.0",
+  "/js/arya-api-runtime.js?v=1.0.0",
+  "/js/arya-app-core.js?v=1.0.4",
+  "/js/arya-auth-settings.js?v=1.0.0",
+  "/js/arya-chart-builder.js?v=1.0.0",
+  "/js/arya-chart-engine.js?v=1.4.2",
+  "/js/arya-desktop-dialog.js?v=1.0.0",
+  "/js/arya-list-manager.js?v=1.0.1",
+  "/js/arya-load-planning.js?v=1.0.6",
+  "/js/arya-module-loader.js?v=1.0.11",
+  "/js/arya-online-setup.js?v=1.0.0",
+  "/js/arya-operations.js?v=1.0.2",
+  "/js/arya-pwa-registration.js?v=1.0.0",
+  "/js/arya-reference-reports-import.js?v=1.0.0",
+  "/js/arya-report-chart-bridge.js?v=1.0.0",
+  "/js/arya-update-manager.js?v=1.0.0",
+  "/js/arya-users-dashboard.js?v=1.3.5",
+  "/modules/manifest.json"
+];
   if (moduleAssets.length === 0) throw new Error('Shared module manifest has no offline assets.');
   await cache.addAll(moduleAssets);
   try {

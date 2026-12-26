@@ -736,6 +736,7 @@ function init(el,{columns,rows=[],provider={}}){
 lib.datagrid={init};
 })();
 /* وضعیت: ماژول نهایی رفتار ورودی متنی؛ نوع ورودی از دکمه عملیاتی مستقل است. تغییر بعدی فقط با تأیید صریح مالک پروژه مجاز است. */
+/* وضعیت: ماژول نهایی رفتار ورودی متنی؛ نوع ورودی از دکمه عملیاتی مستقل است. تغییر بعدی فقط با تأیید صریح مالک پروژه مجاز است. */
 (function(){
 "use strict";
 const modules=window.ModernControlModules=window.ModernControlModules||{};
@@ -765,8 +766,8 @@ modules.input=function(context){
  function clean(value,kind){
   if(["text","email","password","url"].includes(kind))return value;
   let result=digits(value);
-  if(["integer","number"].includes(kind))return result.replace(/(?!^)-|[^\d-]/g,"");
-  if(["decimal","money","currency","percentage"].includes(kind)){
+  if(kind==="integer")return result.replace(/(?!^)-|[^\d-]/g,"");
+  if(["number","decimal","money","currency","percentage"].includes(kind)){
    result=result.replace(/[^\d.-]/g,"");const negative=result.startsWith("-")?"-":"";result=result.replace(/-/g,"");
    const parts=result.split(".");return negative+parts.shift()+(parts.length?"."+parts.join(""):"");
   }
@@ -781,8 +782,8 @@ modules.input=function(context){
    else if(kind==="mobile"&&!/^09\d{9}$/.test(value))error="شماره موبایل نادرست است";
    else if(kind==="phone"&&!/^0\d{9,10}$/.test(value))error="شماره تلفن نادرست است";
    else if(kind==="national-code"&&!nationalCodeValid(value))error="کد ملی نادرست است";
-   else if(["integer","number"].includes(kind)&&! /^-?\d+$/.test(value))error="عدد صحیح نادرست است";
-   else if(["decimal","money","currency","percentage"].includes(kind)&&! /^-?\d+(\.\d+)?$/.test(value))error="عدد نادرست است";
+   else if(kind==="integer"&&! /^-?\d+$/.test(value))error="عدد صحیح نادرست است";
+   else if(["number","decimal","money","currency","percentage"].includes(kind)&&! /^-?\d+(\.\d+)?$/.test(value))error="عدد نادرست است";
   }
   input.setCustomValidity(error);input.setAttribute("aria-invalid",String(!!error));
   return error;
@@ -829,7 +830,6 @@ modules.input=function(context){
  return enhance;
 };
 })();
-
 /* وضعیت: قرارداد عمومی InputKind و ActionButtonKind؛ رفتار ورودی و عمل دکمه از هم مستقل‌اند. تغییر بعدی فقط با تأیید مالک پروژه مجاز است. */
 (function(){
 "use strict";
@@ -871,9 +871,9 @@ const timeEnhance=input=>{
 };
 window.ModernControls.register("date-input",'input[data-mc-input-kind="date"]:not([data-mc-modern]):not([data-mc-internal]),input[data-mc-action-button-kind="date-picker"]:not([data-mc-modern]):not([data-mc-internal])',dateEnhance);
 window.ModernControls.register("time-input",'input[data-mc-input-kind="time"]:not([data-mc-modern]):not([data-mc-internal]),input[data-mc-action-button-kind="time-picker"]:not([data-mc-modern]):not([data-mc-internal])',timeEnhance);
-window.ModernControls.register("typed-input",'input[data-mc-input-kind]:not([data-mc-input-kind="date"]):not([data-mc-input-kind="time"]):not([data-mc-modern]):not([data-mc-internal]),textarea[data-mc-input-kind]:not([data-mc-modern]):not([data-mc-internal])',modules.input(context));
+window.ModernControls.register("typed-input",'input[data-mc-input-kind]:not([data-mc-input-kind="date"]):not([data-mc-input-kind="time"]):not([data-mc-modern]):not([data-mc-internal]),',modules.input(context));
 function configureInput(element,options={}){
- if(!element||!element.matches?.("input,textarea"))throw new TypeError("configureInput expects an input or textarea element.");
+ if(!element||!element.matches?.("input"))throw new TypeError("configureInput expects an input or textarea element.");
  if(element.hasAttribute(mark))throw new Error("نوع ورودی باید پیش از فعال‌سازی کنترل تنظیم شود.");
  const kind=String(options.inputKind||"text").trim().toLowerCase();
  const allowed=["text","integer","number","decimal","money","currency","percentage","email","phone","mobile","national-code","password","url","date","time"];

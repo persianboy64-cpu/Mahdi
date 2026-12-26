@@ -3,7 +3,7 @@
 function enhanceTime(el){
  if(el.hasAttribute(mark))return;
  const usesTimeBehavior=el.dataset.mcInputKind==="time"||!el.dataset.mcInputKind;
- el=Core.createTextBoxInput({input:el,type:"text",inputMode:"numeric",autocomplete:"off",spellcheck:false,placeholder:"ساعت:دقیقه:ثانیه",className:"ltr"});el.setAttribute(mark,"time");el.dataset.mcOriginalType=el.type;if(usesTimeBehavior)el.type="text";el.setAttribute("dir","ltr");const digitMode=()=>el.dataset.mcDigitMode||"en";const showDigits=value=>formatDigits?formatDigits(value,digitMode()):value;
+ el=Core.createTextBoxInput({input:el,type:"text",inputMode:usesTimeBehavior?"numeric":null,autocomplete:usesTimeBehavior?"off":null,spellcheck:usesTimeBehavior?false:null,placeholder:el.getAttribute("placeholder")||(usesTimeBehavior?"ساعت:دقیقه:ثانیه":null),className:usesTimeBehavior?"ltr":""});el.setAttribute(mark,"time");el.dataset.mcOriginalType=el.type;if(usesTimeBehavior){el.type="text";el.setAttribute("dir","ltr");}const digitMode=()=>el.dataset.mcDigitMode||"en";const showDigits=value=>formatDigits?formatDigits(value,digitMode()):value;
  const host=document.createElement("span");host.className="mc-modern-time";el.parentNode.insertBefore(host,el);host.appendChild(el);const message=attachMessage(host);
  const field=document.createElement("div");field.className="mc-control-entry mc-modern-field";host.insertBefore(field,el);
  const clear=createClearButton("خالی کردن");

@@ -42,7 +42,8 @@ jobs:
               && curl --fail --silent "$IRP_BASE_URL/index.html" | grep -q 'settings-card-copy' \
               && curl --fail --silent "$IRP_BASE_URL/api/operations/fuel" >/dev/null \
               && curl --fail --silent "$IRP_BASE_URL/modules/manifest.json?v=1.0.20" | grep -Fq 'modern-controls-v2.css?v=2.0.15' \
-              && curl --fail --silent "$IRP_BASE_URL/css/modern-controls-v2.css?v=2.0.15" | grep -Fq ':where(button.arya-modern-button)'; then
+              && curl --fail --silent "$IRP_BASE_URL/css/modern-controls-v2.css?v=2.0.15" | grep -Fq ':where(button.arya-modern-button)' \
+              && curl --fail --silent "$IRP_BASE_URL/css/modern-controls-v2.css?v=2.0.15" | grep -Fq 'appearance:none;-webkit-appearance:none'; then
               echo "Preview API, database and latest web build are ready."
               break
             fi

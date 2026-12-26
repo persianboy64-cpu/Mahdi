@@ -160,7 +160,7 @@
 :where(button.mc-modern-button){appearance:none;-webkit-appearance:none;box-sizing:border-box;min-height:36px;padding:7px 12px;border:1px solid var(--mc-control-border);border-radius:8px;background:var(--mc-control-bg);color:var(--mc-control-ink);font:inherit;cursor:pointer}
 :where(button.mc-modern-button:hover:not(:disabled),button.mc-modern-button:focus-visible){border-color:var(--mc-control-ink);background:var(--mc-control-soft);outline:0}
 :where(button.mc-modern-button:focus-visible){box-shadow:0 0 0 2px color-mix(in srgb,var(--mc-control-accent) 28%,transparent)}
-:where(button.mc-modern-button:disabled){opacity:.5;cursor:not-allowed}
+button.mc-modern-button:disabled{opacity:.5!important;cursor:not-allowed!important}
 input.mc-modern-choice{appearance:none;-webkit-appearance:none;display:inline-grid;place-content:center;width:18px;height:18px;min-width:18px;min-height:18px;margin:0 2px;vertical-align:middle;border:1.5px solid var(--mc-control-border);border-radius:4px;background:var(--mc-control-bg);cursor:pointer}
 input.mc-modern-choice[type=radio]{border-radius:50%}
 input.mc-modern-choice[type=checkbox]::before{content:"";width:9px;height:5px;border:solid var(--mc-control-on-accent);border-width:0 0 2px 2px;transform:rotate(-45deg) scale(0)}

@@ -14,13 +14,42 @@ function syncFieldState(field,{disabled=false,invalid=false,readonly=false,value
 function createClearButton(label="پاک کردن",placement="inline"){const b=document.createElement("button");b.type="button";b.className="mc-clear";b.textContent="×";b.title=label;b.setAttribute("aria-label",label);b.setAttribute("data-mc-internal","true");if(placement)b.dataset.mcClearPlacement=placement;applyActionContract(b,"clear");return b}
 function attachMessage(host){const m=document.createElement("small");m.className="mc-field-message";m.setAttribute("aria-live","polite");host.after(m);return m}
 let activePopup=null;const popupControllers=new Set();let popupEventsBound=false;
-function bindPopupEvents(){if(popupEventsBound)return;popupEventsBound=true;document.addEventListener("pointerdown",event=>{if(activePopup?.closeOnOutside&&!activePopup.contains(event.target))activePopup.close("outside")},true);document.addEventListener("keydown",event=>{if(event.key==="Escape"&&activePopup?.closeOnEscape){event.preventDefault();activePopup.close("escape")}},true)}
-function registerPopup({host,popup,trigger=null,position=null,onOpen=null,onClose=null,closeOnOutside=true,closeOnEscape=true}={}){
+function positionPopup({anchor,popup,align="end",gap=6,margin=8}={}){
+ if(!anchor||!popup||!anchor.isConnected||popup.hidden)return;
+ const rect=anchor.getBoundingClientRect(),view=window.visualViewport;
+ const viewTop=view?view.offsetTop:0,viewLeft=view?view.offsetLeft:0;
+ const viewHeight=view?view.height:window.innerHeight,viewWidth=view?view.width:window.innerWidth;
+ const below=Math.max(0,viewTop+viewHeight-rect.bottom-gap-margin);
+ const above=Math.max(0,rect.top-viewTop-gap-margin);
+ const naturalHeight=Math.max(popup.scrollHeight||0,popup.offsetHeight||0);
+ const placeAbove=naturalHeight>below&&above>below;
+ const available=Math.max(80,placeAbove?above:below);
+ popup.style.position="fixed";popup.style.right="auto";popup.style.bottom="auto";
+ popup.style.maxWidth=Math.max(0,viewWidth-margin*2)+"px";
+ popup.style.maxHeight=available+"px";popup.style.overflowY="auto";popup.style.overscrollBehavior="contain";
+ const width=popup.getBoundingClientRect().width||popup.offsetWidth;
+ const desiredLeft=align==="start"?rect.left:rect.right-width;
+ const left=viewLeft+Math.max(margin,Math.min(viewWidth-width-margin,desiredLeft-viewLeft));
+ const height=popup.getBoundingClientRect().height||popup.offsetHeight;
+ const desiredTop=placeAbove?rect.top-height-gap:rect.bottom+gap;
+ const top=Math.max(viewTop+margin,Math.min(viewTop+viewHeight-height-margin,desiredTop));
+ popup.style.left=left+"px";popup.style.top=top+"px";
+}
+function repositionActivePopup(){activePopup?.reposition()}
+function bindPopupEvents(){
+ if(popupEventsBound)return;popupEventsBound=true;
+ document.addEventListener("pointerdown",event=>{if(activePopup?.closeOnOutside&&!activePopup.contains(event.target))activePopup.close("outside")},true);
+ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&activePopup?.closeOnEscape){event.preventDefault();activePopup.close("escape")}},true);
+ window.addEventListener("resize",repositionActivePopup);window.addEventListener("scroll",repositionActivePopup,true);
+ window.visualViewport?.addEventListener("resize",repositionActivePopup);window.visualViewport?.addEventListener("scroll",repositionActivePopup);
+}
+function registerPopup({host,popup,trigger=null,anchor=null,align="end",position=null,onOpen=null,onClose=null,closeOnOutside=true,closeOnEscape=true}={}){
  let opened=false,destroyed=false;const contains=target=>!!(host?.contains(target)||popup?.contains(target)||trigger?.contains?.(target));
- const api={contains,closeOnOutside,closeOnEscape,isOpen:()=>opened,reposition:()=>{if(opened)position?.()},open(){if(destroyed)return false;if(activePopup&&activePopup!==api)activePopup.close("superseded");opened=true;activePopup=api;host?.classList.add("mc-popup-open");if(popup)popup.hidden=false;onOpen?.();position?.();return true},close(reason="api"){if(!opened)return false;opened=false;if(activePopup===api)activePopup=null;host?.classList.remove("mc-popup-open");if(popup)popup.hidden=true;onClose?.(reason);return true},toggle(){return opened?(api.close("toggle"),false):api.open()},destroy(){api.close("destroy");destroyed=true;popupControllers.delete(api)}};
+ const reposition=()=>{if(!opened)return;if(position)position();else if(anchor)positionPopup({anchor,popup,align})};
+ const api={contains,closeOnOutside,closeOnEscape,isOpen:()=>opened,reposition,open(){if(destroyed)return false;if(activePopup&&activePopup!==api)activePopup.close("superseded");opened=true;activePopup=api;host?.classList.add("mc-popup-open");if(popup)popup.hidden=false;onOpen?.();reposition();return true},close(reason="api"){if(!opened)return false;opened=false;if(activePopup===api)activePopup=null;host?.classList.remove("mc-popup-open");if(popup)popup.hidden=true;onClose?.(reason);return true},toggle(){return opened?(api.close("toggle"),false):api.open()},destroy(){api.close("destroy");destroyed=true;popupControllers.delete(api)}};
  popupControllers.add(api);bindPopupEvents();return api;
 }
-window.ModernControlsCore=Object.freeze({createClearButton,attachMessage,normalizeDigits,toPersianDigits,formatDigits,syncControlTheme,refreshControlThemeSurfaces,applyFieldContract,applyActionContract,syncFieldState,registerPopup});
+window.ModernControlsCore=Object.freeze({createClearButton,attachMessage,normalizeDigits,toPersianDigits,formatDigits,syncControlTheme,refreshControlThemeSurfaces,applyFieldContract,applyActionContract,syncFieldState,positionPopup,registerPopup});
 })();
 
 /* وضعیت: ماژول نهایی کتابخانه مستقل ModernControls.Web؛ هر تغییر بعدی فقط با تأیید صریح مالک مجاز است. */
@@ -411,31 +440,11 @@ modules.date=function(context){
    todayButton.addEventListener("click",()=>select(today));clearButton.addEventListener("click",()=>select(""));
    foot.append(todayButton,clearButton);popup.appendChild(foot);
   };
-  const position=()=>{
-   if(!popup||popup.hidden)return;
-   const rect=input.getBoundingClientRect(),view=window.visualViewport;
-   const viewTop=view?view.offsetTop:0,viewLeft=view?view.offsetLeft:0;
-   const viewHeight=view?view.height:window.innerHeight,viewWidth=view?view.width:window.innerWidth;
-   const edge=8,gap=6;
-   const above=Math.max(0,rect.top-viewTop-gap-edge);
-   const below=Math.max(0,viewTop+viewHeight-rect.bottom-gap-edge);
-   const naturalHeight=popup.scrollHeight||popup.offsetHeight;
-   const placeAbove=naturalHeight>below&&above>below;
-   const available=Math.max(96,placeAbove?above:below);
-   popup.style.maxHeight=available+"px";
-   popup.style.overflowY="auto";
-   popup.style.overscrollBehavior="contain";
-   const height=popup.offsetHeight,width=popup.offsetWidth;
-   const left=viewLeft+Math.max(edge,Math.min(viewWidth-width-edge,rect.right-width));
-   const rawTop=placeAbove?rect.top-height-gap:rect.bottom+gap;
-   const top=Math.max(viewTop+edge,Math.min(viewTop+viewHeight-height-edge,rawTop));
-   popup.style.left=left+"px";popup.style.top=top+"px";
-  };
   const open=()=>{
    if(input.disabled||input.readOnly)return;
-   if(!popup){popup=document.createElement("div");popup.className="mc-date-popup";popup.hidden=true;popup.setAttribute("role","dialog");popup.setAttribute("aria-label","تقویم شمسی");document.body.appendChild(popup)}
+   if(!popup){popup=document.createElement("div");popup.className="mc-date-popup mc-popup-surface";popup.hidden=true;popup.setAttribute("role","dialog");popup.setAttribute("aria-label","تقویم شمسی");document.body.appendChild(popup)}
    window.ModernControlsCore?.syncControlTheme?.(input,popup);
-   anchorIso=selectedIso()||localIso();render();if(!popupController)popupController=Core.registerPopup({host,popup,trigger:externalButton||ownButton||input,position,onClose:()=>{popup.hidden=true}});popupController.open();
+   anchorIso=selectedIso()||localIso();render();if(!popupController)popupController=Core.registerPopup({host,popup,trigger:externalButton||ownButton||input,anchor:input,onClose:()=>{popup.hidden=true}});popupController.open();
   };
   const select=iso=>{
    validationRequested=true;
@@ -456,8 +465,6 @@ modules.date=function(context){
    }else if(event.key==="F4"||event.altKey&&event.key==="ArrowDown"){open();event.preventDefault()}
   });
   /* مدیریت کلیک بیرون و Escape توسط ModernControlsCore انجام می‌شود. */
-  window.addEventListener("resize",position);window.addEventListener("scroll",position,true);
-  window.visualViewport?.addEventListener("resize",position);window.visualViewport?.addEventListener("scroll",position);
   input.addEventListener("invalid",()=>{validationRequested=true;validate()});
   input.form?.addEventListener("submit",()=>{validationRequested=true;validate()},true);
   input.form?.addEventListener("reset",()=>setTimeout(()=>{close();validationRequested=false;input.setCustomValidity("");input.setAttribute("aria-invalid","false");host.classList.remove("mc-invalid");message.textContent="";syncClear()},0));
@@ -477,8 +484,8 @@ function enhanceTime(el){
  const field=document.createElement("span");field.className="mc-modern-field";Core.applyFieldContract(field,"time");host.insertBefore(field,el);field.appendChild(el);
  const clear=createClearButton("خالی کردن");field.appendChild(clear);
  const trigger=document.createElement("button");trigger.type="button";trigger.className="mc-time-trigger";Core.applyActionContract(trigger,"popup-trigger");trigger.textContent="◷";trigger.title="انتخاب ساعت";trigger.setAttribute("aria-label","انتخاب ساعت");trigger.setAttribute("aria-expanded","false");trigger.setAttribute("data-mc-internal","true");field.insertBefore(trigger,el);
- const panel=document.createElement("div");panel.className="mc-time-panel";panel.dir="ltr";panel.style.direction="ltr";panel.hidden=true;panel.setAttribute("role","dialog");panel.setAttribute("aria-label","انتخاب ساعت");host.appendChild(panel);
- const popupController=Core.registerPopup({host,popup:panel,trigger,onClose:()=>trigger.setAttribute("aria-expanded","false")});
+ const panel=document.createElement("div");panel.className="mc-time-panel mc-popup-surface";panel.dir="ltr";panel.style.direction="ltr";panel.hidden=true;panel.setAttribute("role","dialog");panel.setAttribute("aria-label","انتخاب ساعت");host.appendChild(panel);
+ const popupController=Core.registerPopup({host,popup:panel,trigger,anchor:el,onClose:()=>trigger.setAttribute("aria-expanded","false")});
  const two=n=>String(n).padStart(2,"0");
  const parse=value=>{
   const raw=latinDigits(value).trim().replace(/[٫.]/g,":");let m=raw.match(/^(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?$/);
@@ -487,7 +494,7 @@ function enhanceTime(el){
   return p[0]>=0&&p[0]<=23&&p[1]>=0&&p[1]<=59&&p[2]>=0&&p[2]<=59?p:null;
  };
  const formatted=p=>p.map(two).join(":");let parts=[0,0,0];
- const refresh=()=>{Core.syncFieldState(field,{disabled:el.disabled,invalid:host.classList.contains("mc-invalid"),readonly:el.readOnly,value:!!el.value});clear.hidden=!el.value;clear.disabled=el.disabled||el.readOnly;trigger.disabled=el.disabled};
+ const refresh=()=>{Core.syncFieldState(field,{disabled:el.disabled,invalid:host.classList.contains("mc-invalid"),readonly:el.readOnly,value:!!el.value});clear.hidden=!el.value;clear.disabled=el.disabled||el.readOnly;trigger.disabled=el.disabled||el.readOnly};
  const write=(notify=true)=>{el.value=showDigits(formatted(parts));el.setCustomValidity("");el.setAttribute("aria-invalid","false");host.classList.remove("mc-invalid");refresh();if(notify){dispatch(el,"input");dispatch(el,"change")}};
  const read=()=>{parts=parse(el.value)||(()=>{const n=new Date();return[n.getHours(),n.getMinutes(),0]})()};
  const close=()=>popupController.close("module");
@@ -585,7 +592,7 @@ function scan(root=document){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(),{once:true});else scan();
 new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.("input,textarea,select,button,.date-display"))scan(n.parentNode||document);else scan(n)}}))).observe(document.documentElement,{childList:true,subtree:true});
-window.ModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),register:registerControl,modules:()=>[...controlModules.keys()],get listProvider(){return configuredListProvider},configureLists(provider){configuredListProvider=provider;document.querySelectorAll('select[data-mc-modern="listbox"]').forEach(el=>dispatch(el,"mc:list-provider-ready"));return configuredListProvider},configureDate(adapter){if(adapter!==null&&(!adapter||typeof adapter.parse!=="function"||typeof adapter.commit!=="function"||typeof adapter.format!=="function"))throw new TypeError("Date adapter requires parse, format and commit methods.");configuredDateAdapter=adapter;return configuredDateAdapter},get dateAdapter(){return configuredDateAdapter},version:"2.4.1"};
+window.ModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),register:registerControl,modules:()=>[...controlModules.keys()],get listProvider(){return configuredListProvider},configureLists(provider){configuredListProvider=provider;document.querySelectorAll('select[data-mc-modern="listbox"]').forEach(el=>dispatch(el,"mc:list-provider-ready"));return configuredListProvider},configureDate(adapter){if(adapter!==null&&(!adapter||typeof adapter.parse!=="function"||typeof adapter.commit!=="function"||typeof adapter.format!=="function"))throw new TypeError("Date adapter requires parse, format and commit methods.");configuredDateAdapter=adapter;return configuredDateAdapter},get dateAdapter(){return configuredDateAdapter},version:"2.4.2"};
 })();
 /* وضعیت: پل سازگاری API قدیمی فقط به اسکنر مرکزی ارجاع می‌دهد؛ enhancer موازی وجود ندارد و کلاس mc-v2-combo-field در ماژول‌های مستقل اعمال می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 window.ModernControlsV2 = Object.freeze({

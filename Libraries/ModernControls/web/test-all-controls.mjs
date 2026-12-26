@@ -23,7 +23,7 @@ try {
     modules: window.ModernControls?.modules?.() || [],
     status: document.querySelector("#status")?.textContent || ""
   }));
-  const requiredModules = ["combo", "listbox", "input", "date", "time", "button", "checkbox", "radio", "file"];
+  const requiredModules = ["combo", "listbox", "date", "time", "button", "checkbox", "radio", "file", "typed-input", "date-input", "time-input"];
   if (!diagnostics.api || !requiredModules.every(name => diagnostics.modules.includes(name))) {
     throw new Error("ModernControls failed to initialize: " + JSON.stringify(diagnostics) + " | " + errors.join(" | "));
   }

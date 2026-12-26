@@ -114,6 +114,8 @@ try{
   await calendar.locator('.arya-date-day:not(.empty):not(:disabled)').first().click();
 
   await comboSearch.press('Escape');
+  if(await timePanel.evaluate(el=>el.hidden))await page.locator('#openTime').click();
+  await timePanel.waitFor({state:'visible'});
   await timePanel.locator('.arya-time-accept').click();
   await page.setViewportSize({width:390,height:844});
   await comboSearch.click();

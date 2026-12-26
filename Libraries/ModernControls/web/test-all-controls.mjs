@@ -16,11 +16,11 @@ try {
   });
 
   await page.goto(pathToFileURL(resolve("Libraries/ModernControls/web/demo.html")).href, { waitUntil: "load" });
-  await page.waitForFunction(() => window.ModernControls?.modules?.().length === 8);
+  await page.waitForFunction(() => {\n    const modules = window.ModernControls?.modules?.() || [];\n    return ["combo", "listbox", "input", "date", "time", "button", "checkbox", "radio", "file"].every(name => modules.includes(name));\n  });
   await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("موفق"));
 
   const modules = await page.evaluate(() => window.ModernControls.modules());
-  assert.deepEqual(modules, ["combo", "listbox", "date", "time", "button", "checkbox", "radio", "file"]);
+  assert.deepEqual(modules, ["combo", "listbox", "input", "date", "time", "button", "checkbox", "radio", "file"]);
 
   const combo = page.locator("#combo");
   const comboInput = page.locator(".mc-combo-input").first();
@@ -55,7 +55,7 @@ try {
   assert.equal(await page.locator("#file").getAttribute("type"), "file");
 
   if (errors.length) throw new Error("Browser runtime errors: " + errors.join(" | "));
-  console.log("ModernControls standalone browser: 18 assertions passed.");
+  console.log("ModernControls standalone browser: all conformance checks passed.");
   console.log("PASS all eight modules initialize");
   console.log("PASS ComboBox search and selection");
   console.log("PASS ListBox search and selection");

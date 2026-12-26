@@ -5,10 +5,16 @@ on:
       - feat/modern-controls-input-contract-1405-10-05
     paths:
       - "Libraries/ModernControls/**"
+      - "IRP-V1/src/IRP.Api/wwwroot/controls/**"
+      - "IRP-V1/src/IRP.Api/wwwroot/js/modern-controls-v2.js"
+      - "IRP-V1/e2e/arya-input-contract.*"
       - ".github/workflows/modern-controls-input-contract.yml"
   pull_request:
     paths:
       - "Libraries/ModernControls/**"
+      - "IRP-V1/src/IRP.Api/wwwroot/controls/**"
+      - "IRP-V1/src/IRP.Api/wwwroot/js/modern-controls-v2.js"
+      - "IRP-V1/e2e/arya-input-contract.*"
       - ".github/workflows/modern-controls-input-contract.yml"
 jobs:
   browser-conformance:
@@ -25,6 +31,8 @@ jobs:
           npx playwright install chromium
       - name: Run TextBox input and action conformance tests
         run: node Libraries/ModernControls/web/test-input-contract.mjs
+      - name: Run Arya app TextBox input contract tests
+        run: node IRP-V1/e2e/arya-input-contract.mjs
       - name: Check JavaScript syntax
         run: |
           node --check Libraries/ModernControls/web/src/input.js
@@ -32,3 +40,8 @@ jobs:
           node --check Libraries/ModernControls/web/src/time.js
           node --check Libraries/ModernControls/web/src/registry.js
           node --check Libraries/ModernControls/web/modern-controls.js
+          node --check IRP-V1/src/IRP.Api/wwwroot/controls/text.js
+          node --check IRP-V1/src/IRP.Api/wwwroot/controls/date.js
+          node --check IRP-V1/src/IRP.Api/wwwroot/controls/time.js
+          node --check IRP-V1/src/IRP.Api/wwwroot/controls/standalone.js
+          node --check IRP-V1/src/IRP.Api/wwwroot/js/modern-controls-v2.js

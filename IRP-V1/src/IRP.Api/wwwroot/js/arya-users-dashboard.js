@@ -230,7 +230,9 @@ function aryaDialog(kind,message,options={}){
   dialog.onclose=()=>finish(kind==='confirm'?false:null);
   /* وضعیت: توکن‌های پوسته کنترل فراخواننده به پنجره body-appended منتقل می‌شوند؛ تغییر بعدی نیازمند تأیید صریح مالک است. */
   const active=document.activeElement;
-  const source=active?.closest?.('.mc-modern-combo,.mc-modern-listbox,.mc-modern-date,.mc-modern-time')||active;
+  const requested=options.sourceElement;
+  const selectors='.mc-modern-combo,.mc-modern-listbox,.mc-modern-date,.mc-modern-time';
+  const source=requested?.closest?.(selectors)||requested||active?.closest?.(selectors)||active;
   const themeNames=['bg','ink','border','soft','muted','accent','on-accent','error','success'];
   themeNames.forEach(name=>{
    const token='--arya-control-'+name;

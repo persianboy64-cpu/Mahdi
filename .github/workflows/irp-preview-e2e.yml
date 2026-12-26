@@ -9,6 +9,7 @@ on:
       - "IRP-V1/e2e/**"
       - "IRP-V1/controls/**"
       - "IRP-V1/scripts/validate-web.js"
+      - "IRP-V1/scripts/sync-asset-versions.js"
       - "IRP-V1/src/IRP.Api/**"
       - ".github/workflows/irp-preview-e2e.yml"
   schedule:
@@ -37,6 +38,7 @@ jobs:
           node-version: "22"
       - name: Wait for preview API and database
         run: |
+          DASHBOARD_ASSET_VERSION="$(node -p "require('./IRP-V1/src/IRP.Api/wwwroot/asset-versions.json').assets['/js/arya-users-dashboard.js']")"
           for i in $(seq 1 36); do
             if curl --fail --silent "$IRP_BASE_URL/health/ready" >/dev/null \
               && curl --fail --silent "$IRP_BASE_URL/index.html" | grep -q 'settings-card-copy' \
@@ -49,7 +51,7 @@ jobs:
               && curl --fail --silent "$IRP_BASE_URL/lib/modern-controls/modern-controls.js?v=2.3.8" | grep -Fq 'window.ModernControls=' \
               && curl --fail --silent "$IRP_BASE_URL/lib/modern-controls/modern-controls.css?v=2.3.5" | grep -Fq '.mc-modern-combo' \
               && curl --fail --silent "$IRP_BASE_URL/js/arya-modern-controls-compat.js?v=1.0.1" | grep -Fq 'bridgeLocalTheme' \
-              && curl --fail --silent "$IRP_BASE_URL/js/arya-users-dashboard.js?v=1.3.4" | grep -Fq 'dialog.style.setProperty(token,value)' \
+              && curl --fail --silent "$IRP_BASE_URL/js/arya-users-dashboard.js?v=$DASHBOARD_ASSET_VERSION" | grep -Fq 'dialog.style.setProperty(token,value)' \
               && curl --fail --silent "$IRP_BASE_URL/js/arya-list-manager.js?v=1.0.1" | grep -Fq 'sourceElement' \
               && curl --fail --silent "$IRP_BASE_URL/css/arya-modern-controls-theme.css?v=1.0.1" | grep -Fq ':root,:root[data-theme],body'; then
               echo "Preview API, database and latest web build are ready."

@@ -232,12 +232,17 @@ function aryaDialog(kind,message,options={}){
   const active=document.activeElement;
   const requested=options.sourceElement;
   const selectors='.mc-modern-combo,.mc-modern-listbox,.mc-modern-date,.mc-modern-time';
-  const source=requested?.closest?.(selectors)||requested||active?.closest?.(selectors)||active;
+  const candidate=requested?.closest?.(selectors)||requested||active?.closest?.(selectors)||active;
+  /* پنجره قبلی ممکن است هنگام بازشدن مجدد activeElement باشد؛ هرگز Theme را از خود dialog نخوان. */
+  const source=candidate&&candidate!==dialog&&!dialog.contains(candidate)?candidate:document.documentElement;
+  const root=document.documentElement;
   const themeNames=['bg','ink','border','soft','muted','accent','on-accent','error','success'];
   themeNames.forEach(name=>{
    const token='--arya-control-'+name;
    dialog.style.removeProperty(token);
-   const value=source?getComputedStyle(source).getPropertyValue(token).trim():'';
+   const sourceValue=getComputedStyle(source).getPropertyValue(token).trim();
+   const rootValue=getComputedStyle(root).getPropertyValue(token).trim();
+   const value=sourceValue||rootValue;
    if(value)dialog.style.setProperty(token,value);
   });
   window.AryaControlsCore?.syncControlTheme?.(source,dialog);

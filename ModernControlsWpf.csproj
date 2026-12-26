@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- وضعیت: میزبان WPF/WebView2 کتابخانه ModernControls؛ تغییر بعدی فقط با تأیید مالک پروژه. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
@@ -9,5 +10,9 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.*" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="5.*" />
     <Content Include="wwwroot\**" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Libraries\ModernControls\web\**\*">
+      <Link>wwwroot\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 </Project>

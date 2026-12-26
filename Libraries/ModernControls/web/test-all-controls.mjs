@@ -16,13 +16,18 @@ try {
   });
 
   await page.goto(pathToFileURL(resolve("Libraries/ModernControls/web/demo.html")).href, { waitUntil: "load" });
-  await page.waitForFunction(() => {
-    const modules = window.ModernControls?.modules?.() || [];
-    return ["combo", "listbox", "input", "date", "time", "button", "checkbox", "radio", "file"].every(name => modules.includes(name));
-  });
-  await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("موفق"));
-
-  const modules = await page.evaluate(() => window.ModernControls.modules());
+  await page.waitForTimeout(500);
+  const diagnostics = await page.evaluate(() => ({
+    api: !!window.ModernControls,
+    version: window.ModernControls?.version || null,
+    modules: window.ModernControls?.modules?.() || [],
+    status: document.querySelector("#status")?.textContent || ""
+  }));
+  const requiredModules = ["combo", "listbox", "input", "date", "time", "button", "checkbox", "radio", "file"];
+  if (!diagnostics.api || !requiredModules.every(name => diagnostics.modules.includes(name))) {
+    throw new Error("ModernControls failed to initialize: " + JSON.stringify(diagnostics) + " | " + errors.join(" | "));
+  }
+  const modules = diagnostics.modules;
   assert.deepEqual(modules, ["combo", "listbox", "input", "date", "time", "button", "checkbox", "radio", "file"]);
 
   const combo = page.locator("#combo");

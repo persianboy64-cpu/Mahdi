@@ -216,7 +216,7 @@ function aryaDialog(kind,message,options={}){
   }
   const form=dialog.querySelector('form'),input=dialog.querySelector('input'),messageNode=dialog.querySelector('p');
   const cancel=dialog.querySelector('.arya-dialog-cancel'),ok=dialog.querySelector('.arya-dialog-ok');
-  messageNode.textContent=String(message??'');input.hidden=kind!=='prompt';input.type=options.password?'password':'text';
+  messageNode.textContent=String(message??'');input.hidden=kind!=='prompt';input.type=options.password?'password':'text';input.dataset.aryaType=options.password?'password':'text';if(!input.hidden){const textBox=window.AryaControls?.textbox?.init(input,{type:input.dataset.aryaType});textBox?.update({type:input.dataset.aryaType});}
   input.value=options.placeholder||'';input.minLength=options.minLength||0;input.placeholder=options.placeholder||'';
   cancel.hidden=kind==='alert';ok.textContent=kind==='alert'?'بستن':kind==='confirm'?'بله':'تأیید';
   let settled=false;

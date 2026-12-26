@@ -54,7 +54,7 @@ class FormBase{
    const label=document.createElement('label');label.textContent=field.label||field.name||'';wrap.appendChild(label);
    let input;
    if(field.type==='select'){input=document.createElement('select');for(const option of field.options||[]){const item=document.createElement('option');item.value=option.value;item.textContent=option.label;input.appendChild(item)}}
-   else{input=document.createElement('input');input.type=field.type||'text';if(field.step)input.step=field.step;if(field.min!==undefined)input.min=field.min}
+   else{input=document.createElement('input');input.type=field.type||'text';input.dataset.aryaType=input.type==='number'?(field.step&&field.step!=='1'?'decimal':'integer'):['password','search','email','tel','url'].includes(input.type)?input.type:'text';if(field.step)input.step=field.step;if(field.min!==undefined)input.min=field.min}
    input.name=field.name||'';input.required=!!field.required;if(field.placeholder)input.placeholder=field.placeholder;wrap.appendChild(input);grid.appendChild(wrap);
   }
   form.appendChild(grid);const actions=document.createElement('div');actions.className='form-actions';

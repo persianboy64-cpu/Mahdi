@@ -294,6 +294,8 @@ assert.ok(textCode.includes('data-arya-add') && textCode.includes('arya:add'), '
 assert.ok(textCode.includes('function init(el,options={})'), 'Modern text input control is missing.');
 assert.ok(textCode.includes('const TYPES=Object.freeze({') && ['text','multiline','integer','decimal','money','mobile','tel','nationalcode','postalcode','email','url','password','search','date','time','combo','listsearch','gridcell'].every(type=>textCode.includes(type+':make(')), 'Central TextBox type registry is incomplete.');
 assert.ok(textCode.includes('get required()') && textCode.includes('get disabled()') && textCode.includes('get readOnly()') && textCode.includes('update(props={})') && textCode.includes('runHook(name,event)'), 'TextBox runtime instance contract is incomplete.');
+assert.ok(html.match(/<input\\b[^>]*>/gi).filter(tag=>!/(?:type=[\"'](?:checkbox|radio|file|hidden|submit|button|range|color|time|date)[\"']|class=[\"'][^\"']*date-display)/i.test(tag)).every(tag=>/data-arya-type=/.test(tag)), 'Every plain app input must declare its TextBox type.');
+assert.ok(appCoreCode.includes('input.dataset.aryaType=') && loadPlanningCode.includes('data-arya-type=') && usersDashboardCode.includes('input.dataset.aryaType=') && chartBuilderCode.includes('data-arya-type=') , 'Dynamic forms, filters and modal inputs must select a TextBox type.');
 assert.ok(comboCode.includes('function enhanceSelect('), 'Modern combo control is missing.');
 assert.ok(listCode.includes('function enhanceListBox(sel)'), 'Modern listbox control is missing.');
 assert.ok(textCode.includes('window.AryaControls=') && textCode.includes('api.textbox=') && textCode.includes('api.text=api.textbox'), 'Central text control registration is missing.');

@@ -1,4 +1,4 @@
-/* وضعیت: T1 و T2 نهایی؛ رجیستری، پوسته مشترک و API نمونه TextBox تثبیت شده‌اند. تغییر بعدی فقط با تأیید صریح مالک پروژه مجاز است. */
+/* وضعیت: T1 و T2 نهایی؛ T3 مهاجرت ورودی‌های ساده آریا؛ کنترل‌های مرکب تاریخ/ساعت مستثنا هستند. تغییر بعدی فقط با تأیید صریح مالک پروژه مجاز است. */
 (function(){
 "use strict";
 const Core=window.AryaControlsCore||window.ModernControlsCore||{};
@@ -49,7 +49,7 @@ function node(tag,className){const n=document.createElement(tag);n.className=cla
 function init(el,options={}){
  if(!el||!el.matches?.("input,textarea"))throw new TypeError("TextBox فقط روی input یا textarea نصب می‌شود.");
  if(instances.has(el))return instances.get(el);
- if(el.hasAttribute("data-arya-internal")||el.hasAttribute("data-mc-internal")||el.hasAttribute("data-mc-modern")||el.hasAttribute(mark)||el.type==="hidden"||el.type==="file"||el.type==="checkbox"||el.type==="radio"||el.type==="submit"||el.type==="button"||el.type==="range"||el.type==="color"||el.classList.contains("date-display"))return null;
+ if(el.hidden||el.type==="time"||el.type==="date"||el.hasAttribute("data-arya-internal")||el.hasAttribute("data-mc-internal")||el.hasAttribute("data-mc-modern")||el.hasAttribute(mark)||el.type==="hidden"||el.type==="file"||el.type==="checkbox"||el.type==="radio"||el.type==="submit"||el.type==="button"||el.type==="range"||el.type==="color"||el.classList.contains("date-display"))return null;
  const attrs=[...el.attributes].map(a=>[a.name,a.value]),parent=el.parentNode,next=el.nextSibling,originalType=el.type,originalMaxLength=el.maxLength;
  const host=node("span","arya-modern-field");host.dataset.aryaTextbox="1";
  const start=node("span","arya-textbox-adornment arya-textbox-adornment-start");start.dataset.aryaSlot="start";start.hidden=true;
@@ -147,7 +147,7 @@ function init(el,options={}){
  el.removeEventListener("blur",onBlur);el.addEventListener("blur",blurWithHook);
  instances.set(el,api);return api;
 }
-function scan(root=document){const selector='input:not([data-arya-internal]):not([data-mc-internal]):not([data-mc-modern]):not([data-arya-modern]):not([type=hidden]):not([type=file]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=range]):not([type=color]):not([type=time]):not([type=date]):not(.date-display),textarea:not([data-arya-internal]):not([data-mc-internal]):not([data-mc-modern]):not([data-arya-modern])';if(root.matches?.(selector)&&!destroyed.has(root))init(root,{type:root.dataset.aryaType||root.dataset.aryaMode});root.querySelectorAll?.(selector).forEach(el=>{if(!destroyed.has(el))init(el,{type:el.dataset.aryaType||el.dataset.aryaMode})})}
+function scan(root=document){const selector='input:not([data-arya-internal]):not([data-mc-internal]):not([data-mc-modern]):not([data-arya-modern]):not([type=hidden]):not([type=file]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=range]):not([type=color]):not([type=time]):not([type=date]):not(.date-display),textarea:not([hidden]):not([data-arya-internal]):not([data-mc-internal]):not([data-mc-modern]):not([data-arya-modern])';if(root.matches?.(selector)&&!destroyed.has(root))init(root,{type:root.dataset.aryaType||root.dataset.aryaMode});root.querySelectorAll?.(selector).forEach(el=>{if(!destroyed.has(el))init(el,{type:el.dataset.aryaType||el.dataset.aryaMode})})}
 const api=window.AryaControls=window.AryaControls||{};api.textbox=Object.freeze({init,get(el){return instances.get(el)?.get()??el?.value},set(el,value){const x=instances.get(el);if(x)return x.set(value);if(el)el.value=String(value??"");return el?.value},destroy(el){instances.get(el)?.destroy()},types:TYPES,scan});api.text=api.textbox;
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(),{once:true});else scan();
 new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(n=>{if(n.nodeType===1)scan(n)}))).observe(document.documentElement,{childList:true,subtree:true});

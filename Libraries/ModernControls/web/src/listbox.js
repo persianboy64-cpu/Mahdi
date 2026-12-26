@@ -25,15 +25,15 @@ function enhanceListBox(sel){
   try{
    const rows=await listProvider().load(managerKey);if(id!==version)return;
    const selected=[...sel.selectedOptions].map(option=>({value:String(option.value),label:normalizeControlText(option.textContent)}));
-   managerRows=rows||[];sel.querySelectorAll("option[data-mc-managed-option]").forEach(option=>option.remove());
+   managerRows=rows||[];sel.querySelectorAll("option[data-mc-managed-option]").forEach(option=>option.remove());sel.querySelectorAll("option[data-mc-managed-id]").forEach(option=>option.removeAttribute("data-mc-managed-id"));
    const nativeOptions=Array.from(sel.options);
    managerRows.forEach(item=>{
     const value=String(item.value),label=normalizeControlText(item.label),identity=item.id!=null?String(item.id):value;
     const previous=previousRows.find(row=>(row.id!=null?String(row.id):String(row.value))===identity),previousLabel=previous?normalizeControlText(previous.label):"";
     const existing=nativeOptions.find(option=>String(option.value)===value)||(previousLabel?nativeOptions.find(option=>normalizeControlText(option.textContent)===previousLabel):null)||nativeOptions.find(option=>normalizeControlText(option.textContent)===label);
-    if(existing){existing.textContent=String(item.label??"");existing.disabled=item.disabled===true;return}
+    if(existing){existing.textContent=String(item.label??"");existing.disabled=item.disabled===true;existing.dataset.mcManagedId=identity;return}
     const duplicate=Array.from(sel.options).some(option=>String(option.value)===value||normalizeControlText(option.textContent)===label);if(duplicate)return;
-    const option=document.createElement("option");option.value=value;option.textContent=String(item.label??"");option.disabled=item.disabled===true;option.setAttribute("data-mc-managed-option","true");sel.appendChild(option);
+    const option=document.createElement("option");option.value=value;option.textContent=String(item.label??"");option.disabled=item.disabled===true;option.setAttribute("data-mc-managed-option","true");option.dataset.mcManagedId=identity;sel.appendChild(option);
    });
    Array.from(sel.options).forEach(option=>{const value=String(option.value),label=normalizeControlText(option.textContent);option.selected=selected.some(item=>item.value===value&&(value!==""||item.label===label))});
   }catch(error){if(id===version){managerError=error;listProvider()?.error?.(error)}}
@@ -55,7 +55,7 @@ function enhanceListBox(sel){
    item.addEventListener("keydown",event=>{if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();const enabled=[...list.querySelectorAll(".mc-listbox-option:not(:disabled)")];const current=enabled.indexOf(item),next=Math.max(0,Math.min(enabled.length-1,current+(event.key==="ArrowDown"?1:-1)));enabled[next]?.focus()}});
    row.appendChild(item);
    const optionLabel=normalizeControlText(option.textContent);
-   const managed=managerRows.find(x=>String(x.value)===String(option.value)||normalizeControlText(x.label)===optionLabel);
+   const managed=managerRows.find(x=>String(x.id??x.value)===String(option.dataset.mcManagedId||"")||String(x.value)===String(option.value)||normalizeControlText(x.label)===optionLabel);
    if(managerKey&&managed&&listProvider()?.canManage?.()){
     if(managed.canEdit)row.appendChild(managerButton("✎","ویرایش","mc-list-edit",()=>Promise.resolve(listProvider().edit(managerKey,managed)).then(refreshManager).catch(listProvider().error||(()=>{}))));
     if(managed.canDelete)row.appendChild(managerButton("×","حذف","mc-list-delete",()=>Promise.resolve(listProvider().remove(managerKey,managed)).then(refreshManager).catch(listProvider().error||(()=>{}))));

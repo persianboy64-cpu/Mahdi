@@ -68,7 +68,7 @@ function enhanceSelect(sel){
   const close=()=>{host.classList.remove("open");input.setAttribute("aria-expanded","false");active=-1;hidePopup();};
  const choose=index=>{const item=shown[index];if(!item)return;sel.selectedIndex=item.index;dispatch(sel,"input");dispatch(sel,"change");input.value=selectedText();close();input.focus();};
  const render=()=>{
-  const query=input.value,options=Array.from(sel.options).map((o,index)=>({o,index,label:o.textContent.trim(),managed:managerRows.find(x=>String(x.value)===String(o.value)||normalizeControlText(x.label)===normalizeControlText(o.textContent))})).filter(x=>(managerKey||!x.o.disabled)&&x.label);
+  const query=input.value,options=Array.from(sel.options).map((o,index)=>({o,index,label:o.textContent.trim(),managed:managerRows.find(x=>String(x.id??x.value)===String(o.dataset.mcManagedId||"")||String(x.value)===String(o.value)||normalizeControlText(x.label)===normalizeControlText(o.textContent))})).filter(x=>(managerKey||!x.o.disabled)&&x.label);
   shown=(query?options.map(x=>({...x,rank:scoreControlOption(x.label,query)})).filter(x=>x.rank>=0).sort((a,b)=>a.rank-b.rank||a.index-b.index):options).slice(0,100);
   popup.replaceChildren();active=-1;
   if(!shown.length){const empty=document.createElement("div");empty.className="mc-combo-empty";empty.textContent="موردی پیدا نشد";popup.appendChild(empty);return;}
@@ -94,7 +94,7 @@ function enhanceSelect(sel){
    const rows=await listProvider().load(managerKey);
    if(version!==request)return;
    managerRows=rows||[];
-   const nativeOptions=Array.from(sel.options),used=new Set();
+   sel.querySelectorAll("option[data-mc-managed-id]").forEach(option=>option.removeAttribute("data-mc-managed-id"));const nativeOptions=Array.from(sel.options),used=new Set();
    managerRows.forEach(item=>{
     const value=String(item.value),identity=item.id!=null?String(item.id):value;
     const previous=previousRows.find(row=>(row.id!=null?String(row.id):String(row.value))===identity);
@@ -106,6 +106,7 @@ function enhanceSelect(sel){
     if(existing){
      existing.textContent=String(item.label??"");
      existing.disabled=item.disabled===true;
+     existing.dataset.mcManagedId=identity;
      used.add(existing);
      return;
     }
@@ -113,7 +114,7 @@ function enhanceSelect(sel){
     if(duplicate)return;
     const option=document.createElement("option");
     option.value=value;option.textContent=String(item.label??"");option.disabled=item.disabled===true;
-    option.setAttribute("data-mc-managed-option","true");
+    option.setAttribute("data-mc-managed-option","true");option.dataset.mcManagedId=identity;
     sel.appendChild(option);used.add(option);
    });
    sel.querySelectorAll("option[data-mc-managed-option]").forEach(option=>{

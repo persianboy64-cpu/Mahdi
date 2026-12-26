@@ -134,7 +134,7 @@ assert.ok(usersDashboardCode.includes('const requested=options.sourceElement') &
 assert.ok(listCode.includes('arya:list-provider-ready') && listCode.includes('arya-listbox-loading'), 'Provider ListBox must load on initialization and expose loading state.');
 assert.ok(controlsCode.includes('arya:list-provider-ready'), 'Central registry must refresh managed ListBoxes when their provider is configured.');
 
-assert.match(coreCode,/function createClearButton\(/);assert.match(coreCode,/function attachMessage\(/);assert.match(textCode,/function init\(el, options=\{\}\)/);assert.match(textCode,/function get\(el\)/);assert.match(textCode,/function set\(el,value\)/);assert.match(textCode,/function destroy\(el\)/);assert.doesNotMatch(controlsCode,/function enhanceText\(/);assert.match(controlsCode,/Core\.createClearButton/);assert.match(coreCss,/--arya-control-ink:/);
+assert.match(coreCode,/function createClearButton\\(/);assert.match(coreCode,/function attachMessage\\(/);assert.ok(textCode.includes('function init(el,options={})')&&textCode.includes('api.textbox=Object.freeze')&&textCode.includes('get(el){return instances.get(el)?.get()')&&textCode.includes('set(el,value)')&&textCode.includes('destroy(el){instances.get(el)?.destroy()}'),'TextBox public compatibility API is missing.');assert.doesNotMatch(controlsCode,/function enhanceText\\(/);assert.match(controlsCode,/Core\\.createClearButton/);assert.match(coreCss,/--arya-control-ink:/);
 new Function(coreCode);new Function(textCode);
 assert.doesNotMatch(controlsCss,/\.toolbar\.arya-operation-filter/);
 /* وضعیت: کنترل‌های F1 تا F3 در اعتبارسنجی وب؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
@@ -294,8 +294,8 @@ assert.ok(textCode.includes('data-arya-add') && textCode.includes('arya:add'), '
 assert.ok(textCode.includes('function init(el,options={})'), 'Modern text input control is missing.');
 assert.ok(textCode.includes('const TYPES=Object.freeze({') && ['text','multiline','integer','decimal','money','mobile','tel','nationalcode','postalcode','email','url','password','search','date','time','combo','listsearch','gridcell'].every(type=>textCode.includes(type+':make(')), 'Central TextBox type registry is incomplete.');
 assert.ok(textCode.includes('get required()') && textCode.includes('get disabled()') && textCode.includes('get readOnly()') && textCode.includes('update(props={})') && textCode.includes('runHook(name,event)'), 'TextBox runtime instance contract is incomplete.');
-assert.ok(html.match(/<input\\b[^>]*>/gi).filter(tag=>!/(?:type=[\"'](?:checkbox|radio|file|hidden|submit|button|range|color|time|date)[\"']|class=[\"'][^\"']*date-display)/i.test(tag)).every(tag=>/data-arya-type=/.test(tag)), 'Every plain app input must declare its TextBox type.');
-assert.ok(appCoreCode.includes('input.dataset.aryaType=') && loadPlanningCode.includes('data-arya-type=') && usersDashboardCode.includes('input.dataset.aryaType=') && chartBuilderCode.includes('data-arya-type=') , 'Dynamic forms, filters and modal inputs must select a TextBox type.');
+const plainInputTags=[...html.matchAll(/<input\b[^>]*>/gi)].map(match=>match[0]).filter(tag=>!/(?:type=["'](?:checkbox|radio|file|hidden|submit|button|range|color|time|date)["']|class=["'][^"']*date-display)/i.test(tag));assert.ok(plainInputTags.length>0&&plainInputTags.every(tag=>/data-arya-type=/.test(tag)), 'Every plain app input must declare its TextBox type.');
+assert.ok(appCoreCode.includes('input.dataset.aryaType=') && loadPlanningCode.includes('data-arya-type=') && usersDashboardCode.includes('input.dataset.aryaType=') && readAsset('js/arya-chart-engine.js').includes('data-arya-type='), 'Dynamic forms, filters and modal inputs must select a TextBox type.');
 assert.ok(comboCode.includes('function enhanceSelect('), 'Modern combo control is missing.');
 assert.ok(listCode.includes('function enhanceListBox(sel)'), 'Modern listbox control is missing.');
 assert.ok(textCode.includes('window.AryaControls=') && textCode.includes('api.textbox=') && textCode.includes('api.text=api.textbox'), 'Central text control registration is missing.');
@@ -384,7 +384,7 @@ assert.ok(chartEngineCode.includes("o.rtl") && chartEngineCode.includes("o.persi
 assert.ok(chartBuilderCode.includes("function parse()") && chartBuilderCode.includes("function draw()"), 'Chart data parsing or rendering is missing.');
 assert.ok(html.includes('dir="rtl"') && html.includes('lang="fa"'), 'Arya UI must remain Persian RTL.');
 assert.ok(clientCode.includes('function openAryaChartBuilder()'), 'Report chart launch action is missing.');
-assert.ok(textCode.includes('textTypes') && textCode.includes('textarea'), 'Text input and textarea coverage is missing.');
+assert.ok(textCode.includes('TYPES=Object.freeze({') && textCode.includes('textarea'), 'Text input and textarea coverage is missing.');
 assert.ok(controlsCode.includes('window.AryaModernControlsV2') && controlsCode.includes('arya-v2-combo-field'), 'Modern Controls 2 combo bridge is missing.');
 assert.ok(controlsCss.includes('arya-v2-combo-field') && coreCss.includes('.arya-clear{'), 'Modern Controls 2 visual layer is missing.');
 assert.doesNotMatch(html, /\/js\/modern-controls\.js\?v=/, 'Legacy controls script must not be loaded.');

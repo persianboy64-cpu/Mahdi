@@ -116,9 +116,9 @@ try {
   const offlineDateTime = await page.evaluate(async () => {
     const response = await fetch("/controls/text.js?v=1.0.3");
     const body = await response.text();
-    return { ok: response.ok, hasDateTime: body.includes("formatJalaliDateTime") };
+    return { ok: response.ok, hasDateTime: body.includes("formatJalaliDateTime"), hasCurrency: body.includes('currency:"money"'), hasPercentage: body.includes('percentage:"decimal"') };
   });
-  assert.equal(offlineDateTime.ok && offlineDateTime.hasDateTime, true, "DateTime TextBox module must remain available offline");
+  assert.equal(offlineDateTime.ok && offlineDateTime.hasDateTime && offlineDateTime.hasCurrency && offlineDateTime.hasPercentage, true, "DateTime, Currency and Percentage TextBox behaviors must remain available offline");
 
   await page.reload({ waitUntil: "domcontentloaded", timeout: 20000 });
   const offlineShell = await page.evaluate(() => ({

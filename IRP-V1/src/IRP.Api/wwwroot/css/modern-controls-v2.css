@@ -176,7 +176,7 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.5;cursor:not-a
 
 /* وضعیت: پوسته یکپارچه دکمه، گزینه‌های تیک‌دار و انتخاب فایل؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 .arya-modern-button{font:inherit;transition:background-color .15s,border-color .15s,box-shadow .15s}
-:where(button.arya-modern-button){box-sizing:border-box;min-height:36px;padding:7px 12px;border:1px solid var(--arya-control-border);border-radius:8px;background:var(--arya-control-bg);color:var(--arya-control-ink);font:inherit;cursor:pointer}
+:where(button.arya-modern-button){appearance:none;-webkit-appearance:none;box-sizing:border-box;min-height:36px;padding:7px 12px;border:1px solid var(--arya-control-border);border-radius:8px;background:var(--arya-control-bg);color:var(--arya-control-ink);font:inherit;cursor:pointer}
 :where(button.arya-modern-button:hover:not(:disabled),button.arya-modern-button:focus-visible){border-color:var(--arya-control-ink);background:var(--arya-control-soft);outline:0}
 :where(button.arya-modern-button:focus-visible){box-shadow:0 0 0 2px color-mix(in srgb,var(--arya-control-accent) 28%,transparent)}
 :where(button.arya-modern-button:disabled){opacity:.5;cursor:not-allowed}

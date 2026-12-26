@@ -1,3 +1,4 @@
+<!-- وضعیت: فایل آزمون یکپارچه کنترل‌ها؛ هر تغییر بعدی فقط با تأیید صریح مالک پروژه مجاز است. -->
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
@@ -26,7 +27,7 @@ p{font-size:13px;line-height:1.9;color:#667085}
 #grid-host{min-width:0}
 .small{font-size:12px;color:#667085}
 </style>
-<script defer src="./modern-controls.js"></script>
+<script src="./modern-controls.js"></script>
 </head>
 <body>
 <main>
@@ -63,7 +64,7 @@ p{font-size:13px;line-height:1.9;color:#667085}
 
 <script>
 document.addEventListener("DOMContentLoaded",function(){
-(function(){
+document.addEventListener("DOMContentLoaded",function(){
 "use strict";
 const $=id=>document.getElementById(id);
 $("test-button").addEventListener("click",()=>$("button-result").textContent="دکمه فعال است.");
@@ -93,10 +94,24 @@ try{
 const required=["combo","listbox","date","time","button","checkbox","radio","file"];
 const loaded=window.ModernControls?.modules?.()||[];
 const missing=required.filter(x=>!loaded.includes(x));
+const markers={
+ combo:$("test-combo").hasAttribute("data-mc-modern"),
+ listbox:$("test-listbox").hasAttribute("data-mc-modern"),
+ date:$("test-date").hasAttribute("data-mc-modern"),
+ time:$("test-time").hasAttribute("data-mc-modern"),
+ button:$("test-button").hasAttribute("data-mc-modern"),
+ checkbox:$("test-checkbox").hasAttribute("data-mc-modern"),
+ radio:document.querySelector('input[name="test-radio"]').hasAttribute("data-mc-modern"),
+ file:$("test-file").hasAttribute("data-mc-modern")
+};
+const notEnhanced=required.filter(x=>!markers[x]);
 const status=$("test-status");
-if(gridError||missing.length){
+if(gridError||missing.length||notEnhanced.length){
  status.className="warn";
- status.textContent="نیازمند بررسی — "+[...missing.map(x=>"ماژول "+x),gridError].filter(Boolean).join("؛ ");
+ status.textContent="نیازمند بررسی — "+[...missing.map(x=>"ثبت ماژول "+x),...notEnhanced.map(x=>"عدم فعال‌سازی "+x),gridError].filter(Boolean).join("؛ ");
+}else{
+ status.className="ok";
+ status.textContent="موفق — هر ۸ ماژول ثبت و روی کنترل نمونه فعال شدند و API مربوط به DataGrid نیز در هسته اصلی در دسترس است. نسخه کتابخانه: "+(window.ModernControls.version||"نامشخص");
 }else{
  status.className="ok";
  status.textContent="موفق — همه ۸ ماژول فرم بارگذاری شدند و API مربوط به DataGrid نیز در هسته اصلی در دسترس است. نسخه کتابخانه: "+(window.ModernControls.version||"نامشخص");

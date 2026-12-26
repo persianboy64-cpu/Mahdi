@@ -129,7 +129,7 @@ assert.ok(coreCss.includes('prefers-color-scheme:dark') && coreCss.includes('pre
 assert.ok(coreCss.includes(':root[data-theme]{--arya-control-border:var(--arya-control-ink);--arya-control-muted:var(--arya-control-ink)}'), 'High-contrast preference must override light and dark theme token specificity.');
 assert.ok(coreCode.includes('function syncControlTheme(') && coreCode.includes('function refreshControlThemeSurfaces('), 'Body-appended popups must inherit the originating control theme.');
 assert.ok(appCoreCode.includes('syncControlTheme?.(input,datePopup)'), 'The app date calendar must inherit tokens from its input ancestor.');
-assert.ok(usersDashboardCode.includes('syncControlTheme?.(document.activeElement,dialog)'), 'Custom dialogs must inherit tokens from the invoking control ancestor.');
+assert.ok(usersDashboardCode.includes('const source=active?.closest') && usersDashboardCode.includes('dialog.style.setProperty(token,value)') && usersDashboardCode.includes('syncControlTheme?.(source,dialog)'), 'Custom dialogs must inherit tokens from the invoking control ancestor.');
 assert.ok(listCode.includes('arya:list-provider-ready') && listCode.includes('arya-listbox-loading'), 'Provider ListBox must load on initialization and expose loading state.');
 assert.ok(controlsCode.includes('arya:list-provider-ready'), 'Central registry must refresh managed ListBoxes when their provider is configured.');
 

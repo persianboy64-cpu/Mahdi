@@ -1,3 +1,4 @@
+/* وضعیت: آزمون انطباق TextBox برای T1 تا T3؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';

@@ -892,8 +892,9 @@ modules.input=function(context){
   const actionKind=String(input.dataset.mcActionButtonKind||"none").toLowerCase();
   let action=null;
   if(showAction&&actionKind!=="none"){
-   const label=actionKind==="add"?"افزودن":actionKind==="custom"?"عملیات":"عملیات";
-   action=Core.createActionButton({text:actionKind==="add"?"+":"⋯",label,title:label,className:"mc-input-action",role:actionKind});
+   const label=actionKind==="date-picker"?"باز کردن تقویم شمسی":actionKind==="time-picker"?"انتخاب ساعت":actionKind==="add"?"افزودن":"عملیات";
+   const text=actionKind==="date-picker"?"▦":actionKind==="time-picker"?"◷":actionKind==="add"?"+":"⋯";
+   action=Core.createActionButton({text,label,title:label,className:"mc-input-action",role:actionKind});
   }
   Core.createTextBoxField({field,input,action,clear,kind});
   host.appendChild(field);const message=attachMessage(host);

@@ -106,6 +106,14 @@ jobs:
           dotnet --info
           dotnet test $project --configuration Release --verbosity normal
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Upload repaired standalone WinForms validation package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: modern-controls-winforms-validation-package
+          path: ${{ runner.temp }}/ModernControls.WinForms.Validation.repaired.zip
+          if-no-files-found: warn
+          retention-days: 14
       - name: Check JavaScript syntax
         run: |
           node --check Libraries/ModernControls/web/src/input.js

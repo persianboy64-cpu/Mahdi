@@ -31,7 +31,8 @@ try {
  const state=await page.evaluate(()=>({
   modules:window.ModernControls.modules(),
   controls:['combo','listbox','date','time','button','checkbox','radio','file'].map(id=>[id,document.getElementById(id).getAttribute('data-mc-modern')]),
-  textBox:document.getElementById('text').getAttribute('data-arya-modern'),\n  timeNotTextBox:!document.getElementById('time').hasAttribute('data-arya-modern'),
+  textBox:document.getElementById('text').getAttribute('data-arya-modern'),
+  timeNotTextBox:!document.getElementById('time').hasAttribute('data-arya-modern'),
   compatibility:window.AryaModernControls===window.ModernControls,
   core:typeof window.AryaControlsCore?.normalizeDigits==='function'
  }));

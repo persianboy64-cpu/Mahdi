@@ -1,8 +1,52 @@
-/* وضعیت: موتور مستقل نمودارهای آریا؛ API چرخه‌عمر، ذخیره‌سازی قابل تزریق، اعتبارسنجی گزینه‌ها و داده‌ها و جلوگیری از تزریق SVG. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: موتور مشترک نمودارهای آریا؛ سطوح، محورها، راهنما، Tooltip و تنظیمات از --arya-control-* پیروی می‌کنند؛ گیج یک گرادیانت پیوسته زاویه‌محور دارد. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (()=>{"use strict";
 const defaults={type:'bar',title:'گزارش کارکرد',xTitle:'',yTitle:'',width:640,height:400,font:13,c0:'#2563eb',c1:'#f59e0b',c2:'#10b981',c3:'#ef4444',c4:'#8b5cf6',c5:'#06b6d4',bg:'#ffffff',fg:'#344054',grid:'#e4e7ec',legend:'bottom',showGrid:true,values:false,persian:true,rtl:true,smooth:false,radius:4,gap:25,line:3,dot:4,fill:25,hole:55,low:25,mid:50,min:'',max:'',customPalette:false,customSurface:false,themeAware:false,gradient:true};
 let chartGradientSequence=0;
 function gradientTint(hex,amount=.38){const m=/^#([0-9a-f]{6})$/i.exec(String(hex||''));if(!m)return String(hex||'#2563eb');const n=parseInt(m[1],16),r=n>>16,g=n>>8&255,b=n&255;return '#'+[r,g,b].map(v=>Math.round(v+(255-v)*amount).toString(16).padStart(2,'0')).join('')}
+const chartThemeTokenNames=["--arya-control-bg","--arya-control-ink","--arya-control-border","--arya-control-soft","--arya-control-muted","--arya-control-accent","--arya-control-on-accent","--arya-control-error","--arya-control-success"];
+let chartTooltipNode=null;
+function syncChartControlTheme(source,target){
+ if(!source||!target||typeof getComputedStyle!=="function")return target;
+ const computed=getComputedStyle(source);
+ chartThemeTokenNames.forEach(name=>{const value=computed.getPropertyValue(name).trim();if(value)target.style.setProperty(name,value)});
+ target.dataset.aryaControlThemeSurface="true";return target;
+}
+function ensureChartTooltip(source){
+ if(typeof document==="undefined")return null;
+ if(!chartTooltipNode||!chartTooltipNode.isConnected){
+  chartTooltipNode=document.createElement("div");chartTooltipNode.className="arya-chart-tooltip";chartTooltipNode.id="aryaChartTooltip";chartTooltipNode.setAttribute("role","tooltip");chartTooltipNode.setAttribute("aria-hidden","true");document.body.appendChild(chartTooltipNode);
+ }
+ syncChartControlTheme(source,chartTooltipNode);return chartTooltipNode;
+}
+function bindChartTooltips(svg,source){
+ if(!svg||typeof document==="undefined")return;
+ const tooltip=ensureChartTooltip(source);if(!tooltip)return;
+ const hide=()=>{tooltip.style.display="none";tooltip.setAttribute("aria-hidden","true")};
+ const show=(label,x,y)=>{
+  if(!label)return;syncChartControlTheme(source,tooltip);tooltip.textContent=label;tooltip.style.display="block";tooltip.setAttribute("aria-hidden","false");
+  const width=tooltip.offsetWidth,height=tooltip.offsetHeight,pad=8;
+  tooltip.style.left=Math.max(pad,Math.min(window.innerWidth-width-pad,x+12))+"px";
+  tooltip.style.top=Math.max(pad,Math.min(window.innerHeight-height-pad,y+12))+"px";
+ };
+ svg.querySelectorAll(".arya-chart-point,.arya-chart-tooltip-target").forEach(point=>{
+  const title=point.querySelector("title"),label=(title?.textContent||"").trim();if(!label)return;
+  title.remove();point.setAttribute("aria-label",label);point.setAttribute("tabindex","0");
+  point.addEventListener("pointerenter",event=>show(label,event.clientX,event.clientY));
+  point.addEventListener("pointermove",event=>show(label,event.clientX,event.clientY));
+  point.addEventListener("pointerleave",hide);
+  point.addEventListener("focus",()=>{const rect=point.getBoundingClientRect();show(label,rect.left+rect.width/2,rect.top+rect.height/2)});
+  point.addEventListener("blur",hide);
+ });
+}
+function interpolateGaugeColor(a,b,t){
+ const parse=value=>[1,3,5].map(i=>parseInt(value.slice(i,i+2),16));
+ const x=parse(a),y=parse(b),rgb=x.map((v,i)=>Math.round(v+(y[i]-v)*Math.max(0,Math.min(1,t))));
+ return "#"+rgb.map(v=>v.toString(16).padStart(2,"0")).join("");
+}
+function gaugeGradientColor(t){
+ const green="#16a34a",amber="#eab308",red="#dc2626";
+ return t<=.5?interpolateGaugeColor(green,amber,t*2):interpolateGaugeColor(amber,red,(t-.5)*2);
+}
 const latin=s=>String(s??'').replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const chartTypesAllowed=['bar','stacked','hbar','line','area','scatter','pie','donut','radar','gauge'];
@@ -40,12 +84,13 @@ function parseChartData(input){
 function renderChart(target,options={},inputData=''){
  const o=normalizeChartOptions(options);
  const gradientPrefix='arya-chart-gradient-'+(++chartGradientSequence)+'-';
- if(o.themeAware&&typeof document!=='undefined'){
-  const css=getComputedStyle(document.documentElement),read=(name,fallback)=>css.getPropertyValue(name).trim()||fallback;
-  const palette=[read('--blue','#4778f5'),read('--cyan','#2bb6bd'),read('--green','#149b72'),read('--amber','#c58a27'),read('--red','#d85c65'),read('--muted','#758198')];
-  if(!o.customPalette)palette.forEach((value,i)=>o['c'+i]=value);
-  if(o.type==='gauge'){o.c1=read('--amber','#c58a27');o.c2=read('--green','#149b72');o.c3=read('--red','#d85c65')}
-  if(!o.customSurface){o.bg=read('--surface','#ffffff');o.fg=read('--ink','#17243a');o.grid=read('--line','#e8edf4');}
+ if(typeof document!=='undefined'){
+  const css=getComputedStyle(target),read=(name,fallback)=>css.getPropertyValue(name).trim()||fallback;
+  if(o.themeAware){
+   const palette=[read('--blue','#4778f5'),read('--cyan','#2bb6bd'),read('--green','#149b72'),read('--amber','#c58a27'),read('--red','#d85c65'),read('--muted','#758198')];
+   if(!o.customPalette)palette.forEach((value,i)=>o['c'+i]=value);
+  }
+  if(!o.customSurface){o.bg=read('--arya-control-bg','#ffffff');o.fg=read('--arya-control-ink','#17243a');o.grid=read('--arya-control-border','#e8edf4');}
  }
  const {names,labels,series,displaySeries}=parseChartData(inputData);
  const num=v=>(+v.toFixed(2)).toLocaleString(o.persian?'fa-IR':'en-US');
@@ -81,10 +126,13 @@ function renderChart(target,options={},inputData=''){
       const cx=cw*(i%cols+.5),cy=top+ch*Math.floor(i/cols)+R+Math.min(10,ch*.05);
       const k=Math.max(0,Math.min(1,(v-lo)/(hi-lo)));
       const pt=(t,r)=>{const a=(t*240-120)*Math.PI/180;return[cx+r*Math.sin(a),cy-r*Math.cos(a)]};
-      const arc=(a,b,c)=>b>a?`<path fill="none" stroke="${c}" stroke-width="${Math.max(3,R*.13)}" stroke-linecap="round" d="M${pt(a,R)}A${R},${R} 0 ${(b-a)*240>180?1:0} 1 ${pt(b,R)}"/>`:'';
-      const low=Math.max(0,Math.min(100,o.low))/100,mid=Math.max(low,Math.min(1,o.mid/100));
-      // در گیج مصرف، مصرف کم سبز و مصرف نزدیک سقف قرمز نمایش داده می‌شود.
-      s+=arc(0,low,paint(2))+arc(low,mid,paint(1))+arc(mid,1,paint(3));
+      const strokeWidth=Math.max(3,R*.13),segments=120;
+      // گرادیانت یکنواخت روی پارامتر زاویه‌ای قوس؛ هم‌پوشانی بسیار کم و cap گرد، درزهای مرئی را حذف می‌کند.
+      for(let segment=0;segment<segments;segment++){
+       const start=segment/segments,end=Math.min(1,(segment+1.12)/segments),sample=(segment+.5)/segments;
+       const color=gaugeGradientColor(sample);
+       s+=`<path data-gauge-gradient-segment="${segment}" data-gauge-position="${sample.toFixed(4)}" fill="none" stroke="${color}" stroke-width="${strokeWidth}" stroke-linecap="round" d="M${pt(start,R)}A${R},${R} 0 ${(end-start)*240>180?1:0} 1 ${pt(end,R)}"/>`;
+      }
       for(let t=0;t<=8;t++)s+=`<path stroke="${o.fg}" stroke-width="${t%4?1:2.5}" d="M${pt(t/8,R*.86)}L${pt(t/8,R*(t%4?.77:.72))}"/>`;
       const [ex,ey]=pt(0,R*.55),[fx,fy]=pt(1,R*.55);
       s+=text(ex,ey,'E','middle','font-weight="bold"')+text(fx,fy,'F','middle','font-weight="bold"');
@@ -92,7 +140,7 @@ function renderChart(target,options={},inputData=''){
       s+=`<path fill="none" stroke="${o.fg}" stroke-width="1.6" stroke-linejoin="round" d="M${cx-7},${cy-R*.3}v-15h10v15M${cx-9},${cy-R*.3}h14M${cx-5},${cy-R*.3-11}h6M${cx+3},${cy-R*.3-9}h4v7h3v-10l-4,-4"/>`;
       const [nx,ny]=pt(k,R*.78);
       const label=labels[i]||names[0]||'سوخت';
-      s+=`<path stroke="${o.fg}" stroke-width="${Math.max(2,o.line)}" stroke-linecap="round" d="M${cx},${cy}L${nx},${ny}"><title>${esc(label)}: ${num(v)}</title></path><circle cx="${cx}" cy="${cy}" r="${R*.09}" fill="${o.fg}"/>`;
+      s+=`<path class="arya-chart-tooltip-target" stroke="${o.fg}" stroke-width="${Math.max(2,o.line)}" stroke-linecap="round" d="M${cx},${cy}L${nx},${ny}"><title>${esc(label)}: ${num(v)}</title></path><circle cx="${cx}" cy="${cy}" r="${R*.09}" fill="${o.fg}"/>`;
       s+=text(cx,cy+R*.68,label);
       if(o.values)s+=text(cx,cy+R*.68+f*1.35,num(v)+' ('+num(Math.round(k*100))+'٪)','middle','font-weight="bold"');
     });
@@ -163,6 +211,7 @@ function renderChart(target,options={},inputData=''){
   }
   target.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Segoe UI,Tahoma,sans-serif" font-size="${f}" fill="${esc(o.fg)}"><defs>${gradientDefs}</defs><rect width="100%" height="100%" fill="${esc(o.bg)}"/>${s}</svg>`;
  const svg=target.querySelector('svg');
+ bindChartTooltips(svg,target);
  const onSelect=options.onSelect||(inputData&&typeof inputData==='object'?inputData.onSelect:null);
  if(svg&&typeof onSelect==='function')svg.querySelectorAll('[data-chart-index]').forEach(node=>{node.style.cursor='pointer';node.addEventListener('click',()=>onSelect(Number(node.getAttribute('data-chart-index'))))});
  return svg;
@@ -180,7 +229,7 @@ let storageAdapter=null,controlsAdapter=null;
 function configureChartEngine(options={}){
  if(Object.prototype.hasOwnProperty.call(options,'storage'))storageAdapter=options.storage||null;
  if(Object.prototype.hasOwnProperty.call(options,'controls'))controlsAdapter=options.controls||null;
- return {version:'1.4.1'};
+ return {version:'1.4.2'};
 }
 function activeStorage(){
  if(storageAdapter)return storageAdapter;
@@ -201,17 +250,19 @@ function globalPrefs(){return readJson(globalStorageKey,{})}
 function cleanOptions(source){const result={};Object.keys(defaults).forEach(key=>{if(source&&source[key]!==undefined&&typeof source[key]!=='function')result[key]=source[key]});return result}
 function renderRegistered(target,entry,previewPrefs){
  const key=chartKey(target),all=chartPrefs(),global=globalPrefs(),local=previewPrefs||all[key]||{},globalOptions={};
+ target.classList.add('arya-chart-surface');
  globalKeys.forEach(k=>{if(global[k]!==undefined)globalOptions[k]=global[k]});
  const effective={...entry.options,...globalOptions,...local};
  const svg=originalRender(target,effective,entry.inputData);
  themedCharts.set(target,{options:{...effective},inputData:entry.inputData});
  attachSettingsButton(target,key);
+ const dialog=document.getElementById('aryaChartSettingsDialog');if(activeChartTarget===target&&dialog)syncChartControlTheme(target,dialog);
  return svg;
 }
 function ensureChartSettingsUi(){
  if(!document.getElementById('arya-chart-settings-style')){
   const style=document.createElement('style');style.id='arya-chart-settings-style';
-  style.textContent='.arya-chart-settings-trigger{position:absolute!important;z-index:8;inset-block-start:5px;inset-inline-end:5px;width:29px;height:29px;min-height:29px;padding:0!important;border:1px solid var(--line,#dfe5ee)!important;border-radius:8px!important;background:var(--surface,#fff)!important;color:var(--ink,#344054)!important;box-shadow:0 2px 8px #10213b18;display:grid;place-items:center;cursor:pointer;opacity:.72;transition:opacity .15s,transform .15s}.arya-chart-settings-trigger:hover,.arya-chart-settings-trigger:focus-visible{opacity:1;transform:translateY(-1px);outline:2px solid var(--blue,#4778f5);outline-offset:1px}.arya-chart-settings-trigger svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.arya-chart-settings-dialog{width:min(920px,calc(100vw - 24px));max-width:920px;max-height:min(90vh,900px);padding:0;border:1px solid var(--line,#dfe5ee);border-radius:16px;background:var(--surface,#fff);color:var(--ink,#17243a);box-shadow:0 24px 80px #06152b55}.arya-chart-settings-dialog::backdrop{background:#07152a88;backdrop-filter:blur(3px)}.arya-chart-settings-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line,#e5eaf2);background:var(--surface-soft,#f7f9fc)}.arya-chart-settings-head h2{margin:0;font-size:16px}.arya-chart-settings-head p{margin:4px 0 0;color:var(--muted,#758198);font-size:11px}.arya-chart-settings-close{width:34px;height:34px;min-height:34px;border:1px solid var(--line,#dfe5ee);border-radius:9px;background:var(--surface,#fff);color:inherit;font-size:20px;cursor:pointer}.arya-chart-settings-body{padding:14px 18px;overflow:auto;max-height:calc(90vh - 150px)}.arya-chart-settings-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.arya-chart-settings-group{min-width:0;padding:12px;border:1px solid var(--line,#e5eaf2);border-radius:12px;background:var(--surface,#fff)}.arya-chart-settings-group h3{margin:0 0 10px;font-size:12px;color:var(--blue,#4778f5)}.arya-chart-settings-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.arya-chart-settings-field{min-width:0;display:grid;gap:5px;font-size:10px;color:var(--muted,#758198)}.arya-chart-settings-field.wide{grid-column:1/-1}.arya-chart-settings-field input:not([type=checkbox]):not([type=color]),.arya-chart-settings-field select{box-sizing:border-box;width:100%;min-width:0;height:34px;padding:5px 8px;border:1px solid var(--line,#dfe5ee);border-radius:8px;background:var(--input-bg,#fff);color:var(--ink,#17243a);font:inherit;font-size:11px}.arya-chart-settings-field input[data-chart-setting^=c],.arya-chart-settings-field input[data-chart-setting=bg],.arya-chart-settings-field input[data-chart-setting=fg],.arya-chart-settings-field input[data-chart-setting=grid]{direction:ltr;font-family:monospace;text-align:left}.arya-chart-settings-field.check{display:flex;align-items:center;gap:8px;min-height:34px;color:var(--ink,#344054)}.arya-chart-settings-field.check input{width:16px;height:16px;accent-color:var(--blue,#4778f5)}.arya-chart-settings-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--line,#e5eaf2);background:var(--surface-soft,#f7f9fc)}.arya-chart-settings-actions{display:flex;gap:7px;flex-wrap:wrap}.arya-chart-settings-dialog button{font:inherit;font-size:11px}.arya-chart-settings-action{min-height:34px;padding:0 11px;border:1px solid var(--line,#dfe5ee);border-radius:8px;background:var(--surface,#fff);color:var(--ink,#17243a);cursor:pointer}.arya-chart-settings-action.primary{border-color:var(--blue,#4778f5);background:var(--blue,#4778f5);color:white}.arya-chart-settings-status{font-size:10px;color:var(--muted,#758198)}@media(max-width:760px){.arya-chart-settings-grid{grid-template-columns:1fr}.arya-chart-settings-body{padding:10px}.arya-chart-settings-head,.arya-chart-settings-footer{padding:11px}.arya-chart-settings-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}';
+ style.textContent=".arya-chart-surface{background:var(--arya-control-bg);color:var(--arya-control-ink);border-color:var(--arya-control-border)}.arya-chart-tooltip{position:fixed;z-index:2147483647;display:none;max-width:min(320px,calc(100vw - 24px));padding:7px 10px;border:1px solid var(--arya-control-border);border-radius:8px;background:var(--arya-control-bg);color:var(--arya-control-ink);box-shadow:0 8px 24px color-mix(in srgb,var(--arya-control-ink) 18%,transparent);font:12px/1.7 inherit;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none}.arya-chart-settings-trigger{position:absolute!important;z-index:8;inset-block-start:5px;inset-inline-end:5px;width:29px;height:29px;min-height:29px;padding:0!important;border:1px solid var(--arya-control-border)!important;border-radius:8px!important;background:var(--arya-control-bg)!important;color:var(--arya-control-ink)!important;box-shadow:0 2px 8px color-mix(in srgb,var(--arya-control-ink) 12%,transparent);display:grid;place-items:center;cursor:pointer;opacity:.72;transition:opacity .15s,transform .15s}.arya-chart-settings-trigger:hover,.arya-chart-settings-trigger:focus-visible{opacity:1;transform:translateY(-1px);outline:2px solid var(--arya-control-accent);outline-offset:1px}.arya-chart-settings-trigger svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.arya-chart-settings-dialog{width:min(920px,calc(100vw - 24px));max-width:920px;max-height:min(90vh,900px);padding:0;border:1px solid var(--arya-control-border);border-radius:16px;background:var(--arya-control-bg);color:var(--arya-control-ink);box-shadow:0 24px 80px color-mix(in srgb,var(--arya-control-ink) 32%,transparent)}.arya-chart-settings-dialog::backdrop{background:color-mix(in srgb,var(--arya-control-ink) 55%,transparent);backdrop-filter:blur(3px)}.arya-chart-settings-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--arya-control-border);background:var(--arya-control-soft)}.arya-chart-settings-head h2{margin:0;font-size:16px}.arya-chart-settings-head p{margin:4px 0 0;color:var(--arya-control-muted);font-size:11px}.arya-chart-settings-close{width:34px;height:34px;min-height:34px;border:1px solid var(--arya-control-border);border-radius:9px;background:var(--arya-control-bg);color:var(--arya-control-ink);font-size:20px;cursor:pointer}.arya-chart-settings-body{padding:14px 18px;overflow:auto;max-height:calc(90vh - 150px)}.arya-chart-settings-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.arya-chart-settings-group{min-width:0;padding:12px;border:1px solid var(--arya-control-border);border-radius:12px;background:var(--arya-control-bg);color:var(--arya-control-ink)}.arya-chart-settings-group h3{margin:0 0 10px;font-size:12px;color:var(--arya-control-accent)}.arya-chart-settings-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.arya-chart-settings-field{min-width:0;display:grid;gap:5px;font-size:10px;color:var(--arya-control-muted)}.arya-chart-settings-field.wide{grid-column:1/-1}.arya-chart-settings-field input:not([type=checkbox]):not([type=color]),.arya-chart-settings-field select{box-sizing:border-box;width:100%;min-width:0;height:34px;padding:5px 8px;border:1px solid var(--arya-control-border);border-radius:8px;background:var(--arya-control-bg);color:var(--arya-control-ink);font:inherit;font-size:11px}.arya-chart-settings-field input[data-chart-setting^=c],.arya-chart-settings-field input[data-chart-setting=bg],.arya-chart-settings-field input[data-chart-setting=fg],.arya-chart-settings-field input[data-chart-setting=grid]{direction:ltr;font-family:monospace;text-align:left}.arya-chart-settings-field.check{display:flex;align-items:center;gap:8px;min-height:34px;color:var(--arya-control-ink)}.arya-chart-settings-field.check input{width:16px;height:16px;accent-color:var(--arya-control-accent)}.arya-chart-settings-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--arya-control-border);background:var(--arya-control-soft)}.arya-chart-settings-actions{display:flex;gap:7px;flex-wrap:wrap}.arya-chart-settings-dialog button{font:inherit;font-size:11px}.arya-chart-settings-action{min-height:34px;padding:0 11px;border:1px solid var(--arya-control-border);border-radius:8px;background:var(--arya-control-bg);color:var(--arya-control-ink);cursor:pointer}.arya-chart-settings-action.primary{border-color:var(--arya-control-accent);background:var(--arya-control-accent);color:var(--arya-control-on-accent)}.arya-chart-settings-status{font-size:10px;color:var(--arya-control-muted)}@media(max-width:760px){.arya-chart-settings-grid{grid-template-columns:1fr}.arya-chart-settings-body{padding:10px}.arya-chart-settings-head,.arya-chart-settings-footer{padding:11px}.arya-chart-settings-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}";
  
  // وضعیت: C2؛ در نمایش موبایل، سربرگ و نوار دکمه‌ها ثابت می‌مانند و فقط بدنه تنظیمات اسکرول می‌شود.
  style.textContent+=' .arya-chart-settings-dialog:not([open]){display:none}.arya-chart-settings-dialog[open]{display:flex;flex-direction:column;box-sizing:border-box;max-height:100dvh;overflow:hidden}.arya-chart-settings-head,.arya-chart-settings-footer{flex:0 0 auto}.arya-chart-settings-body{flex:1 1 auto;min-height:0;max-height:none;overflow:auto}@media(max-width:600px){.arya-chart-settings-dialog[open]{width:calc(100vw - 16px);max-width:calc(100vw - 16px);max-height:100dvh;margin:auto;border-radius:12px}.arya-chart-settings-body{min-height:0;overscroll-behavior:contain}.arya-chart-settings-footer{gap:6px;padding:8px}.arya-chart-settings-actions{gap:5px}.arya-chart-settings-action{padding:0 8px;min-height:32px}}'; style.textContent+='.arya-chart-settings-trigger{box-sizing:border-box!important;position:absolute!important;inset-block-start:5px!important;top:5px!important;right:5px!important;left:auto!important;display:grid!important;place-items:center!important;flex:0 0 29px!important;width:29px!important;min-width:29px!important;max-width:29px!important;height:29px!important;min-height:29px!important;max-height:29px!important;aspect-ratio:1/1!important;padding:0!important;margin:0!important;line-height:1!important;font-size:0!important;writing-mode:horizontal-tb!important;white-space:normal!important;transform:none!important;}.arya-chart-settings-trigger svg{display:block!important;width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;}.arya-chart-settings-field{min-width:0!important;}.arya-chart-settings-field>.arya-modern-field{box-sizing:border-box!important;width:100%!important;min-width:0!important;height:38px!important;min-height:38px!important;max-height:38px!important;}.arya-chart-settings-field>.arya-modern-combo{width:100%!important;min-width:0!important;}.arya-chart-settings-field.check{display:flex!important;align-items:center!important;gap:8px!important;}.arya-chart-settings-field.check .arya-modern-choice{flex:0 0 18px!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;margin:0!important;}.arya-chart-settings-dialog button.arya-modern-button{box-sizing:border-box!important;min-width:0!important;min-height:34px!important;max-width:100%!important;writing-mode:horizontal-tb!important;}.arya-chart-settings-dialog .arya-chart-settings-close.arya-modern-button{width:34px!important;height:34px!important;min-width:34px!important;max-width:34px!important;padding:0!important;flex:0 0 34px!important;}.arya-chart-settings-dialog .arya-chart-settings-action.arya-modern-button{padding:0 11px!important;}';
@@ -286,6 +337,7 @@ function downloadJson(value,name){
 function openChartSettings(target,key){
  ensureChartSettingsUi();activeChartTarget=target;activeChartKey=key;
  const settingsDialog=document.getElementById('aryaChartSettingsDialog');
+ syncChartControlTheme(target,settingsDialog);
  refreshChartControls(settingsDialog);
  const entry=chartRegistry.get(target),all=chartPrefs();
  activeChartDraft={...defaults,...entry.options,...globalPrefs(),...(all[key]||{})};
@@ -406,15 +458,21 @@ function destroyChart(target){
  chartRegistry.delete(target);themedCharts.delete(target);target.replaceChildren();
  return true;
 }
+function refreshThemedCharts(){
+ for(const [target,entry] of chartRegistry){
+  if(!target||!target.isConnected){chartRegistry.delete(target);themedCharts.delete(target);continue}
+  renderRegistered(target,entry);
+ }
+}
 if(typeof MutationObserver!=='undefined'&&typeof document!=='undefined'){
  const themeObserver=new MutationObserver(records=>{
   if(!records.some(r=>r.attributeName==='data-theme'||r.attributeName==='data-skin'))return;
-  for(const [target,entry] of chartRegistry){
-   if(!target||!target.isConnected){chartRegistry.delete(target);themedCharts.delete(target);continue}
-   renderRegistered(target,entry);
-  }
+  refreshThemedCharts();
  });
  themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-skin']});
+ const systemScheme=window.matchMedia?.('(prefers-color-scheme: dark)');
+ if(systemScheme?.addEventListener)systemScheme.addEventListener('change',refreshThemedCharts);
+ else if(systemScheme?.addListener)systemScheme.addListener(refreshThemedCharts);
 }
 window.AryaChartEngine={version:'1.4.1',defaults,configure:configureChartEngine,init:renderThemedChart,render:renderThemedChart,get:getChart,set:setChart,updateData:updateChartData,resize:resizeChart,destroy:destroyChart};
 })();

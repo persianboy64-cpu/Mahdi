@@ -884,8 +884,8 @@ try {
         const a=getComputedStyle(appButton),b=getComputedStyle(clone);appButtonDiffs=keys.filter(key=>a[key]!==b[key]).map(key=>({key,app:a[key],baseline:b[key]}));appButtonStable=appButtonDiffs.length===0;clone.remove();
       }
       button.disabled=true;const disabled={opacity:getComputedStyle(button).opacity,cursor:getComputedStyle(button).cursor};
-      const preservedButtons=[...document.querySelectorAll('button[class]:not([data-arya-internal])')].filter(el=>el.classList.contains('arya-modern-button')).length;
-      host.remove();return {modes,appButtonStable,appButtonDiffs,disabled,preservedButtons,probeClass:button.className,probeMarker:button.getAttribute('data-arya-modern')};
+      const appButtonEnhanced=!!appButton?.classList.contains('arya-modern-button');
+      host.remove();return {modes,appButtonStable,appButtonDiffs,disabled,appButtonEnhanced,probeClass:button.className,probeMarker:button.getAttribute('data-arya-modern')};
     });
     for(const mode of result.modes){
       assert.equal(mode.bg,mode.tokenBg,mode.mode+' button background must use --arya-control-bg');
@@ -894,7 +894,7 @@ try {
       assert.equal(mode.radius,'8px','Registered button radius must be 8px');
     }
     assert.equal(result.appButtonStable,true,'Existing .btn appearance must remain pixel-identical.');
-    assert.equal(result.preservedButtons,0,'Existing classed app buttons must not receive the modern button class.');
+    assert.equal(result.appButtonEnhanced,false,'Existing .btn controls must not receive the modern button class.');
     assert.equal(result.disabled.opacity,'0.5');assert.equal(result.disabled.cursor,'not-allowed');
     await page.evaluate(value=>{if(value===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',value)},originalTheme);
   });

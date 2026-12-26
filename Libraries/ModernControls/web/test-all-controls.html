@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>آزمون جامع کتابخانه ModernControls</title>
-<link id="modern-controls-live-css" rel="stylesheet" href="https://raw.githubusercontent.com/persianboy64-cpu/Mahdi/feat/standalone-modern-controls/Libraries/ModernControls/web/modern-controls.css?v=1798281859167">
+<link id="modern-controls-live-css" rel="stylesheet" href="https://cdn.jsdelivr.net/gh/persianboy64-cpu/Mahdi@feat/standalone-modern-controls/Libraries/ModernControls/web/modern-controls.css">
 <style>
 :root{color-scheme:light}
 *{box-sizing:border-box}
@@ -137,7 +137,7 @@ function runTests(){
 }
 const libraryScript=document.createElement("script");
 libraryScript.crossOrigin="anonymous";
-libraryScript.src="https://raw.githubusercontent.com/persianboy64-cpu/Mahdi/feat/standalone-modern-controls/Libraries/ModernControls/web/modern-controls.js?v="+Date.now();
+libraryScript.src="https://cdn.jsdelivr.net/gh/persianboy64-cpu/Mahdi@feat/standalone-modern-controls/Libraries/ModernControls/web/modern-controls.js?v="+Date.now();
 libraryScript.onload=function(){runTests();};
 libraryScript.onerror=function(){report("دریافت modern-controls.js از GitHub ناموفق بود. اتصال اینترنت و دسترسی به raw.githubusercontent.com را بررسی کنید.","warn");};
 document.head.appendChild(libraryScript);

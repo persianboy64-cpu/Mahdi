@@ -7,8 +7,8 @@ function enhanceTime(el){
  const field=document.createElement("span");field.className="mc-modern-field";Core.applyFieldContract(field,"time");host.insertBefore(field,el);field.appendChild(el);
  const clear=createClearButton("خالی کردن");field.appendChild(clear);
  const trigger=document.createElement("button");trigger.type="button";trigger.className="mc-time-trigger";Core.applyActionContract(trigger,"popup-trigger");trigger.textContent="◷";trigger.title="انتخاب ساعت";trigger.setAttribute("aria-label","انتخاب ساعت");trigger.setAttribute("aria-expanded","false");trigger.setAttribute("data-mc-internal","true");field.insertBefore(trigger,el);
- const panel=document.createElement("div");panel.className="mc-time-panel";panel.dir="ltr";panel.style.direction="ltr";panel.hidden=true;panel.setAttribute("role","dialog");panel.setAttribute("aria-label","انتخاب ساعت");host.appendChild(panel);
- const popupController=Core.registerPopup({host,popup:panel,trigger,onClose:()=>trigger.setAttribute("aria-expanded","false")});
+ const panel=document.createElement("div");panel.className="mc-time-panel mc-popup-surface";panel.dir="ltr";panel.style.direction="ltr";panel.hidden=true;panel.setAttribute("role","dialog");panel.setAttribute("aria-label","انتخاب ساعت");host.appendChild(panel);
+ const popupController=Core.registerPopup({host,popup:panel,trigger,anchor:el,onClose:()=>trigger.setAttribute("aria-expanded","false")});
  const two=n=>String(n).padStart(2,"0");
  const parse=value=>{
   const raw=latinDigits(value).trim().replace(/[٫.]/g,":");let m=raw.match(/^(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?$/);
@@ -17,7 +17,7 @@ function enhanceTime(el){
   return p[0]>=0&&p[0]<=23&&p[1]>=0&&p[1]<=59&&p[2]>=0&&p[2]<=59?p:null;
  };
  const formatted=p=>p.map(two).join(":");let parts=[0,0,0];
- const refresh=()=>{Core.syncFieldState(field,{disabled:el.disabled,invalid:host.classList.contains("mc-invalid"),readonly:el.readOnly,value:!!el.value});clear.hidden=!el.value;clear.disabled=el.disabled||el.readOnly;trigger.disabled=el.disabled};
+ const refresh=()=>{Core.syncFieldState(field,{disabled:el.disabled,invalid:host.classList.contains("mc-invalid"),readonly:el.readOnly,value:!!el.value});clear.hidden=!el.value;clear.disabled=el.disabled||el.readOnly;trigger.disabled=el.disabled||el.readOnly};
  const write=(notify=true)=>{el.value=showDigits(formatted(parts));el.setCustomValidity("");el.setAttribute("aria-invalid","false");host.classList.remove("mc-invalid");refresh();if(notify){dispatch(el,"input");dispatch(el,"change")}};
  const read=()=>{parts=parse(el.value)||(()=>{const n=new Date();return[n.getHours(),n.getMinutes(),0]})()};
  const close=()=>popupController.close("module");

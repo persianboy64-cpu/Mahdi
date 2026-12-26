@@ -313,6 +313,9 @@ return enhanceListBox;
 /* وضعیت: ماژول تخصصی DatePicker؛ قواعد تقویم در همین ماژول نگهداری می‌شود. تغییر بعدی فقط با تأیید مالک پروژه. */
 /* وضعیت: ماژول تخصصی DatePicker؛ قواعد تقویم در همین ماژول و قرارداد دکمه در هسته مشترک است. تغییر بعدی فقط با تأیید مالک پروژه. */
 /* وضعیت: DatePicker فقط قواعد تخصصی تقویم شمسی را نگه می‌دارد؛ قاب، دکمه‌ها، فعال‌سازی ماشه و چرخه پنجره از قراردادهای مرکزی ModernControlsCore پیروی می‌کنند. تغییر بعدی نیازمند تأیید صریح مالک پروژه است. */
+/* وضعیت: ماژول تخصصی DatePicker؛ قواعد تقویم در همین ماژول نگهداری می‌شود. تغییر بعدی فقط با تأیید مالک پروژه. */
+/* وضعیت: ماژول تخصصی DatePicker؛ قواعد تقویم در همین ماژول و قرارداد دکمه در هسته مشترک است. تغییر بعدی فقط با تأیید مالک پروژه. */
+/* وضعیت: DatePicker فقط قواعد تخصصی تقویم شمسی را نگه می‌دارد؛ قاب، دکمه‌ها، فعال‌سازی ماشه و چرخه پنجره از قراردادهای مرکزی ModernControlsCore پیروی می‌کنند. تغییر بعدی نیازمند تأیید صریح مالک پروژه است. */
 (function(){
 "use strict";
 const modules=window.ModernControlModules=window.ModernControlModules||{};
@@ -397,29 +400,51 @@ modules.date=function(context){
  function monthMove(anchor,delta){const p=jalaliFromIso(anchor);if(!p)return anchor;let y=p.year,m=p.month+delta;if(m<1){m=12;y--}else if(m>12){m=1;y++}return monthStart(y,m)||anchor}
  function makeButton(text,className,label){return Core.createActionButton({text,className,label,role:"date-popup"})}
  function enhanceDate(input){
-  if(instances.has(input)||input.hasAttribute(mark))return;
+  const inputEnhanced=input.getAttribute(mark)==="input";
+  if(instances.has(input)||(input.hasAttribute(mark)&&!inputEnhanced))return;
   const usesDateBehavior=input.dataset.mcInputKind==="date"||!input.dataset.mcInputKind;
-  input=Core.createTextBoxInput({input,type:"text",inputMode:usesDateBehavior?"numeric":null,autocomplete:usesDateBehavior?"off":null,placeholder:input.getAttribute("placeholder")||(usesDateBehavior?"۱۴۰۵/۰۱/۰۱":null)});input.setAttribute(mark,"date");if(usesDateBehavior)input.maxLength=10;
-  const originalParent=input.parentElement,existingExternalButton=originalParent?.querySelector(".date-open-btn");let host=input.closest(".date-control");if(!host){host=document.createElement("span");host.className="date-control";input.parentNode.insertBefore(host,input);host.appendChild(input);if(existingExternalButton)host.appendChild(existingExternalButton)}host.classList.add("mc-modern-date");
-  const message=attachMessage(host),clear=createClearButton("خالی کردن تاریخ","inline");
-  const field=document.createElement("div");field.className="mc-control-entry mc-modern-field";
-  const externalButton=host.querySelector(".date-open-btn");if(externalButton)Core.applyActionContract(externalButton,"popup-trigger");
   const actionKind=String(input.dataset.mcActionButtonKind||(input.dataset.mcInputKind?"none":"date-picker")).toLowerCase();
   const showActionButton=input.dataset.mcShowActionButton==null?!input.dataset.mcInputKind:input.dataset.mcShowActionButton==="true";
-  const ownButton=externalButton?null:actionKind==="date-picker"?makeButton("▦","mc-date-trigger","باز کردن تقویم شمسی"):
-   actionKind==="add"?Core.createActionButton({text:"+",className:"mc-date-trigger",title:"افزودن",label:"افزودن",role:"add"}):
-   actionKind!=="none"?Core.createActionButton({text:"⋯",className:"mc-date-trigger",title:"عملیات",label:"عملیات",role:actionKind}):null;
-  if(ownButton)Core.applyActionContract(ownButton,actionKind==="date-picker"?"popup-trigger":actionKind);
-  const dateTrigger=externalButton||ownButton;
+  const showClearButton=input.dataset.mcShowClearButton!=="false";
+  let host,field,message,clear,externalButton,ownButton,dateTrigger;
+  if(inputEnhanced){
+   host=input.closest(".mc-modern-input")||input.parentElement;
+   field=input.closest(".mc-control-entry")||host?.querySelector(".mc-control-entry");
+   if(!host||!field)return;
+   message=host.nextElementSibling?.classList.contains("mc-field-message")?host.nextElementSibling:attachMessage(host);
+   clear=showClearButton?field.querySelector(".mc-clear"):null;
+   externalButton=field.querySelector(".date-open-btn");
+   ownButton=field.querySelector(".mc-input-action");
+   dateTrigger=externalButton||ownButton;
+   host.classList.add("mc-modern-date");
+  }else{
+   input=Core.createTextBoxInput({input,type:"text",inputMode:usesDateBehavior?"numeric":null,autocomplete:usesDateBehavior?"off":null,placeholder:input.getAttribute("placeholder")||(usesDateBehavior?"۱۴۰۵/۰۱/۰۱":null)});
+   input.setAttribute(mark,"date");if(usesDateBehavior)input.maxLength=10;
+   const originalParent=input.parentElement,existingExternalButton=originalParent?.querySelector(".date-open-btn");
+   host=input.closest(".date-control");
+   if(!host){host=document.createElement("span");host.className="date-control";input.parentNode.insertBefore(host,input);host.appendChild(input);if(existingExternalButton)host.appendChild(existingExternalButton)}
+   host.classList.add("mc-modern-date");
+   message=attachMessage(host);
+   clear=showClearButton?createClearButton("خالی کردن تاریخ","inline"):null;
+   field=document.createElement("div");field.className="mc-control-entry mc-modern-field";
+   externalButton=host.querySelector(".date-open-btn");
+   if(externalButton)Core.applyActionContract(externalButton,"popup-trigger");
+   ownButton=externalButton?null:actionKind==="date-picker"?makeButton("▦","mc-date-trigger","باز کردن تقویم شمسی"):
+    actionKind==="add"?Core.createActionButton({text:"+",className:"mc-date-trigger",title:"افزودن",label:"افزودن",role:"add"}):
+    actionKind!=="none"?Core.createActionButton({text:"⋯",className:"mc-date-trigger",title:"عملیات",label:"عملیات",role:actionKind}):null;
+   if(ownButton)Core.applyActionContract(ownButton,actionKind==="date-picker"?"popup-trigger":actionKind);
+   dateTrigger=externalButton||ownButton;
+   Core.createTextBoxField({field,input,action:dateTrigger,clear,kind:"date"});host.appendChild(field);
+  }
   if(dateTrigger){dateTrigger.disabled=input.disabled||input.readOnly;dateTrigger.hidden=!showActionButton;}
-  Core.createTextBoxField({field,input,action:dateTrigger,clear,kind:"date"});host.appendChild(field);
+  const syncAction=()=>{if(dateTrigger){dateTrigger.disabled=input.disabled||input.readOnly;dateTrigger.hidden=!showActionButton}};
   let popup=null,anchorIso=null,popupController=null;
   const hidden=()=>findHidden(input);
   const selectedIso=()=>adapter().parse(input.value)||hidden()?.value||null;
-  const syncClear=()=>{Core.syncFieldState(field,{disabled:input.disabled,invalid:host.classList.contains("mc-invalid"),readonly:input.readOnly,value:!!input.value});clear.hidden=input.dataset.mcShowClearButton==="false"||!input.value||input.disabled;clear.disabled=input.disabled||input.readOnly;[ownButton,externalButton].filter(Boolean).forEach(button=>{button.disabled=input.disabled||input.readOnly;button.hidden=!showActionButton})};
+  const syncClear=()=>{Core.syncFieldState(field,{disabled:input.disabled,invalid:host.classList.contains("mc-invalid"),readonly:input.readOnly,value:!!input.value});if(clear){clear.hidden=!showClearButton||!input.value||input.disabled;clear.disabled=input.disabled||input.readOnly}syncAction()};
   let validationRequested=false;
   const validate=(force=false)=>{
-   if(!usesDateBehavior){input.setCustomValidity("");input.setAttribute("aria-invalid","false");host.classList.remove("mc-invalid");message.textContent="";return true;}
+   if(!usesDateBehavior)return true;
    if(force)validationRequested=true;
    if(!validationRequested){input.setCustomValidity("");input.setAttribute("aria-invalid","false");host.classList.remove("mc-invalid");message.textContent="";return true;}
    const value=String(input.value||"").trim(),a=adapter();let valid=!value||!!a.parse(value);
@@ -468,7 +493,7 @@ modules.date=function(context){
    input.value=showDigits(iso?a.format(iso):"",input);input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();close();input.value=showDigits(input.value,input);
   };
   const clearValue=()=>{validationRequested=true;const h=hidden();if(h&&h.value){h.value="";dispatch(h,"change")}input.value="";input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();input.focus()};
-  clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",clearValue);
+  if(clear&&!inputEnhanced){clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",clearValue);}
   const preventPickerFocus=e=>e.preventDefault();[ownButton,externalButton].filter(Boolean).forEach(button=>["pointerdown","mousedown"].forEach(type=>button.addEventListener(type,preventPickerFocus,{passive:false})));[ownButton,externalButton].filter(Boolean).forEach(button=>button.addEventListener("click",()=>{if(actionKind==="date-picker")open();else input.dispatchEvent(new CustomEvent("mc:action-button",{bubbles:true,detail:{kind:actionKind,input}}))}));
   input.addEventListener("input",()=>{if(usesDateBehavior){validationRequested=true;if(input.getAttribute("aria-invalid")==="true")validate()}syncClear()});
   input.addEventListener("change",()=>{if(usesDateBehavior){commit();input.value=showDigits(input.value,input)}});input.addEventListener("blur",()=>{if(usesDateBehavior){commit();input.value=showDigits(input.value,input)}});input.addEventListener("focus",()=>{if(usesDateBehavior)input.value=latin(input.value)});
@@ -493,19 +518,37 @@ modules.date=function(context){
 /* وضعیت: ماژول تخصصی TimePicker؛ قواعد ساعت در همین ماژول نگهداری می‌شود. تغییر بعدی فقط با تأیید مالک پروژه. */
 /* وضعیت: ماژول تخصصی TimePicker؛ قواعد ساعت در همین ماژول و قرارداد دکمه در هسته مشترک است. تغییر بعدی فقط با تأیید مالک پروژه. */
 /* وضعیت: TimePicker فقط قواعد تخصصی اعتبارسنجی و انتخاب زمان را نگه می‌دارد؛ تمام دکمه‌ها از سازنده مرکزی Core می‌آیند. جهت ورودی ساعت مستقل از جهت صفحه، LTR است. تغییر بعدی نیازمند تأیید صریح مالک پروژه است. */
-(function(){"use strict";const modules=window.ModernControlModules=window.ModernControlModules||{};modules.time=function(context){const {mark,dispatch,Core,createClearButton,attachMessage,latinDigits,formatDigits}=context;
+(function(){"use strict";const modules=window.ModernControlModules=window.ModernControlModules||{};modules.time=function(context){const {mark,dispatch,Core,createClearButton,attachMessage,latinDigits,formatDigits}=context,instances=new WeakSet();
 function enhanceTime(el){
- if(el.hasAttribute(mark))return;
+ if(instances.has(el))return;
+ const inputEnhanced=el.getAttribute(mark)==="input";
+ if(el.hasAttribute(mark)&&!inputEnhanced)return;
  const usesTimeBehavior=el.dataset.mcInputKind==="time"||!el.dataset.mcInputKind;
- el=Core.createTextBoxInput({input:el,type:"text",inputMode:usesTimeBehavior?"numeric":null,autocomplete:usesTimeBehavior?"off":null,spellcheck:usesTimeBehavior?false:null,placeholder:el.getAttribute("placeholder")||(usesTimeBehavior?"ساعت:دقیقه:ثانیه":null),className:usesTimeBehavior?"ltr":""});el.setAttribute(mark,"time");el.dataset.mcOriginalType=el.type;if(usesTimeBehavior){el.type="text";el.setAttribute("dir","ltr");}const digitMode=()=>el.dataset.mcDigitMode||"en";const showDigits=value=>formatDigits?formatDigits(value,digitMode()):value;
- const host=document.createElement("span");host.className="mc-modern-time";el.parentNode.insertBefore(host,el);host.appendChild(el);const message=attachMessage(host);
- const field=document.createElement("div");field.className="mc-control-entry mc-modern-field";host.insertBefore(field,el);
- const clear=createClearButton("خالی کردن");
  const actionKind=String(el.dataset.mcActionButtonKind||(el.dataset.mcInputKind?"none":"time-picker")).toLowerCase();
  const showActionButton=el.dataset.mcShowActionButton==null?!el.dataset.mcInputKind:el.dataset.mcShowActionButton==="true";
- const trigger=actionKind==="none"?null:Core.createActionButton({text:actionKind==="time-picker"?"◷":actionKind==="add"?"+":"⋯",className:"mc-time-trigger",title:actionKind==="time-picker"?"انتخاب ساعت":"عملیات",label:actionKind==="time-picker"?"انتخاب ساعت":"عملیات",role:actionKind==="time-picker"?"popup-trigger":actionKind});
- if(trigger){trigger.setAttribute("aria-expanded","false");trigger.hidden=!showActionButton}
- Core.createTextBoxField({field,input:el,action:trigger,clear,kind:"time"});
+ const showClearButton=el.dataset.mcShowClearButton!=="false";
+ if(!inputEnhanced){
+  el=Core.createTextBoxInput({input:el,type:"text",inputMode:usesTimeBehavior?"numeric":null,autocomplete:usesTimeBehavior?"off":null,spellcheck:usesTimeBehavior?false:null,placeholder:el.getAttribute("placeholder")||(usesTimeBehavior?"ساعت:دقیقه:ثانیه":null),className:usesTimeBehavior?"ltr":""});
+  el.setAttribute(mark,"time");el.dataset.mcOriginalType=el.type;
+  if(usesTimeBehavior){el.type="text";el.setAttribute("dir","ltr");}
+ }
+ const digitMode=()=>el.dataset.mcDigitMode||"en",showDigits=value=>formatDigits?formatDigits(value,digitMode()):value;
+ let host,field,message,clear,trigger;
+ if(inputEnhanced){
+  host=el.closest(".mc-modern-input")||el.parentElement;field=el.closest(".mc-control-entry")||host?.querySelector(".mc-control-entry");
+  if(!host||!field)return;
+  message=host.nextElementSibling?.classList.contains("mc-field-message")?host.nextElementSibling:attachMessage(host);
+  clear=showClearButton?field.querySelector(".mc-clear"):null;trigger=field.querySelector(".mc-input-action");
+  host.classList.add("mc-modern-time");
+ }else{
+  host=document.createElement("span");host.className="mc-modern-time";el.parentNode.insertBefore(host,el);host.appendChild(el);message=attachMessage(host);
+  field=document.createElement("div");field.className="mc-control-entry mc-modern-field";host.insertBefore(field,el);
+  clear=showClearButton?createClearButton("خالی کردن"):null;
+  trigger=actionKind==="none"?null:Core.createActionButton({text:actionKind==="time-picker"?"◷":actionKind==="add"?"+":"⋯",className:"mc-time-trigger",title:actionKind==="time-picker"?"انتخاب ساعت":"عملیات",label:actionKind==="time-picker"?"انتخاب ساعت":"عملیات",role:actionKind==="time-picker"?"popup-trigger":actionKind});
+  if(trigger)trigger.setAttribute("aria-expanded","false");
+  Core.createTextBoxField({field,input:el,action:trigger,clear,kind:"time"});
+ }
+ if(trigger){trigger.hidden=!showActionButton;trigger.disabled=el.disabled||el.readOnly;}
  const panel=document.createElement("div");panel.className="mc-time-panel mc-popup-surface";panel.dir="ltr";panel.style.direction="ltr";panel.hidden=true;panel.setAttribute("role","dialog");panel.setAttribute("aria-label","انتخاب ساعت");host.appendChild(panel);
  const popupController=Core.registerPopup({host:field,popup:panel,trigger,anchor:el,onClose:()=>trigger?.setAttribute("aria-expanded","false")});
  const two=n=>String(n).padStart(2,"0");
@@ -516,8 +559,8 @@ function enhanceTime(el){
   return p[0]>=0&&p[0]<=23&&p[1]>=0&&p[1]<=59&&p[2]>=0&&p[2]<=59?p:null;
  };
  const formatted=p=>p.map(two).join(":");let parts=[0,0,0];
- const refresh=()=>{Core.syncFieldState(field,{disabled:el.disabled,invalid:host.classList.contains("mc-invalid"),readonly:el.readOnly,value:!!el.value});clear.hidden=el.dataset.mcShowClearButton==="false"||!el.value;clear.disabled=el.disabled||el.readOnly;if(trigger){trigger.disabled=el.disabled||el.readOnly;trigger.hidden=!showActionButton}};
- const write=(notify=true)=>{el.value=showDigits(formatted(parts));el.setCustomValidity("");el.setAttribute("aria-invalid","false");host.classList.remove("mc-invalid");refresh();if(notify){dispatch(el,"input");dispatch(el,"change")}};
+ const refresh=()=>{Core.syncFieldState(field,{disabled:el.disabled,invalid:host.classList.contains("mc-invalid"),readonly:el.readOnly,value:!!el.value});if(clear){clear.hidden=!showClearButton||!el.value||el.disabled;clear.disabled=el.disabled||el.readOnly}if(trigger){trigger.disabled=el.disabled||el.readOnly;trigger.hidden=!showActionButton}};
+ const write=(notify=true)=>{el.value=showDigits(formatted(parts));if(usesTimeBehavior){el.setCustomValidity("");el.setAttribute("aria-invalid","false");host.classList.remove("mc-invalid")}refresh();if(notify){dispatch(el,"input");dispatch(el,"change")}};
  const read=()=>{parts=parse(el.value)||(()=>{const n=new Date();return[n.getHours(),n.getMinutes(),0]})()};
  const close=()=>popupController.close("module");
  const change=(i,d)=>{const max=[24,60,60];parts[i]=(parts[i]+d+max[i])%max[i];draw()};
@@ -527,7 +570,7 @@ function enhanceTime(el){
   ["ساعت","دقیقه","ثانیه"].forEach((label,i)=>{const col=document.createElement("div");col.className="mc-time-column";const heading=document.createElement("span");heading.className="mc-time-label";heading.textContent=label;col.appendChild(heading);col.appendChild(makeButton("▲",label+" بیشتر",()=>change(i,1)));const out=document.createElement("output");out.textContent=showDigits(two(parts[i]));out.setAttribute("aria-live","polite");col.appendChild(out);col.appendChild(makeButton("▼",label+" کمتر",()=>change(i,-1)));panel.appendChild(col)});
   panel.appendChild(makeButton("تأیید","تأیید ساعت",()=>{write();close()},"mc-time-accept"));
  }
- const validate=()=>{if(!usesTimeBehavior){el.setCustomValidity("");el.setAttribute("aria-invalid","false");host.classList.remove("mc-invalid");message.textContent="";refresh();return true}const v=el.value.trim(),p=v?parse(v):null,error=el.required&&!v?"این فیلد الزامی است":v&&!p?"ساعت نادرست است":"";el.setCustomValidity(error);el.setAttribute("aria-invalid",String(!!error));host.classList.toggle("mc-invalid",!!error);message.textContent=error;if(v&&p&&document.activeElement!==el)el.value=showDigits(formatted(p));refresh();return !error};
+ const validate=()=>{if(!usesTimeBehavior)return trueconst v=el.value.trim(),p=v?parse(v):null,error=el.required&&!v?"این فیلد الزامی است":v&&!p?"ساعت نادرست است":"";el.setCustomValidity(error);el.setAttribute("aria-invalid",String(!!error));host.classList.toggle("mc-invalid",!!error);message.textContent=error;if(v&&p&&document.activeElement!==el)el.value=showDigits(formatted(p));refresh();return !error};
  const preventPickerFocus=e=>e.preventDefault();if(trigger){["pointerdown","mousedown"].forEach(type=>trigger.addEventListener(type,preventPickerFocus,{passive:false}));
   trigger.addEventListener("click",()=>{if(actionKind==="time-picker"){if(panel.hidden){read();draw();popupController.open();trigger.setAttribute("aria-expanded","true")}else close()}else el.dispatchEvent(new CustomEvent("mc:action-button",{bubbles:true,detail:{kind:actionKind,input:el}}))});}
  clear.addEventListener("click",()=>{el.value="";el.setCustomValidity("");host.classList.remove("mc-invalid");refresh();dispatch(el,"input");dispatch(el,"change");el.focus()});
@@ -535,7 +578,7 @@ function enhanceTime(el){
  el.addEventListener("change",validate);el.addEventListener("blur",()=>{validate();if(usesTimeBehavior)el.value=showDigits(latinDigits(el.value))});el.addEventListener("focus",()=>{if(usesTimeBehavior)el.value=latinDigits(el.value);refresh()});if(usesTimeBehavior)el.addEventListener("invalid",()=>{host.classList.add("mc-invalid");el.focus()});
  el.addEventListener("keydown",event=>{if(event.key==="Escape"){close();return}if(usesTimeBehavior&&(event.key==="ArrowUp"||event.key==="ArrowDown")){const max=[24,60,60],current=parse(el.value)||[0,0,0],i=event.altKey?0:event.shiftKey?2:1;parts=current.slice();parts[i]=(parts[i]+(event.key==="ArrowUp"?1:-1)+max[i])%max[i];write();event.preventDefault()}});
  /* مدیریت کلیک بیرون و Escape توسط ModernControlsCore انجام می‌شود. */
- el.form?.addEventListener("reset",()=>setTimeout(()=>{el.setCustomValidity("");host.classList.remove("mc-invalid");refresh();close()},0));if(usesTimeBehavior)el.value=showDigits(latinDigits(el.value));refresh();
+ el.form?.addEventListener("reset",()=>setTimeout(()=>{el.setCustomValidity("");host.classList.remove("mc-invalid");refresh();close()},0));if(usesTimeBehavior)el.value=showDigits(latinDigits(el.value));refresh();instances.add(el);
 }
 
 return enhanceTime;

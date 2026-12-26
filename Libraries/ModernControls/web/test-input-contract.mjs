@@ -109,14 +109,17 @@ try {
     assert(!!actionOnlyTimeTrigger && !actionOnlyTimeTrigger.hidden, "TimePicker action is attached independently to Email kind");
     actionOnlyTimeTrigger.click(); await delay();
     const visibleTimePanel=[...document.querySelectorAll(".mc-time-panel")].find(p=>!p.hidden);
-    assert(!!visibleTimePanel, "Action-only TimePicker opens its panel");
+    const actionTimeDiag={kind:actionOnlyTimeEmail.dataset.mcInputKind,action:actionOnlyTimeEmail.dataset.mcActionButtonKind,host:actionOnlyTimeEmail.closest(".mc-modern-time")?.className,trigger:actionOnlyTimeTrigger?.className,expanded:actionOnlyTimeTrigger?.getAttribute("aria-expanded"),panels:[...document.querySelectorAll(".mc-time-panel")].map(p=>({hidden:p.hidden,host:p.parentElement?.className}))};
+    assert(!!visibleTimePanel, "Action-only TimePicker opens its panel: "+JSON.stringify(actionTimeDiag));
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 
     const time = get("time");
     const timeTrigger = time.closest(".mc-modern-time")?.querySelector(".mc-time-trigger");
     assert(!!timeTrigger && !timeTrigger.hidden, "TimePicker action is visible when explicitly enabled");
     timeTrigger.click(); await delay();
-    assert(!!document.querySelector(".mc-time-panel") && !document.querySelector(".mc-time-panel").hidden, "TimePicker action opens its picker panel");
+    const timePanel=[...document.querySelectorAll(".mc-time-panel")].find(p=>!p.hidden);
+    const timeDiag={kind:time.dataset.mcInputKind,action:time.dataset.mcActionButtonKind,host:time.closest(".mc-modern-time")?.className,trigger:timeTrigger?.className,expanded:timeTrigger?.getAttribute("aria-expanded"),panels:[...document.querySelectorAll(".mc-time-panel")].map(p=>({hidden:p.hidden,host:p.parentElement?.className}))};
+    assert(!!timePanel, "TimePicker action opens its picker panel: "+JSON.stringify(timeDiag));
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 
     const custom = get("custom");

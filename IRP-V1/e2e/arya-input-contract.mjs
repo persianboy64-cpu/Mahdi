@@ -13,7 +13,7 @@ try {
   const html = resolve("IRP-V1/e2e/arya-input-contract.html");
   await page.goto(pathToFileURL(html).href, { waitUntil: "load" });
   await page.waitForFunction(() =>
-    window.AryaModernControls?.version === "2.4.0" &&
+    window.AryaModernControls?.version === "2.4.1" &&
     document.querySelector("#email")?.getAttribute("data-arya-modern") === "text"
   );
 
@@ -29,6 +29,7 @@ try {
     const delay = () => new Promise(resolve => setTimeout(resolve, 50));
 
     assert(!!window.AryaModernControls.InputKind && !!window.AryaModernControls.ActionButtonKind, "InputKind and ActionButtonKind APIs are exposed");
+    assert(window.AryaModernControls.InputKind.DateTime === "datetime", "DateTime InputKind is exposed");
 
     const email=get("email");
     email.value="invalid";input(email);blur(email);
@@ -78,6 +79,34 @@ try {
     assert(!!hiddenTrigger&&hiddenTrigger.hidden,"DatePicker action can be hidden independently");
     dateHidden.value="1405/13/01";blur(dateHidden);
     assert(!dateHidden.checkValidity(),"Date validation remains active when action button is hidden");
+
+    const dateTime=get("dateTime");
+    dateTime.value="1405/01/01 08:30";input(dateTime);blur(dateTime);
+    assert(dateTime.dataset.aryaResolvedMode==="datetime"&&dateTime.checkValidity(),"DateTime kind accepts valid Jalali date and 24-hour time");
+    dateTime.value="1405/13/01 08:30";input(dateTime);blur(dateTime);
+    assert(!dateTime.checkValidity(),"DateTime kind rejects an invalid Jalali date");
+    dateTime.value="1405/01/01 25:30";input(dateTime);blur(dateTime);
+    assert(!dateTime.checkValidity(),"DateTime kind rejects an invalid time");
+    dateTime.value="1405/01/01 08:30";input(dateTime);
+    const dateTimeDateAction=dateTime.closest(".arya-modern-field")?.querySelector(".arya-text-action");
+    assert(!!dateTimeDateAction&&!dateTimeDateAction.hidden,"DatePicker action is available on DateTime");
+    dateTimeDateAction.click();await delay();
+    const dateTimePopup=[...document.querySelectorAll(".arya-date-popup")].find(p=>!p.hidden);
+    assert(!!dateTimePopup,"DateTime DatePicker opens the Jalali calendar");
+    dateTimePopup.querySelector(".arya-date-day[data-date-iso]")?.click();await delay();
+    assert(dateTime.value.endsWith("08:30"),"DateTime DatePicker preserves the time component");
+
+    const dateTimeTime=get("dateTimeTime");
+    dateTimeTime.value="1405/01/01 08:30";input(dateTimeTime);blur(dateTimeTime);
+    const dateTimeTimeAction=dateTimeTime.closest(".arya-modern-field")?.querySelector(".arya-text-action");
+    assert(!!dateTimeTimeAction&&!dateTimeTimeAction.hidden,"TimePicker action is available on DateTime");
+    assert(!dateTimeTime.closest(".arya-modern-field").querySelector(".arya-clear"),"DateTime can hide its clear button");
+    dateTimeTimeAction.click();await delay();
+    const dateTimePanel=[...document.querySelectorAll(".arya-time-panel")].find(p=>!p.hidden);
+    assert(!!dateTimePanel,"DateTime TimePicker opens the time panel");
+    dateTimePanel.querySelector(".arya-time-step")?.click();
+    dateTimePanel.querySelector(".arya-time-accept")?.click();await delay();
+    assert(dateTimeTime.value.startsWith("1405/01/01 09:30"),"DateTime TimePicker preserves the date component");
 
     const actionEmail=get("actionEmail");
     assert(actionEmail.dataset.aryaResolvedMode==="email","Email InputKind is retained with DatePicker action");

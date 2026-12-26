@@ -106,6 +106,18 @@ jobs:
           dotnet --info
           dotnet test $project --configuration Release --verbosity normal
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build WPF WebView2 host and verify bundled controls
+        shell: pwsh
+        run: |
+          $output = Join-Path $env:RUNNER_TEMP "ModernControlsWpf.Publish"
+          dotnet restore ModernControlsWpf.csproj
+          dotnet publish ModernControlsWpf.csproj --configuration Release --no-restore --output $output
+          $required = @("wwwroot/demo.html", "wwwroot/modern-controls.js", "wwwroot/modern-controls.css")
+          foreach ($relative in $required) {
+            $asset = Join-Path $output $relative
+            if (!(Test-Path -LiteralPath $asset)) { throw "WPF WebView2 host asset missing: $asset" }
+            Write-Host "Verified WPF asset: $relative"
+          }
       - name: Upload repaired standalone WinForms validation package
         if: always()
         uses: actions/upload-artifact@v4

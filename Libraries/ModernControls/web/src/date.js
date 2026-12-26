@@ -77,7 +77,7 @@ modules.date=function(context){
   }
   return isoFromJalali(y,m,d);
  }
- window.ModernControlsDateParser=Object.freeze({parse:parseBuiltin});
+ window.ModernControlsDateParser=Object.freeze({parse:parseBuiltin,format(iso){const p=jalaliFromIso(iso);return p?[p.year,p.month,p.day].map(x=>String(x).padStart(2,"0")).join("/"):""},today(){return builtinAdapter.format(localIso())}});
  const builtinAdapter={parse:parseBuiltin,format(iso){const p=jalaliFromIso(iso);return p?[p.year,p.month,p.day].map(x=>String(x).padStart(2,"0")).join("/"):""},commit(input){const raw=String(input.value||"").trim(),hidden=findHidden(input);if(!raw){input.setCustomValidity("");if(hidden&&hidden.value){hidden.value="";dispatch(hidden,"change")}return true}const iso=parseBuiltin(raw);if(!iso){input.setCustomValidity("تاریخ معتبر نیست؛ نمونه: ۱۴۰۵/۰۱/۰۱");return false}input.setCustomValidity("");input.value=this.format(iso);if(hidden&&hidden.value!==iso){hidden.value=iso;dispatch(hidden,"change")}return true},step(input,delta){const hidden=findHidden(input),iso=parseBuiltin(input.value)||hidden?.value,date=iso&&fromIso(iso);if(!date)return null;date.setUTCDate(date.getUTCDate()+delta);const next=utcIso(date);if(hidden&&hidden.value!==next){hidden.value=next;dispatch(hidden,"change")}return this.format(next)}};
  function adapter(){return context.getDateAdapter?.()||builtinAdapter}
  function findHidden(input){const key=input.dataset.dateKey;if(!key)return null;return [...document.querySelectorAll("[data-date-value]")].find(x=>x.dataset.dateValue===key)||null}
@@ -87,7 +87,7 @@ modules.date=function(context){
  function enhanceDate(input){
   const inputEnhanced=input.getAttribute(mark)==="input";
   if(instances.has(input)||(input.hasAttribute(mark)&&!inputEnhanced))return;
-  const usesDateBehavior=input.dataset.mcInputKind==="date"||!input.dataset.mcInputKind;
+  const isDateTimeKind=input.dataset.mcInputKind==="datetime";\n  const usesDateBehavior=input.dataset.mcInputKind==="date"||!input.dataset.mcInputKind;
   const actionKind=String(input.dataset.mcActionButtonKind||(input.dataset.mcInputKind?"none":"date-picker")).toLowerCase();
   const showActionButton=input.dataset.mcShowActionButton==null?!input.dataset.mcInputKind:input.dataset.mcShowActionButton==="true";
   const showClearButton=input.dataset.mcShowClearButton!=="false";
@@ -125,7 +125,7 @@ modules.date=function(context){
   const syncAction=()=>{if(dateTrigger){dateTrigger.disabled=input.disabled||input.readOnly;dateTrigger.hidden=!showActionButton}};
   let popup=null,anchorIso=null,popupController=null;
   const hidden=()=>findHidden(input);
-  const selectedIso=()=>adapter().parse(input.value)||hidden()?.value||null;
+  const selectedIso=()=>adapter().parse(isDateTimeKind?String(input.value||"").split(/[ T]/)[0]:input.value)||hidden()?.value||null;
   const syncClear=()=>{Core.syncFieldState(field,{disabled:input.disabled,invalid:host.classList.contains("mc-invalid"),readonly:input.readOnly,value:!!input.value});if(clear){clear.hidden=!showClearButton||!input.value||input.disabled;clear.disabled=input.disabled||input.readOnly}syncAction()};
   let validationRequested=false;
   const validate=(force=false)=>{
@@ -175,7 +175,7 @@ modules.date=function(context){
    validationRequested=true;
    const a=adapter(),h=hidden();
    if(h&&h.value!==iso){h.value=iso;dispatch(h,"change")}
-   input.value=showDigits(iso?a.format(iso):"",input);input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();close();input.value=showDigits(input.value,input);
+   const formatted=showDigits(iso?a.format(iso):"",input);\n   if(isDateTimeKind){const currentTime=String(input.value||"").match(/(?:^|[ T])(\\d{2}:\\d{2})$/)?.[1]||"00:00";input.value=formatted+" "+currentTime;}else input.value=formatted;\n   input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();close();input.value=showDigits(input.value,input);
   };
   const clearValue=()=>{validationRequested=true;const h=hidden();if(h&&h.value){h.value="";dispatch(h,"change")}input.value="";input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();input.focus()};
   if(clear&&!inputEnhanced){clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",clearValue);}

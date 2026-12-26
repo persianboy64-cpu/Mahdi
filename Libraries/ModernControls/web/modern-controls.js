@@ -518,6 +518,9 @@ modules.date=function(context){
 /* وضعیت: ماژول تخصصی TimePicker؛ قواعد ساعت در همین ماژول نگهداری می‌شود. تغییر بعدی فقط با تأیید مالک پروژه. */
 /* وضعیت: ماژول تخصصی TimePicker؛ قواعد ساعت در همین ماژول و قرارداد دکمه در هسته مشترک است. تغییر بعدی فقط با تأیید مالک پروژه. */
 /* وضعیت: TimePicker فقط قواعد تخصصی اعتبارسنجی و انتخاب زمان را نگه می‌دارد؛ تمام دکمه‌ها از سازنده مرکزی Core می‌آیند. جهت ورودی ساعت مستقل از جهت صفحه، LTR است. تغییر بعدی نیازمند تأیید صریح مالک پروژه است. */
+/* وضعیت: ماژول تخصصی TimePicker؛ قواعد ساعت در همین ماژول نگهداری می‌شود. تغییر بعدی فقط با تأیید مالک پروژه. */
+/* وضعیت: ماژول تخصصی TimePicker؛ قواعد ساعت در همین ماژول و قرارداد دکمه در هسته مشترک است. تغییر بعدی فقط با تأیید مالک پروژه. */
+/* وضعیت: TimePicker فقط قواعد تخصصی اعتبارسنجی و انتخاب زمان را نگه می‌دارد؛ تمام دکمه‌ها از سازنده مرکزی Core می‌آیند. جهت ورودی ساعت مستقل از جهت صفحه، LTR است. تغییر بعدی نیازمند تأیید صریح مالک پروژه است. */
 (function(){"use strict";const modules=window.ModernControlModules=window.ModernControlModules||{};modules.time=function(context){const {mark,dispatch,Core,createClearButton,attachMessage,latinDigits,formatDigits}=context,instances=new WeakSet();
 function enhanceTime(el){
  if(instances.has(el))return;
@@ -570,7 +573,7 @@ function enhanceTime(el){
   ["ساعت","دقیقه","ثانیه"].forEach((label,i)=>{const col=document.createElement("div");col.className="mc-time-column";const heading=document.createElement("span");heading.className="mc-time-label";heading.textContent=label;col.appendChild(heading);col.appendChild(makeButton("▲",label+" بیشتر",()=>change(i,1)));const out=document.createElement("output");out.textContent=showDigits(two(parts[i]));out.setAttribute("aria-live","polite");col.appendChild(out);col.appendChild(makeButton("▼",label+" کمتر",()=>change(i,-1)));panel.appendChild(col)});
   panel.appendChild(makeButton("تأیید","تأیید ساعت",()=>{write();close()},"mc-time-accept"));
  }
- const validate=()=>{if(!usesTimeBehavior)return trueconst v=el.value.trim(),p=v?parse(v):null,error=el.required&&!v?"این فیلد الزامی است":v&&!p?"ساعت نادرست است":"";el.setCustomValidity(error);el.setAttribute("aria-invalid",String(!!error));host.classList.toggle("mc-invalid",!!error);message.textContent=error;if(v&&p&&document.activeElement!==el)el.value=showDigits(formatted(p));refresh();return !error};
+ const validate=()=>{if(!usesTimeBehavior)return true;const v=el.value.trim(),p=v?parse(v):null,error=el.required&&!v?"این فیلد الزامی است":v&&!p?"ساعت نادرست است":"";el.setCustomValidity(error);el.setAttribute("aria-invalid",String(!!error));host.classList.toggle("mc-invalid",!!error);message.textContent=error;if(v&&p&&document.activeElement!==el)el.value=showDigits(formatted(p));refresh();return !error};
  const preventPickerFocus=e=>e.preventDefault();if(trigger){["pointerdown","mousedown"].forEach(type=>trigger.addEventListener(type,preventPickerFocus,{passive:false}));
   trigger.addEventListener("click",()=>{if(actionKind==="time-picker"){if(panel.hidden){read();draw();popupController.open();trigger.setAttribute("aria-expanded","true")}else close()}else el.dispatchEvent(new CustomEvent("mc:action-button",{bubbles:true,detail:{kind:actionKind,input:el}}))});}
  clear.addEventListener("click",()=>{el.value="";el.setCustomValidity("");host.classList.remove("mc-invalid");refresh();dispatch(el,"input");dispatch(el,"change");el.focus()});

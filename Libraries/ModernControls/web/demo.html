@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- وضعیت: صفحه آزمایش مستقل ModernControls؛ پیام‌ها در خود صفحه نمایش داده می‌شوند و از dialog بومی مرورگر استفاده نمی‌شود. -->
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -39,7 +40,7 @@ window.addEventListener("load",()=>{
  document.getElementById("status").textContent=missing.length
   ?"ماژول‌های بارگذاری‌نشده: "+missing.join("، ")
   :"موفق: هر ۸ ماژول مستقل بارگذاری شدند. نسخه "+window.ModernControls.version;
- document.getElementById("sampleButton").addEventListener("click",()=>alert("دکمه فعال است."));
+ document.getElementById("sampleButton").addEventListener("click",()=>{document.getElementById("status").textContent="موفق: رویداد دکمه دریافت شد.";});
 });
 </script>
 </body></html>

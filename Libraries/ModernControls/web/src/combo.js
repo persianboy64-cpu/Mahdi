@@ -80,9 +80,9 @@ function enhanceSelect(sel){
    row.appendChild(button);
    const itemData=item.managed;
    if(managerKey&&itemData&&listProvider()?.canManage?.()){
-    if(itemData.canEdit)row.appendChild(managerButton("✎","ویرایش","mc-list-edit",()=>Promise.resolve(listProvider().edit(managerKey,itemData)).then(refreshManager).catch(listProvider().error||(()=>{}))));
-    if(itemData.canDelete)row.appendChild(managerButton("×","حذف","mc-list-delete",()=>Promise.resolve(listProvider().remove(managerKey,itemData)).then(refreshManager).catch(listProvider().error||(()=>{}))));
-    if(itemData.canRestore)row.appendChild(managerButton("↶","فعال‌سازی","mc-list-restore",()=>Promise.resolve(listProvider().restore(managerKey,itemData)).then(refreshManager).catch(listProvider().error||(()=>{}))));
+    if(itemData.canEdit)row.appendChild(managerButton("✎","ویرایش","mc-list-edit",()=>Promise.resolve(listProvider().edit(managerKey,itemData,host)).then(refreshManager).catch(listProvider().error||(()=>{}))));
+    if(itemData.canDelete)row.appendChild(managerButton("×","حذف","mc-list-delete",()=>Promise.resolve(listProvider().remove(managerKey,itemData,host)).then(refreshManager).catch(listProvider().error||(()=>{}))));
+    if(itemData.canRestore)row.appendChild(managerButton("↶","فعال‌سازی","mc-list-restore",()=>Promise.resolve(listProvider().restore(managerKey,itemData,host)).then(refreshManager).catch(listProvider().error||(()=>{}))));
    }
    popup.appendChild(row);
   });

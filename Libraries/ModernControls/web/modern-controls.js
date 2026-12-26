@@ -94,9 +94,9 @@ function enhanceSelect(sel){
    row.appendChild(button);
    const itemData=item.managed;
    if(managerKey&&itemData&&listProvider()?.canManage?.()){
-    if(itemData.canEdit)row.appendChild(managerButton("✎","ویرایش","mc-list-edit",()=>Promise.resolve(listProvider().edit(managerKey,itemData)).then(refreshManager).catch(listProvider().error||(()=>{}))));
-    if(itemData.canDelete)row.appendChild(managerButton("×","حذف","mc-list-delete",()=>Promise.resolve(listProvider().remove(managerKey,itemData)).then(refreshManager).catch(listProvider().error||(()=>{}))));
-    if(itemData.canRestore)row.appendChild(managerButton("↶","فعال‌سازی","mc-list-restore",()=>Promise.resolve(listProvider().restore(managerKey,itemData)).then(refreshManager).catch(listProvider().error||(()=>{}))));
+    if(itemData.canEdit)row.appendChild(managerButton("✎","ویرایش","mc-list-edit",()=>Promise.resolve(listProvider().edit(managerKey,itemData,host)).then(refreshManager).catch(listProvider().error||(()=>{}))));
+    if(itemData.canDelete)row.appendChild(managerButton("×","حذف","mc-list-delete",()=>Promise.resolve(listProvider().remove(managerKey,itemData,host)).then(refreshManager).catch(listProvider().error||(()=>{}))));
+    if(itemData.canRestore)row.appendChild(managerButton("↶","فعال‌سازی","mc-list-restore",()=>Promise.resolve(listProvider().restore(managerKey,itemData,host)).then(refreshManager).catch(listProvider().error||(()=>{}))));
    }
    popup.appendChild(row);
   });
@@ -242,9 +242,9 @@ function enhanceListBox(sel){
    const optionLabel=normalizeControlText(option.textContent);
    const managed=managerRows.find(x=>String(x.id??x.value)===String(option.dataset.mcManagedId||"")||String(x.value)===String(option.value)||normalizeControlText(x.label)===optionLabel);
    if(managerKey&&managed&&listProvider()?.canManage?.()){
-    if(managed.canEdit)row.appendChild(managerButton("✎","ویرایش","mc-list-edit",()=>Promise.resolve(listProvider().edit(managerKey,managed)).then(refreshManager).catch(listProvider().error||(()=>{}))));
-    if(managed.canDelete)row.appendChild(managerButton("×","حذف","mc-list-delete",()=>Promise.resolve(listProvider().remove(managerKey,managed)).then(refreshManager).catch(listProvider().error||(()=>{}))));
-    if(managed.canRestore)row.appendChild(managerButton("↶","فعال‌سازی","mc-list-restore",()=>Promise.resolve(listProvider().restore(managerKey,managed)).then(refreshManager).catch(listProvider().error||(()=>{}))));
+    if(managed.canEdit)row.appendChild(managerButton("✎","ویرایش","mc-list-edit",()=>Promise.resolve(listProvider().edit(managerKey,managed,host)).then(refreshManager).catch(listProvider().error||(()=>{}))));
+    if(managed.canDelete)row.appendChild(managerButton("×","حذف","mc-list-delete",()=>Promise.resolve(listProvider().remove(managerKey,managed,host)).then(refreshManager).catch(listProvider().error||(()=>{}))));
+    if(managed.canRestore)row.appendChild(managerButton("↶","فعال‌سازی","mc-list-restore",()=>Promise.resolve(listProvider().restore(managerKey,managed,host)).then(refreshManager).catch(listProvider().error||(()=>{}))));
    }
    list.append(row);
   });
@@ -573,7 +573,7 @@ function scan(root=document){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(),{once:true});else scan();
 new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.("input,textarea,select,button,.date-display"))scan(n.parentNode||document);else scan(n)}}))).observe(document.documentElement,{childList:true,subtree:true});
-window.ModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),register:registerControl,modules:()=>[...controlModules.keys()],get listProvider(){return configuredListProvider},configureLists(provider){configuredListProvider=provider;document.querySelectorAll('select[data-mc-modern="listbox"]').forEach(el=>dispatch(el,"mc:list-provider-ready"));return configuredListProvider},configureDate(adapter){if(adapter!==null&&(!adapter||typeof adapter.parse!=="function"||typeof adapter.commit!=="function"||typeof adapter.format!=="function"))throw new TypeError("Date adapter requires parse, format and commit methods.");configuredDateAdapter=adapter;return configuredDateAdapter},get dateAdapter(){return configuredDateAdapter},version:"2.3.7"};
+window.ModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),register:registerControl,modules:()=>[...controlModules.keys()],get listProvider(){return configuredListProvider},configureLists(provider){configuredListProvider=provider;document.querySelectorAll('select[data-mc-modern="listbox"]').forEach(el=>dispatch(el,"mc:list-provider-ready"));return configuredListProvider},configureDate(adapter){if(adapter!==null&&(!adapter||typeof adapter.parse!=="function"||typeof adapter.commit!=="function"||typeof adapter.format!=="function"))throw new TypeError("Date adapter requires parse, format and commit methods.");configuredDateAdapter=adapter;return configuredDateAdapter},get dateAdapter(){return configuredDateAdapter},version:"2.3.8"};
 })();
 /* وضعیت: پل سازگاری API قدیمی فقط به اسکنر مرکزی ارجاع می‌دهد؛ enhancer موازی وجود ندارد و کلاس mc-v2-combo-field در ماژول‌های مستقل اعمال می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 window.ModernControlsV2 = Object.freeze({

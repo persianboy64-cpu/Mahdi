@@ -36,7 +36,7 @@
 مقدار `fa` ارقام فارسی و `en` ارقام لاتین را نمایش می‌دهد.
 
 ### اتصال اختیاری فهرست پویا
-در حالت عادی ComboBox و ListBox از گزینه‌های بومی HTML استفاده می‌کنند. در صورت نیاز می‌توان یک Provider به `ModernControls.configureLists(provider)` داد. Provider باید `load(key)` و در صورت فعال بودن مدیریت، `canManage()`، `add(key,name)`، `edit(key,item)` و `remove(key,item)` را پیاده کند. این اتصال اختیاری است و کتابخانه هیچ API یا دیتابیسی را تحمیل نمی‌کند.
+در حالت عادی ComboBox و ListBox از گزینه‌های بومی HTML استفاده می‌کنند. در صورت نیاز می‌توان یک Provider به `ModernControls.configureLists(provider)` داد. Provider باید `load(key)` و در صورت فعال بودن مدیریت، `canManage()`، `add(key,name)`، `edit(key,item,sourceElement)` و `remove(key,item,sourceElement)`؛ پارامتر سوم اختیاری است و عنصر فراخواننده را برای همگام‌سازی تم پنجره‌ها منتقل می‌کند. را پیاده کند. این اتصال اختیاری است و کتابخانه هیچ API یا دیتابیسی را تحمیل نمی‌کند.
 
 ### تاریخ
 DatePicker دارای موتور داخلی تقویم شمسی است. در صورت نیاز می‌توان با `ModernControls.configureDate(adapter)` آداپتور دلخواهی با متدهای `parse`، `format` و `commit` ارائه کرد.

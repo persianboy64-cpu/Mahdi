@@ -57,9 +57,9 @@ function enhanceListBox(sel){
    const optionLabel=normalizeControlText(option.textContent);
    const managed=managerRows.find(x=>String(x.id??x.value)===String(option.dataset.mcManagedId||"")||String(x.value)===String(option.value)||normalizeControlText(x.label)===optionLabel);
    if(managerKey&&managed&&listProvider()?.canManage?.()){
-    if(managed.canEdit)row.appendChild(managerButton("✎","ویرایش","mc-list-edit",()=>Promise.resolve(listProvider().edit(managerKey,managed)).then(refreshManager).catch(listProvider().error||(()=>{}))));
-    if(managed.canDelete)row.appendChild(managerButton("×","حذف","mc-list-delete",()=>Promise.resolve(listProvider().remove(managerKey,managed)).then(refreshManager).catch(listProvider().error||(()=>{}))));
-    if(managed.canRestore)row.appendChild(managerButton("↶","فعال‌سازی","mc-list-restore",()=>Promise.resolve(listProvider().restore(managerKey,managed)).then(refreshManager).catch(listProvider().error||(()=>{}))));
+    if(managed.canEdit)row.appendChild(managerButton("✎","ویرایش","mc-list-edit",()=>Promise.resolve(listProvider().edit(managerKey,managed,host)).then(refreshManager).catch(listProvider().error||(()=>{}))));
+    if(managed.canDelete)row.appendChild(managerButton("×","حذف","mc-list-delete",()=>Promise.resolve(listProvider().remove(managerKey,managed,host)).then(refreshManager).catch(listProvider().error||(()=>{}))));
+    if(managed.canRestore)row.appendChild(managerButton("↶","فعال‌سازی","mc-list-restore",()=>Promise.resolve(listProvider().restore(managerKey,managed,host)).then(refreshManager).catch(listProvider().error||(()=>{}))));
    }
    list.append(row);
   });

@@ -86,7 +86,8 @@ try {
     const dateAction=actionEmail.closest(".arya-modern-field")?.querySelector(".arya-text-action");
     assert(!!dateAction&&!dateAction.hidden,"DatePicker action is attached to an already typed TextBox");
     dateAction.click();await delay();
-    assert(!!document.querySelector(".arya-date-popup")&&!document.querySelector(".arya-date-popup").hidden,"Action-only DatePicker opens without changing input behavior");
+    const actionDatePopup=[...document.querySelectorAll(".arya-date-popup")].find(p=>!p.hidden);
+    assert(!!actionDatePopup,"Action-only DatePicker opens without changing input behavior");
     document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));
 
     const actionTimeEmail=get("actionTimeEmail");

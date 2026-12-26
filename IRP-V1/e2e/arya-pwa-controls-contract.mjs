@@ -32,4 +32,4 @@ for(const [key,value] of Object.entries(required)){
  const asset=value.split("?")[0].replace(/^\//,"");
  await read(asset);
 }
-console.log("Arya PWA controls contract: "+(11+Object.keys(required).length*3)+" checks passed.");
+console.log("Arya PWA controls contract: "+(8+Object.keys(required).length*3)+" checks passed.");

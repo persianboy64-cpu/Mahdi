@@ -64,3 +64,10 @@
 .arya-modern-field .arya-text-add:hover:not(:disabled),.arya-modern-field .arya-text-add:focus-visible{border-color:var(--arya-control-muted);background:var(--arya-control-soft)}
 
 .arya-modern-field .arya-text-add:disabled{opacity:.35;cursor:default}
+
+
+/* وضعیت: دکمه عملیاتی مستقل TextBox؛ نمایش آن فقط از ShowActionButton و ActionButtonKind پیروی می‌کند. */
+.arya-modern-field .arya-text-action{box-sizing:border-box;flex:0 0 30px;width:30px;height:30px;min-height:30px;margin:0;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--arya-control-ink);font:inherit;font-size:16px;cursor:pointer}
+.arya-modern-field .arya-text-action:hover:not(:disabled),.arya-modern-field .arya-text-action:focus-visible{border-color:var(--arya-control-muted);background:var(--arya-control-soft);outline:0}
+.arya-modern-field .arya-text-action:disabled{opacity:.35;cursor:default}
+.arya-modern-field .arya-text-action[hidden]{display:none!important}

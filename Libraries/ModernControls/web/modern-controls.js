@@ -90,7 +90,8 @@ function enhanceSelect(sel){
     popupPositioning=false;
    }
   };
-  const close=()=>{host.classList.remove("open");input.setAttribute("aria-expanded","false");active=-1;hidePopup();};
+  const popupController=Core.registerPopup({host,popup,trigger:input,onOpen:showPopup,onClose:()=>{host.classList.remove("open");input.setAttribute("aria-expanded","false");active=-1;hidePopup();sync();}});
+  const close=()=>{if(popupController.isOpen())popupController.close("module");else{host.classList.remove("open");input.setAttribute("aria-expanded","false");active=-1;hidePopup();}};
  const choose=index=>{const item=shown[index];if(!item)return;sel.selectedIndex=item.index;dispatch(sel,"input");dispatch(sel,"change");input.value=selectedText();close();input.focus();};
  const render=()=>{
   const query=input.value,options=Array.from(sel.options).map((o,index)=>({o,index,label:o.textContent.trim(),managed:managerRows.find(x=>String(x.id??x.value)===String(o.dataset.mcManagedId||"")||String(x.value)===String(o.value)||normalizeControlText(x.label)===normalizeControlText(o.textContent))})).filter(x=>(managerKey||!x.o.disabled)&&x.label);
@@ -152,7 +153,7 @@ function enhanceSelect(sel){
    });
    render();sync();
   };
- const open=async(preserveQuery=false)=>{if(sel.disabled)return;host.classList.add("open");input.setAttribute("aria-expanded","true");if(!preserveQuery)input.value="";showPopup();if(managerKey&&listProvider())await refreshManager();else render();sync();positionPopup();};
+ const open=async(preserveQuery=false)=>{if(sel.disabled)return;host.classList.add("open");input.setAttribute("aria-expanded","true");if(!preserveQuery)input.value="";if(!popupController.isOpen())popupController.open();else positionPopup();if(managerKey&&listProvider())await refreshManager();else render();sync();positionPopup();};
  /* وضعیت: افزودن در ModernCombo پس از ثبت، فهرست را باز نگه می‌دارد و جستجوی هم‌زمان کاربر را حفظ می‌کند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
  const addItem=async()=>{
   const name=input.value.trim();if(!managerKey||!name||!listProvider()?.canManage?.())return;
@@ -185,7 +186,7 @@ function enhanceSelect(sel){
  sel.addEventListener("change",()=>{sync();if(host.classList.contains("open"))render()});sel.addEventListener("mc:digit-mode",()=>render());sel.addEventListener("change",()=>validate());sel.addEventListener("input",sync);
  sel.addEventListener("focus",()=>input.focus());sel.addEventListener("invalid",()=>{validate();input.focus()});
  sel.addEventListener("keydown",event=>{if(event.key==="Escape")close();if(event.key==="ArrowDown"&&!host.classList.contains("open")){event.preventDefault();open()}});
- document.addEventListener("pointerdown",event=>{if(!host.contains(event.target)){close();sync()}});
+ /* مدیریت کلیک بیرون و Escape توسط ModernControlsCore انجام می‌شود. */
  const observer=new MutationObserver(()=>{sync();if(host.classList.contains("open")&&!managerKey)render()});observer.observe(sel,{childList:true,subtree:true,attributes:true,characterData:true});
  sel.form?.addEventListener("reset",()=>setTimeout(()=>{sync();if(host.classList.contains("open"))render()},0));
  sync();

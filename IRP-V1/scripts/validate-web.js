@@ -291,10 +291,12 @@ assert.ok(coreCode.includes('function attachMessage(') && textCode.includes('mes
 assert.doesNotMatch(clientCode, /(?<![\w$.])(?:alert|confirm|prompt)\s*\(/, 'Native browser dialogs must not be used by the application.');
 
 assert.ok(textCode.includes('data-arya-add') && textCode.includes('arya:add'), 'ModernTextBox ShowAdd action is missing.');
-assert.ok(textCode.includes('function init(el, options={})'), 'Modern text input control is missing.');
+assert.ok(textCode.includes('function init(el,options={})'), 'Modern text input control is missing.');
+assert.ok(textCode.includes('const TYPES=Object.freeze({') && ['text','multiline','integer','decimal','money','mobile','tel','nationalcode','postalcode','email','url','password','search','date','time','combo','listsearch','gridcell'].every(type=>textCode.includes(type+':make(')), 'Central TextBox type registry is incomplete.');
+assert.ok(textCode.includes('get required()') && textCode.includes('get disabled()') && textCode.includes('get readOnly()') && textCode.includes('update(props={})') && textCode.includes('runHook(name,event)'), 'TextBox runtime instance contract is incomplete.');
 assert.ok(comboCode.includes('function enhanceSelect('), 'Modern combo control is missing.');
 assert.ok(listCode.includes('function enhanceListBox(sel)'), 'Modern listbox control is missing.');
-assert.ok(textCode.includes('window.AryaControls.text') && textCode.includes('init,get,set,destroy'), 'Central text control registration is missing.');
+assert.ok(textCode.includes('window.AryaControls=') && textCode.includes('api.textbox=') && textCode.includes('api.text=api.textbox'), 'Central text control registration is missing.');
 assert.ok(controlsCode.includes('registerControl("combo"'), 'Central combo control registration is missing.');
 assert.ok(controlsCode.includes('registerControl("listbox"'), 'Central listbox control registration is missing.');
 assert.ok(controlsCode.includes('registerControl("date"'), 'Central date control registration is missing.');
@@ -322,11 +324,11 @@ assert.doesNotMatch(appCoreCode, /function\s+parseManualDate\s*\(/,
 assert.ok(appCoreCode.includes('window.AryaControlsDateParser?.parse'),
   'The application DatePicker adapter must delegate parsing to the shared library parser.');
 assert.ok(controlsCode.includes('input[type=time]'), 'Time inputs are not routed through the shared registry.');
-assert.ok(textCode.includes('function validNationalCode('), 'Iranian national code validation is missing.');
+assert.ok(textCode.includes('const nationalCodeValid='), 'Iranian national code validation is missing.');
 assert.ok(textCode.includes('el.setCustomValidity(error)'), 'Custom validation must block invalid form submissions.');
 
-assert.ok(textCode.includes('mode==="mobile"') && textCode.includes('mode==="decimal"'), 'Mobile and decimal input modes are missing.');
-assert.ok(textCode.includes('el.type==="number"?(el.step==="1"?"integer":"decimal")'), 'Integer and decimal modes must be inferred from native number input steps.');
+assert.ok(textCode.includes('mobile:make(') && textCode.includes('decimal:make('), 'Mobile and decimal input modes are missing.');
+assert.ok(textCode.includes('native==="number"?(el.step==="1"?"integer":"decimal")'), 'Integer and decimal modes must be inferred from native number input steps.');
 
 assert.match(html, /name="nationalId"[^>]*data-arya-mode="nationalCode"/, 'Contractor national code field is not connected to the shared validator.');
 
@@ -344,8 +346,8 @@ assert.ok(comboCode.includes('input.disabled=sel.disabled'), 'Combo disabled sta
 assert.ok(controlsCode.includes('data-arya-internal'), 'Internal picker controls must not be enhanced recursively.');
 assert.ok(controlsCode.includes('function normalizeControlText(') && controlsCode.includes('function scoreControlOption('), 'Persian-aware combo search and ranking are missing.');
 assert.ok(coreCode.includes('normalizeDigits=value') && coreCode.includes('n-0x660'), 'Arabic zero digit normalization is missing.');
-assert.ok(textCode.includes('mode==="money"') && textCode.includes('mode==="mobile"') && textCode.includes('mode==="nationalcode"'), 'Reference text modes are incomplete.');
-assert.ok(textCode.includes('function jalaliDateIsValid('), 'Shamsi date validation adapter is missing.');
+assert.ok(textCode.includes('money:make(') && textCode.includes('mobile:make(') && textCode.includes('nationalcode:make('), 'Reference text modes are incomplete.');
+assert.ok(textCode.includes('const dateValid='), 'Shamsi date validation adapter is missing.');
 assert.ok(coreCss.includes('height:40px') && coreCss.includes('align-items:center'), 'Reference-sized text controls are missing.');
 assert.ok(coreCss.includes('.arya-clear{') && coreCss.includes('position:static'), 'Clear button must stay in the field layout.');
 assert.ok(controlsCss.includes('.arya-modern-listbox .arya-listbox-option'), 'ListBox reference styles are incomplete.');

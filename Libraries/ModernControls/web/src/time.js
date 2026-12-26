@@ -2,7 +2,7 @@
 (function(){"use strict";const modules=window.ModernControlModules=window.ModernControlModules||{};modules.time=function(context){const {mark,dispatch,Core,createClearButton,attachMessage,latinDigits,formatDigits}=context;
 function enhanceTime(el){
  if(el.hasAttribute(mark))return;
- el.setAttribute(mark,"time");el.dataset.mcOriginalType="time";el.type="text";el.inputMode="numeric";el.autocomplete="off";el.spellcheck=false;el.placeholder="ساعت:دقیقه:ثانیه";el.classList.add("ltr");el.setAttribute("dir","ltr");const digitMode=()=>el.dataset.mcDigitMode||"en";const showDigits=value=>formatDigits?formatDigits(value,digitMode()):value;
+ el=Core.createTextBoxInput({input:el,type:"text",inputMode:"numeric",autocomplete:"off",spellcheck:false,placeholder:"ساعت:دقیقه:ثانیه",className:"ltr"});el.setAttribute(mark,"time");el.dataset.mcOriginalType="time";el.type="text";el.setAttribute("dir","ltr");const digitMode=()=>el.dataset.mcDigitMode||"en";const showDigits=value=>formatDigits?formatDigits(value,digitMode()):value;
  const host=document.createElement("span");host.className="mc-modern-time";el.parentNode.insertBefore(host,el);host.appendChild(el);const message=attachMessage(host);
  const field=document.createElement("div");field.className="mc-control-entry mc-modern-field";host.insertBefore(field,el);
  const clear=createClearButton("خالی کردن");

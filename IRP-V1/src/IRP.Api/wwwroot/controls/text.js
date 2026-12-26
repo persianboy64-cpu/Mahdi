@@ -3,7 +3,7 @@
 function init(el, options={}){
  destroyed.delete(el);
  if(instances.has(el))return instances.get(el);
- if(el.hasAttribute(mark)||el.hasAttribute("data-arya-internal")||el.matches(".date-display")||el.type==="time"||el.type==="date"||["date","time"].includes(String(el.dataset.aryaInputKind||"").toLowerCase())||["date-picker","time-picker"].includes(String(el.dataset.aryaActionButtonKind||"").toLowerCase())||el.type==="hidden"||el.type==="file"||el.type==="checkbox"||el.type==="radio"||el.type==="submit"||el.type==="button"||el.type==="range"||el.type==="color")return null;
+ if(el.hasAttribute(mark)||el.hasAttribute("data-arya-internal")||el.matches(".date-display")||el.type==="time"||el.type==="date"||["date","time"].includes(String(el.dataset.aryaInputKind||"").toLowerCase())||el.type==="hidden"||el.type==="file"||el.type==="checkbox"||el.type==="radio"||el.type==="submit"||el.type==="button"||el.type==="range"||el.type==="color")return null;
  if(!textTypes.has((el.type||"text").toLowerCase())&&!el.matches("textarea"))return null;
  const originalAttributes=Array.from(el.attributes,x=>[x.name,x.value]);
  const controller=new AbortController();

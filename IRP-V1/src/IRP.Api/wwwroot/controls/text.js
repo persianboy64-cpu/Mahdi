@@ -89,7 +89,7 @@ function init(el, options={}){
  };
  listen(el,"input",()=>{formatInput();refresh();if(el.getAttribute("aria-invalid")==="true")validate()});
  listen(el,"change",()=>{refresh();validate()});
- listen(el,"blur",()=>{if(mode==="money"&&el.value)el.value=digits(el.value).replace(/\B(?=(\d{3})+(?!\d))/g,",");validate();el.value=displayDigits(el.value);refresh()});listen(el,"focus",()=>{el.value=latin(el.value);refresh()});
+ listen(el,"blur",()=>{if(mode==="money"&&el.value)formatInput();validate();el.value=displayDigits(el.value);refresh()});listen(el,"focus",()=>{el.value=latin(el.value);refresh()});
  listen(el,"focus",refresh);
  if(clear)listen(clear,"click",()=>{el.value="";dispatch(el,"input");dispatch(el,"change");validate();el.focus();refresh()});
  if(action)listen(action,"click",()=>{const detail={kind:actionKind,value:el.value,control:el};el.dispatchEvent(new CustomEvent("arya:action-button",{bubbles:true,detail}));if(actionKind==="add")el.dispatchEvent(new CustomEvent("arya:add",{bubbles:true,detail}))});

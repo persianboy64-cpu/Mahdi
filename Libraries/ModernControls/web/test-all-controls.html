@@ -136,6 +136,7 @@ function runTests(){
  else report("موفق — هر ۸ ماژول ثبت و واقعاً فعال شدند؛ DataGrid نیز با داده آزمایشی ساخته شد. نسخه کتابخانه: "+(window.ModernControls.version||"نامشخص"),"ok");
 }
 const libraryScript=document.createElement("script");
+libraryScript.crossOrigin="anonymous";
 libraryScript.src="https://raw.githubusercontent.com/persianboy64-cpu/Mahdi/feat/standalone-modern-controls/Libraries/ModernControls/web/modern-controls.js?v="+Date.now();
 libraryScript.onload=function(){runTests();};
 libraryScript.onerror=function(){report("دریافت modern-controls.js از GitHub ناموفق بود. اتصال اینترنت و دسترسی به raw.githubusercontent.com را بررسی کنید.","warn");};

@@ -96,8 +96,8 @@ try {
     const actionOnlyTrigger = actionOnlyEmail.closest(".mc-modern-date")?.querySelector(".mc-date-trigger,.mc-input-action");
     assert(!!actionOnlyTrigger && !actionOnlyTrigger.hidden, "DatePicker action works independently of Email kind");
     actionOnlyTrigger.click(); await delay();
-    const datePopup=document.querySelector(".mc-date-popup");
-    const dateDiag={inputMark:actionOnlyEmail.getAttribute("data-mc-modern"),kind:actionOnlyEmail.dataset.mcInputKind,actionKind:actionOnlyEmail.dataset.mcActionButtonKind,host:actionOnlyEmail.closest(".mc-modern-date")?.className,field:actionOnlyEmail.closest(".mc-control-entry")?.className,trigger:actionOnlyTrigger?.className,expanded:actionOnlyTrigger?.getAttribute("aria-expanded"),popupExists:!!datePopup,popupHidden:datePopup?.hidden};
+    const datePopup=[...document.querySelectorAll(".mc-date-popup")].find(p=>!p.hidden);
+    const dateDiag={inputMark:actionOnlyEmail.getAttribute("data-mc-modern"),kind:actionOnlyEmail.dataset.mcInputKind,actionKind:actionOnlyEmail.dataset.mcActionButtonKind,host:actionOnlyEmail.closest(".mc-modern-date")?.className,field:actionOnlyEmail.closest(".mc-control-entry")?.className,trigger:actionOnlyTrigger?.className,expanded:actionOnlyTrigger?.getAttribute("aria-expanded"),popupExists:!!datePopup,visiblePopupCount:[...document.querySelectorAll(".mc-date-popup")].filter(p=>!p.hidden).length};
     assert(!!datePopup && !datePopup.hidden, "Action-only DatePicker opens without changing the input kind: "+JSON.stringify(dateDiag));
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 

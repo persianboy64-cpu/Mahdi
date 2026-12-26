@@ -8,6 +8,8 @@ const controlThemeTokens=["--mc-control-bg","--mc-control-ink","--mc-control-bor
 function syncControlTheme(source,target){if(!target)return target;const origin=source&&source.nodeType===1?source:document.documentElement,computed=getComputedStyle(origin);controlThemeTokens.forEach(name=>{const value=computed.getPropertyValue(name).trim();if(value)target.style.setProperty(name,value)});target.dataset.mcControlThemeSurface="true";target._mcControlThemeSource=origin;return target}
 function refreshControlThemeSurfaces(){document.querySelectorAll('[data-mc-control-theme-surface="true"]').forEach(target=>{const source=target._mcControlThemeSource;if(source?.isConnected)syncControlTheme(source,target)})}
 /* وضعیت: قرارداد مرکزی ظاهر و رفتار عمومی همه کنترل‌ها؛ تغییر بعدی فقط با تأیید صریح مالک پروژه مجاز است. */
+/* وضعیت: سازنده مرکزی ورودی متنی؛ همه کنترل‌های متنی ورودی را از این تابع ایجاد یا بدون تعویض هویت DOM به آن واگذار می‌کنند. تغییر بعدی نیازمند تأیید صریح مالک پروژه است. */
+function createTextBoxInput({input=null,type="text",className="",inputMode=null,autocomplete=null,spellcheck=null,placeholder=null,internal=false}={}){const el=input||document.createElement("input");if(!input)el.type=type;if(className)className.split(/\s+/).filter(Boolean).forEach(name=>el.classList.add(name));el.classList.add("mc-textbox-input");if(inputMode!==null)el.inputMode=inputMode;if(autocomplete!==null)el.autocomplete=autocomplete;if(spellcheck!==null)el.spellcheck=!!spellcheck;if(placeholder!==null)el.placeholder=placeholder;if(internal)el.setAttribute("data-mc-internal","true");return el}
 function applyFieldContract(field,kind="text"){if(!field)return field;field.classList.add("mc-control-field");field.dataset.mcControlField=kind;return field}function createTextBoxField({field,input,action=null,clear=null,kind="text"}={}){if(!field||!input)return null;applyFieldContract(field,kind);field.classList.add("mc-control-entry");field.replaceChildren(...[action,input,clear].filter(Boolean));if(action)applyActionContract(action,action.dataset.mcControlAction||"action");if(clear)applyActionContract(clear,"clear");return{field,input,action,clear}}
 function applyActionContract(button,role="action"){if(!button)return button;button.classList.add("mc-control-action");button.dataset.mcControlAction=role;return button}function createActionButton({text="",label="",title="",className="",role="action",disabled=false,hidden=false}={}){const b=document.createElement("button");b.type="button";if(className)b.className=className;b.textContent=text;if(title)b.title=title;if(label||title)b.setAttribute("aria-label",label||title);b.disabled=!!disabled;b.hidden=!!hidden;b.setAttribute("data-mc-internal","true");applyActionContract(b,role);return b}
 function syncFieldState(field,{disabled=false,invalid=false,readonly=false,value=false}={}){if(!field)return;field.classList.toggle("is-disabled",!!disabled);field.classList.toggle("is-invalid",!!invalid);field.classList.toggle("is-readonly",!!readonly);field.classList.toggle("has-value",!!value)}
@@ -49,7 +51,7 @@ function registerPopup({host,popup,trigger=null,anchor=null,align="end",position
  const api={contains,closeOnOutside,closeOnEscape,isOpen:()=>opened,reposition,open(){if(destroyed)return false;if(activePopup&&activePopup!==api)activePopup.close("superseded");opened=true;activePopup=api;host?.classList.add("mc-popup-open");if(popup)popup.hidden=false;onOpen?.();reposition();return true},close(reason="api"){if(!opened)return false;opened=false;if(activePopup===api)activePopup=null;host?.classList.remove("mc-popup-open");if(popup)popup.hidden=true;onClose?.(reason);return true},toggle(){return opened?(api.close("toggle"),false):api.open()},destroy(){api.close("destroy");destroyed=true;popupControllers.delete(api)}};
  popupControllers.add(api);bindPopupEvents();return api;
 }
-window.ModernControlsCore=Object.freeze({createClearButton,createActionButton,attachMessage,normalizeDigits,toPersianDigits,formatDigits,syncControlTheme,refreshControlThemeSurfaces,applyFieldContract,createTextBoxField,applyActionContract,syncFieldState,positionPopup,registerPopup});
+window.ModernControlsCore=Object.freeze({createTextBoxInput,createClearButton,createActionButton,attachMessage,normalizeDigits,toPersianDigits,formatDigits,syncControlTheme,refreshControlThemeSurfaces,applyFieldContract,createTextBoxField,applyActionContract,syncFieldState,positionPopup,registerPopup});
 })();
 
 /* وضعیت: ماژول نهایی کتابخانه مستقل ModernControls.Web؛ هر تغییر بعدی فقط با تأیید صریح مالک مجاز است. */
@@ -59,8 +61,7 @@ function enhanceSelect(sel){
  sel.setAttribute(mark,"combo");sel.tabIndex=-1;
  const host=document.createElement("span");host.className="mc-modern-combo mc-v2-combo";host.dataset.mcV2Combo="1";
  sel.parentNode.insertBefore(host,sel);host.appendChild(sel);
- const input=document.createElement("input");input.type="text";input.className="mc-combo-input mc-v2-combo-input";input.setAttribute("data-mc-internal","true");
- input.autocomplete="off";input.spellcheck=false;input.placeholder="برای جستجو حروف یا عدد تایپ کنید…";
+ const input=Core.createTextBoxInput({type:"text",className:"mc-combo-input mc-v2-combo-input",autocomplete:"off",spellcheck:false,placeholder:"برای جستجو حروف یا عدد تایپ کنید…",internal:true});
  input.setAttribute("role","combobox");input.setAttribute("aria-autocomplete","list");input.setAttribute("aria-expanded","false");
  input.setAttribute("aria-label",sel.getAttribute("aria-label")||sel.getAttribute("name")||"جستجو و انتخاب");
  const entry=document.createElement("div");entry.className="mc-control-entry mc-v2-combo-field";
@@ -232,8 +233,7 @@ function enhanceListBox(sel){
  const multi=sel.multiple;
  const host=document.createElement("div");host.className="mc-modern-listbox";host.dataset.mcV2List="1";
  sel.parentNode.insertBefore(host,sel);host.appendChild(sel);sel.tabIndex=-1;
- const search=document.createElement("input");search.type="text";search.inputMode="search";search.className="mc-listbox-search mc-v2-combo-input";
- search.placeholder="مورد جدید یا جستجو";search.setAttribute("aria-label","جستجو در فهرست");search.setAttribute("data-mc-internal","true");
+ const search=Core.createTextBoxInput({type:"text",inputMode:"search",className:"mc-listbox-search mc-v2-combo-input",placeholder:"مورد جدید یا جستجو",internal:true});search.setAttribute("aria-label","جستجو در فهرست");
  const entry=document.createElement("div");entry.className="mc-control-entry mc-v2-combo-field";
  const add=Core.createActionButton({text:"+",className:"mc-control-add",title:"افزودن",label:"افزودن مورد",role:"add"});
  const clear=createClearButton("خالی کردن جستجو و انتخاب‌ها");
@@ -392,7 +392,7 @@ modules.date=function(context){
  function makeButton(text,className,label){return Core.createActionButton({text,className,label,role:"date-popup"})}
  function enhanceDate(input){
   if(instances.has(input)||input.hasAttribute(mark))return;
-  input.setAttribute(mark,"date");input.setAttribute("autocomplete","off");input.setAttribute("inputmode","numeric");input.setAttribute("placeholder",input.getAttribute("placeholder")||"۱۴۰۵/۰۱/۰۱");input.maxLength=10;
+  input=Core.createTextBoxInput({input,type:"text",inputMode:"numeric",autocomplete:"off",placeholder:input.getAttribute("placeholder")||"۱۴۰۵/۰۱/۰۱"});input.setAttribute(mark,"date");input.maxLength=10;
   const originalParent=input.parentElement,existingExternalButton=originalParent?.querySelector(".date-open-btn");let host=input.closest(".date-control");if(!host){host=document.createElement("span");host.className="date-control";input.parentNode.insertBefore(host,input);host.appendChild(input);if(existingExternalButton)host.appendChild(existingExternalButton)}host.classList.add("mc-modern-date");
   const message=attachMessage(host),clear=createClearButton("خالی کردن تاریخ","inline");
   const field=document.createElement("div");field.className="mc-control-entry mc-modern-field";
@@ -479,7 +479,7 @@ modules.date=function(context){
 (function(){"use strict";const modules=window.ModernControlModules=window.ModernControlModules||{};modules.time=function(context){const {mark,dispatch,Core,createClearButton,attachMessage,latinDigits,formatDigits}=context;
 function enhanceTime(el){
  if(el.hasAttribute(mark))return;
- el.setAttribute(mark,"time");el.dataset.mcOriginalType="time";el.type="text";el.inputMode="numeric";el.autocomplete="off";el.spellcheck=false;el.placeholder="ساعت:دقیقه:ثانیه";el.classList.add("ltr");el.setAttribute("dir","ltr");const digitMode=()=>el.dataset.mcDigitMode||"en";const showDigits=value=>formatDigits?formatDigits(value,digitMode()):value;
+ el=Core.createTextBoxInput({input:el,type:"text",inputMode:"numeric",autocomplete:"off",spellcheck:false,placeholder:"ساعت:دقیقه:ثانیه",className:"ltr"});el.setAttribute(mark,"time");el.dataset.mcOriginalType="time";el.type="text";el.setAttribute("dir","ltr");const digitMode=()=>el.dataset.mcDigitMode||"en";const showDigits=value=>formatDigits?formatDigits(value,digitMode()):value;
  const host=document.createElement("span");host.className="mc-modern-time";el.parentNode.insertBefore(host,el);host.appendChild(el);const message=attachMessage(host);
  const field=document.createElement("div");field.className="mc-control-entry mc-modern-field";host.insertBefore(field,el);
  const clear=createClearButton("خالی کردن");

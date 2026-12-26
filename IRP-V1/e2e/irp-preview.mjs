@@ -1,4 +1,4 @@
-/* وضعیت: آزمون مرورگر داشبورد؛ فیلتر خودکار، نمودار ترکیبی، گرادیانت موتور ۱.۳.۱ و نسخه جدید کنترل‌های مشترک بررسی می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: آزمون مرورگر داشبورد؛ فیلتر خودکار، نمودار ترکیبی، گرادیانت پیوسته موتور ۱.۴.۲ و نسخه جدید کنترل‌های مشترک بررسی می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
@@ -710,7 +710,7 @@ try {
         devices:!!document.querySelector('#dashDeviceChart svg'),daily:!!document.querySelector('#dashDaily svg')};
     });
     // وضعیت: C2؛ نسخه موتور نمودار پس از اصلاح ارتفاع دیالوگ موبایل به ۱.۳.۲ ارتقا یافته است.
-     assert.equal(charts.engine,'1.4.1','Dashboard must load the shared chart engine with deep settings support');
+     assert.equal(charts.engine,'1.4.2','Dashboard must load the shared chart engine with deep settings support');
     assert.ok(charts.fuel&&charts.fuelPaths>=5&&charts.fuelNeedle,'Fuel gauge must use the shared reference gauge chart');
     assert.ok(charts.fuelLabels.includes('E')&&charts.fuelLabels.includes('F'),'Fuel gauge must show E/F marks');
     assert.equal(charts.trend,1,'Monthly weight and services trends must be merged into one chart.');
@@ -840,6 +840,52 @@ try {
     const raceResults = await Promise.all([1,2].map(() => context.request.post(baseURL + '/api/pellas', { data: { name: raceName } })));
     const raceStatuses = raceResults.map(r => r.status()).sort((a,b) => a-b);
     assert.deepEqual(raceStatuses, [201,409], 'Concurrent duplicate pella creation must produce one success and one conflict');
+  });
+
+  await check('Registered buttons follow control tokens while app button classes keep their original appearance', async () => {
+    const originalTheme=await page.evaluate(()=>document.documentElement.getAttribute('data-theme'));
+    const result=await page.evaluate(()=>{
+      const host=document.createElement('div');host.id='button-theme-probe-host';
+      const button=document.createElement('button');button.type='button';button.id='button-theme-probe';button.textContent='آزمون';host.appendChild(button);document.body.appendChild(host);
+      window.AryaModernControls?.refresh?.(host);
+      const modes=['light','dark','contrast'].map(mode=>{
+        document.documentElement.dataset.theme=mode;
+        const style=getComputedStyle(button),root=getComputedStyle(document.documentElement);
+        return {mode,bg:style.backgroundColor,ink:style.color,border:style.borderColor,radius:style.borderRadius,tokenBg:root.getPropertyValue('--arya-control-bg').trim(),tokenInk:root.getPropertyValue('--arya-control-ink').trim(),tokenBorder:root.getPropertyValue('--arya-control-border').trim()};
+      });
+      const appButton=document.querySelector('button.btn');let appButtonStable=true;
+      if(appButton){
+        const clone=appButton.cloneNode(true);clone.classList.remove('arya-modern-button');clone.removeAttribute('data-arya-modern');clone.removeAttribute('data-arya-internal');clone.style.position='absolute';clone.style.visibility='hidden';document.body.appendChild(clone);
+        const keys=['backgroundColor','color','borderColor','borderWidth','borderRadius','padding','height'];
+        const a=getComputedStyle(appButton),b=getComputedStyle(clone);appButtonStable=keys.every(key=>a[key]===b[key]);clone.remove();
+      }
+      button.disabled=true;const disabled={opacity:getComputedStyle(button).opacity,cursor:getComputedStyle(button).cursor};
+      host.remove();return {modes,appButtonStable,disabled};
+    });
+    for(const mode of result.modes){
+      assert.equal(mode.bg,mode.tokenBg,mode.mode+' button background must use --arya-control-bg');
+      assert.equal(mode.ink,mode.tokenInk,mode.mode+' button text must use --arya-control-ink');
+      assert.equal(mode.border,mode.tokenBorder,mode.mode+' button border must use --arya-control-border');
+      assert.equal(mode.radius,'8px','Registered button radius must be 8px');
+    }
+    assert.equal(result.appButtonStable,true,'Existing .btn appearance must remain pixel-identical under the low-specificity button base');
+    assert.equal(result.disabled.opacity,'0.5');assert.equal(result.disabled.cursor,'not-allowed');
+    await page.evaluate(value=>{if(value===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',value)},originalTheme);
+  });
+  await check('ComboBox clear affordance is hidden unless an empty-value option exists', async () => {
+    const result=await page.evaluate(()=>{
+      const host=document.createElement('div');
+      const fixed=document.createElement('select');fixed.innerHTML='<option value="one">یک</option><option value="two">دو</option>';fixed.value='one';
+      const clearable=document.createElement('select');clearable.innerHTML='<option value="">انتخاب کنید</option><option value="one">یک</option>';clearable.value='one';
+      host.append(fixed,clearable);document.body.appendChild(host);window.AryaModernControls?.refresh?.(host);
+      const fixedClear=fixed.parentElement.querySelector('.arya-clear'),clearableButton=clearable.parentElement.querySelector('.arya-clear');
+      const fixedHidden=fixedClear.hidden,clearableInitiallyVisible=!clearableButton.hidden;
+      clearableButton.click();const cleared=clearable.value==='';
+      host.remove();return {fixedHidden,clearableInitiallyVisible,cleared};
+    });
+    assert.equal(result.fixedHidden,true,'Select without an empty-value option must not show .arya-clear');
+    assert.equal(result.clearableInitiallyVisible,true,'Select with an empty-value option must show .arya-clear when selected');
+    assert.equal(result.cleared,true,'Clear button must reset a clearable select to its empty-value option');
   });
 
   const managedPellaName = runTag + '_ComboPella';

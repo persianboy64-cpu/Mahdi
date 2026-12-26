@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>آزمون قرارداد TextBox آریا</title>
+<link rel="stylesheet" href="../src/IRP.Api/wwwroot/controls/controls.css">
+<link rel="stylesheet" href="../src/IRP.Api/wwwroot/controls/controls-extended.css">
+<style>
+body{font-family:Tahoma,Segoe UI,sans-serif;background:#f7f8fa;color:#344054;padding:24px}
+main{max-width:1000px;margin:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+section{background:white;border:1px solid #e4e7ec;border-radius:10px;padding:14px}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:8px}
+input{width:100%;min-height:38px;box-sizing:border-box}
+</style>
+</head>
+<body>
+<main>
+<h1>آزمون قرارداد InputKind و ActionButtonKind آریا</h1>
+<div class="grid">
+<section><label for="email">Email</label><input id="email" data-arya-input-kind="email"></section>
+<section><label for="phone">Phone</label><input id="phone" data-arya-input-kind="phone"></section>
+<section><label for="mobile">Mobile</label><input id="mobile" data-arya-input-kind="mobile"></section>
+<section><label for="national">NationalCode</label><input id="national" data-arya-input-kind="nationalcode"></section>
+<section><label for="integer">Integer</label><input id="integer" data-arya-input-kind="integer"></section>
+<section><label for="number">Number</label><input id="number" data-arya-input-kind="number"></section>
+<section><label for="money">Money</label><input id="money" data-arya-input-kind="money"></section>
+<section><label for="password">Password</label><input id="password" data-arya-input-kind="password"></section>
+<section><label for="url">Url</label><input id="url" data-arya-input-kind="url"></section>
+<section><label for="date">Date</label><input id="date" class="date-display" data-arya-input-kind="date" data-arya-show-action-button="true" data-arya-action-button-kind="date-picker"></section>
+<section><label for="dateHidden">Date without action</label><input id="dateHidden" class="date-display" data-arya-input-kind="date" data-arya-show-action-button="false" data-arya-action-button-kind="date-picker"></section>
+<section><label for="time">Time</label><input id="time" type="time" data-arya-input-kind="time" data-arya-show-action-button="true" data-arya-action-button-kind="time-picker"></section>
+<section><label for="actionEmail">Email with DatePicker action</label><input id="actionEmail" data-arya-input-kind="email" data-arya-show-action-button="true" data-arya-action-button-kind="date-picker"></section>
+<section><label for="actionTimeEmail">Email with TimePicker action</label><input id="actionTimeEmail" data-arya-input-kind="email" data-arya-show-action-button="true" data-arya-action-button-kind="time-picker"></section>
+<section><label for="custom">Custom action</label><input id="custom" data-arya-input-kind="text" data-arya-show-action-button="true" data-arya-action-button-kind="custom"></section>
+<section><label for="noClear">No clear</label><input id="noClear" data-arya-input-kind="text" data-arya-show-clear-button="false"></section>
+<section><label for="dynamic">Dynamic configureInput</label><input id="dynamic"></section>
+</div>
+</main>
+<script src="../src/IRP.Api/wwwroot/controls/core.js"></script>
+<script src="../src/IRP.Api/wwwroot/controls/text.js"></script>
+<script src="../src/IRP.Api/wwwroot/controls/combo.js"></script>
+<script src="../src/IRP.Api/wwwroot/controls/listbox.js"></script>
+<script src="../src/IRP.Api/wwwroot/controls/date.js"></script>
+<script src="../src/IRP.Api/wwwroot/controls/time.js"></script>
+<script src="../src/IRP.Api/wwwroot/controls/button.js"></script>
+<script src="../src/IRP.Api/wwwroot/controls/checkbox.js"></script>
+<script src="../src/IRP.Api/wwwroot/controls/radio.js"></script>
+<script src="../src/IRP.Api/wwwroot/controls/file.js"></script>
+<script src="../src/IRP.Api/wwwroot/js/modern-controls-v2.js"></script>
+</body>
+</html>

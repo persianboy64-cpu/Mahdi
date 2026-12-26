@@ -533,3 +533,6 @@ html body :not(#_):is(.mc-control-entry,.mc-v2-combo-field,.mc-modern-field) inp
  .mc-control-field>.mc-control-action{flex-basis:30px!important;width:30px!important;min-width:30px!important}
 }
 @media(prefers-reduced-motion:reduce){.mc-control-field{transition:none!important}}
+
+/* وضعیت: فاصله ورودی تاریخ در پوسته مشترک؛ دکمه‌ها در جریان Flex قرار دارند و دیگر روی متن سوار نمی‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+.mc-control-field[data-mc-control-field="date"]>.date-display{padding:0 8px!important;min-width:0!important;}

@@ -59,7 +59,7 @@ function scan(root=document){
  }
 }
 function configureInput(element,options={}){
- if(!element||!element.matches?.("input,textarea"))throw new TypeError("configureInput expects an input or textarea element.");
+ if(!element||!element.matches?.("input"))throw new TypeError("configureInput expects an input or textarea element.");
  if(element.hasAttribute(mark))throw new Error("نوع ورودی باید پیش از فعال‌سازی کنترل تنظیم شود.");
  const inputKind=String(options.inputKind||"text").trim().toLowerCase();
  const allowed=["text","integer","number","decimal","money","currency","percentage","email","phone","mobile","national-code","password","url","date","time"];

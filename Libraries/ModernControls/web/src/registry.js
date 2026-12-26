@@ -58,9 +58,26 @@ function scan(root=document){
   for(const module of controlModules.values())if(root.matches(module.selector)){module.enhance(root);break}
  }
 }
+function configureInput(element,options={}){
+ if(!element||!element.matches?.("input,textarea"))throw new TypeError("configureInput expects an input or textarea element.");
+ if(element.hasAttribute(mark))throw new Error("نوع ورودی باید پیش از فعال‌سازی کنترل تنظیم شود.");
+ const inputKind=String(options.inputKind||"text").trim().toLowerCase();
+ const allowed=["text","integer","number","decimal","money","currency","percentage","email","phone","mobile","national-code","password","url","date","time"];
+ if(!allowed.includes(inputKind))throw new TypeError("InputKind نامعتبر است: "+inputKind);
+ const actionButtonKind=String(options.actionButtonKind||"none").trim().toLowerCase();
+ const actions=["none","add","date-picker","time-picker","custom"];
+ if(!actions.includes(actionButtonKind))throw new TypeError("ActionButtonKind نامعتبر است: "+actionButtonKind);
+ element.dataset.mcInputKind=inputKind;
+ element.dataset.mcShowActionButton=String(options.showActionButton===true);
+ element.dataset.mcActionButtonKind=actionButtonKind;
+ element.dataset.mcShowClearButton=String(options.showClearButton!==false);
+ if(inputKind==="date"||inputKind==="time"||actionButtonKind==="date-picker"||actionButtonKind==="time-picker")element.type="text";
+ scan(element);
+ return element;
+}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(),{once:true});else scan();
 new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.("input,textarea,select,button,.date-display"))scan(n.parentNode||document);else scan(n)}}))).observe(document.documentElement,{childList:true,subtree:true});
-window.ModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),register:registerControl,modules:()=>[...controlModules.keys()],get listProvider(){return configuredListProvider},configureLists(provider){configuredListProvider=provider;document.querySelectorAll('select[data-mc-modern="listbox"]').forEach(el=>dispatch(el,"mc:list-provider-ready"));return configuredListProvider},configureDate(adapter){if(adapter!==null&&(!adapter||typeof adapter.parse!=="function"||typeof adapter.commit!=="function"||typeof adapter.format!=="function"))throw new TypeError("Date adapter requires parse, format and commit methods.");configuredDateAdapter=adapter;return configuredDateAdapter},get dateAdapter(){return configuredDateAdapter},version:"2.3.4"};
+window.ModernControls={refresh:scan,validate:el=>el?el.dispatchEvent(new Event("blur")):scan(),register:registerControl,configureInput,InputKind:Object.freeze({Text:"text",Integer:"integer",Number:"number",Decimal:"decimal",Money:"money",Currency:"currency",Percentage:"percentage",Email:"email",Phone:"phone",Mobile:"mobile",NationalCode:"national-code",Password:"password",Url:"url",Date:"date",Time:"time"}),ActionButtonKind:Object.freeze({None:"none",Add:"add",DatePicker:"date-picker",TimePicker:"time-picker",Custom:"custom"}),modules:()=>[...controlModules.keys()],get listProvider(){return configuredListProvider},configureLists(provider){configuredListProvider=provider;document.querySelectorAll('select[data-mc-modern="listbox"]').forEach(el=>dispatch(el,"mc:list-provider-ready"));return configuredListProvider},configureDate(adapter){if(adapter!==null&&(!adapter||typeof adapter.parse!=="function"||typeof adapter.commit!=="function"||typeof adapter.format!=="function"))throw new TypeError("Date adapter requires parse, format and commit methods.");configuredDateAdapter=adapter;return configuredDateAdapter},get dateAdapter(){return configuredDateAdapter},version:"2.4.0"};
 })();
 /* وضعیت: پل سازگاری API قدیمی فقط به اسکنر مرکزی ارجاع می‌دهد؛ enhancer موازی وجود ندارد و کلاس mc-v2-combo-field در ماژول‌های مستقل اعمال می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 window.ModernControlsV2 = Object.freeze({

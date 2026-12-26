@@ -11,8 +11,8 @@ assert.ok(scripts.length > 0, 'No script elements found in index.html.');
 
 const readAsset = name => fs.readFileSync(htmlPath.replace('index.html', name), 'utf8');
 const moduleManifest = JSON.parse(readAsset('modules/manifest.json'));
-assert.equal(moduleManifest.version, '1.0.20', 'Central module manifest cache version must match the loader query.');
-assert.ok(readAsset('js/arya-module-loader.js').includes('/modules/manifest.json?v=1.0.20'), 'Module loader must fetch the current manifest without stale cache reuse.');
+assert.equal(moduleManifest.version, '1.0.21', 'Central module manifest cache version must match the loader query.');
+assert.ok(readAsset('js/arya-module-loader.js').includes('/modules/manifest.json?v=1.0.21'), 'Module loader must fetch the current manifest without stale cache reuse.');
 const moduleLoaderCode = readAsset('js/arya-module-loader.js');
 new Function(moduleLoaderCode);
 assert.ok(moduleLoaderCode.includes('XMLHttpRequest') && moduleLoaderCode.includes('document.write'), 'Central module loader must load shared assets from the manifest.');
@@ -169,10 +169,10 @@ assert.doesNotMatch(chartEngineCode,/style="fill:#fff"/, 'Chart labels must inhe
 assert.ok(chartEngineCode.includes('data-gauge-gradient-segment') && chartEngineCode.includes('gaugeGradientColor') && chartEngineCode.includes('segments=120'), 'Gauge must use one continuous angle-mapped green-to-red gradient.');
 assert.ok(chartEngineCode.includes("const systemScheme=window.matchMedia?.('(prefers-color-scheme: dark)')") && chartEngineCode.includes("attributeFilter:['data-theme','data-skin']"), 'Charts must refresh on live theme, skin and OS color-scheme changes.');
 assert.ok(chartEngineCode.includes("gradient:true") && chartEngineCode.includes("check('gradient'"), 'Shared chart engine must expose gradient settings for every chart.');
-assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v84'/, 'PWA shell cache must be refreshed for central module loading.');
+assert.match(serviceWorkerCode, /const CACHE_NAME = 'arya-shell-v85'/, 'PWA shell cache must be refreshed for the button module.');
 assert.ok(serviceWorkerCode.includes('await cache.addAll(moduleAssets)'), 'PWA activation must not succeed unless all manifest-controlled assets are cached.');
 assert.ok(serviceWorkerCode.includes("url.pathname === '/modules/manifest.json'") && serviceWorkerCode.includes("fetch(request, { cache: 'no-store' })"), 'PWA must refresh the shared module manifest on each online load and retain an offline fallback.');
-for (const asset of ['/chart-builder.html', '/modules/manifest.json?v=1.0.20', '/js/arya-module-loader.js?v=1.0.1', '/js/arya-chart-engine.js?v=1.4.2', '/css/arya-app.css?v=1.0.2', '/css/arya-app-overrides.css?v=1.0.3', '/js/arya-app-core.js?v=1.0.4', '/js/arya-api-runtime.js?v=1.0.0', '/js/arya-auth-settings.js?v=1.0.0', '/js/arya-load-planning.js?v=1.0.6', '/js/arya-users-dashboard.js?v=1.3.2', '/js/arya-operations.js?v=1.0.2', '/js/arya-reference-reports-import.js?v=1.0.0', '/js/arya-pwa-registration.js?v=1.0.0', '/js/arya-report-chart-bridge.js?v=1.0.0', '/js/arya-list-manager.js?v=1.0.0', '/js/arya-chart-builder.js?v=1.0.0', '/css/arya-chart-builder.css?v=1.0.1', '/js/arya-desktop-dialog.js?v=1.0.0', '/css/arya-desktop-dialog.css?v=1.0.0', '/js/arya-online-setup.js?v=1.0.0', '/css/arya-online-setup.css?v=1.0.0', '/js/arya-update-manager.js?v=1.0.0', '/css/arya-update-manager.css?v=1.0.0']) assert.ok(serviceWorkerCode.includes(asset), `PWA shell must cache ${asset} for offline use.`);
+for (const asset of ['/chart-builder.html', '/modules/manifest.json?v=1.0.21', '/js/arya-module-loader.js?v=1.0.1', '/js/arya-chart-engine.js?v=1.4.2', '/css/arya-app.css?v=1.0.2', '/css/arya-app-overrides.css?v=1.0.3', '/js/arya-app-core.js?v=1.0.4', '/js/arya-api-runtime.js?v=1.0.0', '/js/arya-auth-settings.js?v=1.0.0', '/js/arya-load-planning.js?v=1.0.6', '/js/arya-users-dashboard.js?v=1.3.2', '/js/arya-operations.js?v=1.0.2', '/js/arya-reference-reports-import.js?v=1.0.0', '/js/arya-pwa-registration.js?v=1.0.0', '/js/arya-report-chart-bridge.js?v=1.0.0', '/js/arya-list-manager.js?v=1.0.0', '/js/arya-chart-builder.js?v=1.0.0', '/css/arya-chart-builder.css?v=1.0.1', '/js/arya-desktop-dialog.js?v=1.0.0', '/css/arya-desktop-dialog.css?v=1.0.0', '/js/arya-online-setup.js?v=1.0.0', '/css/arya-online-setup.css?v=1.0.0', '/js/arya-update-manager.js?v=1.0.0', '/css/arya-update-manager.css?v=1.0.0']) assert.ok(serviceWorkerCode.includes(asset), `PWA shell must cache ${asset} for offline use.`);
 new Function(loadPlanningCode);
 
 assert.ok(html.includes('id="monthlyLoadTargetsPanel"') && html.includes('id="loadTargetRows"'), 'Monthly load targets settings UI is missing.');
@@ -250,6 +250,13 @@ assert.deepEqual(forbiddenLegacyFieldFiles, [], 'Legacy field references may rem
 
 
 assert.ok(buttonCode.includes('modules.button=function(context)'), 'Independent Button module is missing.');
+assert.ok(buttonCode.includes('if(el.classList.length>0){el.setAttribute(mark,"button-preserved");return;}'), 'Buttons with existing app classes must be preserved without modern styling.'); 
+assert.equal(moduleManifest.modules.modernControls.buttonScript, '/controls/button.js?v=1.0.1', 'Button module cache version must be refreshed.');
+assert.ok(moduleManifest.precache.includes('/controls/button.js?v=1.0.1'), 'Updated Button module must be precached.');
+const controlsGallery = fs.readFileSync(htmlPath.replace('src/IRP.Api/wwwroot/index.html', 'e2e/controls-gallery.html'), 'utf8');
+for (const asset of ['controls.css','controls-extended.css','modern-controls-v2.css?v=2.0.15','controls/core.js','controls/text.js','controls/combo.js','controls/listbox.js','controls/date.js','controls/time.js','controls/button.js','controls/checkbox.js','controls/radio.js','controls/file.js','controls/standalone.js']) assert.ok(controlsGallery.includes(asset), 'Standalone control gallery must load ' + asset + '.');
+assert.ok(controlsGallery.includes('data-theme-choice="dark"') && controlsGallery.includes('data-theme-choice="contrast"') && controlsGallery.includes('data-theme-choice="system"') && controlsGallery.includes('--arya-control-bg:#fdf4ff'), 'Standalone control gallery must exercise theme modes and ancestor-only token overrides.');
+assert.ok(controlsGallery.includes('configureLists') && controlsGallery.includes('data-arya-listbox') && controlsGallery.includes('arya-custom-dialog'), 'Standalone control gallery must exercise provider-backed lists and custom dialogs.');
 assert.ok(checkboxCode.includes('modules.checkbox=function(context)'), 'Independent Checkbox module is missing.');
 assert.ok(radioCode.includes('modules.radio=function(context)'), 'Independent Radio module is missing.');
 assert.ok(fileCode.includes('modules.file=function(context)'), 'Independent File module is missing.');

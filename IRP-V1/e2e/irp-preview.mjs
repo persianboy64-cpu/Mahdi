@@ -1,4 +1,4 @@
-/* وضعیت: آزمون مرورگر داشبورد؛ فیلتر خودکار، نمودار ترکیبی، گرادیانت پیوسته موتور ۱.۴.۲ و نسخه جدید کنترل‌های مشترک بررسی می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: ابزار تشخیصی موقت و فقط‌خواندنی برای ریشه‌یابی ویرایش پیمانکار اضافه شده است؛ منطق آزمون و برنامه اصلی تغییر نکرده‌اند. حذف/تغییر این ابزار نیازمند تأیید مالک پروژه است. */
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -1024,8 +1024,40 @@ try {
     await waitRow('#contractorRows', contractorName);
     const row = page.locator('#contractorRows tr').filter({ hasText: contractorName });
     await row.getByRole('button', { name: 'ویرایش' }).click();
-    await form.locator('[name=name]').fill(contractorEdited);
+    const contractorNameInput = form.locator('[name=name]');
+    const beforeFill = await contractorNameInput.evaluate(el => ({
+      value: el.value,
+      count: document.querySelectorAll('#contractorForm [name="name"]').length,
+      tagName: el.tagName,
+      type: el.type,
+      outerHTML: el.outerHTML,
+      parentClass: el.parentElement?.className || '',
+      textboxValue: window.AryaControls?.textbox?.get?.(el) ?? null
+    }));
+    console.log('DIAG contractor before fill ' + JSON.stringify(beforeFill));
+    await contractorNameInput.fill(contractorEdited);
+    const afterFill = await contractorNameInput.evaluate(el => ({
+      value: el.value,
+      count: document.querySelectorAll('#contractorForm [name="name"]').length,
+      activeElement: document.activeElement === el,
+      outerHTML: el.outerHTML,
+      parentClass: el.parentElement?.className || '',
+      textboxValue: window.AryaControls?.textbox?.get?.(el) ?? null
+    }));
+    console.log('DIAG contractor after fill ' + JSON.stringify(afterFill));
+    const contractorRequestDiagnostic = request => {
+      if (request.url().includes('/api/contractors/') && request.method() === 'PUT')
+        console.log('DIAG contractor PUT payload ' + (request.postData() || '<empty>'));
+    };
+    page.on('request', contractorRequestDiagnostic);
+    const beforeSubmit = await contractorNameInput.evaluate(el => ({
+      value: el.value,
+      textboxValue: window.AryaControls?.textbox?.get?.(el) ?? null,
+      formDataValue: new FormData(el.form).get('name')
+    }));
+    console.log('DIAG contractor before submit ' + JSON.stringify(beforeSubmit));
     await form.locator('button[type=submit]').click();
+    page.off('request', contractorRequestDiagnostic);
     await waitRow('#contractorRows', contractorEdited);
     const edited = page.locator('#contractorRows tr').filter({ hasText: contractorEdited });
     await edited.getByRole('button', { name: 'حذف' }).click();

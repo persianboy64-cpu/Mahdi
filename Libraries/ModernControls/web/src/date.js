@@ -94,7 +94,7 @@ modules.date=function(context){
   let popup=null,anchorIso=null,popupController=null;
   const hidden=()=>findHidden(input);
   const selectedIso=()=>adapter().parse(input.value)||hidden()?.value||null;
-  const syncClear=()=>{clear.hidden=!input.value||input.disabled;clear.disabled=input.disabled||input.readOnly};
+  const syncClear=()=>{Core.syncFieldState(host,{disabled:input.disabled,invalid:host.classList.contains("mc-invalid"),readonly:input.readOnly,value:!!input.value});clear.hidden=!input.value||input.disabled;clear.disabled=input.disabled||input.readOnly};
   let validationRequested=false;
   const validate=(force=false)=>{
    if(force)validationRequested=true;

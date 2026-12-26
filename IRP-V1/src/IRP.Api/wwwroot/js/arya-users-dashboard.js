@@ -237,14 +237,20 @@ function aryaDialog(kind,message,options={}){
   const source=candidate&&candidate!==dialog&&!dialog.contains(candidate)?candidate:document.documentElement;
   const root=document.documentElement;
   const themeNames=['bg','ink','border','soft','muted','accent','on-accent','error','success'];
+  const resolvedTheme={};
   themeNames.forEach(name=>{
    const token='--arya-control-'+name;
    dialog.style.removeProperty(token);
    const sourceValue=getComputedStyle(source).getPropertyValue(token).trim();
    const rootValue=getComputedStyle(root).getPropertyValue(token).trim();
    const value=sourceValue||rootValue;
+   resolvedTheme[name]=value;
    if(value)dialog.style.setProperty(token,value);
   });
+  /* وضعیت نهایی: علاوه بر انتقال توکن‌ها، رنگ‌های واقعی سطح dialog نیز inline اعمال می‌شوند تا پس‌زمینه در لایه top-layer مرورگر به رنگ پیش‌فرض برنگردد. تغییر بعدی نیازمند تأیید صریح مالک است. */
+  dialog.style.backgroundColor=resolvedTheme.bg||'';
+  dialog.style.color=resolvedTheme.ink||'';
+  dialog.style.borderColor=resolvedTheme.border||'';
   window.AryaControlsCore?.syncControlTheme?.(source,dialog);
   dialog.showModal();
   if(kind==='prompt'){input.focus();input.select()}else ok.focus();

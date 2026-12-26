@@ -1,3 +1,4 @@
+/* وضعیت: ماژول انتخاب ساعت؛ قواعد زمان مستقل از نمایش دکمه عملیاتی است. تغییر بعدی فقط با تأیید مالک پروژه. */
 /* وضعیت: ماژول تخصصی ساعت؛ قواعد زمان مستقل از نمایش دکمه است. تغییر بعدی فقط با تأیید مالک پروژه. */
 /* وضعیت: ماژول مستقل TimePicker؛ نمایش ارقام فارسی/لاتین مستقل و جلوگیری از فوکوس ورودی هنگام بازکردن/تأیید Picker. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (function(){"use strict";const modules=window.AryaControlModules=window.AryaControlModules||{};modules.time=function(context){const {mark,dispatch,Core,createClearButton,attachMessage,latinDigits,formatDigits}=context,instances=new WeakSet();

@@ -49,36 +49,59 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
-      - name: Run WinForms input contract tests
+      - name: Repair standalone WinForms archive and run input contract tests
         shell: pwsh
         run: |
-          $package = Join-Path $env:RUNNER_TEMP "ModernControls.WinForms.Validation"
           $zipPath = "Libraries/ModernControls/winforms/ModernControls.WinForms.Validation.zip"
-          Write-Host "Inspecting standalone WinForms package..."
-          if (!(Test-Path -LiteralPath $zipPath)) { throw "WinForms validation archive not found: $zipPath" }
-          Add-Type -AssemblyName System.IO.Compression
+          $repairedZip = Join-Path $env:RUNNER_TEMP "ModernControls.WinForms.Validation.repaired.zip"
+          $package = Join-Path $env:RUNNER_TEMP "ModernControls.WinForms.Validation"
+          Write-Host "Validating and repairing standalone WinForms package..."
+          @'
+          import sys, struct, zlib, zipfile
+          source, destination = sys.argv[1], sys.argv[2]
+          data = open(source, "rb").read()
+          entries, offset = [], 0
+          while offset + 30 <= len(data) and data[offset:offset+4] == b"PK\\x03\\x04":
+              flags, method = struct.unpack_from("<HH", data, offset + 6)
+              crc, compressed_size, uncompressed_size = struct.unpack_from("<III", data, offset + 14)
+              name_size, extra_size = struct.unpack_from("<HH", data, offset + 26)
+              if flags & 0x08:
+                  raise SystemExit("Unsupported data-descriptor entry; archive must be regenerated.")
+              name_start = offset + 30
+              payload_start = name_start + name_size + extra_size
+              payload_end = payload_start + compressed_size
+              if payload_end > len(data):
+                  raise SystemExit("Truncated local file entry: " + repr(data[name_start:name_start+name_size]))
+              name = data[name_start:name_start+name_size].decode("utf-8")
+              payload = data[payload_start:payload_end]
+              if method == 0:
+                  content = payload
+              elif method == 8:
+                  content = zlib.decompress(payload, -15)
+              else:
+                  raise SystemExit("Unsupported ZIP compression method %s for %s" % (method, name))
+              if len(content) != uncompressed_size or (zlib.crc32(content) & 0xffffffff) != crc:
+                  raise SystemExit("Size/CRC validation failed for " + name)
+              entries.append((name, content))
+              offset = payload_end
+          required = "ModernControls.WinForms.Validation/ModernControls.WinForms.Tests/ModernControls.WinForms.Tests.csproj"
+          names = [name for name, _ in entries]
+          if required not in names or not any(name.endswith("/InputContractTests.cs") for name in names):
+              raise SystemExit("WinForms test project/source missing from archive. Entries: " + repr(names))
+          with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED) as output:
+              for name, content in entries:
+                  output.writestr(name, content)
+          with zipfile.ZipFile(destination, "r") as check:
+              bad = check.testzip()
+              if bad:
+                  raise SystemExit("Repaired ZIP failed CRC check at " + bad)
+              print("Repaired ZIP: %d verified entries; %s" % (len(check.namelist()), destination))
+          '@ | python - $zipPath $repairedZip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Add-Type -AssemblyName System.IO.Compression.FileSystem
-          $archive = $null
-          try {
-            $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $zipPath).Path)
-            Write-Host "Archive entries: $($archive.Entries.Count)"
-            $archive.Entries | ForEach-Object { Write-Host (" - " + $_.FullName + " (" + $_.Length + " bytes)") }
-            if ($archive.Entries.Count -eq 0) { throw "WinForms validation archive is empty." }
-            [System.IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path -LiteralPath $zipPath).Path, $package, $true)
-          }
-          catch {
-            Write-Host "ZIP extraction diagnostic:"
-            Write-Host ($_ | Format-List * -Force | Out-String)
-            throw
-          }
-          finally {
-            if ($null -ne $archive) { $archive.Dispose() }
-          }
+          [System.IO.Compression.ZipFile]::ExtractToDirectory($repairedZip, $package, $true)
           $project = Join-Path $package "ModernControls.WinForms.Validation/ModernControls.WinForms.Tests/ModernControls.WinForms.Tests.csproj"
-          if (!(Test-Path -LiteralPath $project)) {
-            Get-ChildItem -LiteralPath $package -Recurse | ForEach-Object { Write-Host $_.FullName }
-            throw "WinForms test project was not extracted: $project"
-          }
+          if (!(Test-Path -LiteralPath $project)) { throw "WinForms test project was not extracted: $project" }
           Write-Host "WinForms test project found: $project"
           dotnet --info
           dotnet test $project --configuration Release --verbosity normal

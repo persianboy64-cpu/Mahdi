@@ -473,3 +473,63 @@ html body :not(#_):is(.mc-control-entry,.mc-v2-combo-field,.mc-modern-field) inp
 .arya-grid-menu{border:0;border-radius:14px;box-shadow:0 12px 40px rgba(16,28,51,.22)}
 .arya-grid-ready{background:transparent;padding:0;gap:2px}.arya-grid-chips b{color:var(--g-muted);font-size:11px}
 .arya-grid td .date-control,.arya-grid td .date-control>*:not([type=hidden]){min-width:0}.arya-grid td .date-control{display:inline-block;width:180px}
+/* وضعیت: قرارداد واحد ظاهر و جایگاه عناصر مشترک کنترل‌ها؛ کنترل‌ها فقط رفتار تخصصی خود را تعریف می‌کنند. هر تغییر بعدی نیازمند تأیید صریح مالک پروژه است. */
+.mc-control-field{
+ display:flex!important;align-items:center!important;gap:4px!important;box-sizing:border-box!important;
+ width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;
+ padding:0 5px!important;border:1px solid var(--mc-control-border)!important;border-radius:8px!important;
+ background:var(--mc-control-bg)!important;color:var(--mc-control-ink)!important;
+ transition:border-color .15s,box-shadow .15s!important;direction:rtl!important;
+}
+.mc-control-field:focus-within,.mc-control-field.mc-popup-open{
+ border-color:var(--mc-control-accent)!important;
+ box-shadow:0 0 0 2px color-mix(in srgb,var(--mc-control-accent) 12%,transparent)!important;
+}
+.mc-control-field.is-disabled{opacity:.55!important}
+.mc-control-field.is-invalid,.mc-control-field.mc-invalid{border-color:var(--mc-control-error)!important}
+.mc-control-field>input:not([type=checkbox]):not([type=radio]),
+.mc-control-field>textarea{
+ display:block!important;flex:1 1 0!important;min-width:0!important;width:1%!important;max-width:none!important;
+ height:100%!important;min-height:0!important;margin:0!important;padding:0 8px!important;
+ border:0!important;border-radius:0!important;outline:0!important;background:transparent!important;
+ color:inherit!important;box-shadow:none!important;font:inherit!important;
+}
+.mc-control-field>.mc-control-action{
+ display:grid!important;place-items:center!important;flex:0 0 32px!important;
+ width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;
+ margin:0!important;padding:0!important;border:1px solid transparent!important;border-radius:7px!important;
+ background:transparent!important;color:var(--mc-control-ink)!important;font:inherit!important;
+ line-height:1!important;cursor:pointer!important;
+}
+.mc-control-field>.mc-control-action:hover:not(:disabled),
+.mc-control-field>.mc-control-action:focus-visible{
+ border-color:var(--mc-control-border)!important;background:var(--mc-control-soft)!important;outline:0!important;
+}
+.mc-control-field>.mc-control-action:disabled{opacity:.35!important;cursor:not-allowed!important}
+.mc-control-field>.mc-control-action[hidden]{display:none!important}
+.mc-control-field>.mc-clear{
+ position:static!important;inset:auto!important;transform:none!important;flex:0 0 28px!important;
+ width:28px!important;min-width:28px!important;height:28px!important;min-height:28px!important;
+ padding:0!important;border:0!important;border-radius:6px!important;background:transparent!important;
+ color:var(--mc-control-muted)!important;font-size:21px!important;line-height:1!important;
+}
+.mc-control-field>.mc-clear:hover:not(:disabled){background:var(--mc-control-soft)!important;color:var(--mc-control-ink)!important}
+.mc-control-field[data-mc-control-field="time"]>input{direction:ltr!important;text-align:center!important;font-variant-numeric:tabular-nums!important}
+.mc-control-field[data-mc-control-field="date"]>.date-display{direction:rtl!important;text-align:right!important}
+.mc-control-field[data-mc-control-field="combo"]>input,
+.mc-control-field[data-mc-control-field="listbox"]>input{direction:rtl!important;text-align:right!important}
+.mc-control-shell{box-sizing:border-box!important;min-width:0!important;color:var(--mc-control-ink)!important;font-family:inherit!important}
+.mc-modern-button.mc-control-action[data-mc-control-action="button"],
+.mc-file-trigger.mc-control-action{
+ min-height:36px!important;padding:6px 12px!important;border:1px solid var(--mc-control-border)!important;
+ border-radius:8px!important;background:var(--mc-control-bg)!important;color:var(--mc-control-ink)!important;
+ font:inherit!important;cursor:pointer!important;
+}
+.mc-modern-button.mc-control-action[data-mc-control-action="button"]:hover:not(:disabled),
+.mc-file-trigger.mc-control-action:hover:not(:disabled){background:var(--mc-control-soft)!important}
+.mc-modern-choice{accent-color:var(--mc-control-accent)!important}
+@media(max-width:760px){
+ .mc-control-field{height:40px!important;min-height:40px!important;gap:3px!important}
+ .mc-control-field>.mc-control-action{flex-basis:30px!important;width:30px!important;min-width:30px!important}
+}
+@media(prefers-reduced-motion:reduce){.mc-control-field{transition:none!important}}

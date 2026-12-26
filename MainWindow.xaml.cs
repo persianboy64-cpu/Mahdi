@@ -1,3 +1,4 @@
+// وضعیت: میزبان مستقل WPF/WebView2 برای اجرای کتابخانه ModernControls؛ تغییر بعدی فقط با تأیید مالک پروژه.
 using System;
 using System.IO;
 using System.Text.Json;
@@ -28,7 +29,7 @@ namespace ModernControlsWpf
                         CoreWebView2HostResourceAccessKind.DenyCors);
                     core.NavigationStarting += (o, a) => a.Cancel = !(a.Uri.StartsWith(Origin) || a.Uri.StartsWith("blob:" + Origin) || a.Uri.StartsWith("data:image/png"));
                     core.WebMessageReceived += OnMessage;
-                    core.Navigate(Origin + "controls.html");
+                    core.Navigate(Origin + "demo.html");
                 }
                 catch (Exception ex) { MessageBox.Show(ex.Message); }
             };

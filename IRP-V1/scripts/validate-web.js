@@ -64,7 +64,7 @@ assert.match(diagnosticHtml['datepicker-mobile-diagnostic.html'], /src=["']\.\.\
 assert.match(diagnosticHtml['datepicker-mobile-diagnostic.html'], /window\.AryaControlModules\.date\(context\)/, 'DatePicker diagnostic must exercise the shared date module.');
 assert.doesNotMatch(diagnosticHtml['datepicker-mobile-diagnostic.html'], /createClearButton:\s*\(|attachMessage:\s*host\s*=>/, 'DatePicker diagnostic must reuse shared core helpers.');
 assert.match(diagnosticHtml['timepicker-diagnostic.html'], /src=["']\.\.\/\.\.\/src\/IRP\.Api\/wwwroot\/controls\/standalone\.js["']/);
-assert.match(diagnosticHtml['all-controls-digit-mode-diagnostic.html'], /src=["']\.\.\/\.\.\/src\/IRP\.Api\/wwwroot\/controls\/text\.js["']/);
+assert.match(diagnosticHtml['all-controls-digit-mode-diagnostic.html'], /src=["']\.\.\/\.\.\/src\/IRP\.Api\/wwwroot\/controls\/textbox\.js["']/);
 
 const controlsJsPath = htmlPath.replace('index.html', 'js/modern-controls-v2.js');
 const coreJsPath = htmlPath.replace('index.html', 'controls/core.js');const textJsPath = htmlPath.replace('index.html', 'controls/textbox.js');const comboJsPath=htmlPath.replace('index.html','controls/combo.js');const listJsPath=htmlPath.replace('index.html','controls/listbox.js');const dateJsPath=htmlPath.replace('index.html','controls/date.js');const timeJsPath=htmlPath.replace('index.html','controls/time.js');const buttonJsPath=htmlPath.replace('index.html','controls/button.js');const checkboxJsPath=htmlPath.replace('index.html','controls/checkbox.js');const radioJsPath=htmlPath.replace('index.html','controls/radio.js');const fileJsPath=htmlPath.replace('index.html','controls/file.js');const coreCssPath = htmlPath.replace('index.html', 'controls/controls.css');
@@ -134,7 +134,7 @@ assert.ok(usersDashboardCode.includes('const requested=options.sourceElement') &
 assert.ok(listCode.includes('arya:list-provider-ready') && listCode.includes('arya-listbox-loading'), 'Provider ListBox must load on initialization and expose loading state.');
 assert.ok(controlsCode.includes('arya:list-provider-ready'), 'Central registry must refresh managed ListBoxes when their provider is configured.');
 
-assert.match(coreCode,/function createClearButton\\(/);assert.match(coreCode,/function attachMessage\\(/);assert.ok(textCode.includes('function init(el,options={})')&&textCode.includes('api.textbox=Object.freeze')&&textCode.includes('get(el){return instances.get(el)?.get()')&&textCode.includes('set(el,value)')&&textCode.includes('destroy(el){instances.get(el)?.destroy()}'),'TextBox public compatibility API is missing.');assert.doesNotMatch(controlsCode,/function enhanceText\\(/);assert.match(controlsCode,/Core\\.createClearButton/);assert.match(coreCss,/--arya-control-ink:/);
+assert.ok(coreCode.includes('function createClearButton(')&&coreCode.includes('function attachMessage(')&&textCode.includes('function init(el,options={})')&&textCode.includes('api.textbox=Object.freeze')&&textCode.includes('get(el){return instances.get(el)?.get()')&&textCode.includes('set(el,value)')&&textCode.includes('destroy(el){instances.get(el)?.destroy()}')&&!controlsCode.includes('function enhanceText(')&&controlsCode.includes('Core.createClearButton')&&coreCss.includes('--arya-control-ink:'),'TextBox public compatibility API is missing.');
 new Function(coreCode);new Function(textCode);
 assert.doesNotMatch(controlsCss,/\.toolbar\.arya-operation-filter/);
 /* وضعیت: کنترل‌های F1 تا F3 در اعتبارسنجی وب؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */

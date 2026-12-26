@@ -16,7 +16,10 @@ try {
   });
 
   await page.goto(pathToFileURL(resolve("Libraries/ModernControls/web/demo.html")).href, { waitUntil: "load" });
-  await page.waitForFunction(() => {\n    const modules = window.ModernControls?.modules?.() || [];\n    return ["combo", "listbox", "input", "date", "time", "button", "checkbox", "radio", "file"].every(name => modules.includes(name));\n  });
+  await page.waitForFunction(() => {
+    const modules = window.ModernControls?.modules?.() || [];
+    return ["combo", "listbox", "input", "date", "time", "button", "checkbox", "radio", "file"].every(name => modules.includes(name));
+  });
   await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("موفق"));
 
   const modules = await page.evaluate(() => window.ModernControls.modules());

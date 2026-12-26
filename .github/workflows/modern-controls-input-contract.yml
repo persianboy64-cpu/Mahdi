@@ -51,63 +51,48 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
-      - name: Repair standalone WinForms archive and run input contract tests
+      - name: Patch and run WinForms input contract tests
+        id: winforms-package
         shell: pwsh
         run: |
           $zipPath = "Libraries/ModernControls/winforms/ModernControls.WinForms.Validation.zip"
           $repairedZip = Join-Path $env:RUNNER_TEMP "ModernControls.WinForms.Validation.repaired.zip"
           $package = Join-Path $env:RUNNER_TEMP "ModernControls.WinForms.Validation"
-          Write-Host "Validating and repairing standalone WinForms package..."
-          @'
-          import sys, struct, zlib, zipfile
-          source, destination = sys.argv[1], sys.argv[2]
-          data = open(source, "rb").read()
-          entries, offset = [], 0
-          while offset + 30 <= len(data) and data[offset:offset+4] == b"PK\x03\x04":
-              flags, method = struct.unpack_from("<HH", data, offset + 6)
-              crc, compressed_size, uncompressed_size = struct.unpack_from("<III", data, offset + 14)
-              name_size, extra_size = struct.unpack_from("<HH", data, offset + 26)
-              if flags & 0x08:
-                  raise SystemExit("Unsupported data-descriptor entry; archive must be regenerated.")
-              name_start = offset + 30
-              payload_start = name_start + name_size + extra_size
-              payload_end = payload_start + compressed_size
-              if payload_end > len(data):
-                  raise SystemExit("Truncated local file entry: " + repr(data[name_start:name_start+name_size]))
-              name = data[name_start:name_start+name_size].decode("utf-8")
-              payload = data[payload_start:payload_end]
-              if method == 0:
-                  content = payload
-              elif method == 8:
-                  content = zlib.decompress(payload, -15)
-              else:
-                  raise SystemExit("Unsupported ZIP compression method %s for %s" % (method, name))
-              if len(content) != uncompressed_size or (zlib.crc32(content) & 0xffffffff) != crc:
-                  raise SystemExit("Size/CRC validation failed for " + name)
-              entries.append((name, content))
-              offset = payload_end
-          required = "ModernControls.WinForms.Validation/ModernControls.WinForms.Tests/ModernControls.WinForms.Tests.csproj"
-          names = [name for name, _ in entries]
-          if required not in names or not any(name.endswith("/InputContractTests.cs") for name in names):
-              raise SystemExit("WinForms test project/source missing from archive. Entries: " + repr(names))
-          with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED) as output:
-              for name, content in entries:
-                  output.writestr(name, content)
-          with zipfile.ZipFile(destination, "r") as check:
-              bad = check.testzip()
-              if bad:
-                  raise SystemExit("Repaired ZIP failed CRC check at " + bad)
-              print("Repaired ZIP: %d verified entries; %s" % (len(check.namelist()), destination))
-          '@ | python - $zipPath $repairedZip
+          python Libraries/ModernControls/winforms/repair_validation_package.py $zipPath $repairedZip
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           [System.IO.Compression.ZipFile]::ExtractToDirectory($repairedZip, $package, $true)
           $project = Join-Path $package "ModernControls.WinForms.Validation/ModernControls.WinForms.Tests/ModernControls.WinForms.Tests.csproj"
           if (!(Test-Path -LiteralPath $project)) { throw "WinForms test project was not extracted: $project" }
-          Write-Host "WinForms test project found: $project"
           dotnet --info
           dotnet test $project --configuration Release --verbosity normal
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Commit tested standalone WinForms package
+        if: success() && steps.winforms-package.outputs.changed == 'true'
+        uses: actions/github-script@v7
+        env:
+          PACKAGE_PATH: ${{ runner.temp }}/ModernControls.WinForms.Validation.repaired.zip
+          PACKAGE_BRANCH: ${{ github.ref_name }}
+        with:
+          script: |
+            const fs = require("fs");
+            const path = "Libraries/ModernControls/winforms/ModernControls.WinForms.Validation.zip";
+            const current = await github.rest.repos.getContent({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              path,
+              ref: process.env.PACKAGE_BRANCH
+            });
+            const content = fs.readFileSync(process.env.PACKAGE_PATH, "base64");
+            await github.rest.repos.createOrUpdateFileContents({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              path,
+              branch: process.env.PACKAGE_BRANCH,
+              sha: current.data.sha,
+              content,
+              message: "Complete WinForms DateTime input contract and fix build"
+            });
       - name: Build WPF WebView2 host and verify bundled controls
         shell: pwsh
         run: |

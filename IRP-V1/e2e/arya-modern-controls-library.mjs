@@ -31,13 +31,13 @@ try {
  const state=await page.evaluate(()=>({
   modules:window.ModernControls.modules(),
   controls:['combo','listbox','date','time','button','checkbox','radio','file'].map(id=>[id,document.getElementById(id).getAttribute('data-mc-modern')]),
-  textBox:document.getElementById('text').getAttribute('data-arya-modern'),
+  textBox:document.getElementById('text').getAttribute('data-arya-modern'),\n  timeNotTextBox:!document.getElementById('time').hasAttribute('data-arya-modern'),
   compatibility:window.AryaModernControls===window.ModernControls,
   core:typeof window.AryaControlsCore?.normalizeDigits==='function'
  }));
  assert.deepEqual(state.modules,['combo','listbox','date','time','button','checkbox','radio','file']);
  assert.deepEqual(state.controls,[['combo','combo'],['listbox','listbox'],['date','date'],['time','time'],['button','button'],['checkbox','checkbox'],['radio','radio'],['file','file']]);
- assert.equal(state.textBox,'text');assert.equal(state.compatibility,true);assert.equal(state.core,true);
+ assert.equal(state.textBox,'text');assert.equal(state.timeNotTextBox,true);assert.equal(state.compatibility,true);assert.equal(state.core,true);
  assert.deepEqual(errors,[]);
  console.log('PASS Arya uses all eight controls from standalone ModernControls.Web; TextBox extension remains compatible.');
 } finally { await browser.close(); }

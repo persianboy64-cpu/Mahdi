@@ -95,7 +95,7 @@ assert.ok(moduleManifest.modules.modernControls.coreStylesheet.includes('v=1.0.5
 assert.ok(moduleManifest.modules.modernControls.dateScript.includes('v=1.0.4'), 'The central manifest must define the current DatePicker script version.');
 assert.ok([moduleManifest.modules.modernControls.coreScript,moduleManifest.modules.modernControls.textScript,moduleManifest.modules.modernControls.comboScript,moduleManifest.modules.modernControls.listScript,moduleManifest.modules.modernControls.dateScript,moduleManifest.modules.modernControls.timeScript,moduleManifest.modules.modernControls.buttonScript,moduleManifest.modules.modernControls.checkboxScript,moduleManifest.modules.modernControls.radioScript,moduleManifest.modules.modernControls.fileScript,moduleManifest.modules.modernControls.coreStylesheet,moduleManifest.modules.modernControls.extendedStylesheet,moduleManifest.modules.modernControls.script,moduleManifest.modules.modernControls.stylesheet].every(x=>moduleManifest.precache.includes(x)), 'Manifest precaches all shared controls assets.');
 
-assert.ok(!html.includes('id="scaleCodeSlicer" data-arya-list="devices"'), 'Scale slicer must not be a managed CRUD list.');
+assert.ok(!html.includes('id="scaleCodeSlicer" data-mc-list="devices"'), 'Scale slicer must not be a managed CRUD list.');
 assert.ok(listManagerCode.includes("key.startsWith('base-categories')||key==='fuel-types'"), 'Remove must cover both base category aliases.');
 assert.ok(html.includes('/js/arya-module-loader.js'), 'Modern Controls 2 must be loaded through the shared module loader.');
 const pageModules = [
@@ -298,7 +298,7 @@ assert.ok(controlsCode.includes('registerControl("time"'), 'Central time control
 assert.ok(timeCode.includes('function enhanceTime('), 'Shared time picker implementation is missing.');
 assert.ok(timeCode.includes('["ساعت","دقیقه","ثانیه"]'), 'Custom time picker must support hours, minutes and seconds.');
 assert.ok(timeCode.includes('arya-time-column'), 'Time picker must use the custom button-based spinner.');
-assert.ok(html.includes('data-arya-list="pellas"') && html.includes('data-arya-list="base-categories-id"') && html.includes('data-arya-list="fuel-types"') && html.includes('data-arya-list="devices"') && html.includes('data-arya-list="contractors"') && html.includes('data-arya-list="base-mappings"'), 'All editable list groups must be connected to the custom controls.');
+assert.ok(html.includes('data-mc-list="pellas"') && html.includes('data-mc-list="base-categories-id"') && html.includes('data-mc-list="fuel-types"') && html.includes('data-mc-list="devices"') && html.includes('data-mc-list="contractors"') && html.includes('data-mc-list="base-mappings"'), 'All editable list groups must be connected to the custom controls.');
 assert.ok(apiCode.includes('/fuel/types/manage') && apiCode.includes('/fuel/types/{id:int}/status'), 'Fuel type management API is incomplete.');
 assert.ok(apiCode.includes('AddPolicy("ManagerOrAdmin"') && apiCode.includes('RequireAuthorization("ManagerOrAdmin")'), 'Fuel type management endpoints must require Admin or Manager role.');
 assert.ok(comboCode.includes('listProvider().load(managerKey);'), 'Managed controls must load the full option set.');

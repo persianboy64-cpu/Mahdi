@@ -483,7 +483,8 @@ html body :not(#_):is(.mc-control-entry,.mc-v2-combo-field,.mc-modern-field) inp
 .mc-control-field>.mc-control-action:not(.mc-clear){order:0!important}
 .mc-control-field>input:not([type=hidden]){order:1!important}
 .mc-control-field>.mc-clear{order:2!important}
-.mc-modern-time{display:block!important;position:relative!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;height:auto!important;min-height:0!important}
+.mc-modern-date,.mc-modern-time{display:block!important;position:relative!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;height:auto!important;min-height:0!important}
+.mc-modern-date>.mc-control-entry,.mc-modern-time>.mc-control-entry{display:flex!important;width:100%!important;min-width:0!important;box-sizing:border-box!important}
 .mc-modern-time .mc-time-panel{display:flex!important;align-items:center!important;gap:6px!important;box-sizing:border-box!important;width:max-content!important;padding:8px!important;border:1px solid var(--mc-control-border)!important;border-radius:8px!important;background:var(--mc-control-bg)!important;color:var(--mc-control-ink)!important;box-shadow:0 12px 30px color-mix(in srgb,var(--mc-control-ink) 14%,transparent)!important;direction:ltr!important}
 .mc-modern-time .mc-time-panel[hidden]{display:none!important}
 .mc-modern-time .mc-time-panel .mc-time-accept{min-width:62px!important;min-height:38px!important;padding:0 10px!important;border:0!important;border-radius:6px!important;background:var(--mc-control-accent)!important;color:var(--mc-control-on-accent)!important;font:inherit!important;cursor:pointer!important}

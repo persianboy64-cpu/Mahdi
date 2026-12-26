@@ -95,9 +95,16 @@ try{
   await page.evaluate(()=>document.documentElement.dataset.skin='rose');
   await page.waitForFunction(svg=>!svg.isConnected,previousSvg);await previousSvg.dispose();
   await page.emulateMedia({colorScheme:'light'});await page.waitForTimeout(80);
+  await page.evaluate(()=>document.documentElement.dataset.theme='dark');await page.waitForTimeout(80);
+  const themeExport=await page.locator('#theme-chart svg').evaluate(svg=>new XMLSerializer().serializeToString(svg));
+  const themeExportTokens=await page.evaluate(()=>{
+    const host=document.querySelector('#theme-chart'),probe=document.createElement('span');probe.style.backgroundColor='var(--arya-control-bg)';probe.style.color='var(--arya-control-ink)';host.appendChild(probe);
+    const values={bg:getComputedStyle(probe).backgroundColor,ink:getComputedStyle(probe).color};probe.remove();return values;
+  });
+  assert.ok(themeExport.includes(themeExportTokens.bg)&&themeExport.includes(themeExportTokens.ink),'SVG export must preserve the active theme background and text colors.');
   const customColors={bg:'#123456',fg:'#ffffff',grid:'#abcdef'};
   await page.evaluate(colors=>window.AryaChartEngine.set(document.querySelector('#theme-chart'),{...colors,customSurface:true}),customColors);
-  await page.evaluate(()=>document.documentElement.dataset.theme='dark');await page.waitForTimeout(80);
+  await page.evaluate(()=>document.documentElement.dataset.theme='light');await page.waitForTimeout(80);
   const preserved=await page.locator('#theme-chart svg').evaluate(svg=>({bg:svg.querySelector('rect').getAttribute('fill'),ink:svg.getAttribute('fill')}));
   assert.equal(preserved.bg,customColors.bg,'Saved user custom chart background must win over theme changes');
   assert.equal(preserved.ink,customColors.fg,'Saved user custom chart text must win over theme changes');

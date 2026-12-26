@@ -1,3 +1,4 @@
+# وضعیت: CI قرارداد ورودی کنترل‌ها؛ فقط با تأیید مالک پروژه تغییر کند.
 name: ModernControls Input Contract
 on:
   push:

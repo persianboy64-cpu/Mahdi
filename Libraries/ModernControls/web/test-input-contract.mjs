@@ -1,3 +1,4 @@
+// وضعیت: آزمون مرورگری قرارداد InputKind و ActionButtonKind؛ تغییر بعدی فقط با تأیید مالک پروژه.
 import { chromium } from "playwright";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";

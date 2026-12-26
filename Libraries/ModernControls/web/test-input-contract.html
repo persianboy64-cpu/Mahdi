@@ -34,6 +34,8 @@ input{width:100%;min-height:38px;box-sizing:border-box}
 <section><label for="actionOnlyEmail">Email input with DatePicker action</label><input id="actionOnlyEmail"></section>
 <section><label for="actionOnlyTimeEmail">Email input with TimePicker action</label><input id="actionOnlyTimeEmail"></section>
 <section><label for="time">Time with TimePicker</label><input id="time"></section>
+<section><label for="dateTime">DateTime with DatePicker</label><input id="dateTime"></section>
+<section><label for="dateTimeTime">DateTime with TimePicker and no clear button</label><input id="dateTimeTime"></section>
 <section><label for="custom">Custom action</label><input id="custom"></section>
 <section><label for="noClear">No clear button</label><input id="noClear"></section>
 </div>
@@ -57,6 +59,8 @@ window.addEventListener("load",()=>{
  configure("actionOnlyEmail",{inputKind:C.InputKind.Email,showActionButton:true,actionButtonKind:C.ActionButtonKind.DatePicker});
  configure("actionOnlyTimeEmail",{inputKind:C.InputKind.Email,showActionButton:true,actionButtonKind:C.ActionButtonKind.TimePicker});
  configure("time",{inputKind:C.InputKind.Time,showActionButton:true,actionButtonKind:C.ActionButtonKind.TimePicker});
+ configure("dateTime",{inputKind:C.InputKind.DateTime,showActionButton:true,actionButtonKind:C.ActionButtonKind.DatePicker});
+ configure("dateTimeTime",{inputKind:C.InputKind.DateTime,showActionButton:true,actionButtonKind:C.ActionButtonKind.TimePicker,showClearButton:false});
  configure("custom",{inputKind:C.InputKind.Text,showActionButton:true,actionButtonKind:C.ActionButtonKind.Custom});
  configure("noClear",{inputKind:C.InputKind.Text,showClearButton:false});
 });

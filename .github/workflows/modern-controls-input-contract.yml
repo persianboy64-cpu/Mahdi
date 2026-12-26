@@ -40,6 +40,8 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install chromium
+      - name: Run standalone browser conformance for all eight controls
+        run: node Libraries/ModernControls/web/test-all-controls.mjs
       - name: Run TextBox input and action conformance tests
         run: node Libraries/ModernControls/web/test-input-contract.mjs
       - name: Run Arya app TextBox input contract tests

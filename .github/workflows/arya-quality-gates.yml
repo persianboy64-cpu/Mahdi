@@ -21,6 +21,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Verify centralized asset versions
+        run: node IRP-V1/scripts/sync-asset-versions.js --check
       - name: Validate web client
         run: node IRP-V1/scripts/validate-web.js IRP-V1/src/IRP.Api/wwwroot/index.html
       - name: Validate service worker and offline queue

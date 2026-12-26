@@ -28,7 +28,7 @@ try {
     throw new Error("ModernControls failed to initialize: " + JSON.stringify(diagnostics) + " | " + errors.join(" | "));
   }
   const modules = diagnostics.modules;
-  assert.deepEqual(modules, ["combo", "listbox", "input", "date", "time", "button", "checkbox", "radio", "file"]);
+  assert.deepEqual(modules, ["combo", "listbox", "date", "time", "button", "checkbox", "radio", "file", "typed-input", "date-input", "time-input"]);
 
   const combo = page.locator("#combo");
   const comboInput = page.locator(".mc-combo-input").first();

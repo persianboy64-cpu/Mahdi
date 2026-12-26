@@ -1,5 +1,5 @@
 {
-  "shellCacheVersion": 103,
+  "shellCacheVersion": 104,
   "assets": {
     "/css/arya-app-overrides.css": "1.0.3",
     "/css/arya-app.css": "1.0.2",
@@ -17,7 +17,7 @@
     "/js/arya-load-planning.js": "1.0.6",
     "/js/arya-module-loader.js": "1.0.11",
     "/js/arya-online-setup.js": "1.0.0",
-    "/js/arya-operations.js": "1.0.5",
+    "/js/arya-operations.js": "1.0.6",
     "/js/arya-pwa-registration.js": "1.0.0",
     "/js/arya-reference-reports-import.js": "1.0.0",
     "/js/arya-report-chart-bridge.js": "1.0.0",

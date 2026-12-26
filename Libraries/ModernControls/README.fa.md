@@ -44,8 +44,8 @@ DatePicker دارای موتور داخلی تقویم شمسی است. در ص�
 ### آزمایش
 فایل `web/demo.html` را در مرورگر باز کنید. تمام هشت ماژول بدون اتصال به برنامه اصلی بررسی می‌شوند.
 
-## نسخه ویندوز
-نسخه Windows Forms در بسته مستقل `ModernControls-Library-Windows.zip` ارائه شده است. این بسته فقط به .NET Windows Forms وابسته است و هیچ بسته دیتابیسی ندارد.
+## نسخه Windows Forms
+نسخه مستقل WinForms همراه با کد کامل کنترل‌ها، پروژه کتابخانه و پروژه آزمون قرارداد ورودی در مسیر `winforms/ModernControls.WinForms.Validation.zip` قرار دارد. هدف آن `net10.0-windows` و Windows Forms است. وابستگی `Microsoft.Data.SqlClient` فقط برای قابلیت `SqlItemStore` در همین فایل حفظ شده است؛ کنترل‌های ورودی برای کارکرد مستقل به دیتابیس آریا متصل نیستند. آزمون‌ها با دستور `dotnet test` در پروژه آزمون داخل بسته اجرا می‌شوند.
 
 
 ## DataGrid سفارشی

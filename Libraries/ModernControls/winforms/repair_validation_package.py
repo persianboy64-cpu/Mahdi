@@ -50,7 +50,7 @@ for old_text, new_text, label in serialization_patches:
     code, did = replace_once(code, old_text, new_text, label)
     changed |= did
 code, did = replace_once(code,
-    "Text, Integer, Number, Decimal, Money, Currency, Date, Time,
+    "Text, Integer, Number, Decimal, Money, Currency, Date, Time,\n        Phone, Mobile, NationalCode, Email, Password, Url, Percentage",
     "Text, Integer, Number, Decimal, Money, Currency, Date, Time, DateTime,\n        Phone, Mobile, NationalCode, Email, Password, Url, Percentage",
     "DateTime InputKind")
 changed |= did

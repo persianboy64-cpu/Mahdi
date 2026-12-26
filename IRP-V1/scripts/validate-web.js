@@ -12,7 +12,7 @@ assert.ok(scripts.length > 0, 'No script elements found in index.html.');
 const readAsset = name => fs.readFileSync(htmlPath.replace('index.html', name), 'utf8');
 const moduleManifest = JSON.parse(readAsset('modules/manifest.json'));
 assert.equal(moduleManifest.version, '1.0.19', 'Central module manifest cache version must match the loader query.');
-assert.ok(moduleLoaderCode.includes('/modules/manifest.json?v=1.0.19'), 'Module loader must fetch the current manifest without stale cache reuse.');
+assert.ok(readAsset('js/arya-module-loader.js').includes('/modules/manifest.json?v=1.0.19'), 'Module loader must fetch the current manifest without stale cache reuse.');
 const moduleLoaderCode = readAsset('js/arya-module-loader.js');
 new Function(moduleLoaderCode);
 assert.ok(moduleLoaderCode.includes('XMLHttpRequest') && moduleLoaderCode.includes('document.write'), 'Central module loader must load shared assets from the manifest.');

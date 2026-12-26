@@ -273,7 +273,7 @@ function ensureChartSettingsUi(){
  const field=(key,label,type,wide,extra)=>{
   const isColor=type==='color',nativeType=isColor?'text':(type||'number');
   const attrs=isColor?'maxlength="7" placeholder="#2563eb" autocapitalize="off" spellcheck="false"':(extra||'');
-  const inputKind=nativeType==='number'?'integer':nativeType;return '<label class="arya-chart-settings-field'+(wide?' wide':'')+'">'+label+'<input data-chart-setting="'+key+'" data-arya-type="'+inputKind+'" type="'+nativeType+'" '+attrs+'></label>';
+  const inputKind=nativeType==='number'?(/\\bstep="(?:any|0?\\.\\d+)"/.test(attrs)?'decimal':'integer'):nativeType;return '<label class="arya-chart-settings-field'+(wide?' wide':'')+'">'+label+'<input data-chart-setting="'+key+'" data-arya-type="'+inputKind+'" type="'+nativeType+'" '+attrs+'></label>';
  };
  const check=(key,label)=>'<label class="arya-chart-settings-field check"><input data-chart-setting="'+key+'" type="checkbox">'+label+'</label>';
  const select=(key,label,choices,wide)=>'<label class="arya-chart-settings-field'+(wide?' wide':'')+'">'+label+'<select data-chart-setting="'+key+'">'+choices+'</select></label>';

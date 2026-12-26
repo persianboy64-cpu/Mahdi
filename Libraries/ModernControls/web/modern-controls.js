@@ -935,38 +935,6 @@ const Core=window.ModernControlsCore,modules=window.ModernControlModules;
 const mark="data-mc-modern";
 const dispatch=(el,type)=>el.dispatchEvent(new Event(type,{bubbles:true}));
 const context={mark,dispatch,Core,createClearButton:Core.createClearButton,attachMessage:Core.attachMessage,latinDigits:Core.normalizeDigits,formatDigits:Core.formatDigits,getDateAdapter:()=>window.ModernControls?.dateAdapter||null};
-const dateBase=modules.date(context);
-const dateEnhance=input=>{
- dateBase(input);
- const show=input.dataset.mcShowActionButton==="true"&&input.dataset.mcActionButtonKind!=="none";
- const host=input.closest(".mc-modern-date");
- let trigger=host?.querySelector(".mc-date-trigger,.date-open-btn,.mc-input-action");
- const actionKind=String(input.dataset.mcActionButtonKind||"none").toLowerCase();
- if(show&&actionKind!=="date-picker"&&trigger){
-  const button=Core.createActionButton({text:actionKind==="add"?"+":"⋯",className:"mc-date-trigger",title:"عملیات",label:"عملیات",role:actionKind});
-  trigger.replaceWith(button);trigger=button;
-  button.addEventListener("click",()=>input.dispatchEvent(new CustomEvent("mc:action-button",{bubbles:true,detail:{kind:actionKind,input}})));
- }
- if(trigger)trigger.hidden=!show;
- const clear=host?.querySelector(".mc-clear");
- if(clear)clear.hidden=input.dataset.mcShowClearButton==="false"||!input.value||input.disabled;
-};
-const timeBase=modules.time(context);
-const timeEnhance=input=>{
- timeBase(input);
- const show=input.dataset.mcShowActionButton==="true"&&input.dataset.mcActionButtonKind!=="none";
- const host=input.closest(".mc-modern-time");
- let trigger=host?.querySelector(".mc-time-trigger,.mc-input-action");
- const actionKind=String(input.dataset.mcActionButtonKind||"none").toLowerCase();
- if(show&&actionKind!=="time-picker"&&trigger){
-  const button=Core.createActionButton({text:actionKind==="add"?"+":"⋯",className:"mc-time-trigger",title:"عملیات",label:"عملیات",role:actionKind});
-  trigger.replaceWith(button);trigger=button;
-  button.addEventListener("click",()=>input.dispatchEvent(new CustomEvent("mc:action-button",{bubbles:true,detail:{kind:actionKind,input}})));
- }
- if(trigger)trigger.hidden=!show;
- const clear=host?.querySelector(".mc-clear");
- if(clear)clear.hidden=input.dataset.mcShowClearButton==="false"||!input.value||input.disabled;
-};
 window.ModernControls.register("typed-input",'input[data-mc-input-kind]:not([data-mc-input-kind="date"]):not([data-mc-input-kind="time"]):not([data-mc-modern]):not([data-mc-internal])',modules.input(context));
 window.ModernControls.register("date-input",'input[data-mc-input-kind="date"]:not([data-mc-modern]):not([data-mc-internal]),input[data-mc-action-button-kind="date-picker"]:not([data-mc-internal])',modules.date(context));
 window.ModernControls.register("time-input",'input[data-mc-input-kind="time"]:not([data-mc-modern]):not([data-mc-internal]),input[data-mc-action-button-kind="time-picker"]:not([data-mc-internal])',modules.time(context));

@@ -50,7 +50,7 @@ function init(el,options={}){
  if(!el||!el.matches?.("input,textarea"))throw new TypeError("TextBox فقط روی input یا textarea نصب می‌شود.");
  if(instances.has(el))return instances.get(el);
  if(el.hasAttribute("data-arya-internal")||el.hasAttribute("data-mc-internal")||el.hasAttribute("data-mc-modern")||el.hasAttribute(mark)||el.type==="hidden"||el.type==="file"||el.type==="checkbox"||el.type==="radio"||el.type==="submit"||el.type==="button"||el.type==="range"||el.type==="color"||el.classList.contains("date-display"))return null;
- const attrs=[...el.attributes].map(a=>[a.name,a.value]),parent=el.parentNode,next=el.nextSibling,originalType=el.type;
+ const attrs=[...el.attributes].map(a=>[a.name,a.value]),parent=el.parentNode,next=el.nextSibling,originalType=el.type,originalMaxLength=el.maxLength;
  const host=node("span","arya-modern-field");host.dataset.aryaTextbox="1";
  const start=node("span","arya-textbox-adornment arya-textbox-adornment-start");start.dataset.aryaSlot="start";start.hidden=true;
  const end=node("span","arya-textbox-adornment arya-textbox-adornment-end");end.dataset.aryaSlot="end";end.hidden=true;
@@ -63,14 +63,14 @@ function init(el,options={}){
  const native=(originalType||"text").toLowerCase(),inferred=el.tagName==="TEXTAREA"?"multiline":native==="number"?(el.step==="1"?"integer":"decimal"):["search","email","tel","password"].includes(native)?native:"text";
  let type=resolveType(options.type||options.mode||el.dataset.aryaType||el.dataset.aryaMode||inferred);
  if(type!=="password"&&el.tagName==="INPUT")el.type="text";
- const spec=()=>TYPES[type],digitMode=()=>el.dataset.aryaDigitMode||spec().digits;
+ const spec=()=>TYPES[type],digitMode=()=>el.dataset.aryaDigitMode||spec().digits;let maxLengthOverride=null;
  const display=v=>digitMode()==="fa"?fa(v):latin(v);
  const applyDirection=()=>{const s=spec();el.inputMode=s.inputMode;el.dir=el.dataset.aryaDir||s.dir;el.style.textAlign=s.align==="start"?"":s.align;el.classList.toggle("ltr",el.dir==="ltr");host.classList.toggle("arya-textbox-rtl",el.dir==="rtl");host.classList.toggle("arya-textbox-ltr",el.dir==="ltr")};
  const adorn=(slot,value)=>{slot.replaceChildren();if(value==null||value===false){slot.hidden=true;return}slot.hidden=false;if(value instanceof Node)slot.append(value);else slot.textContent=String(value)};
- const refresh=()=>{host.classList.toggle("has-value",!!el.value&&!el.disabled&&!el.readOnly);clear.hidden=!spec().clearable||!el.value;clear.disabled=el.disabled||el.readOnly;clear.tabIndex=clear.hidden?-1:0};
- const sanitize=()=>{const s=spec(),raw=s.sanitize(el.value,el),limited=s.maxLength==null?raw:String(raw).slice(0,s.maxLength);el.value=display(s.format(limited,el))};
+ const refresh=()=>{host.classList.toggle("has-value",!!el.value&&!el.disabled&&!el.readOnly);clear.hidden===undefined;clear.hidden=!(el.__aryaTextboxClearable??spec().clearable)||!el.value;clear.disabled=el.disabled||el.readOnly;clear.tabIndex=clear.hidden?-1:0};
+ const sanitize=()=>{const s=spec(),raw=s.sanitize(el.value,el),limit=maxLengthOverride??s.maxLength??originalMaxLength,limited=limit==null||limit<0?raw:String(raw).slice(0,limit);el.value=display(s.format(limited,el))};
  const validate=(show=true)=>{const v=latin(el.value).trim();let error="";if(el.required&&!v)error="این فیلد الزامی است";else error=spec().validate(v,el)||"";if(show){host.classList.toggle("arya-invalid",!!error);message.textContent=error;el.setAttribute("aria-invalid",String(!!error));el.setCustomValidity(error)}return !error};
- const setType=value=>{type=resolveType(value);el.dataset.aryaType=type;el.dataset.aryaResolvedType=type;el.dataset.aryaResolvedMode=type;applyDirection();if(type==="password")el.type="password";else if(el.tagName==="INPUT")el.type="text";if(spec().maxLength!=null)el.maxLength=spec().maxLength;sanitize();refresh();return type};
+ const setType=value=>{type=resolveType(value);el.dataset.aryaType=type;el.dataset.aryaResolvedType=type;el.dataset.aryaResolvedMode=type;applyDirection();if(type==="password")el.type="password";else if(el.tagName==="INPUT")el.type="text";el.maxLength=maxLengthOverride??(spec().maxLength??originalMaxLength);sanitize();refresh();return type};
  el.dataset.aryaType=type;el.dataset.aryaResolvedType=type;el.dataset.aryaResolvedMode=type;applyDirection();
  if(spec().maxLength!=null&&el.maxLength<0)el.maxLength=spec().maxLength;
  if(options.startAdornment!==undefined)adorn(start,options.startAdornment);if(options.endAdornment!==undefined)adorn(end,options.endAdornment);
@@ -112,11 +112,11 @@ function init(el,options={}){
    if(props.required!==undefined)el.required=!!props.required;
    if(props.disabled!==undefined)el.disabled=!!props.disabled;
    if(props.readOnly!==undefined)el.readOnly=!!props.readOnly;
-   if(props.maxLength!==undefined)el.maxLength=props.maxLength==null?-1:Number(props.maxLength);
+   if(props.maxLength!==undefined){maxLengthOverride=props.maxLength==null?null:Number(props.maxLength);el.maxLength=maxLengthOverride??(spec().maxLength??originalMaxLength)}
    if(props.placeholder!==undefined)el.placeholder=String(props.placeholder??"");
    if(props.dir!==undefined){el.dataset.aryaDir=String(props.dir);applyDirection()}
    if(props.digits!==undefined)this.setDigitMode(props.digits);
-   if(props.clearable!==undefined){const current=TYPES[type];const copy={...current,clearable:!!props.clearable};Object.defineProperty(el,"__aryaTextboxClearable",{value:copy.clearable,writable:true,configurable:true});}
+   if(props.clearable!==undefined)el.__aryaTextboxClearable=!!props.clearable;
    if(props.startAdornment!==undefined)adorn(start,props.startAdornment);
    if(props.endAdornment!==undefined)adorn(end,props.endAdornment);
    if(props.hooks!==undefined){for(const key of ["onOpen","onClose","onCommit","onKey"])hooks[key]=typeof props.hooks?.[key]==="function"?props.hooks[key]:null}
@@ -132,7 +132,7 @@ function init(el,options={}){
   off(event,handler){el.removeEventListener(event,handler);return api},
   runHook(name,event){if(!["onOpen","onClose","onCommit","onKey"].includes(name))throw new TypeError("Unknown TextBox hook: "+name);callHook(name,event);return api},
   destroy(){
-   el.removeEventListener("input",onInput);el.removeEventListener("change",onChangeWithHook);el.removeEventListener("blur",onBlur);el.removeEventListener("focus",onFocus);el.removeEventListener("keydown",onKey);clear.removeEventListener("click",onClear);
+   el.removeEventListener("input",onInput);el.removeEventListener("change",onChangeWithHook);el.removeEventListener("blur",blurWithHook);el.removeEventListener("focus",focusWithHook);el.removeEventListener("keydown",onKey);clear.removeEventListener("click",onClear);
    if(host.parentNode)host.parentNode.replaceChild(el,host);message.remove();
    for(const n of [...el.getAttributeNames()])el.removeAttribute(n);
    for(const [n,v] of attrs)el.setAttribute(n,v);

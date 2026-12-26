@@ -20,7 +20,8 @@
 <title>سامانه هوشمند مدیریت پیمانکار آریا</title>
 <link rel="stylesheet" href="/css/arya-app.css?v=1.0.2">
 <!-- وضعیت: اتصال پوسته و منطق کنترل‌های مرکزی آریا؛ تغییر نسخه‌ها باید هماهنگ انجام شود. -->
-<script src="/js/arya-module-loader.js?v=1.0.2"></script>
+<!-- وضعیت: تمام کنترل‌های سفارشی رابط آریا از کتابخانه مستقل ModernControls.Web بارگذاری می‌شوند؛ تغییر بعدی نیازمند تأیید صریح مالک است. -->
+<script src="/js/arya-module-loader.js?v=1.0.3"></script>
 <script src="/js/arya-chart-engine.js?v=1.4.2"></script>
 </head>
 <body>
@@ -164,11 +165,11 @@
     <form id="weightForm"><div class="form-grid">
      <div class="field"><label>تاریخ</label><span class="date-control"><input type="text" id="date-field-1Display" class="date-display" data-date-key="date-field-1" readonly placeholder="انتخاب تاریخ" required><input type="hidden" name="operationDate" data-date-value="date-field-1" data-date-required="true"></span></div>
      <div class="field"><label>ساعت</label><input name="operationTime" type="time" required></div>
-     <div class="field"><label>کد دستگاه</label><select name="deviceCode" id="weightDevice" data-arya-list="devices" required><option value="">انتخاب کد دستگاه</option></select></div>
+     <div class="field"><label>کد دستگاه</label><select name="deviceCode" id="weightDevice" data-mc-list="devices" required><option value="">انتخاب کد دستگاه</option></select></div>
      <div class="field"><label>نوع بار</label><select name="cargoType" id="weightCargoType" required><option value="">انتخاب نوع بار</option></select></div>
      <div class="field"><label id="weightInputLabel">وزن (تن)</label><input name="weight" type="number" min="0" step="0.001" required></div>
      <div class="field"><label>مبدأ</label><input name="origin" maxlength="200" required></div>
-     <div class="field"><label>پله</label><select name="pella" id="weightPella" data-arya-list="pellas" required><option value="">انتخاب پله</option></select></div>
+     <div class="field"><label>پله</label><select name="pella" id="weightPella" data-mc-list="pellas" required><option value="">انتخاب پله</option></select></div>
      <div class="field"><label>مقصد</label><input name="destination" maxlength="200" required></div>
     </div><input type="hidden" name="services" value="1"><input type="hidden" name="baseName" value=""><input type="hidden" name="baseCategoryName" value=""><div class="form-actions"><button class="btn" type="submit" id="saveWeightBtn">ثبت و محاسبه عملیات</button><button class="btn secondary" type="button" onclick="resetWeightForm()">پاک کردن فرم</button><button class="btn ghost" type="button" id="cancelWeightEdit" hidden onclick="resetWeightForm()">انصراف از ویرایش</button></div></form>
    </div>
@@ -182,7 +183,7 @@
    <div class="page-title"><div><h1>ثبت ساعات کارکرد</h1><p>ثبت ساعات موظفی و اضافه‌کاری دستگاه‌ها</p></div><button class="btn" onclick="quickAdd('hours')">＋ ثبت جدید</button></div>
    <div class="panel"><form id="hoursForm"><div class="form-grid">
     <div class="field"><label>تاریخ</label><span class="date-control"><input type="text" id="date-field-2Display" class="date-display" data-date-key="date-field-2" readonly placeholder="انتخاب تاریخ" required><input type="hidden" name="operationDate" data-date-value="date-field-2" data-date-required="true"></span></div>
-    <div class="field"><label>کد دستگاه</label><select name="deviceCode" id="hoursDevice" data-arya-list="devices" required><option value="">انتخاب دستگاه</option></select></div>
+    <div class="field"><label>کد دستگاه</label><select name="deviceCode" id="hoursDevice" data-mc-list="devices" required><option value="">انتخاب دستگاه</option></select></div>
     <div class="field"><label>شروع</label><input name="startTime" type="time" required></div>
     <div class="field"><label>پایان</label><input name="endTime" type="time" required></div>
     <div class="field"><label>توقف (ساعت)</label><input name="breakHours" type="number" min="0" step="0.25" value="0" required></div>
@@ -206,15 +207,15 @@
    <div class="panel" style="margin-bottom:16px"><h3 style="margin:0 0 16px;font-size:14px">ثبت خرید / مصرف سوخت</h3>
     <form id="fuelForm"><div class="form-grid">
      <div class="field"><label>تاریخ</label><span class="date-control"><input type="text" id="fuelDateDisplay" class="date-display" data-date-key="fuelDate" readonly placeholder="انتخاب تاریخ" required><input type="hidden" name="operationDate" data-date-value="fuelDate" data-date-required="true"></span></div>
-     <div class="field"><label>کد دستگاه</label><select name="deviceCode" id="fuelDevice" data-arya-list="devices" required><option value="">انتخاب دستگاه</option></select></div>
-     <div class="field"><label>نوع سوخت</label><select name="fuelType" data-arya-list="fuel-types" required><option>سوخت دولتی از شرکت نفت</option><option>سوخت دولتی از جایگاه خاص</option><option>سوخت آزاد</option></select></div>
+     <div class="field"><label>کد دستگاه</label><select name="deviceCode" id="fuelDevice" data-mc-list="devices" required><option value="">انتخاب دستگاه</option></select></div>
+     <div class="field"><label>نوع سوخت</label><select name="fuelType" data-mc-list="fuel-types" required><option>سوخت دولتی از شرکت نفت</option><option>سوخت دولتی از جایگاه خاص</option><option>سوخت آزاد</option></select></div>
      <div class="field"><label>مصرف (لیتر)</label><input name="consumption" type="number" min="0.001" step="0.001" required></div>
     </div><div class="form-actions"><button class="btn" type="submit" id="saveFuelBtn">ثبت مصرف سوخت</button><button class="btn secondary" type="reset" onclick="resetFuelForm()">پاک کردن فرم</button><button class="btn ghost" type="button" id="cancelFuelEdit" style="display:none" onclick="resetFuelForm()">انصراف از ویرایش</button></div></form>
     <div class="notice" style="margin-top:14px">تمام خریدها ابتدا وارد یک مخزن فیزیکی می‌شوند؛ مصرف دستگاه از موجودی همان نوع سوخت کسر می‌شود.</div>
     <div class="panel" style="margin-top:14px"><h3>تعریف انواع سوخت</h3><form id="fuelTypeForm" class="toolbar"><input name="name" maxlength="100" required placeholder="نام نوع سوخت جدید"><button class="btn" type="submit">افزودن نوع سوخت</button></form><div class="muted" id="fuelTypeList" style="margin-top:8px"></div></div>
     <div class="panel" style="margin-top:16px"><div class="panel-head"><h3>ثبت ورود سوخت به مخزن</h3></div><form id="fuelPurchaseForm"><div class="form-grid">
      <div class="field"><label>تاریخ خرید</label><span class="date-control"><input type="text" id="fuelPurchaseDateDisplay" class="date-display" data-date-key="fuelPurchaseDate" readonly placeholder="انتخاب تاریخ" required><input type="hidden" name="operationDate" data-date-value="fuelPurchaseDate" data-date-required="true"></span></div>
-     <div class="field"><label>نوع سوخت</label><select name="fuelType" data-arya-list="fuel-types" required><option>سوخت دولتی از شرکت نفت</option><option>سوخت دولتی از جایگاه خاص</option><option>سوخت آزاد</option></select></div>
+     <div class="field"><label>نوع سوخت</label><select name="fuelType" data-mc-list="fuel-types" required><option>سوخت دولتی از شرکت نفت</option><option>سوخت دولتی از جایگاه خاص</option><option>سوخت آزاد</option></select></div>
      <div class="field"><label>مقدار ورودی (لیتر)</label><input name="quantity" type="number" min="0.001" step="0.001" required></div>
      <div class="field"><label>قیمت هر لیتر</label><input name="unitPrice" type="number" min="0" step="0.01" value="0" required></div>
      <div class="field"><label>منبع تأمین</label><input name="supplier" maxlength="200" placeholder="شرکت نفت / جایگاه"></div>
@@ -264,7 +265,7 @@
     <div class="field" id="devicePlateField" style="display:none"><label>شماره پلاک (یکتا)</label><input name="licensePlate" id="devicePlate" maxlength="40" placeholder="مثلاً ۱۲ ب ۳۴۵ ایران ۶۷"></div>
     <div class="field"><label>نوع دستگاه</label><select name="type"><option>کامیون</option><option>بیل</option><option>لودر</option><option>سایر</option></select></div>
     <div class="field"><label>نوع کارکرد</label><select name="workRole"><option>بارگیرنده</option><option>بارکننده</option><option>غیره</option></select></div>
-    <div class="field"><label>پیمانکار</label><select name="contractorId" id="deviceContractor" data-arya-list="contractors"><option value="">بدون پیمانکار</option></select></div>
+    <div class="field"><label>پیمانکار</label><select name="contractorId" id="deviceContractor" data-mc-list="contractors"><option value="">بدون پیمانکار</option></select></div>
     <div class="field"><label>مالک دستگاه</label><input name="ownerName" id="deviceOwner" maxlength="200" placeholder="نام شخص یا شرکت مالک"></div>
    </div><div class="notice" style="margin-top:12px">کد دستگاه در هر دو روش باید یکتا باشد. اگر روش پلاک را انتخاب کنید، شماره پلاک نیز در کل سامانه یکتا خواهد بود.</div><div class="form-actions"><button class="btn" type="submit">ثبت دستگاه</button></div></form></div>
    <div class="panel"><div class="panel-head"><h3>فهرست دستگاه‌ها</h3><button class="btn ghost" onclick="loadDevices()">به‌روزرسانی</button></div><div class="table-wrap"><table><thead><tr><th>کد</th><th>شناسه اصلی</th><th>نام / مدل</th><th>نوع</th><th>نوع کارکرد</th><th>پیمانکار</th><th>مالک</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="deviceRows"></tbody></table></div></div>
@@ -289,7 +290,7 @@
    <div class="page-title"><div><h1>مدیریت تعرفه‌ها</h1><p>تعریف نرخ عمومی یا اختصاصی دستگاه با تاریخ اعتبار</p></div><button class="btn" onclick="quickAdd('rates')">＋ افزودن تعرفه</button></div>
    <div class="panel" style="margin-bottom:16px"><form id="rateForm"><div class="form-grid">
     <div class="field"><label>تاریخ شروع اعتبار</label><span class="date-control"><input type="text" id="date-field-3Display" class="date-display" data-date-key="date-field-3" readonly placeholder="انتخاب تاریخ" required><input type="hidden" name="effectiveDate" data-date-value="date-field-3" data-date-required="true"></span></div>
-    <div class="field"><label>دستگاه (خالی = تعرفه عمومی)</label><select name="deviceCode" id="rateDevice" data-arya-list="devices-all"><option value="">تعرفه عمومی</option></select></div>
+    <div class="field"><label>دستگاه (خالی = تعرفه عمومی)</label><select name="deviceCode" id="rateDevice" data-mc-list="devices-all"><option value="">تعرفه عمومی</option></select></div>
     <div class="field"><label>نوع تعرفه</label><select name="rateType"><option>وزنی</option><option>ساعتی</option></select></div>
     <div class="field"><label id="rateAmountLabel">مبلغ هر واحد (ریال)</label><input name="amount" type="number" min="0" step="0.01" required></div>
    </div><div class="form-actions"><button class="btn" type="submit">ثبت تعرفه</button></div></form></div>
@@ -344,7 +345,7 @@
    </div>
    <div class="grid-main">
     <div class="panel"><h3 style="font-size:14px;margin:0 0 8px">خروجی عملیات وزنی</h3><p class="muted" style="font-size:11px">دریافت فایل صفحه‌گسترده از اطلاعات ثبت‌شده در بازه انتخابی</p><button class="btn" onclick="exportXlsx()">دریافت فایل صفحه‌گسترده</button></div>
-    <div class="panel" id="baseMappingPanel" style="grid-column:1/-1"><h3 style="font-size:14px;margin:0 0 8px">تعیین مبنا بر اساس نوع بار و پله</h3><p class="muted" style="font-size:11px">ترکیب نوع بار و پله به یک نام مبنا نگاشت می‌شود.</p><div class="form-grid"><div class="field"><label>نوع بار</label><input id="mapCargo" placeholder="مثلاً کلینکر"></div><div class="field"><label>پله</label><select id="mapPella" data-arya-list="pellas"><option value="">انتخاب پله</option></select></div><div class="field"><label>نام مبنا</label><input id="mapBase" placeholder="نام مبنا"></div><div class="field"><label>دسته‌بندی مبنا</label><select id="mapBaseCategory" data-arya-list="base-categories-id"><option value="">انتخاب دسته‌بندی</option></select></div></div><div class="form-actions"><button class="btn" onclick="saveBaseMapping()">ثبت / به‌روزرسانی نگاشت</button></div><div class="field" style="max-width:520px;margin:12px 0"><label>مدیریت نگاشت‌های ثبت‌شده</label><select id="baseMappingPicker" data-arya-list="base-mappings"><option value="">انتخاب نگاشت</option></select></div><div class="table-wrap"><table><thead><tr><th>نوع بار</th><th>پله</th><th>نام مبنا</th><th>دسته‌بندی</th><th>عملیات</th></tr></thead><tbody id="baseMappingRows"></tbody></table></div></div>
+    <div class="panel" id="baseMappingPanel" style="grid-column:1/-1"><h3 style="font-size:14px;margin:0 0 8px">تعیین مبنا بر اساس نوع بار و پله</h3><p class="muted" style="font-size:11px">ترکیب نوع بار و پله به یک نام مبنا نگاشت می‌شود.</p><div class="form-grid"><div class="field"><label>نوع بار</label><input id="mapCargo" placeholder="مثلاً کلینکر"></div><div class="field"><label>پله</label><select id="mapPella" data-mc-list="pellas"><option value="">انتخاب پله</option></select></div><div class="field"><label>نام مبنا</label><input id="mapBase" placeholder="نام مبنا"></div><div class="field"><label>دسته‌بندی مبنا</label><select id="mapBaseCategory" data-mc-list="base-categories-id"><option value="">انتخاب دسته‌بندی</option></select></div></div><div class="form-actions"><button class="btn" onclick="saveBaseMapping()">ثبت / به‌روزرسانی نگاشت</button></div><div class="field" style="max-width:520px;margin:12px 0"><label>مدیریت نگاشت‌های ثبت‌شده</label><select id="baseMappingPicker" data-mc-list="base-mappings"><option value="">انتخاب نگاشت</option></select></div><div class="table-wrap"><table><thead><tr><th>نوع بار</th><th>پله</th><th>نام مبنا</th><th>دسته‌بندی</th><th>عملیات</th></tr></thead><tbody id="baseMappingRows"></tbody></table></div></div>
      <div class="panel" id="scaleImportPanel" style="grid-column:1/-1"><div class="panel-head"><div><h3 style="font-size:14px;margin:0 0 6px">ورود و بازسازی اطلاعات باسکول</h3><small class="muted">۵ ستون اول اجباری هستند؛ پله و بارگیری برای هر ردیف قابل انتخاب و ویرایش‌اند.</small></div><button class="btn secondary" onclick="downloadTemplate()">دریافت قالب صفحه‌گسترده</button></div><div class="toolbar"><input id="xlsxFile" type="file" accept=".xlsx"><button class="btn" onclick="previewScaleXlsx()">بارگذاری و نمایش اطلاعات</button></div><div id="scalePreviewArea" style="margin-top:16px"></div></div>
    </div>
   </section>

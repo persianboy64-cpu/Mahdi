@@ -54,21 +54,13 @@ try {
   }, { source: moduleLoader, manifest: moduleManifest });
   assert.equal(loaderResult.error, undefined, 'Central module loader must run without error.');
   assert.deepEqual(loaderResult.writes, [
-    '<link rel="stylesheet" href="' + moduleManifest.modules.modernControls.coreStylesheet + '">',
-    '<link rel="stylesheet" href="' + moduleManifest.modules.modernControls.extendedStylesheet + '">',
+    '<link rel="stylesheet" href="' + moduleManifest.modules.modernControls.textStylesheet + '">',
     '<link rel="stylesheet" href="' + moduleManifest.modules.modernControls.stylesheet + '">',
-    '<script src="' + moduleManifest.modules.modernControls.coreScript + '" defer></script>',
-    '<script src="' + moduleManifest.modules.modernControls.textScript + '" defer></script>',
-    '<script src="' + moduleManifest.modules.modernControls.comboScript + '" defer></script>',
-    '<script src="' + moduleManifest.modules.modernControls.listScript + '" defer></script>',
-    '<script src="' + moduleManifest.modules.modernControls.dateScript + '" defer></script>',
-    '<script src="' + moduleManifest.modules.modernControls.timeScript + '" defer></script>',
-    '<script src="' + moduleManifest.modules.modernControls.buttonScript + '" defer></script>',
-    '<script src="' + moduleManifest.modules.modernControls.checkboxScript + '" defer></script>',
-    '<script src="' + moduleManifest.modules.modernControls.radioScript + '" defer></script>',
-    '<script src="' + moduleManifest.modules.modernControls.fileScript + '" defer></script>',
-    '<script src="' + moduleManifest.modules.modernControls.script + '" defer></script>'
-  ], 'Loader injects assets in dependency order.');
+    '<link rel="stylesheet" href="' + moduleManifest.modules.modernControls.themeStylesheet + '">',
+    '<script src="' + moduleManifest.modules.modernControls.script + '" defer></script>',
+    '<script src="' + moduleManifest.modules.modernControls.compatScript + '" defer></script>',
+    '<script src="' + moduleManifest.modules.modernControls.textScript + '" defer></script>'
+  ], 'Loader injects only the standalone library, its Arya adapter and the TextBox extension in dependency order.');
   await loaderPage.close();
 
   const page = await browser.newPage();

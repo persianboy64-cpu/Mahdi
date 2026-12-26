@@ -41,11 +41,13 @@ jobs:
             if curl --fail --silent "$IRP_BASE_URL/health/ready" >/dev/null \
               && curl --fail --silent "$IRP_BASE_URL/index.html" | grep -q 'settings-card-copy' \
               && curl --fail --silent "$IRP_BASE_URL/api/operations/fuel" >/dev/null \
-              && curl --fail --silent "$IRP_BASE_URL/modules/manifest.json?v=1.0.22" | grep -Fq 'button.js?v=1.0.1' \
+              && curl --fail --silent "$IRP_BASE_URL/modules/manifest.json?v=1.0.23" | grep -Fq 'button.js?v=1.0.1' \
               && curl --fail --silent "$IRP_BASE_URL/css/modern-controls-v2.css?v=2.0.15" | grep -Fq ':where(button.arya-modern-button)' \
               && curl --fail --silent "$IRP_BASE_URL/css/modern-controls-v2.css?v=2.0.15" | grep -Fq 'appearance:none;-webkit-appearance:none' \
               && curl --fail --silent "$IRP_BASE_URL/controls/button.js?v=1.0.1" | grep -Fq 'button-preserved' \
-              && curl --fail --silent "$IRP_BASE_URL/controls/controls-extended.css?v=1.0.0" | grep -Fq '.arya-date-popup'; then
+              && curl --fail --silent "$IRP_BASE_URL/controls/controls-extended.css?v=1.0.0" | grep -Fq '.arya-date-popup' \\
+              && curl --fail --silent "$IRP_BASE_URL/lib/modern-controls/modern-controls.js?v=2.3.4" | grep -Fq 'window.ModernControls=' \\
+              && curl --fail --silent "$IRP_BASE_URL/lib/modern-controls/modern-controls.css?v=2.3.4" | grep -Fq '.mc-modern-combo'; then
               echo "Preview API, database and latest web build are ready."
               break
             fi
@@ -67,7 +69,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Validate modern controls and shared chart engine
         run: |
-          node --check IRP-V1/src/IRP.Api/wwwroot/js/modern-controls-v2.js
+          node --check IRP-V1/src/IRP.Api/wwwroot/lib/modern-controls/modern-controls.js\n          node --check IRP-V1/src/IRP.Api/wwwroot/js/arya-modern-controls-compat.js\n          node --check IRP-V1/src/IRP.Api/wwwroot/js/modern-controls-v2.js
           node --check IRP-V1/src/IRP.Api/wwwroot/js/arya-module-loader.js
           node --check IRP-V1/src/IRP.Api/wwwroot/js/arya-chart-engine.js
           node IRP-V1/scripts/validate-web.js IRP-V1/src/IRP.Api/wwwroot/index.html

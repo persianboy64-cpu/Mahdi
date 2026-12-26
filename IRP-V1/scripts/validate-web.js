@@ -11,8 +11,8 @@ assert.ok(scripts.length > 0, 'No script elements found in index.html.');
 
 const readAsset = name => fs.readFileSync(htmlPath.replace('index.html', name), 'utf8');
 const moduleManifest = JSON.parse(readAsset('modules/manifest.json'));
-assert.equal(moduleManifest.version, '1.0.22', 'Central module manifest cache version must match the loader query.');
-assert.ok(readAsset('js/arya-module-loader.js').includes('/modules/manifest.json?v=1.0.22'), 'Module loader must fetch the current manifest without stale cache reuse.');
+assert.equal(moduleManifest.version, '1.0.23', 'Central module manifest cache version must match the loader query.');
+assert.ok(readAsset('js/arya-module-loader.js').includes('/modules/manifest.json?v=1.0.23'), 'Module loader must fetch the current manifest without stale cache reuse.');
 const moduleLoaderCode = readAsset('js/arya-module-loader.js');
 new Function(moduleLoaderCode);
 assert.ok(moduleLoaderCode.includes('XMLHttpRequest') && moduleLoaderCode.includes('document.write'), 'Central module loader must load shared assets from the manifest.');
@@ -78,9 +78,18 @@ const apiModuleCode = apiModulePaths.map(path => fs.readFileSync(htmlPath.replac
 const apiCode = fs.readFileSync(apiPath, 'utf8') + '\n' + apiModuleCode;
 assert.ok(html.includes('/js/arya-module-loader.js'), 'The application must load the central module loader.');
 assert.doesNotMatch(html, /modern-controls-v2\.(?:js|css)\?v=/, 'The application must not hardcode Modern Controls 2 asset versions.');
-assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.0.14'), 'The central manifest must define the current Modern Controls 2 script version.');
+assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.3.4'), 'The central manifest must define the current Modern Controls 2 script version.');
 assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.0'), 'List manager must be loaded as an independent module after Modern Controls 2.');
-assert.ok(moduleManifest.modules.modernControls.stylesheet.includes('v=2.0.15'), 'The central manifest must define the current Modern Controls 2 stylesheet version.');
+assert.ok(moduleManifest.modules.modernControls.stylesheet.includes('v=2.3.4'), 'The central manifest must define the current Modern Controls 2 stylesheet version.');
+const standaloneControlsJs = readAsset('lib/modern-controls/modern-controls.js');
+const standaloneControlsCss = readAsset('lib/modern-controls/modern-controls.css');
+const controlsCompat = readAsset('js/arya-modern-controls-compat.js');
+const controlsTheme = readAsset('css/arya-modern-controls-theme.css');
+assert.ok(standaloneControlsJs.includes('window.ModernControls=') && standaloneControlsCss.includes('.mc-modern-combo'), 'The application must use the standalone ModernControls library bundle and stylesheet.');
+assert.ok(controlsCompat.includes('window.AryaModernControls=Controls') && controlsCompat.includes('window.AryaControlsCore'), 'Arya compatibility APIs must delegate to the standalone library.');
+assert.ok(controlsTheme.includes('--mc-control-bg:var(--arya-control-bg'), 'The standalone controls must inherit Arya theme tokens.');
+assert.ok(moduleManifest.precache.includes(moduleManifest.modules.modernControls.script) && moduleManifest.precache.includes(moduleManifest.modules.modernControls.stylesheet) && moduleManifest.precache.includes(moduleManifest.modules.modernControls.compatScript) && moduleManifest.precache.includes(moduleManifest.modules.modernControls.themeStylesheet), 'Standalone library assets must be precached for offline use.');
+
 assert.ok(moduleManifest.modules.modernControls.extendedStylesheet.includes('controls-extended.css?v=1.0.0'), 'The central manifest must load the extended stylesheet containing the DatePicker and additional control skins.');
 assert.ok(moduleManifest.modules.modernControls.coreStylesheet.includes('v=1.0.5'), 'The shared control token stylesheet must use the refreshed version.');
 assert.ok(moduleManifest.modules.modernControls.dateScript.includes('v=1.0.4'), 'The central manifest must define the current DatePicker script version.');

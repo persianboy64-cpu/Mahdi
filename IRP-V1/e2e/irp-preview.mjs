@@ -128,16 +128,16 @@ async function selectDropdown(selector, value) {
       document.querySelector(selector)?.value === String(value), { selector, value: String(value) });
     return;
   }
-  const comboSearch = wrap.locator('.arya-combo-input');
+  const comboSearch = wrap.locator('.mc-combo-input');
   if (await comboSearch.count()) {
     const label = await select.locator('option').evaluateAll((options, selectedValue) =>
       options.find(option => option.value === String(selectedValue))?.textContent?.trim() || '', String(value));
     if (!label) throw new Error('ComboBox option not found for value: ' + value);
     await comboSearch.click();
-    const popup = wrap.locator('.arya-combo-popup');
+    const popup = wrap.locator('.mc-combo-popup');
     await popup.waitFor({ state: 'visible', timeout: 5000 });
     await comboSearch.fill(label);
-    const option = popup.locator('.arya-combo-option').filter({ hasText: label }).first();
+    const option = popup.locator('.mc-combo-option').filter({ hasText: label }).first();
     await option.waitFor({ state: 'visible', timeout: 5000 });
     await option.click();
     await page.waitForFunction(({ selector, value }) =>
@@ -922,7 +922,7 @@ try {
   await check('Custom ComboBox manager performs real add, edit and deactivate operations without mutating search options', async () => {
     await go('weight');
     const nativeSelect = page.locator('#weightPella');
-    const combo = nativeSelect.locator('xpath=..').locator('.arya-combo-input');
+    const combo = nativeSelect.locator('xpath=..').locator('.mc-combo-input');
     await combo.click();
     await combo.fill(managedPellaName);
     const createResponse = page.waitForResponse(r => r.url().includes('/api/pellas') && r.request().method() === 'POST');
@@ -930,7 +930,7 @@ try {
     assert.equal((await createResponse).status(), 201, 'ComboBox add must create a pella through the API');
     await page.waitForFunction(name => [...document.querySelectorAll('#weightPella option')].some(x => x.textContent === name), managedPellaName);
     await combo.fill(pellaEdited);
-    await page.locator('.arya-combo-popup .arya-combo-option').filter({ hasText: pellaEdited }).first().click();
+    await page.locator('.mc-combo-popup .mc-combo-option').filter({ hasText: pellaEdited }).first().click();
     const selectedBeforeSearch = await nativeSelect.inputValue();
     const optionCountBeforeSearch = await nativeSelect.locator('option').count();
     await combo.fill(managedPellaName);
@@ -956,9 +956,9 @@ try {
     assert.equal(await listboxHost.locator('.arya-listbox-row').count(), 1, 'ListBox search must filter only the rendered rows');
     await page.evaluate(() => document.querySelector('#aryaE2EListbox')?.parentElement.remove());
     await combo.click();
-    await page.locator('.arya-combo-popup .arya-combo-option').filter({ hasText: managedPellaName }).waitFor({ state: 'visible' });
-    const managedRow = page.locator('.arya-combo-popup .arya-combo-row').filter({ hasText: managedPellaName });
-    await managedRow.locator('.arya-combo-option').hover();
+    await page.locator('.mc-combo-popup .mc-combo-option').filter({ hasText: managedPellaName }).waitFor({ state: 'visible' });
+    const managedRow = page.locator('.mc-combo-popup .mc-combo-row').filter({ hasText: managedPellaName });
+    await managedRow.locator('.mc-combo-option').hover();
     await managedRow.locator('.arya-list-edit').waitFor({state:'visible'});
     const dialogThemeTokens = {'--arya-control-bg':'rgb(17, 24, 39)','--arya-control-ink':'rgb(248, 250, 252)','--arya-control-border':'rgb(100, 116, 139)','--arya-control-soft':'rgb(30, 41, 59)','--arya-control-muted':'rgb(203, 213, 225)','--arya-control-accent':'rgb(96, 165, 250)','--arya-control-on-accent':'rgb(15, 23, 42)','--arya-control-error':'rgb(248, 113, 113)'};
     await page.locator('#weightPella').locator('xpath=..').evaluate((host,tokens)=>Object.entries(tokens).forEach(([name,value])=>host.style.setProperty(name,value)),dialogThemeTokens);
@@ -984,8 +984,8 @@ try {
     console.log('MANAGED_PELLA_EDIT_DIAGNOSTICS ' + JSON.stringify(editDiagnostics));
     assert.equal((await editResponse).status(), 200, 'ComboBox edit must update the pella through the API');
     await combo.fill(managedPellaEdited);
-    await page.locator('.arya-combo-popup .arya-combo-option').filter({ hasText: managedPellaEdited }).waitFor({ state: 'visible' });
-    const editedRow = page.locator('.arya-combo-popup .arya-combo-row').filter({ hasText: managedPellaEdited });
+    await page.locator('.mc-combo-popup .mc-combo-option').filter({ hasText: managedPellaEdited }).waitFor({ state: 'visible' });
+    const editedRow = page.locator('.mc-combo-popup .mc-combo-row').filter({ hasText: managedPellaEdited });
     await editedRow.hover();
     await editedRow.locator('.arya-list-delete').click();
     await page.locator('#aryaCustomDialog').waitFor({ state: 'visible' });

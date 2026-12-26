@@ -85,29 +85,51 @@ modules.date=function(context){
  function monthMove(anchor,delta){const p=jalaliFromIso(anchor);if(!p)return anchor;let y=p.year,m=p.month+delta;if(m<1){m=12;y--}else if(m>12){m=1;y++}return monthStart(y,m)||anchor}
  function makeButton(text,className,label){return Core.createActionButton({text,className,label,role:"date-popup"})}
  function enhanceDate(input){
-  if(instances.has(input)||input.hasAttribute(mark))return;
+  const inputEnhanced=input.getAttribute(mark)==="input";
+  if(instances.has(input)||(input.hasAttribute(mark)&&!inputEnhanced))return;
   const usesDateBehavior=input.dataset.mcInputKind==="date"||!input.dataset.mcInputKind;
-  input=Core.createTextBoxInput({input,type:"text",inputMode:usesDateBehavior?"numeric":null,autocomplete:usesDateBehavior?"off":null,placeholder:input.getAttribute("placeholder")||(usesDateBehavior?"۱۴۰۵/۰۱/۰۱":null)});input.setAttribute(mark,"date");if(usesDateBehavior)input.maxLength=10;
-  const originalParent=input.parentElement,existingExternalButton=originalParent?.querySelector(".date-open-btn");let host=input.closest(".date-control");if(!host){host=document.createElement("span");host.className="date-control";input.parentNode.insertBefore(host,input);host.appendChild(input);if(existingExternalButton)host.appendChild(existingExternalButton)}host.classList.add("mc-modern-date");
-  const message=attachMessage(host),clear=createClearButton("خالی کردن تاریخ","inline");
-  const field=document.createElement("div");field.className="mc-control-entry mc-modern-field";
-  const externalButton=host.querySelector(".date-open-btn");if(externalButton)Core.applyActionContract(externalButton,"popup-trigger");
   const actionKind=String(input.dataset.mcActionButtonKind||(input.dataset.mcInputKind?"none":"date-picker")).toLowerCase();
   const showActionButton=input.dataset.mcShowActionButton==null?!input.dataset.mcInputKind:input.dataset.mcShowActionButton==="true";
-  const ownButton=externalButton?null:actionKind==="date-picker"?makeButton("▦","mc-date-trigger","باز کردن تقویم شمسی"):
-   actionKind==="add"?Core.createActionButton({text:"+",className:"mc-date-trigger",title:"افزودن",label:"افزودن",role:"add"}):
-   actionKind!=="none"?Core.createActionButton({text:"⋯",className:"mc-date-trigger",title:"عملیات",label:"عملیات",role:actionKind}):null;
-  if(ownButton)Core.applyActionContract(ownButton,actionKind==="date-picker"?"popup-trigger":actionKind);
-  const dateTrigger=externalButton||ownButton;
+  const showClearButton=input.dataset.mcShowClearButton!=="false";
+  let host,field,message,clear,externalButton,ownButton,dateTrigger;
+  if(inputEnhanced){
+   host=input.closest(".mc-modern-input")||input.parentElement;
+   field=input.closest(".mc-control-entry")||host?.querySelector(".mc-control-entry");
+   if(!host||!field)return;
+   message=host.nextElementSibling?.classList.contains("mc-field-message")?host.nextElementSibling:attachMessage(host);
+   clear=showClearButton?field.querySelector(".mc-clear"):null;
+   externalButton=field.querySelector(".date-open-btn");
+   ownButton=field.querySelector(".mc-input-action");
+   dateTrigger=externalButton||ownButton;
+   host.classList.add("mc-modern-date");
+  }else{
+   input=Core.createTextBoxInput({input,type:"text",inputMode:usesDateBehavior?"numeric":null,autocomplete:usesDateBehavior?"off":null,placeholder:input.getAttribute("placeholder")||(usesDateBehavior?"۱۴۰۵/۰۱/۰۱":null)});
+   input.setAttribute(mark,"date");if(usesDateBehavior)input.maxLength=10;
+   const originalParent=input.parentElement,existingExternalButton=originalParent?.querySelector(".date-open-btn");
+   host=input.closest(".date-control");
+   if(!host){host=document.createElement("span");host.className="date-control";input.parentNode.insertBefore(host,input);host.appendChild(input);if(existingExternalButton)host.appendChild(existingExternalButton)}
+   host.classList.add("mc-modern-date");
+   message=attachMessage(host);
+   clear=showClearButton?createClearButton("خالی کردن تاریخ","inline"):null;
+   field=document.createElement("div");field.className="mc-control-entry mc-modern-field";
+   externalButton=host.querySelector(".date-open-btn");
+   if(externalButton)Core.applyActionContract(externalButton,"popup-trigger");
+   ownButton=externalButton?null:actionKind==="date-picker"?makeButton("▦","mc-date-trigger","باز کردن تقویم شمسی"):
+    actionKind==="add"?Core.createActionButton({text:"+",className:"mc-date-trigger",title:"افزودن",label:"افزودن",role:"add"}):
+    actionKind!=="none"?Core.createActionButton({text:"⋯",className:"mc-date-trigger",title:"عملیات",label:"عملیات",role:actionKind}):null;
+   if(ownButton)Core.applyActionContract(ownButton,actionKind==="date-picker"?"popup-trigger":actionKind);
+   dateTrigger=externalButton||ownButton;
+   Core.createTextBoxField({field,input,action:dateTrigger,clear,kind:"date"});host.appendChild(field);
+  }
   if(dateTrigger){dateTrigger.disabled=input.disabled||input.readOnly;dateTrigger.hidden=!showActionButton;}
-  Core.createTextBoxField({field,input,action:dateTrigger,clear,kind:"date"});host.appendChild(field);
+  const syncAction=()=>{if(dateTrigger){dateTrigger.disabled=input.disabled||input.readOnly;dateTrigger.hidden=!showActionButton}};
   let popup=null,anchorIso=null,popupController=null;
   const hidden=()=>findHidden(input);
   const selectedIso=()=>adapter().parse(input.value)||hidden()?.value||null;
-  const syncClear=()=>{Core.syncFieldState(field,{disabled:input.disabled,invalid:host.classList.contains("mc-invalid"),readonly:input.readOnly,value:!!input.value});clear.hidden=input.dataset.mcShowClearButton==="false"||!input.value||input.disabled;clear.disabled=input.disabled||input.readOnly;[ownButton,externalButton].filter(Boolean).forEach(button=>{button.disabled=input.disabled||input.readOnly;button.hidden=!showActionButton})};
+  const syncClear=()=>{Core.syncFieldState(field,{disabled:input.disabled,invalid:host.classList.contains("mc-invalid"),readonly:input.readOnly,value:!!input.value});if(clear){clear.hidden=!showClearButton||!input.value||input.disabled;clear.disabled=input.disabled||input.readOnly}syncAction()};
   let validationRequested=false;
   const validate=(force=false)=>{
-   if(!usesDateBehavior){input.setCustomValidity("");input.setAttribute("aria-invalid","false");host.classList.remove("mc-invalid");message.textContent="";return true;}
+   if(!usesDateBehavior)return true;
    if(force)validationRequested=true;
    if(!validationRequested){input.setCustomValidity("");input.setAttribute("aria-invalid","false");host.classList.remove("mc-invalid");message.textContent="";return true;}
    const value=String(input.value||"").trim(),a=adapter();let valid=!value||!!a.parse(value);
@@ -156,7 +178,7 @@ modules.date=function(context){
    input.value=showDigits(iso?a.format(iso):"",input);input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();close();input.value=showDigits(input.value,input);
   };
   const clearValue=()=>{validationRequested=true;const h=hidden();if(h&&h.value){h.value="";dispatch(h,"change")}input.value="";input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();input.focus()};
-  clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",clearValue);
+  if(clear&&!inputEnhanced){clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",clearValue);}
   const preventPickerFocus=e=>e.preventDefault();[ownButton,externalButton].filter(Boolean).forEach(button=>["pointerdown","mousedown"].forEach(type=>button.addEventListener(type,preventPickerFocus,{passive:false})));[ownButton,externalButton].filter(Boolean).forEach(button=>button.addEventListener("click",()=>{if(actionKind==="date-picker")open();else input.dispatchEvent(new CustomEvent("mc:action-button",{bubbles:true,detail:{kind:actionKind,input}}))}));
   input.addEventListener("input",()=>{if(usesDateBehavior){validationRequested=true;if(input.getAttribute("aria-invalid")==="true")validate()}syncClear()});
   input.addEventListener("change",()=>{if(usesDateBehavior){commit();input.value=showDigits(input.value,input)}});input.addEventListener("blur",()=>{if(usesDateBehavior){commit();input.value=showDigits(input.value,input)}});input.addEventListener("focus",()=>{if(usesDateBehavior)input.value=latin(input.value)});

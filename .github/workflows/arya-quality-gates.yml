@@ -4,7 +4,6 @@ on:
   push:
     branches: ["database-postgresql-unification", "feat/arya-controls"]
   pull_request:
-    branches: ["main", "database-postgresql-unification", "feat/arya-controls"]
   workflow_dispatch:
 permissions:
   contents: read

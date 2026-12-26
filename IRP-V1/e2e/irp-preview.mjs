@@ -871,17 +871,17 @@ try {
         document.documentElement.dataset.theme=mode;
         const style=getComputedStyle(button),probe=document.createElement('span');probe.style.backgroundColor='var(--arya-control-bg)';probe.style.color='var(--arya-control-ink)';probe.style.borderColor='var(--arya-control-border)';document.body.appendChild(probe);const tokens=getComputedStyle(probe);const result={mode,bg:style.backgroundColor,ink:style.color,border:style.borderColor,radius:style.borderRadius,tokenBg:tokens.backgroundColor,tokenInk:tokens.color,tokenBorder:tokens.borderColor};probe.remove();return result;
       });
-      const appButton=document.querySelector('button.btn');let appButtonStable=true;
+      const appButton=document.querySelector('button.btn');let appButtonStable=true,appButtonDiffs=[];
       if(appButton){
         const clone=appButton.cloneNode(true);clone.classList.remove('arya-modern-button');clone.removeAttribute('data-arya-modern');clone.removeAttribute('data-arya-internal');clone.style.font='inherit';clone.style.transition='background-color .15s, border-color .15s, box-shadow .15s';clone.style.position='absolute';clone.style.visibility='hidden';document.body.appendChild(clone);
         const keys=['backgroundColor','color','borderColor','borderWidth','borderStyle','borderRadius','padding','height','fontSize','fontFamily','fontWeight','lineHeight','boxShadow','cursor'];
-        const a=getComputedStyle(appButton),b=getComputedStyle(clone);appButtonStable=keys.every(key=>a[key]===b[key]);clone.remove();
+        const a=getComputedStyle(appButton),b=getComputedStyle(clone);const appButtonDiffs=keys.filter(key=>a[key]!==b[key]).map(key=>({key,app:a[key],baseline:b[key]}));appButtonStable=appButtonDiffs.length===0;clone.remove();
       }
       button.disabled=true;const disabled={opacity:getComputedStyle(button).opacity,cursor:getComputedStyle(button).cursor};
       const matchingRules=[];
       const inspectRules=(rules,href)=>{for(const rule of rules){if(rule.selectorText){try{if(button.matches(rule.selectorText)&&rule.style?.cssText)matchingRules.push({href,selector:rule.selectorText,css:rule.style.cssText})}catch{}}else if(rule.cssRules)inspectRules(rule.cssRules,href)}};
       for(const sheet of document.styleSheets){try{inspectRules(sheet.cssRules,sheet.href||'inline')}catch{}}
-      host.remove();return {modes,appButtonStable,disabled,probeClass:button.className,probeMarker:button.getAttribute('data-arya-modern'),stylesheets:[...document.styleSheets].map(sheet=>({href:sheet.href,media:sheet.media?.mediaText,disabled:sheet.disabled})),matchingRules};
+      host.remove();return {modes,appButtonStable,appButtonDiffs,disabled,probeClass:button.className,probeMarker:button.getAttribute('data-arya-modern'),stylesheets:[...document.styleSheets].map(sheet=>({href:sheet.href,media:sheet.media?.mediaText,disabled:sheet.disabled})),matchingRules};
     });
     for(const mode of result.modes){
       assert.equal(mode.bg,mode.tokenBg,mode.mode+' button background must use --arya-control-bg; probe='+JSON.stringify(result));

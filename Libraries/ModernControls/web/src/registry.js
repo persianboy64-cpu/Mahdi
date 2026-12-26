@@ -35,13 +35,15 @@ function registerControl(name,selector,enhance){
 let configuredListProvider=null,configuredDateAdapter=window.ModernDateAdapter||null;
 const controlContext={mark,dispatch,Core,createClearButton,attachMessage,latinDigits,normalizeControlText,scoreControlOption,getListProvider:()=>configuredListProvider,getDateAdapter:()=>configuredDateAdapter};
 const modules=window.ModernControlModules||{};
-for(const name of ["combo","listbox","date","time"])if(typeof modules[name]!=="function")throw new Error("ماژول مستقل کنترل "+name+" بارگذاری نشده است.");
+for(const name of ["combo","listbox","date","time","input"])if(typeof modules[name]!=="function")throw new Error("ماژول مستقل کنترل "+name+" بارگذاری نشده است.");
 registerControl("combo",'select:not([multiple]):not([data-mc-listbox]):not([data-mc-modern]):not([data-mc-internal])',modules.combo(controlContext));
 registerControl("listbox",'select[multiple]:not([data-mc-modern]):not([data-mc-internal]),select[data-mc-listbox]:not([data-mc-modern]):not([data-mc-internal])',modules.listbox(controlContext));
 /* وضعیت: کنترل زمان مرکزی؛ ستون‌های ساعت/دقیقه/ثانیه از چپ به راست، با برچسب فارسی و حفظ ثانیه‌ها. تغییر بعدی نیازمند تأیید مالک پروژه است.
    تاریخ از موتور تقویم تنظیمات فعلی مدرن استفاده می‌کند؛ ساعت از کنترل ساعت مشترک همین ماژول. */
-registerControl("date",".date-display:not([data-mc-modern]):not([data-mc-internal])",modules.date(controlContext));
-registerControl("time","input[type=time]:not([data-mc-modern]):not([data-mc-internal])",modules.time(controlContext));
+registerControl("date",'.date-display:not([data-mc-modern]):not([data-mc-internal]),input[data-mc-input-kind="date"]:not([data-mc-modern]):not([data-mc-internal]),input[data-mc-action-button-kind="date-picker"]:not([data-mc-modern]):not([data-mc-internal])',modules.date(controlContext));
+registerControl("time",'input[type=time]:not([data-mc-modern]):not([data-mc-internal]),input[data-mc-input-kind="time"]:not([data-mc-modern]):not([data-mc-internal]),input[data-mc-action-button-kind="time-picker"]:not([data-mc-modern]):not([data-mc-internal])',modules.time(controlContext));
+/* وضعیت: TextBox عمومی با InputKind مستقل از دکمه عملیاتی؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+registerControl("input",'input[data-mc-input-kind]:not([data-mc-input-kind="date"]):not([data-mc-input-kind="time"]):not([data-mc-modern]):not([data-mc-internal]),textarea[data-mc-input-kind]:not([data-mc-modern]):not([data-mc-internal])',modules.input(controlContext));
 
 /* وضعیت: ثبت کنترل‌های Button، Checkbox، Radio و File از ماژول‌های مستقل؛ رفتار موجود بدون تغییر حفظ شده است. */
 for(const name of ["button","checkbox","radio","file"])if(typeof modules[name]!=="function")throw new Error("ماژول مستقل کنترل "+name+" بارگذاری نشده است.");

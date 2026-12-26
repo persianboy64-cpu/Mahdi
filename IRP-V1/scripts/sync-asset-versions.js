@@ -17,13 +17,21 @@ let worker = fs.readFileSync(workerPath, 'utf8');
 let loader = fs.readFileSync(loaderPath, 'utf8');
 for (const [asset, version] of Object.entries(config.assets)) {
   if (!asset.startsWith('/') || !/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Invalid asset version entry: ' + asset);
-  const escaped = asset.replaceAll('.', '\\.').replaceAll('/', '\\/');
-  const pattern = new RegExp(escaped + '(?:\\?v=[^"\\s]+)?', 'g');
+  const escaped = asset.replace(/[.*+?^\${}()|[\]\\]/g, '\\$&');
+  // Match only the URL token; preserve its surrounding quote and array delimiter.
+  const pattern = new RegExp(escaped + '(?:\\?v=[^"\'\\s,]+)?', 'g');
   const replacement = asset + '?v=' + version;
   if (!html.includes(asset) && !worker.includes(asset)) throw new Error('Configured asset is not referenced by index.html or sw.js: ' + asset);
   html = html.replace(pattern, replacement);
-  worker = worker.replace(pattern, replacement);
 }
+const shellPaths = [
+  '/', '/index.html', '/manifest.webmanifest', '/icons/arya-192.svg', '/icons/arya-512.svg',
+  '/chart-builder.html', '/fonts/vazirmatn.css', '/fonts/sahel.css', '/fonts/shabnam.css',
+  '/fonts/samim.css', '/fonts/gandom.css',
+  ...Object.entries(config.assets).map(([asset, version]) => asset + '?v=' + version),
+  '/modules/manifest.json'
+];
+worker = worker.replace(/const APP_SHELL = \[[\s\S]*?\];/, 'const APP_SHELL = ' + JSON.stringify(shellPaths, null, 2) + ';');
 const cacheName = 'arya-shell-v' + config.shellCacheVersion;
 worker = worker.replace(/const CACHE_NAME = 'arya-shell-v[0-9]+';/, "const CACHE_NAME = '" + cacheName + "';");
 if (!worker.includes("const CACHE_NAME = '" + cacheName + "';")) throw new Error('Could not update Service Worker cache name.');

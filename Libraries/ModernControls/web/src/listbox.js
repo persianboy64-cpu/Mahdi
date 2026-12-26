@@ -6,8 +6,7 @@ function enhanceListBox(sel){
  const multi=sel.multiple;
  const host=document.createElement("div");host.className="mc-modern-listbox";host.dataset.mcV2List="1";
  sel.parentNode.insertBefore(host,sel);host.appendChild(sel);sel.tabIndex=-1;
- const search=document.createElement("input");search.type="text";search.inputMode="search";search.className="mc-listbox-search mc-v2-combo-input";
- search.placeholder="مورد جدید یا جستجو";search.setAttribute("aria-label","جستجو در فهرست");search.setAttribute("data-mc-internal","true");
+ const search=Core.createTextBoxInput({type:"text",inputMode:"search",className:"mc-listbox-search mc-v2-combo-input",placeholder:"مورد جدید یا جستجو",internal:true});search.setAttribute("aria-label","جستجو در فهرست");
  const entry=document.createElement("div");entry.className="mc-control-entry mc-v2-combo-field";
  const add=Core.createActionButton({text:"+",className:"mc-control-add",title:"افزودن",label:"افزودن مورد",role:"add"});
  const clear=createClearButton("خالی کردن جستجو و انتخاب‌ها");

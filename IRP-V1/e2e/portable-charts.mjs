@@ -33,6 +33,7 @@ try{
   };
   for(const mode of ['light','dark','contrast']){
     await page.evaluate(value=>{document.documentElement.dataset.theme=value;},mode);
+    await page.mouse.move(0,0);
     await page.waitForFunction(()=>{
       const host=document.querySelector('#theme-chart'),svg=host?.querySelector('svg');
       if(!svg)return false;

@@ -3,7 +3,7 @@
 "use strict";
 const modules=window.ModernControlModules=window.ModernControlModules||{};
 modules.date=function(context){
- const {mark,dispatch,createClearButton,attachMessage,formatDigits}=context;
+ const {mark,dispatch,Core,createClearButton,attachMessage,formatDigits}=context;
  const instances=new WeakMap();
  const showDigits=(value,input)=>formatDigits?formatDigits(value,input?.dataset.mcDigitMode||"en"):value;
  const months=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
@@ -85,13 +85,13 @@ modules.date=function(context){
  function enhanceDate(input){
   if(instances.has(input)||input.hasAttribute(mark))return;
   input.setAttribute(mark,"date");input.setAttribute("autocomplete","off");input.setAttribute("inputmode","numeric");input.setAttribute("placeholder",input.getAttribute("placeholder")||"۱۴۰۵/۰۱/۰۱");input.maxLength=10;
-  const host=input.parentElement;if(!host)return;
-  const message=attachMessage(host),clear=createClearButton("خالی کردن تاریخ","overlay-left");host.appendChild(clear);
+  const host=input.parentElement;if(!host)return;Core.applyFieldContract(host,"date");
+  const message=attachMessage(host),clear=createClearButton("خالی کردن تاریخ","inline");host.appendChild(clear);
   const externalButton=host.querySelector(".date-open-btn");
   if(!externalButton)host.classList.add("mc-date-host");
-  const ownButton=externalButton?null:makeButton("▦","mc-date-trigger","باز کردن تقویم شمسی");
+  const ownButton=externalButton?null:makeButton("▦","mc-date-trigger","باز کردن تقویم شمسی");if(ownButton)Core.applyActionContract(ownButton,"popup-trigger");
   if(ownButton){ownButton.disabled=input.disabled||input.readOnly;host.appendChild(ownButton);}
-  let popup=null,anchorIso=null;
+  let popup=null,anchorIso=null,popupController=null;
   const hidden=()=>findHidden(input);
   const selectedIso=()=>adapter().parse(input.value)||hidden()?.value||null;
   const syncClear=()=>{clear.hidden=!input.value||input.disabled;clear.disabled=input.disabled||input.readOnly};
@@ -104,7 +104,7 @@ modules.date=function(context){
    input.setCustomValidity(error);input.setAttribute("aria-invalid",String(!!error));host.classList.toggle("mc-invalid",!!error);message.textContent=error;return !error;
   };
   const commit=()=>{validationRequested=true;const ok=adapter().commit(input);validate();syncClear();return ok};
-  const close=()=>{if(!popup)return;popup.hidden=true;};
+  const close=()=>{if(popupController)popupController.close("module");else if(popup)popup.hidden=true;};
   const render=()=>{
    if(!popup||!anchorIso)return;
    const p=jalaliFromIso(anchorIso);if(!p)return;
@@ -156,7 +156,7 @@ modules.date=function(context){
    if(input.disabled||input.readOnly||externalButton)return;
    if(!popup){popup=document.createElement("div");popup.className="mc-date-popup";popup.hidden=true;popup.setAttribute("role","dialog");popup.setAttribute("aria-label","تقویم شمسی");document.body.appendChild(popup)}
    window.ModernControlsCore?.syncControlTheme?.(input,popup);
-   anchorIso=selectedIso()||localIso();render();popup.hidden=false;position();
+   anchorIso=selectedIso()||localIso();render();if(!popupController)popupController=Core.registerPopup({host,popup,trigger:ownButton||input,position,onClose:()=>{popup.hidden=true}});popupController.open();
   };
   const select=iso=>{
    validationRequested=true;
@@ -176,8 +176,7 @@ modules.date=function(context){
     if(next){input.value=next;dispatch(input,"input");dispatch(input,"change");validate();syncClear();event.preventDefault()}
    }else if(event.key==="F4"||event.altKey&&event.key==="ArrowDown"){open();event.preventDefault()}
   });
-  document.addEventListener("pointerdown",event=>{if(popup&&!popup.hidden&&!popup.contains(event.target)&&event.target!==ownButton)close()});
-  document.addEventListener("keydown",event=>{if(event.key==="Escape")close()});
+  /* مدیریت کلیک بیرون و Escape توسط ModernControlsCore انجام می‌شود. */
   window.addEventListener("resize",position);window.addEventListener("scroll",position,true);
   window.visualViewport?.addEventListener("resize",position);window.visualViewport?.addEventListener("scroll",position);
   input.addEventListener("invalid",()=>{validationRequested=true;validate()});

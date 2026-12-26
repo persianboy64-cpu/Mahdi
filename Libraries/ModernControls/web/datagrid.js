@@ -31,7 +31,7 @@ function init(el,{columns,rows=[],provider={}}){
  const test=(f,v)=>f instanceof Set?f.has(String(v??"")):f.test(keyOf(v));
  function view(except){
   let out=data.filter(r=>columns.every(c=>c.key===except||!filters[c.key]||test(filters[c.key],r[c.key])));
-  if(sorts.length)out.sort((a,b)=>{for(const{key,dir}of sorts){const x=a[key]??"",y=b[key]??"",d=typeof x==="number"&&typeof y==="number"?x-y:String(x).localeCompare(String(y),"fa",{numeric:true});if(d)return 0||d*dir}return 0});
+  if(sorts.length)out.sort((a,b)=>{for(const{key,dir}of sorts){const x=a[key]??"",y=b[key]??"",d=typeof x==="number"&&typeof y==="number"?x-y:String(x).localeCompare(String(y),"fa",{numeric:true});if(d)return d*dir}return 0});
   return out}
  function closeMenu(){menu?.remove();menu=null}
  function openMenu(col,anchor){

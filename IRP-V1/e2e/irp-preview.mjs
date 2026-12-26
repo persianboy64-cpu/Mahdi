@@ -861,7 +861,7 @@ try {
   });
 
   await check('Registered buttons follow control tokens while app button classes keep their original appearance', async () => {
-    await page.waitForFunction(()=>Array.from(document.styleSheets).some(sheet=>sheet.href?.includes('modern-controls-v2.css?v=2.0.14')),'Modern Controls 2 theme stylesheet must be loaded before button appearance checks.');
+    await page.waitForFunction(()=>Array.from(document.styleSheets).some(sheet=>sheet.href?.includes('modern-controls-v2.css?v=2.0.15')),'Modern Controls 2 theme stylesheet must be loaded before button appearance checks.');
     const originalTheme=await page.evaluate(()=>document.documentElement.getAttribute('data-theme'));
     const result=await page.evaluate(()=>{
       const host=document.createElement('div');host.id='button-theme-probe-host';

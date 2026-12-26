@@ -1,7 +1,6 @@
-/* وضعیت: استایل اختصاصی صفحه arya-chart-builder؛ انتقال از HTML بدون تغییر ظاهر. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: پوسته چارت‌ساز از توکن‌های مشترک --arya-control-* پیروی می‌کند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 
-:root{--bg:#f9fafb;--card:#fff;--ink:#344054;--line:#d0d5dd;--acc:#2563eb}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101318;--card:#191d24;--ink:#e4e7ec;--line:#3a414d;--acc:#5b8cff}}
+:root{--bg:var(--arya-control-soft);--card:var(--arya-control-bg);--ink:var(--arya-control-ink);--line:var(--arya-control-border);--acc:var(--arya-control-accent)}
 *{box-sizing:border-box}body{margin:0;padding:12px;background:var(--bg);color:var(--ink);font:14px "Segoe UI",Tahoma,sans-serif}
 .app{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}

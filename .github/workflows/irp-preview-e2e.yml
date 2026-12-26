@@ -1,10 +1,25 @@
 name: IRP preview browser E2E
 
+# وضعیت: آزمون مرورگر پیش‌نمایش مستقل آریا فقط برای آخرین commit اجرا می‌شود تا اجرای قدیمی در صف، آزمون تازه را مسدود نکند؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
+
 on:
   push:
-    branches: ["irp-v1-mvp"]
+    branches: ["feat/arya-controls"]
     paths:
       - "IRP-V1/e2e/**"
+      - "IRP-V1/controls/**"
+      - "IRP-V1/scripts/validate-web.js"
+      - "IRP-V1/scripts/sync-asset-versions.js"
+      - "IRP-V1/src/IRP.Api/**"
+      - ".github/workflows/irp-preview-e2e.yml"
+  pull_request:
+    branches: ["fix/modern-controls-regression-20261223"]
+    types: [opened, synchronize, reopened]
+    paths:
+      - "IRP-V1/e2e/**"
+      - "IRP-V1/controls/**"
+      - "IRP-V1/scripts/validate-web.js"
+      - "IRP-V1/scripts/sync-asset-versions.js"
       - "IRP-V1/src/IRP.Api/**"
       - ".github/workflows/irp-preview-e2e.yml"
   schedule:
@@ -16,14 +31,14 @@ permissions:
 
 concurrency:
   group: irp-preview-acceptance
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   browser-e2e:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      IRP_BASE_URL: https://irp-v1-preview.onrender.com
+      IRP_BASE_URL: https://arya-controls-e2e-preview.onrender.com
       IRP_E2E_HEADLESS: "false"
       IRP_E2E_VISUAL: "true"
     steps:
@@ -33,10 +48,25 @@ jobs:
           node-version: "22"
       - name: Wait for preview API and database
         run: |
+          DASHBOARD_ASSET_VERSION="$(node -p "require('./IRP-V1/src/IRP.Api/wwwroot/asset-versions.json').assets['/js/arya-users-dashboard.js']")"
           for i in $(seq 1 36); do
             if curl --fail --silent "$IRP_BASE_URL/health/ready" >/dev/null \
               && curl --fail --silent "$IRP_BASE_URL/index.html" | grep -q 'settings-card-copy' \
-              && curl --fail --silent "$IRP_BASE_URL/api/operations/fuel" >/dev/null; then
+              && curl --fail --silent "$IRP_BASE_URL/api/operations/fuel" >/dev/null \
+              && curl --fail --silent "$IRP_BASE_URL/modules/manifest.json?v=1.0.33" | grep -Fq 'button.js?v=1.0.1' \
+              && curl --fail --silent "$IRP_BASE_URL/modules/manifest.json?v=1.0.33" | grep -Fq 'textbox.js?v=1.0.2' \
+              && curl --fail --silent "$IRP_BASE_URL/modules/manifest.json?v=1.0.33" | grep -Fq 'date.js?v=1.0.5' \
+              && curl --fail --silent "$IRP_BASE_URL/modules/manifest.json?v=1.0.33" | grep -Fq 'controls-extended.css?v=1.0.1' \
+              && curl --fail --silent "$IRP_BASE_URL/css/modern-controls-v2.css?v=2.0.15" | grep -Fq ':where(button.arya-modern-button)' \
+              && curl --fail --silent "$IRP_BASE_URL/css/modern-controls-v2.css?v=2.0.15" | grep -Fq 'appearance:none;-webkit-appearance:none' \
+              && curl --fail --silent "$IRP_BASE_URL/controls/button.js?v=1.0.1" | grep -Fq 'button-preserved' \
+              && curl --fail --silent "$IRP_BASE_URL/controls/controls-extended.css?v=1.0.0" | grep -Fq '.arya-date-popup' \
+              && curl --fail --silent "$IRP_BASE_URL/lib/modern-controls/modern-controls.js?v=2.3.8" | grep -Fq 'window.ModernControls=' \
+              && curl --fail --silent "$IRP_BASE_URL/lib/modern-controls/modern-controls.css?v=2.3.5" | grep -Fq '.mc-modern-combo' \
+              && curl --fail --silent "$IRP_BASE_URL/js/arya-modern-controls-compat.js?v=1.0.1" | grep -Fq 'bridgeLocalTheme' \
+              && curl --fail --silent "$IRP_BASE_URL/js/arya-users-dashboard.js?v=$DASHBOARD_ASSET_VERSION" | grep -Fq 'dialog.style.setProperty(token,value)' \
+              && curl --fail --silent "$IRP_BASE_URL/js/arya-list-manager.js?v=1.0.1" | grep -Fq 'sourceElement' \
+              && curl --fail --silent "$IRP_BASE_URL/css/arya-modern-controls-theme.css?v=1.0.1" | grep -Fq ':root,:root[data-theme],body'; then
               echo "Preview API, database and latest web build are ready."
               break
             fi
@@ -56,13 +86,39 @@ jobs:
           sudo apt-get install -y xvfb
           npm install --no-save playwright@1.58.0
           npx playwright install --with-deps chromium
-      - name: Run headed Chromium acceptance and capture visual evidence
+      - name: Validate modern controls and shared chart engine
+        run: |
+          node --check IRP-V1/src/IRP.Api/wwwroot/lib/modern-controls/modern-controls.js
+          node --check IRP-V1/src/IRP.Api/wwwroot/js/arya-modern-controls-compat.js
+          node --check IRP-V1/src/IRP.Api/wwwroot/js/modern-controls-v2.js
+          node --check IRP-V1/src/IRP.Api/wwwroot/js/arya-module-loader.js
+          node --check IRP-V1/src/IRP.Api/wwwroot/js/arya-chart-engine.js
+          node IRP-V1/scripts/validate-web.js IRP-V1/src/IRP.Api/wwwroot/index.html
+      - name: Run every E2E script from repository root
         shell: bash
         run: |
-          set -o pipefail
+          set -uo pipefail
           mkdir -p artifacts
-          xvfb-run -a --server-args="-screen 0 1600x1200x24" \
-            node IRP-V1/e2e/irp-preview.mjs 2>&1 | tee artifacts/run.log
+          failed=0
+          for test in IRP-V1/e2e/*.mjs; do
+            echo "=== $test ==="
+            log="artifacts/$(basename "$test").log"
+            if [[ "$test" == "IRP-V1/e2e/irp-preview.mjs" ]]; then
+              if ! xvfb-run -a --server-args="-screen 0 1600x1200x24" node "$test" 2>&1 | tee "$log"; then
+                echo "::error::E2E script failed: $test"
+                failed=1
+              fi
+            else
+              if ! node "$test" 2>&1 | tee "$log"; then
+                echo "::error::E2E script failed: $test"
+                failed=1
+              fi
+            fi
+          done
+          if [[ "$failed" -ne 0 ]]; then
+            echo "::error::One or more E2E scripts failed; no assertions were skipped."
+            exit 1
+          fi
       - name: Upload screenshots, video, trace and logs
         if: always()
         uses: actions/upload-artifact@v4

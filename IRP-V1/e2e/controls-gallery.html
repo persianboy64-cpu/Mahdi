@@ -1,0 +1,257 @@
+<!-- وضعیت: صفحه آزمون دستی همه کنترل‌های مستقل آریا؛ شامل پوسته‌ها، Popupهای بدنه، Provider آزمایشی و توکن‌های میزبان. تغییر بعدی نیازمند تأیید مالک پروژه است. -->
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>آزمایشگاه کنترل‌های آریا</title>
+<link rel="stylesheet" href="../src/IRP.Api/wwwroot/controls/controls.css">
+<link rel="stylesheet" href="../src/IRP.Api/wwwroot/controls/controls-extended.css">
+<link rel="stylesheet" href="../src/IRP.Api/wwwroot/css/modern-controls-v2.css?v=2.0.15">
+<style>
+:root{color-scheme:light;--arya-control-bg:#fff;--arya-control-ink:#17243a;--arya-control-border:#d0d5dd;--arya-control-soft:#f2f4f7;--arya-control-muted:#667085;--arya-control-accent:#4778f5;--arya-control-on-accent:#fff;--arya-control-error:#b42318;--arya-control-success:#027a48}
+:root[data-theme="dark"]{color-scheme:dark;--arya-control-bg:#1b2738;--arya-control-ink:#e6edf7;--arya-control-border:#344256;--arya-control-soft:#26364b;--arya-control-muted:#aab8ca;--arya-control-accent:#8baaff;--arya-control-on-accent:#101c33;--arya-control-error:#ff8a80;--arya-control-success:#75e0a7}
+:root[data-theme="contrast"]{color-scheme:light;--arya-control-bg:#fff;--arya-control-ink:#000;--arya-control-border:#000;--arya-control-soft:#e5e5e5;--arya-control-muted:#333;--arya-control-accent:#000;--arya-control-on-accent:#fff;--arya-control-error:#8b0000;--arya-control-success:#005a20}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark;--arya-control-bg:#1b2738;--arya-control-ink:#e6edf7;--arya-control-border:#344256;--arya-control-soft:#26364b;--arya-control-muted:#aab8ca;--arya-control-accent:#8baaff;--arya-control-on-accent:#101c33;--arya-control-error:#ff8a80;--arya-control-success:#75e0a7}}
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:var(--arya-control-soft);color:var(--arya-control-ink);font:14px Tahoma,Arial,sans-serif;transition:background-color .15s,color .15s}
+.page{max-width:1120px;margin:auto}
+header,.toolbar,.card{border:1px solid var(--arya-control-border);border-radius:12px;background:var(--arya-control-bg);color:var(--arya-control-ink)}
+header{padding:18px;margin-bottom:14px}
+h1{font-size:21px;margin:0 0 8px}
+p{line-height:1.9;margin:6px 0;color:var(--arya-control-muted)}
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px;margin-bottom:14px}
+.toolbar button{min-width:76px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{min-width:0;padding:16px}
+.card h2{font-size:15px;margin:0 0 13px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.field{display:grid;gap:7px;min-width:0}
+.field>label,.field>span.label{font-size:12px;font-weight:700}
+.field input:not([type=checkbox]):not([type=radio]):not([type=file]),.field textarea{max-width:100%;min-width:0}
+.date-control{display:block;width:100%}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.status{padding:9px 11px;border:1px dashed var(--arya-control-border);border-radius:8px;color:var(--arya-control-muted);font-size:12px;overflow-wrap:anywhere}
+.legacy-sample{padding:10px 15px;border:2px solid #b45309;border-radius:4px;background:#fff7ed;color:#7c2d12;font-weight:700}
+.action-menu{position:relative;display:inline-block}
+.action-menu summary{cursor:pointer;padding:8px 12px;border:1px solid var(--arya-control-border);border-radius:8px;background:var(--arya-control-bg);color:var(--arya-control-ink);list-style:none}
+.action-menu[open] .menu-items{display:grid}
+.menu-items{display:none;position:absolute;z-index:20;top:calc(100% + 5px);inset-inline-start:0;min-width:180px;padding:6px;border:1px solid var(--arya-control-border);border-radius:9px;background:var(--arya-control-bg);box-shadow:0 10px 30px #10182826}
+.menu-items button{width:100%;text-align:right}
+.arya-custom-dialog{width:min(440px,calc(100vw - 28px));padding:0;border:1px solid var(--arya-control-border);border-radius:14px;background:var(--arya-control-bg);color:var(--arya-control-ink);box-shadow:0 24px 70px #10182845}
+.arya-custom-dialog::backdrop{background:#10182880;backdrop-filter:blur(2px)}
+.arya-dialog-card{display:grid;gap:14px;padding:20px}
+.arya-dialog-message{margin:0;line-height:1.9}
+.arya-dialog-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.arya-dialog-actions button{min-width:80px}
+@media(max-width:700px){body{padding:10px}.grid,.fields{grid-template-columns:1fr}header,.card{padding:13px}}
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+<h1>آزمایشگاه کنترل‌های مدرن آریا</h1>
+<p>این صفحه مستقل از API و ورود برنامه است. کنترل‌ها با همان ماژول‌های کتابخانه اجرا می‌شوند. برای بررسی Popupها، پوسته را تغییر دهید و فهرست، تقویم و انتخاب ساعت را باز کنید.</p>
+<div class="status" id="moduleStatus">در حال بارگذاری ماژول‌های کنترل...</div>
+</header>
+
+<section class="toolbar" aria-label="آزمون پوسته">
+<strong>پوسته:</strong>
+<button type="button" data-theme-choice="light">روشن</button>
+<button type="button" data-theme-choice="dark">تاریک</button>
+<button type="button" data-theme-choice="contrast">کنتراست</button>
+<button type="button" data-theme-choice="system">سیستم</button>
+<button type="button" id="hostTokens">توکن سفارشی میزبان</button>
+<span class="status" id="themeStatus">روشن</span>
+</section>
+
+<div class="grid" id="hostOverride">
+<section class="card">
+<h2>TextBox و TextArea</h2>
+<div class="fields">
+<label class="field">متن ساده
+<input id="plainText" type="text" placeholder="متن فارسی یا لاتین" value="آریا">
+</label>
+<label class="field">عدد صحیح با رقم فارسی
+<input id="integerText" type="text" data-arya-mode="integer" data-arya-digit-mode="fa" value="۱۲۳۴۵">
+</label>
+<label class="field">عدد اعشاری
+<input id="decimalText" type="text" data-arya-mode="decimal" value="125.75">
+</label>
+<label class="field">کد ملی آزمایشی
+<input id="nationalCode" type="text" data-arya-mode="nationalCode" inputmode="numeric" placeholder="۱۰ رقم">
+</label>
+<label class="field">رمز عبور
+<input id="passwordText" type="password" placeholder="رمز عبور">
+</label>
+<label class="field">یادداشت چندخطی
+<textarea id="notesText" rows="3" placeholder="توضیحات...">متن آزمایشی</textarea>
+</label>
+</div>
+</section>
+
+<section class="card">
+<h2>ComboBox و ListBox ـ با Provider آزمایشی</h2>
+<div class="fields">
+<label class="field">ComboBox قابل جستجو
+<select id="combo" data-arya-list="demo-items" aria-label="انتخاب دستگاه">
+<option value="">انتخاب دستگاه</option>
+<option value="loader-1" selected>لودر ۰۱</option>
+<option value="truck-2">کامیون ۰۲</option>
+</select>
+</label>
+<div class="field"><span class="label">ListBox چندانتخابی</span>
+<select id="list" data-arya-list="demo-items" data-arya-listbox multiple size="4" aria-label="انتخاب چند دستگاه">
+<option value="loader-1" selected>لودر ۰۱</option>
+<option value="truck-2">کامیون ۰۲</option>
+</select>
+</div>
+</div>
+<p>جستجوی فهرست، بارگذاری اولیه، حفظ انتخاب و رنگ Popupها را بررسی کنید. Provider فقط داده نمونه برمی‌گرداند.</p>
+<div class="status" id="providerStatus">Provider هنوز شروع نشده است.</div>
+</section>
+
+<section class="card">
+<h2>DatePicker و TimePicker</h2>
+<div class="fields">
+<label class="field">تاریخ شمسی
+<span class="date-control"><input id="date" class="date-display" data-date-key="demoDate" value="۱۴۰۵/۰۱/۰۲"><input type="hidden" data-date-value="demoDate" value="2026-03-22"></span>
+</label>
+<label class="field">ساعت
+<input id="time" type="time" value="08:30:45" step="1">
+</label>
+</div>
+<p>تقویم در بدنه صفحه و بیرون از میزبان ساخته می‌شود؛ با فعال‌کردن توکن سفارشی میزبان، رنگ Popup تقویم هم باید همان رنگ میزبان شود.</p>
+<div class="actions">
+<button type="button" id="openDate">بازکردن تقویم</button>
+<button type="button" id="openTime">بازکردن انتخاب ساعت</button>
+</div>
+</section>
+
+<section class="card">
+<h2>Button، Checkbox، Radio و FilePicker</h2>
+<div class="fields">
+<label class="field">دکمه استاندارد
+<button type="button" id="normalButton">اجرای آزمایش دکمه</button>
+</label>
+<label class="field">دکمه غیرفعال
+<button type="button" disabled>دکمه غیرفعال</button>
+</label>
+<label class="field">دکمه قدیمی برنامه ـ باید بدون تغییر بماند
+<button type="button" class="legacy-sample">ظاهر اختصاصی قدیمی</button>
+</label>
+<label class="field">Checkbox
+<span><input id="checkOne" type="checkbox" checked> گزینه فعال</span>
+</label>
+<label class="field">Radio
+<span><input type="radio" name="sampleRadio" value="a" checked> گزینه الف</span>
+<span><input type="radio" name="sampleRadio" value="b"> گزینه ب</span>
+</label>
+<label class="field">FilePicker
+<input id="file" type="file" accept=".pdf,.xlsx,.png,.jpg">
+</label>
+</div>
+</section>
+
+<section class="card">
+<h2>Dialog و Action Menu</h2>
+<div class="actions">
+<button type="button" id="openDialog">نمایش پنجره سفارشی</button>
+<details class="action-menu">
+<summary>منوی عملیات ▾</summary>
+<div class="menu-items">
+<button type="button" data-menu-action="edit">ویرایش</button>
+<button type="button" data-menu-action="copy">کپی</button>
+<button type="button" data-menu-action="delete">حذف</button>
+</div>
+</details>
+</div>
+<div class="status" id="actionStatus">عملیاتی انتخاب نشده است.</div>
+</section>
+
+<section class="card">
+<h2>فرم و اعتبارسنجی</h2>
+<form id="sampleForm">
+<label class="field">فیلد الزامی
+<input id="requiredText" type="text" required placeholder="برای آزمون اعتبارسنجی خالی بگذارید">
+</label>
+<div class="actions">
+<button type="submit">اعتبارسنجی فرم</button>
+<button type="reset">بازنشانی فرم</button>
+</div>
+</form>
+<div class="status" id="formStatus">آماده آزمون</div>
+</section>
+</div>
+</div>
+
+<dialog id="sampleDialog" class="arya-custom-dialog">
+<div class="arya-dialog-card">
+<h2>پنجره سفارشی آریا</h2>
+<p class="arya-dialog-message">رنگ پس‌زمینه، متن، کادر و دکمه‌ها را در پوسته‌های روشن، تاریک و کنتراست بررسی کنید.</p>
+<div class="arya-dialog-actions">
+<button type="button" id="dialogCancel">انصراف</button>
+<button type="button" id="dialogAccept">تأیید</button>
+</div>
+</div>
+</dialog>
+
+<script src="../src/IRP.Api/wwwroot/controls/core.js"></script>
+<script src="../src/IRP.Api/wwwroot/controls/textbox.js"></script>
+<script src="../src/IRP.Api/wwwroot/controls/combo.js"></script>
+<script src="../src/IRP.Api/wwwroot/controls/listbox.js"></script>
+<script src="../src/IRP.Api/wwwroot/controls/date.js"></script>
+<script src="../src/IRP.Api/wwwroot/controls/time.js"></script>
+<script src="../src/IRP.Api/wwwroot/controls/button.js"></script>
+<script src="../src/IRP.Api/wwwroot/controls/checkbox.js"></script>
+<script src="../src/IRP.Api/wwwroot/controls/radio.js"></script>
+<script src="../src/IRP.Api/wwwroot/controls/file.js"></script>
+<script src="../src/IRP.Api/wwwroot/js/modern-controls-v2.js?v=2.0.14"></script>
+<script>
+(function(){
+"use strict";
+const rows=[
+ {value:"loader-1",label:"لودر ۰۱",canEdit:false,canDelete:false},
+ {value:"truck-2",label:"کامیون ۰۲",canEdit:false,canDelete:false},
+ {value:"excavator-3",label:"بیل مکانیکی ۰۳",canEdit:false,canDelete:false},
+ {value:"truck-4",label:"کامیون ۰۴",canEdit:false,canDelete:false},
+ {value:"loader-5",label:"لودر ۰۵",canEdit:false,canDelete:false}
+];
+window.AryaModernControls.configureLists({
+ async load(){await new Promise(resolve=>setTimeout(resolve,250));return rows.map(item=>({...item}));},
+ canManage(){return false;},
+ error(error){document.getElementById("providerStatus").textContent="خطا: "+String(error);console.error(error);}
+});
+const root=document.documentElement;
+const themeStatus=document.getElementById("themeStatus");
+function setTheme(mode){
+ if(mode==="system"){root.removeAttribute("data-theme");themeStatus.textContent="سیستم عامل";}
+ else{root.setAttribute("data-theme",mode);themeStatus.textContent=mode==="light"?"روشن":mode==="dark"?"تاریک":"کنتراست";}
+}
+document.querySelectorAll("[data-theme-choice]").forEach(button=>button.addEventListener("click",()=>setTheme(button.dataset.themeChoice)));
+document.getElementById("hostTokens").addEventListener("click",()=>{
+ const host=document.getElementById("hostOverride"),active=host.dataset.customTokens!=="true";
+ const tokens={"--arya-control-bg":"#fdf4ff","--arya-control-ink":"#581c87","--arya-control-border":"#c084fc","--arya-control-soft":"#fae8ff","--arya-control-muted":"#7e22ce","--arya-control-accent":"#7c3aed","--arya-control-on-accent":"#fff","--arya-control-error":"#be123c","--arya-control-success":"#047857"};
+ host.dataset.customTokens=String(active);
+ Object.entries(tokens).forEach(([name,value])=>active?host.style.setProperty(name,value):host.style.removeProperty(name));
+ document.getElementById("providerStatus").textContent=active?"توکن‌های سفارشی فقط روی والد کنترل‌ها فعال شد؛ Popup تقویم را باز کنید.":"توکن‌های سفارشی والد غیرفعال شد.";
+});
+document.getElementById("openDate").addEventListener("click",()=>document.querySelector("#date").parentElement.querySelector(".arya-date-trigger")?.click());
+document.getElementById("openTime").addEventListener("click",()=>document.querySelector("#time").parentElement.querySelector(".arya-time-trigger")?.click());
+document.getElementById("normalButton").addEventListener("click",()=>document.getElementById("actionStatus").textContent="دکمه استاندارد کار می‌کند.");
+document.getElementById("openDialog").addEventListener("click",()=>document.getElementById("sampleDialog").showModal());
+document.getElementById("dialogCancel").addEventListener("click",()=>document.getElementById("sampleDialog").close());
+document.getElementById("dialogAccept").addEventListener("click",()=>{document.getElementById("sampleDialog").close();document.getElementById("actionStatus").textContent="پنجره تأیید شد.";});
+document.querySelectorAll("[data-menu-action]").forEach(button=>button.addEventListener("click",()=>{document.getElementById("actionStatus").textContent="عملیات انتخاب‌شده: "+button.textContent;button.closest("details").open=false;}));
+document.getElementById("sampleForm").addEventListener("submit",event=>{event.preventDefault();document.getElementById("formStatus").textContent=event.currentTarget.checkValidity()?"اعتبارسنجی موفق":"یک یا چند فیلد نیازمند تکمیل است.";});
+document.getElementById("sampleForm").addEventListener("reset",()=>setTimeout(()=>document.getElementById("formStatus").textContent="فرم بازنشانی شد.",0));
+document.getElementById("file").addEventListener("change",()=>{const file=document.getElementById("file").files?.[0];document.getElementById("actionStatus").textContent=file?"فایل انتخاب‌شده: "+file.name:"فایلی انتخاب نشده است.";});
+setTimeout(()=>{
+ const modules=window.AryaModernControls?.modules?.()||[];
+ document.getElementById("moduleStatus").textContent="ماژول‌های فعال: "+(window.AryaControls.text?"TextBox، ":"")+modules.join("، ");
+ document.getElementById("providerStatus").textContent="Provider آزمایشی فعال است؛ گزینه‌ها در بارگذاری اولیه خوانده می‌شوند.";
+},0);
+})();
+</script>
+</body>
+</html>

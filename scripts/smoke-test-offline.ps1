@@ -97,7 +97,7 @@ try {
     $operatorOperationAllowed = $false
     try {
         Invoke-Api POST "/api/operations/weight" $operatorToken @{
-            operationDate = "2026-12-09"; deviceCode = "UNKNOWN"; baseName = "Smoke"; workGroup = "Test"; weight = 1; services = 1
+            operationDate = "2026-12-09"; deviceCode = "UNKNOWN"; baseName = "Smoke"; weight = 1; services = 1
         } | Out-Null
     } catch {
         $status = [int]$_.Exception.Response.StatusCode
@@ -105,9 +105,16 @@ try {
     }
     if (!$operatorOperationAllowed) { throw "Operator role should be allowed to submit operational entries." }
 
+    $canonicalLoadTypes = Invoke-Api GET "/api/load-types" $managerToken
+    $knownLoadTypes = @($canonicalLoadTypes.Content | ConvertFrom-Json)
+    if (!($knownLoadTypes | Where-Object { $_.name -eq "کلینکر" })) {
+        $createdLoadType = Invoke-Api POST "/api/load-types" $managerToken @{ name = "کلینکر" }
+        if ($createdLoadType.StatusCode -ne 201) { throw "Manager could not create the canonical load type." }
+    }
+
     $validOperation = Invoke-Api POST "/api/operations/weight" $operatorToken @{
         operationDate = "2026-12-09"; operationTime = "08:30"; deviceCode = "SMOKE-TRUCK";
-        baseName = "Smoke Base"; workGroup = "Test"; cargoType = "کلینکر";
+        baseName = "Smoke Base"; cargoType = "کلینکر";
         origin = "معدن"; pella = "پله آزمایشی"; destination = "کارخانه"; weight = 2; services = 1
     }
     if ($validOperation.StatusCode -ne 201 -or ($validOperation.Content | ConvertFrom-Json).destination -ne "کارخانه") { throw "Operator could not create a valid weight operation with the new fields." }
@@ -127,8 +134,9 @@ try {
     }
     if ($fuelOperation.StatusCode -ne 201) { throw "Operator could not create a fuel operation." }
     $fuelRows = Invoke-Api GET "/api/operations/fuel?from=2026-12-09&to=2026-12-09&deviceCode=SMOKE-TRUCK" $operatorToken
-    $fuelData = @($fuelRows.Content | ConvertFrom-Json)
-    if ($fuelRows.StatusCode -ne 200 -or $fuelData.Count -ne 1 -or [decimal]$fuelData[0].balance -ne 90) {
+    $fuelPayload = $fuelRows.Content | ConvertFrom-Json
+    $fuelData = @($fuelPayload.rows)
+    if ($fuelRows.StatusCode -ne 200 -or [int]$fuelPayload.total -ne 1 -or $fuelData.Count -ne 1 -or [decimal]$fuelData[0].balance -ne 90) {
         throw "Fuel balance query did not return the expected filtered balance."
     }
     $fuelTypes = Invoke-Api GET "/api/fuel/types" $managerToken

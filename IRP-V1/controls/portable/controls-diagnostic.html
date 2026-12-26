@@ -1,0 +1,84 @@
+<!-- وضعیت: نمونه تشخیصی مستقل کتابخانه کنترل‌ها؛ فقط برای ارزیابی و عیب‌یابی در پروژه‌های میزبان. تغییر رفتار کنترل‌ها نیازمند تأیید مالک پروژه است. -->
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>آزمایشگاه کنترل‌های مستقل آریا</title>
+<link rel="stylesheet" href="../../src/IRP.Api/wwwroot/controls/controls.css">
+<link rel="stylesheet" href="../../src/IRP.Api/wwwroot/controls/controls-extended.css">
+<style>
+:root{--arya-control-accent:#6d4aff;--arya-control-border:#c9c2e8}
+*{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;max-width:980px;margin:24px auto;padding:16px;background:#f7f8fc;color:#202638}
+h1{font-size:22px;margin:0 0 8px}.intro{line-height:1.9;color:#555d70}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}
+.card{background:#fff;border:1px solid #e4e6ef;border-radius:12px;padding:14px;min-width:0}
+label{display:grid;gap:8px;font-size:13px;font-weight:600}
+input:not([type=checkbox]):not([type=radio]):not([type=file]),select{max-width:100%}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+button{font:inherit;cursor:pointer}
+.status{margin-top:16px;padding:14px;border:1px solid #dfe3ed;border-radius:10px;background:#fff}
+.status h2{font-size:16px;margin:0 0 10px}.results{display:grid;gap:6px}.result{font-size:13px;padding:7px 9px;border-radius:6px;background:#f3f4f7}.pass{color:#087443;background:#eaf8f0}.fail{color:#b42318;background:#fff0ee}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:left;font-size:12px}
+@media(max-width:640px){main{grid-template-columns:1fr}body{margin:8px auto;padding:10px}}
+
+</style>
+</head>
+<body>
+<h1>آزمایشگاه کنترل‌های مستقل آریا</h1>
+<p class="intro">این فایل یک نمونهٔ خودبسنده و آفلاین است؛ کتابخانه، CSS، موتور تقویم شمسی و نمونهٔ داده در همین فایل قرار دارند. آن را مستقیماً در مرورگر باز کنید. هیچ API یا دیتابیس آریا لازم نیست. نتایج پایین صفحه، راه‌اندازی کنترل‌ها و چند رفتار پایه را بررسی می‌کنند.</p>
+<main>
+<section class="card"><label>TextBox ـ عدد فارسی<input id="diag-text" data-arya-mode="integer" value="۱۲۳۴"></label><small>عدد فارسی را وارد کنید؛ مقدار داخلی باید به رقم لاتین نرمال شود.</small></section>
+<section class="card"><label>ComboBox ـ جستجو و انتخاب<select id="diag-combo"><option value="">انتخاب کنید</option><option value="a">گزینه الف</option><option value="b">گزینه ب</option><option value="c">گزینه پ</option></select></label></section>
+<section class="card"><label>ListBox ـ انتخاب چندگانه<select id="diag-list" multiple size="4"><option value="one">مورد یک</option><option value="two">مورد دو</option><option value="three">مورد سه</option></select></label></section>
+<section class="card"><label>DatePicker ـ تقویم شمسی داخلی<span class="date-control"><input id="diag-date" class="date-display" data-date-key="diagDate" value="۱۴۰۵/۰۱/۰۲"><input type="hidden" data-date-value="diagDate" value="2026-03-22"></span></label></section>
+<section class="card"><label>TimePicker ـ انتخاب ساعت<input id="diag-time" type="time" value="08:30"></label></section>
+<section class="card"><label>FilePicker ـ انتخاب فایل<input id="diag-file" type="file"></label></section>
+<section class="card"><label>Checkbox ـ گزینه آزمایشی<input id="diag-check" type="checkbox" checked></label></section>
+<section class="card"><label>Radio ـ گزینه آزمایشی<input id="diag-radio" type="radio" name="diag-choice" checked></label></section>
+<section class="card"><label>Button ـ دکمه آزمایشی<button id="diag-button" type="button">اجرای آزمایش دکمه</button></label></section>
+</main>
+<div class="actions"><button id="run-diagnostics" type="button">اجرای مجدد عیب‌یابی</button><button id="reset-sample" type="button">بازنشانی نمونه</button></div>
+<section class="status" aria-live="polite"><h2>گزارش عیب‌یابی</h2><div id="diag-results" class="results"><div class="result">در حال بررسی…</div></div><p id="diag-summary"></p><pre id="diag-errors"></pre></section>
+<script src="../../src/IRP.Api/wwwroot/controls/core.js"></script>
+<script src="../../src/IRP.Api/wwwroot/controls/textbox.js"></script>
+<script src="../../src/IRP.Api/wwwroot/controls/combo.js"></script>
+<script src="../../src/IRP.Api/wwwroot/controls/listbox.js"></script>
+<script src="../../src/IRP.Api/wwwroot/controls/date.js"></script>
+<script src="../../src/IRP.Api/wwwroot/controls/time.js"></script>
+<script src="../../src/IRP.Api/wwwroot/controls/button.js"></script>
+<script src="../../src/IRP.Api/wwwroot/controls/checkbox.js"></script>
+<script src="../../src/IRP.Api/wwwroot/controls/radio.js"></script>
+<script src="../../src/IRP.Api/wwwroot/controls/file.js"></script>
+<script src="../../src/IRP.Api/wwwroot/controls/standalone.js"></script>
+<script>
+(()=>{"use strict";
+const $=id=>document.getElementById(id),results=$("diag-results"),summary=$("diag-summary"),errors=$("diag-errors");
+const runtimeErrors=[];window.addEventListener("error",e=>runtimeErrors.push(e.message||"خطای ناشناخته"));
+const expected=["combo","listbox","date","time","button","checkbox","radio","file"];
+function row(name,ok,detail=""){const el=document.createElement("div");el.className="result "+(ok?"pass":"fail");el.textContent=(ok?"✓ ":"✗ ")+name+(detail?" — "+detail:"");results.append(el)}
+function run(){
+ results.replaceChildren();let pass=0,fail=0;
+ const check=(name,fn)=>{try{const v=fn();row(name,!!v,v===true?"":String(v));if(v)pass++;else fail++}catch(e){row(name,false,e.message);fail++}};
+ check("رجیستری هشت کنترل مستقل",()=>JSON.stringify(window.AryaControls.modules())===JSON.stringify(expected));
+ check("API مستقل TextBox",()=>!!window.AryaControls.text&&typeof window.AryaControls.text.get==="function");
+ check("TextBox به کنترل سفارشی تبدیل شد",()=>$("diag-text").closest(".arya-modern-field")!==null);
+ check("ComboBox به کنترل سفارشی تبدیل شد",()=>$("diag-combo").parentElement.classList.contains("arya-modern-combo"));
+ check("ListBox به کنترل سفارشی تبدیل شد",()=>$("diag-list").parentElement.classList.contains("arya-modern-listbox"));
+ check("DatePicker میزبان تقویم شمسی است",()=>$("diag-date").parentElement.classList.contains("arya-date-host"));
+ check("TimePicker به کنترل سفارشی تبدیل شد",()=>$("diag-time").closest(".arya-modern-time")!==null);
+ check("Button نشانگر کنترل دارد",()=>$("diag-button").getAttribute("data-arya-modern")==="button");
+ check("Checkbox نشانگر دسترس‌پذیری دارد",()=>$("diag-check").getAttribute("aria-checked")==="true");
+ check("Radio نشانگر دسترس‌پذیری دارد",()=>$("diag-radio").getAttribute("aria-checked")==="true");
+ check("FilePicker دارای دکمه انتخاب است",()=>$("diag-file").parentElement.querySelector(".arya-file-trigger")!==null);
+ check("مقدار TextBox نرمال شده",()=>$("diag-text").value==="1234");
+ check("کنترل‌ها بدون خطای زمان اجرا بارگذاری شدند",()=>runtimeErrors.length===0?true:runtimeErrors.join(" | "));
+ summary.textContent="نتیجه: "+pass+" موفق، "+fail+" ناموفق از "+(pass+fail)+" بررسی.";
+ errors.textContent=runtimeErrors.length?"خطاهای ثبت‌شده:\n"+runtimeErrors.join("\n"):"خطای زمان اجرا ثبت نشده است.";
+}
+$("run-diagnostics").addEventListener("click",run);
+$("reset-sample").addEventListener("click",()=>location.reload());
+$("diag-button").addEventListener("click",()=>{summary.textContent="رویداد دکمه با موفقیت دریافت شد."});
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run,{once:true});else run();
+})();
+</script>
+</body></html>

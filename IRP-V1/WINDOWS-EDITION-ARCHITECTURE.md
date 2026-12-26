@@ -1,3 +1,5 @@
+> **وضعیت سند:** این فایل بخشی از طراحی تاریخی نسخه‌های پیشین است. برای وضعیت اجرایی فعلی، مرجع فناوری و پایگاه داده، بخش «وضعیت پیاده‌سازی فعلی» در انتهای همین سند و فایل `ARCHITECTURE-MODULAR.md` است. اجرای فعلی بر .NET 10، Windows Forms/WebView2، ASP.NET Core، PWA و PostgreSQL-only متکی است؛ توضیحات قدیمی SQLite/Avalonia در بخش‌های قبلی، توصیف معماری جاری محسوب نمی‌شوند.
+
 # IRP Cross-Platform Web Application Architecture — Offline, LAN, Online
 
 Status: implementation specification for the Windows edition.

@@ -1,0 +1,45 @@
+{
+  "version": "1.0.33",
+  "modules": {
+    "modernControls": {
+      "version": "2.3.8",
+      "coreScript": "/controls/core.js?v=1.0.1",
+      "textScript": "/controls/textbox.js?v=1.0.2",
+      "coreStylesheet": "/controls/controls.css?v=1.0.7",
+      "script": "/lib/modern-controls/modern-controls.js?v=2.3.8",
+      "stylesheet": "/lib/modern-controls/modern-controls.css?v=2.3.5",
+      "comboScript": "/controls/combo.js?v=1.0.6",
+      "listScript": "/controls/listbox.js?v=1.0.5",
+      "dateScript": "/controls/date.js?v=1.0.5",
+      "timeScript": "/controls/time.js?v=1.0.0",
+      "buttonScript": "/controls/button.js?v=1.0.1",
+      "checkboxScript": "/controls/checkbox.js?v=1.0.0",
+      "radioScript": "/controls/radio.js?v=1.0.0",
+      "fileScript": "/controls/file.js?v=1.0.0",
+      "extendedStylesheet": "/controls/controls-extended.css?v=1.0.1",
+      "textStylesheet": "/controls/controls.css?v=1.0.7",
+      "themeStylesheet": "/css/arya-modern-controls-theme.css?v=1.0.1",
+      "compatScript": "/js/arya-modern-controls-compat.js?v=1.0.1"
+    }
+  },
+  "precache": [
+    "/controls/core.js?v=1.0.1",
+    "/controls/textbox.js?v=1.0.2",
+    "/controls/combo.js?v=1.0.6",
+    "/controls/listbox.js?v=1.0.5",
+    "/controls/date.js?v=1.0.5",
+    "/controls/time.js?v=1.0.0",
+    "/controls/controls.css?v=1.0.7",
+    "/js/modern-controls-v2.js?v=2.0.14",
+    "/controls/controls-extended.css?v=1.0.1",
+    "/css/modern-controls-v2.css?v=2.0.15",
+    "/controls/button.js?v=1.0.1",
+    "/controls/checkbox.js?v=1.0.0",
+    "/controls/radio.js?v=1.0.0",
+    "/controls/file.js?v=1.0.0",
+    "/lib/modern-controls/modern-controls.js?v=2.3.8",
+    "/lib/modern-controls/modern-controls.css?v=2.3.5",
+    "/js/arya-modern-controls-compat.js?v=1.0.1",
+    "/css/arya-modern-controls-theme.css?v=1.0.1"
+  ]
+}

@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- وضعیت: رابط به‌روزرسان مستقل با Modern Controls 2؛ تغییر این بخش نیازمند تأیید است. -->
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مدیریت به‌روزرسانی آریا</title>
+<!-- وضعیت: دارایی‌های کنترل مدرن هم‌نسخه با Modern Controls 2؛ تغییر بعدی نیازمند تأیید مالک پروژه است. -->
+<script src="/js/arya-module-loader.js?v=1.0.11"></script>
+
+<link rel="stylesheet" href="/css/arya-update-manager.css?v=1.0.0">
+</head>
+<body>
+<main>
+<header><h1>مدیریت مستقل به‌روزرسانی آریا</h1><p>بررسی نسخه، دریافت امن بسته و اجرای نصب‌کننده</p></header>
+<section class="card meta">
+<div><strong>نسخه نصب‌شده</strong><span id="current">در حال شناسایی...</span></div>
+<div><strong>آخرین نسخه منتشرشده</strong><span id="latest">هنوز بررسی نشده است.</span></div>
+<div class="path-row">
+<div class="path-field"><label for="installPath">مسیر نصب آریا</label><input id="installPath" type="text" readonly data-arya-internal="true" dir="ltr"></div>
+<button class="arya-v2-action" id="browse" type="button">انتخاب پوشه نصب</button>
+</div>
+</section>
+<section class="card">
+<div class="status" id="status" aria-live="polite">برای دریافت آخرین نسخه، بررسی به‌روزرسانی را انتخاب کنید.</div>
+<div class="details" id="details"></div>
+<div class="progress-track" id="progressTrack" hidden role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progressBar"></span></div>
+<div class="actions">
+<button class="arya-v2-action primary" id="check" type="button">بررسی به‌روزرسانی</button>
+<button class="arya-v2-action" id="download" type="button" disabled>دانلود به‌روزرسانی</button>
+<button class="arya-v2-action primary" id="install" type="button" disabled>اجرای نصب به‌روزرسانی</button>
+<button class="arya-v2-action" id="close" type="button">بستن</button>
+</div>
+</section>
+</main>
+<script src="/js/arya-update-manager.js?v=1.0.0"></script>
+</body>
+</html>

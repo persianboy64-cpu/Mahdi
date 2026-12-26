@@ -1,0 +1,27 @@
+{
+  "shellCacheVersion": 105,
+  "assets": {
+    "/css/arya-app-overrides.css": "1.0.3",
+    "/css/arya-app.css": "1.0.2",
+    "/css/arya-chart-builder.css": "1.0.1",
+    "/css/arya-desktop-dialog.css": "1.0.0",
+    "/css/arya-online-setup.css": "1.0.0",
+    "/css/arya-update-manager.css": "1.0.0",
+    "/js/arya-api-runtime.js": "1.0.0",
+    "/js/arya-app-core.js": "1.0.4",
+    "/js/arya-auth-settings.js": "1.0.0",
+    "/js/arya-chart-builder.js": "1.0.0",
+    "/js/arya-chart-engine.js": "1.4.2",
+    "/js/arya-desktop-dialog.js": "1.0.0",
+    "/js/arya-list-manager.js": "1.0.1",
+    "/js/arya-load-planning.js": "1.0.6",
+    "/js/arya-module-loader.js": "1.0.12",
+    "/js/arya-online-setup.js": "1.0.0",
+    "/js/arya-operations.js": "1.0.6",
+    "/js/arya-pwa-registration.js": "1.0.0",
+    "/js/arya-reference-reports-import.js": "1.0.0",
+    "/js/arya-report-chart-bridge.js": "1.0.0",
+    "/js/arya-update-manager.js": "1.0.0",
+    "/js/arya-users-dashboard.js": "1.3.7"
+  }
+}

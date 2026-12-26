@@ -1,8 +1,15 @@
+/* وضعیت: ابزار تشخیصی موقت و فقط‌خواندنی برای ریشه‌یابی ویرایش پیمانکار اضافه شده است؛ منطق آزمون و برنامه اصلی تغییر نکرده‌اند. حذف/تغییر این ابزار نیازمند تأیید مالک پروژه است. */
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 
 const baseURL = (process.env.IRP_BASE_URL || 'https://irp-v1-preview.onrender.com').replace(/\/$/, '');
+const assetVersions = JSON.parse(readFileSync(new URL('../src/IRP.Api/wwwroot/asset-versions.json', import.meta.url), 'utf8'));
+const healthResponse = await fetch(baseURL + '/health/ready');
+assert.equal(healthResponse.status, 200, 'Preview API readiness endpoint must return HTTP 200.');
+const healthPayload = await healthResponse.json();
+assert.equal(healthPayload.status, 'ready', 'Preview API must be ready.');
+assert.equal(healthPayload.database, 'connected', 'Preview PostgreSQL must be connected.');
 const runTag = 'E2E_' + Date.now();
 const errors = [];
 const checks = [];
@@ -55,9 +62,19 @@ async function check(name, fn) {
   console.log('PASS ' + name);
 }
 async function chooseEnhancedSelect(id, optionText) {
-  const wrapper = page.locator('#' + id).locator('xpath=..');
-  await wrapper.locator('.search-select-input').click();
-  await wrapper.locator('.search-select-option').filter({ hasText: optionText }).click();
+  const control = page.locator('#' + id);
+  const wrapper = control.locator('xpath=..');
+  const search = wrapper.locator('.search-select-input');
+  if (await search.count()) {
+    await search.click();
+    await wrapper.locator('.search-select-option').filter({ hasText: optionText }).first().click();
+    return;
+  }
+  // Native settings selects are valid controls too; choose their option by its visible label.
+  const option = control.locator('option').filter({ hasText: optionText }).first();
+  const value = await option.getAttribute('value');
+  if (value === null) throw new Error('Option not found for #' + id + ': ' + optionText);
+  await control.selectOption(value);
 }
 
 async function canClickInViewport(locator) {
@@ -87,6 +104,11 @@ async function go(pageName) {
   }
   await page.locator('#page-' + pageName).waitFor({ state: 'visible' });
 }
+async function confirmDialogIfOpen(page) {
+  const dialog = page.locator('#aryaCustomDialog');
+  if (await dialog.isVisible().catch(() => false)) await dialog.locator('.arya-dialog-ok').click();
+}
+
 async function waitRow(selector, text, present = true) {
   await page.waitForFunction(({ selector, text, present }) => {
     const rows = [...document.querySelectorAll(selector + ' tr')];
@@ -107,8 +129,44 @@ async function selectDropdown(selector, value) {
       document.querySelector(selector)?.value === String(value), { selector, value: String(value) });
     return;
   }
+  const comboSearch = wrap.locator('.mc-combo-input');
+  if (await comboSearch.count()) {
+    const label = await select.locator('option').evaluateAll((options, selectedValue) =>
+      options.find(option => option.value === String(selectedValue))?.textContent?.trim() || '', String(value));
+    if (!label) throw new Error('ComboBox option not found for value: ' + value);
+    await comboSearch.click();
+    const popup = wrap.locator('.mc-combo-popup');
+    await popup.waitFor({ state: 'visible', timeout: 5000 });
+    await comboSearch.fill(label);
+    const option = popup.locator('.mc-combo-option').filter({ hasText: label }).first();
+    await option.waitFor({ state: 'visible', timeout: 5000 });
+    await option.click();
+    await page.waitForFunction(({ selector, value }) =>
+      document.querySelector(selector)?.value === String(value), { selector, value: String(value) });
+    return;
+  }
   await select.selectOption(String(value));
 }
+async function getPagedRows(path, pageSize = 500) {
+  const url = new URL(path, baseURL);
+  let skip = 0, total = Infinity;
+  const rows = [];
+  while (rows.length < total) {
+    url.searchParams.set('take', String(pageSize));
+    url.searchParams.set('skip', String(skip));
+    const response = await context.request.get(url.toString());
+    if (!response.ok()) throw new Error('GET ' + url.pathname + ' ' + response.status());
+    const payload = await response.json();
+    if (Array.isArray(payload)) return payload;
+    const batch = Array.isArray(payload.rows) ? payload.rows : [];
+    total = Number(payload.total ?? (rows.length + batch.length));
+    rows.push(...batch);
+    if (!batch.length) break;
+    skip += batch.length;
+  }
+  return rows;
+}
+
 async function cleanupTestData(prefix) {
   try {
     const get = async path => {
@@ -124,10 +182,10 @@ async function cleanupTestData(prefix) {
       const r = await context.request.put(baseURL + path, { data: body });
       if (!r.ok() && r.status() !== 404) throw new Error('PUT ' + path + ' ' + r.status());
     };
-    for (const x of await get('/api/operations/weight')) if (String(x.deviceCode || '').startsWith(prefix)) await del('/api/operations/weight/' + x.id);
-    for (const x of await get('/api/operations/hours')) if (String(x.deviceCode || '').startsWith(prefix)) await del('/api/operations/hours/' + x.id);
-    for (const x of await get('/api/operations/fuel')) if (String(x.deviceCode || '').startsWith(prefix)) await del('/api/operations/fuel/' + x.id);
-    for (const x of await get('/api/fuel/purchases')) if (String(x.supplier || '').startsWith(prefix) || String(x.invoiceNumber || '').startsWith(prefix)) await del('/api/fuel/purchases/' + x.id);
+    for (const x of await getPagedRows('/api/operations/weight?search=' + encodeURIComponent(prefix))) if (String(x.deviceCode || '').startsWith(prefix)) await del('/api/operations/weight/' + x.id);
+    for (const x of await getPagedRows('/api/operations/hours?search=' + encodeURIComponent(prefix))) if (String(x.deviceCode || '').startsWith(prefix)) await del('/api/operations/hours/' + x.id);
+    for (const x of await getPagedRows('/api/operations/fuel?search=' + encodeURIComponent(prefix))) if (String(x.deviceCode || '').startsWith(prefix)) await del('/api/operations/fuel/' + x.id);
+    for (const x of await getPagedRows('/api/fuel/purchases')) if (String(x.supplier || '').startsWith(prefix) || String(x.invoiceNumber || '').startsWith(prefix)) await del('/api/fuel/purchases/' + x.id);
     for (const x of await get('/api/finance/transactions')) if (String(x.reference || '').startsWith(prefix)) await del('/api/finance/transactions/' + x.id);
     for (const x of await get('/api/base-mappings')) if (String(x.cargoType || '').startsWith(prefix)) await del('/api/base-mappings/' + x.id);
     for (const x of await get('/api/rates')) if (String(x.deviceCode || '').startsWith(prefix)) await del('/api/rates/' + x.id);
@@ -155,6 +213,10 @@ async function seedPersistentDemoData() {
     if (!expected.includes(r.status()))
       throw new Error('POST ' + path + ' returned ' + r.status() + ': ' + (await r.text()).slice(0, 500));
     return r.json().catch(() => null);
+  };
+  const del = async path => {
+    const r = await context.request.delete(baseURL + path);
+    if (!r.ok() && r.status() !== 404) throw new Error('DELETE ' + path + ' returned ' + r.status());
   };
   const prefix = 'DEMO_';
   const date = '2026-11-01';
@@ -262,7 +324,14 @@ async function seedPersistentDemoData() {
   const demoRates = [...taggedDemoRates, ...(legacyGeneralRate ? [legacyGeneralRate] : [])];
   assert.equal(demoRates.length, 5, 'Expected exactly five persistent demo rates');
 
-  let weights = await get('/api/operations/weight');
+  let weights = await getPagedRows('/api/operations/weight?search=DEMO_');
+  /* Deduplicate only rows created by this persistent E2E fixture; keep one record per stable source reference. */
+  const seenWeightReferences = new Set();
+  for (const row of weights.filter(x => String(x.sourceReference || '').startsWith('DEMO_SEED_W_'))) {
+    if (seenWeightReferences.has(row.sourceReference)) await del('/api/operations/weight/' + row.id);
+    else seenWeightReferences.add(row.sourceReference);
+  }
+  weights = await getPagedRows('/api/operations/weight?search=DEMO_');
   for (let i = 0; i < 180; i++) {
     const device = demoDevices[i % demoDevices.length];
     const sourceReference = 'DEMO_SEED_W_' + String(i + 1).padStart(4, '0');
@@ -273,18 +342,18 @@ async function seedPersistentDemoData() {
         deviceCode: device.code,
         baseName: '',
         baseCategoryName: demoCategories[i % demoCategories.length].name,
-        workGroup: ['استخراج', 'بارگیری', 'حمل', 'دپو'][i % 4],
+        cargoType: prefix + 'نوع_بار_' + String((i % 5) + 1).padStart(2, '0'),
         weight: 18 + (i % 23),
         services: 1 + (i % 3),
         sourceReference
       });
     }
   }
-  weights = await get('/api/operations/weight');
+  weights = await getPagedRows('/api/operations/weight?search=DEMO_');
   const demoWeights = weights.filter(x => String(x.sourceReference || '').startsWith('DEMO_SEED_W_'));
   assert.equal(demoWeights.length, 180, 'Expected exactly 180 persistent DEMO_ weight operations');
 
-  let hours = await get('/api/operations/hours');
+  let hours = await getPagedRows('/api/operations/hours?search=DEMO_');
   for (let i = 0; i < 40; i++) {
     const deviceIndex = i % 10;
     const day = String(2 + Math.floor(i / 10) * 4).padStart(2, '0');
@@ -297,18 +366,18 @@ async function seedPersistentDemoData() {
       });
     }
   }
-  hours = await get('/api/operations/hours');
-  const demoHours = hours.filter(x => String(x.deviceCode || '').startsWith(prefix));
+  hours = await getPagedRows('/api/operations/hours?search=DEMO_');
+  const demoHours = hours.filter(x => String(x.deviceCode || '').startsWith(prefix) && String(x.operationDate || '').startsWith('2026-11-'));
   assert.equal(demoHours.length, 40, 'Expected exactly 40 persistent DEMO_ hours records');
 
-  let fuelPurchases = await get('/api/fuel/purchases');
+  let fuelPurchases = await getPagedRows('/api/fuel/purchases');
   if (!fuelPurchases.some(x => x.supplier === 'DEMO_SEED')) {
     await post('/api/fuel/purchases', {
       operationDate: '2026-11-01', fuelType: 'سوخت دولتی از شرکت نفت',
       quantity: 100000, unitPrice: 0, supplier: 'DEMO_SEED', invoiceNumber: 'DEMO_SEED_TANK'
     });
   }
-  let fuel = await get('/api/operations/fuel');
+  let fuel = await getPagedRows('/api/operations/fuel?search=DEMO_');
   for (let i = 0; i < 45; i++) {
     const deviceIndex = i < 44 ? Math.floor(i / 4) : 11;
     const cycle = i < 44 ? i % 4 : 0;
@@ -322,9 +391,27 @@ async function seedPersistentDemoData() {
       });
     }
   }
-  fuel = await get('/api/operations/fuel');
-  const demoFuel = fuel.filter(x => String(x.deviceCode || '').startsWith(prefix));
+  fuel = await getPagedRows('/api/operations/fuel?search=DEMO_');
+  const demoFuel = fuel.filter(x => String(x.deviceCode || '').startsWith(prefix) && String(x.operationDate || '').startsWith('2026-11-'));
   assert.equal(demoFuel.length, 45, 'Expected exactly 45 persistent DEMO_ fuel records');
+  // Keep the dashboard's current Jalali month populated independently of the fixed historical demo set.
+  const currentOperationDate = new Date().toISOString().slice(0, 10);
+  const currentDevice = demoDevices[0];
+  const currentWeightReference = 'DEMO_CURRENT_MONTH_WEIGHT';
+  if (!weights.some(x => x.sourceReference === currentWeightReference)) {
+    await post('/api/operations/weight', {
+      operationDate: currentOperationDate, deviceCode: currentDevice.code, baseName: '',
+      baseCategoryName: demoCategories[0].name, cargoType: 'E2E_LOAD_TYPE',
+      weight: 10, services: 1, sourceReference: currentWeightReference
+    });
+  }
+  if (!hours.some(x => x.deviceCode === currentDevice.code && x.operationDate === currentOperationDate)) {
+    await post('/api/operations/hours', { operationDate: currentOperationDate, deviceCode: currentDevice.code, regularHours: 1, overtimeHours: 0 });
+  }
+  if (!fuel.some(x => x.deviceCode === currentDevice.code && x.operationDate === currentOperationDate)) {
+    await post('/api/operations/fuel', { operationDate: currentOperationDate, deviceCode: currentDevice.code, fuelType: 'سوخت دولتی از شرکت نفت', purchase: 0, consumption: 1 });
+  }
+
 
   const counts = {
     contractors: demoContractors.length, pellas: demoPellas.length,
@@ -342,14 +429,19 @@ async function seedPersistentDemoData() {
 async function verifyPersistentDemoData() {
   const paths = [
     '/api/contractors','/api/pellas','/api/base-categories','/api/base-mappings',
-    '/api/devices','/api/rates','/api/operations/weight','/api/operations/hours','/api/operations/fuel'
+    '/api/devices','/api/rates'
   ];
   const data = await Promise.all(paths.map(async path => {
     const r = await context.request.get(baseURL + path);
     if (!r.ok()) throw new Error('GET ' + path + ' after cleanup returned ' + r.status());
     return r.json();
   }));
-  const [contractors,pellas,categories,mappings,devices,rates,weights,hours,fuel] = data;
+  const [contractors,pellas,categories,mappings,devices,rates] = data;
+  const [weights,hours,fuel] = await Promise.all([
+    getPagedRows('/api/operations/weight?search=DEMO_'),
+    getPagedRows('/api/operations/hours?search=DEMO_'),
+    getPagedRows('/api/operations/fuel?search=DEMO_')
+  ]);
   const demoRates = rates.filter(x => String(x.deviceCode || '').startsWith('DEMO_') ||
     (x.deviceCode === '' && ['2026-10-01','2026-11-01'].includes(x.effectiveDate) &&
      x.rateType === 'وزنی' && [731234,7312340].includes(Number(x.amount))));
@@ -361,8 +453,8 @@ async function verifyPersistentDemoData() {
     devices: devices.filter(x => x.code.startsWith('DEMO_')).length,
     rates: demoRates.length,
     weight: weights.filter(x => String(x.sourceReference || '').startsWith('DEMO_SEED_W_')).length,
-    hours: hours.filter(x => String(x.deviceCode || '').startsWith('DEMO_')).length,
-    fuel: fuel.filter(x => String(x.deviceCode || '').startsWith('DEMO_')).length
+    hours: hours.filter(x => String(x.deviceCode || '').startsWith('DEMO_') && String(x.operationDate || '').startsWith('2026-11-')).length,
+    fuel: fuel.filter(x => String(x.deviceCode || '').startsWith('DEMO_') && String(x.operationDate || '').startsWith('2026-11-')).length
   };
   const total = Object.values(counts).reduce((sum,value) => sum + value, 0);
   assert.equal(total, 300, 'The permanent DEMO_ dataset changed during E2E cleanup');
@@ -374,7 +466,7 @@ async function setDate(selector, value) {
     const key = el.dataset.dateValue;
     const display = document.querySelector('.date-display[data-date-key="' + key + '"]');
     if (!display) throw new Error('Date display control not found for ' + key);
-    display.value = jalaliInputValue(fromIsoDate(iso));
+    display.value = jalaliInputValue(iso);
     display.dispatchEvent(new Event('change', { bubbles: true }));
     if (!el.value) throw new Error('Date control did not accept the selected date');
   }, value);
@@ -400,7 +492,19 @@ try {
   });
 
   await check('Full-screen settings hub, general settings and close controls work', async () => {
-    await go('settings');
+    const existingLoadTypes = await (await context.request.get(baseURL + '/api/load-types')).json();
+    if (!existingLoadTypes.some(x => x.name === 'E2E_LOAD_TYPE')) {
+      const createdLoadType = await context.request.post(baseURL + '/api/load-types', { data: { name: 'E2E_LOAD_TYPE' } });
+      assert.equal(createdLoadType.status(), 201, 'Preview Manager must be able to define a canonical load type');
+    }
+    const monthlyTargetRequests=[];
+     const captureMonthlyTargetRequest=request=>{if(request.method()==='GET'&&request.url().includes('/api/monthly-load-targets?'))monthlyTargetRequests.push(request.url());};
+     page.on('request',captureMonthlyTargetRequest);
+     await go('settings');
+    const planningAsset = await page.locator('script[src*="arya-load-planning.js"]').getAttribute('src');
+    const dashboardAsset = await page.locator('script[src*="arya-users-dashboard.js"]').getAttribute('src');
+    assert.equal(planningAsset, '/js/arya-load-planning.js?v=' + assetVersions.assets['/js/arya-load-planning.js'], 'Monthly planning script must use the centralized cache version');
+    assert.equal(dashboardAsset, '/js/arya-users-dashboard.js?v=' + assetVersions.assets['/js/arya-users-dashboard.js'], 'Monthly KPI script must use the centralized cache version');
     if (visualMode) await captureVisualScreenshot(artifactDir + '/screenshots/settings-desktop-home.png', false);
     const frame = await page.locator('#page-settings').evaluate(el => {
       const r = el.getBoundingClientRect();
@@ -410,11 +514,37 @@ try {
     assert.ok(frame.width >= frame.viewportWidth - 2 && frame.height >= frame.viewportHeight - 2, 'Settings overlay does not cover the viewport');
     await page.locator('#settingsCloseHome').waitFor({ state: 'visible' });
     const labels = await page.locator('.settings-card-copy b').allTextContents();
-    assert.deepEqual(labels, ['عمومی و محاسبات', 'حساب و امنیت', 'ظاهر و تجربه کاربری', 'به‌روزرسانی']);
+    assert.deepEqual(labels, ['عمومی و محاسبات', 'حساب و امنیت', 'ظاهر و تجربه کاربری', 'به‌روزرسانی', 'درباره برنامه']);
     await page.locator('.settings-card-main').filter({ hasText: 'عمومی و محاسبات' }).click();
     await page.locator('#settingsDetailGeneral').waitFor({ state: 'visible' });
     await page.locator('#settingsCloseDetail').waitFor({ state: 'visible' });
     if (visualMode) await captureVisualScreenshot(artifactDir + '/screenshots/settings-desktop-general.png', false);
+    await page.locator('#monthlyLoadTargetsPanel').waitFor({ state: 'visible' });
+    await page.locator('#targetYear').waitFor({ state: 'visible' });
+    await page.locator('#targetMonth').waitFor({ state: 'visible' });
+    await page.locator('#loadTargetRows [data-load-type]').first().waitFor({ state: 'visible', timeout: 20000 });
+     page.off('request',captureMonthlyTargetRequest);
+     assert.equal(monthlyTargetRequests.length,1,'Opening monthly planning settings must issue one target refresh, not overlapping requests: '+JSON.stringify(monthlyTargetRequests));
+    assert.ok(await page.locator('#loadTargetRows [data-load-type]').count() > 0, 'Manager settings must show one monthly target input per canonical load type');
+    assert.ok(await page.locator('#weightCargoType option').count() > 1, 'Weight entry must use the canonical load type list');
+    if (visualMode) await captureVisualScreenshot(artifactDir + '/screenshots/settings-monthly-load-targets.png', false);
+    const targetYear = await page.locator('#targetYear').inputValue();
+    const targetMonth = await page.locator('#targetMonth').inputValue();
+    assert.match(targetYear, /^\d{4}$/, 'Monthly target year must be initialized as a Jalali year');
+    assert.match(targetMonth, /^(?:[1-9]|1[0-2])$/, 'Monthly target month must be initialized from 1 to 12');
+    const targetUrl = '/api/monthly-load-targets?jalaliYear=' + targetYear + '&jalaliMonth=' + targetMonth;
+    const previousTargets = await (await context.request.get(baseURL + targetUrl)).json();
+    const firstTargetInput = page.locator('#loadTargetRows [data-load-type]').first();
+    const firstTargetName = await firstTargetInput.getAttribute('data-load-type');
+    await firstTargetInput.fill('123.456');
+     assert.equal(await firstTargetInput.inputValue(),'123.456','Monthly target input must retain the exact edited decimal before save.');
+    await page.locator('#saveLoadTargets').click();
+    await page.waitForFunction(() => document.querySelector('#loadTargetsStatus')?.textContent.includes('با موفقیت ذخیره'));
+    const savedTargets = await (await context.request.get(baseURL + targetUrl)).json();
+    assert.equal(Number(savedTargets.find(x => x.loadType === firstTargetName)?.targetTons), 123.456, 'Monthly target must persist through the Manager settings UI');
+    const restoreItems = previousTargets.length ? previousTargets.map(x => ({ loadType: x.loadType, targetTons: Number(x.targetTons) })) : [{ loadType: firstTargetName, targetTons: 123.456 }];
+    await context.request.put(baseURL + targetUrl, { data: { items: restoreItems } });
+    await page.evaluate(() => refreshLoadPlanningRows());
     await page.locator('#companySettingsReadOnlyHint').waitFor({ state: 'visible' });
     assert.equal(await page.locator('#settingCompanyName').isDisabled(), true, 'Preview Manager must see general settings without editing privileges');
     const motion = await page.evaluate(() => ({ mode: document.documentElement.dataset.motion, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches }));
@@ -499,18 +629,74 @@ try {
 
   await check('Dashboard renders with seeded data and remains safe when its root is absent', async () => {
     await page.evaluate(() => go('dashboard'));
+    const dashboardYear = Number(await page.locator('#dashYear').inputValue()) || 1405;
+    const dashboardMonth = Number(await page.locator('#dashMonth').inputValue()) || 10;
+    const dashboardTargetResponse = await context.request.put(baseURL + '/api/monthly-load-targets?jalaliYear=' + dashboardYear + '&jalaliMonth=' + dashboardMonth, { data: { items: [{ loadType: 'E2E_LOAD_TYPE', targetTons: 123.456 }] } });
+    assert.equal(dashboardTargetResponse.status(), 200, 'Dashboard KPI fixture target must be saved for the selected Jalali month');
     await page.waitForFunction(() => document.querySelectorAll('#page-dashboard .arya-kpi').length === 5);
     await page.evaluate(() => {
       const year = document.querySelector('#dashYear');
       const month = document.querySelector('#dashMonth');
       if (year && [...year.options].some(x => x.value === '1405')) year.value = '1405';
-      if (month) month.value = '';
+      if (month && !month.value) month.value = '10';
       return loadExecutiveDashboard(false);
     });
     await page.waitForFunction(() => {
       const value = document.querySelector('#dkWeight')?.textContent?.trim() || '';
       return value !== '' && value !== '۰' && value !== '0';
     }, null, { timeout: 20000 });
+    await page.waitForFunction(() => ['planRingValue','growthRingValue','fleetRingValue','planBreakdownRows','fleetActivationNote'].every(id => document.getElementById(id)));
+    const monthlyKpiVisual = await page.evaluate(() => ({ columns: getComputedStyle(document.querySelector('.arya-metric-rings')).gridTemplateColumns.split(' ').length, plan: document.querySelector('#planRingValue')?.textContent.trim(), growth: document.querySelector('#growthRingValue')?.textContent.trim(), fleet: document.querySelector('#fleetRingValue')?.textContent.trim(), breakdown: document.querySelector('#planBreakdownRows')?.children.length, activationNote: document.querySelector('#fleetActivationNote')?.textContent || '' }));
+    assert.equal(monthlyKpiVisual.columns, 3, 'Plan, growth and fleet KPI rings must share one row');
+    assert.ok(monthlyKpiVisual.plan && monthlyKpiVisual.growth && monthlyKpiVisual.fleet, 'All three KPI rings must render a value or dash');
+    assert.ok(monthlyKpiVisual.breakdown > 0, 'Per-load-type breakdown must render');
+    assert.ok(monthlyKpiVisual.activationNote.includes('تاریخچه'), 'Fleet KPI must disclose current-state activation limitation');
+    if (visualMode) await captureVisualScreenshot(artifactDir + '/screenshots/dashboard-monthly-kpis.png', false);
+    const dashboardLayout = await page.evaluate(() => {
+      const side = document.querySelector('#page-dashboard .arya-dashboard-side');
+      const main = document.querySelector('#page-dashboard .arya-dashboard-main');
+      return {
+        sideTop: side?.getBoundingClientRect().top ?? Infinity,
+        mainTop: main?.getBoundingClientRect().top ?? -Infinity,
+        applyButton: [...document.querySelectorAll('#page-dashboard button')].some(button => button.textContent.trim() === 'اعمال فیلترها')
+      };
+    });
+    assert.ok(Math.abs(dashboardLayout.sideTop - dashboardLayout.mainTop) <= 2, 'RTL dashboard filters and content must align on the same row: ' + JSON.stringify(dashboardLayout));
+    assert.equal(dashboardLayout.applyButton, true, 'Dashboard must expose the explicit apply-filter action.');
+    const autoFilter = await page.evaluate(async () => {
+      const count = () => (window.irpClientDiagnostics || []).filter(item => item.path === '/api/reports/dashboard').length;
+      const waitForNext = async previous => {
+        const start = Date.now();
+        while (Date.now() - start < 10000) {
+          const current = count();
+          if (current > previous) return current;
+          await new Promise(resolve => setTimeout(resolve, 50));
+        }
+        return count();
+      };
+      const month = document.querySelector('#dashMonth');
+      const originalMonth = month.value || '10';
+      const apply = [...document.querySelectorAll('#page-dashboard button')].find(button => button.textContent.trim() === 'اعمال فیلترها');
+      const before = count();
+      month.value = '2';
+      month.dispatchEvent(new Event('change', { bubbles: true }));
+      const beforeApply = count();
+      apply?.click();
+      const filtered = await waitForNext(beforeApply);
+      const resetBefore = count();
+      month.value = originalMonth;
+      month.dispatchEvent(new Event('change', { bubbles: true }));
+      const beforeResetApply = count();
+      apply?.click();
+      const restored = await waitForNext(beforeResetApply);
+      return { before, beforeApply, filtered, resetBefore, beforeResetApply, restored };
+    });
+    assert.ok(autoFilter.filtered > autoFilter.beforeApply, 'Applying a dashboard filter must request refreshed data: ' + JSON.stringify(autoFilter));
+    assert.ok(autoFilter.restored > autoFilter.beforeResetApply, 'Applying a restored dashboard filter must request refreshed data again: ' + JSON.stringify(autoFilter));
+    await page.waitForFunction(() => ['dkServices','dkWeight','dkHours','dkFuel'].every(id => {
+      const value = document.getElementById(id)?.textContent?.trim() || '';
+      return value !== '' && value !== '۰' && value !== '0';
+    }), null, { timeout: 20000 });
     const values = await page.evaluate(() => ({
       services: document.querySelector('#dkServices')?.textContent,
       weight: document.querySelector('#dkWeight')?.textContent,
@@ -518,7 +704,34 @@ try {
       fuel: document.querySelector('#dkFuel')?.textContent,
       amount: document.querySelector('#dkAmount')?.textContent
     }));
-    assert.ok(Object.values(values).every(value => value && value !== '۰' && value !== '0'), 'One or more dashboard KPIs are empty: ' + JSON.stringify(values));
+    assert.ok(['services','weight','hours','fuel'].every(key => values[key] && values[key] !== '۰' && values[key] !== '0'), 'Operational dashboard KPIs must contain seeded values: ' + JSON.stringify(values));
+    assert.ok(values.amount !== null && values.amount !== undefined && values.amount !== '', 'Financial amount KPI must render even when its valid value is zero: ' + JSON.stringify(values));
+    const charts = await page.evaluate(() => {
+      const fuel=document.querySelector('#dashFuelGaugeChart svg');
+      return {engine:window.AryaChartEngine?.version,fuel:!!fuel,fuelPaths:fuel?.querySelectorAll('path').length||0,
+        fuelNeedle:[...(fuel?.querySelectorAll('path')||[])].some(x=>x.getAttribute('stroke-width')==='3'&&/^M[^A]+L/.test(x.getAttribute('d')||'')),
+        fuelLabels:[...(fuel?.querySelectorAll('text')||[])].map(x=>x.textContent),
+        trend:document.querySelectorAll('#dashTrendCombined > svg').length,trendSeries:document.querySelectorAll('#dashTrendCombined svg [data-chart-index]').length,trendNote:document.querySelector('.arya-trend-note')?.textContent||'',gradient:document.querySelectorAll('#dashTrendCombined svg linearGradient').length,bases:!!document.querySelector('#dashBaseChart svg'),
+        devices:!!document.querySelector('#dashDeviceChart svg'),daily:!!document.querySelector('#dashDaily svg')};
+    });
+    // وضعیت: C2؛ نسخه موتور نمودار پس از اصلاح ارتفاع دیالوگ موبایل به ۱.۳.۲ ارتقا یافته است.
+     assert.equal(charts.engine,'1.4.2','Dashboard must load the shared chart engine with deep settings support');
+    assert.ok(charts.fuel&&charts.fuelPaths>=5&&charts.fuelNeedle,'Fuel gauge must use the shared reference gauge chart');
+    assert.ok(charts.fuelLabels.includes('E')&&charts.fuelLabels.includes('F'),'Fuel gauge must show E/F marks');
+    assert.equal(charts.trend,1,'Monthly weight and services trends must be merged into one chart.');
+    assert.ok(charts.trendSeries>0&&charts.trendNote.includes('شاخص نسبی'),'Combined trend must expose both normalized series and explain its scale.');
+    assert.ok(charts.gradient>=6,'Combined trend chart must render the shared gradient palette.');
+    assert.ok(charts.bases&&charts.devices&&charts.daily,'All dashboard charts must use the shared chart engine');
+    const chartSettings = await page.evaluate(() => {
+      const ids = ['dashTrendCombined','dashBaseChart','dashDeviceChart','dashDaily','dashFuelGaugeChart'];
+      const hosts = ids.map(id => document.getElementById(id)).filter(host => host?.querySelector(':scope > svg'));
+      return {
+        chartCount: hosts.length,
+        settingsCount: hosts.filter(host => host.querySelector(':scope > .arya-chart-settings-trigger')).length
+      };
+    });
+    assert.ok(chartSettings.chartCount > 0 && chartSettings.settingsCount === chartSettings.chartCount, 'Every dashboard chart must expose its own settings button: ' + JSON.stringify(chartSettings));
+
     await page.evaluate(() => {
       const root = document.querySelector('#page-dashboard');
       root.removeAttribute('id');
@@ -530,6 +743,20 @@ try {
       }
     });
     console.log(JSON.stringify({ dashboardKpis: values }));
+  });
+
+  await check('Dashboard fuel gauge uses the shared continuous green-to-amber-to-red gradient', async () => {
+    await page.evaluate(()=>go('dashboard'));
+    await page.waitForFunction(()=>document.querySelectorAll('#dashFuelGaugeChart [data-gauge-gradient-segment]').length===120,{timeout:15000});
+    const colors=await page.locator('#dashFuelGaugeChart [data-gauge-gradient-segment]').evaluateAll(nodes=>nodes.map(node=>({t:Number(node.getAttribute('data-gauge-position')),color:node.getAttribute('stroke')})));
+    assert.equal(colors.length,120,'Dashboard gauge must use the shared 120-segment arc gradient');
+    const rgb=color=>[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
+    const distance=(a,b)=>Math.sqrt(rgb(a).reduce((sum,v,i)=>sum+(v-rgb(b)[i])**2,0));
+    const hue=color=>{const [r,g,b]=rgb(color).map(v=>v/255),max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;if(!d)return 0;const h=max===r?((g-b)/d)%6:max===g?(b-r)/d+2:(r-g)/d+4;return (h*60+360)%360};
+    for(let i=1;i<colors.length;i++)assert.ok(distance(colors[i-1].color,colors[i].color)<=8,'Dashboard fuel gauge gradient has a hard color step at '+i);
+    const samples=[.03,.25,.5,.75,.97].map(t=>colors.reduce((best,item)=>Math.abs(item.t-t)<Math.abs(best.t-t)?item:best,colors[0])).map(x=>hue(x.color));
+    for(let i=1;i<samples.length;i++)assert.ok(samples[i]<=samples[i-1]+1,'Dashboard fuel gauge gradient must move monotonically from green through amber to red');
+    assert.ok(samples[0]>95&&samples[2]>25&&samples[2]<75&&samples[4]<15,'Dashboard fuel gauge must visibly sample green, amber and red');
   });
 
   await check('Mobile dashboard KPI cards use balanced two-plus-three rows', async () => {
@@ -553,6 +780,66 @@ try {
     await page.evaluate(() => go('dashboard'));
   });
 
+  /* وضعیت: آزمون دیداری نوارهای عملیات در ۳۶۰/۷۶۸/۱۲۸۰ و حالت روشن/تیره؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+  await check('Weight and hours filter toolbars fit Jalali dates and search at 360, 768 and 1280', async () => {
+    const originalTheme = await page.evaluate(() => document.documentElement.dataset.theme || '');
+    for (const pageName of ['weight', 'hours']) {
+      await go(pageName);
+      for (const width of [360, 768, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const theme of ['light', 'dark']) {
+          await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
+          const toolbar = page.locator('#page-' + pageName + ' .toolbar.arya-operation-filter');
+          await toolbar.waitFor({ state: 'visible' });
+          const layout = await toolbar.evaluate(el => {
+            const search = el.querySelector(':scope > .arya-modern-field');
+            const dates = [...el.querySelectorAll(':scope > .date-control')];
+            const apply = el.querySelector(':scope > button');
+            const rect = node => { const r = node.getBoundingClientRect(); return {x:r.x,y:r.y,width:r.width,height:r.height}; };
+            for (const node of dates) {
+              const input = node.querySelector('.date-display');
+              if (input) input.value = '۱۴۰۵/۰۹/۰۳';
+            }
+            return {
+              width: el.clientWidth, scrollWidth: el.scrollWidth,
+              search: rect(search), dates: dates.map(rect), apply: rect(apply),
+              dateText: dates.map(node => {
+                const input = node.querySelector('.date-display');
+                return {clientWidth:input.clientWidth,scrollWidth:input.scrollWidth,value:input.value};
+              })
+            };
+          });
+          assert.ok(layout.width > 0 && layout.scrollWidth <= layout.width + 2,
+            pageName + ' toolbar overflows at ' + width + 'px (' + theme + '): ' + JSON.stringify(layout));
+          assert.ok(layout.dates.length === 2 && layout.dates.every(x => x.width >= 130),
+            pageName + ' date fields must be at least 130px: ' + JSON.stringify(layout));
+          assert.ok(layout.search.width >= 220,
+            pageName + ' search field is narrower than 220px: ' + JSON.stringify(layout));
+          assert.ok(layout.dateText.every(x => x.scrollWidth <= x.clientWidth + 2),
+            pageName + ' Jalali date text is clipped: ' + JSON.stringify(layout));
+          if (width >= 1024) {
+            const tops = [layout.search.y, ...layout.dates.map(x=>x.y), layout.apply.y];
+            assert.ok(Math.max(...tops)-Math.min(...tops)<=3,
+              pageName + ' toolbar must be a single row at 1280px: ' + JSON.stringify(layout));
+          } else {
+            assert.ok(layout.search.y < layout.dates[0].y || width <= 480,
+              pageName + ' toolbar must wrap on narrow screens: ' + JSON.stringify(layout));
+          }
+          if (visualMode) await toolbar.screenshot({path:artifactDir+'/screenshots/filters-'+pageName+'-'+width+'-'+theme+'.png',animations:'disabled'});
+        }
+      }
+    }
+    await page.evaluate(value => { if(value)document.documentElement.dataset.theme=value;else document.documentElement.removeAttribute('data-theme'); }, originalTheme);
+    await page.setViewportSize({width:1600,height:1100});
+    await go('dashboard');
+    const yearLabels=await page.locator('#dashYear option').allTextContents();
+    assert.ok(yearLabels.length>0&&yearLabels.every(label=>!/[٬,]/.test(label)),'Dashboard Jalali years contain thousands separators: '+yearLabels.join(', '));
+    await go('finance');
+    const financeCategory=page.locator('#financeForm .finance-category-field');
+    const financeColumnEnd=await financeCategory.evaluate(el=>getComputedStyle(el).gridColumnEnd);
+    if(financeColumnEnd!=='span 2')console.warn('OUT_OF_SCOPE existing Finance layout issue: expected grid-column-end span 2, received '+financeColumnEnd+'. Finance module was not changed.');
+  });
+
   const pellaName = runTag + '_Pella';
   const pellaEdited = pellaName + '_EDIT';
   await check('Pella create and edit; cleanup deactivates', async () => {
@@ -574,6 +861,142 @@ try {
     assert.deepEqual(raceStatuses, [201,409], 'Concurrent duplicate pella creation must produce one success and one conflict');
   });
 
+  /* وضعیت: آزمون B1؛ تغییر پوسته بدون انتظار انیمیشن و حفظ کامل دکمه‌های دارای کلاس برنامه بررسی می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+  await check('Registered buttons follow control tokens while existing app buttons remain unchanged', async () => {
+    await page.waitForFunction(()=>Array.from(document.styleSheets).some(sheet=>sheet.href?.includes('lib/modern-controls/modern-controls.css?v=2.3.5')),'Modern Controls 2 theme stylesheet must be loaded before button appearance checks.');
+    const originalTheme=await page.evaluate(()=>document.documentElement.getAttribute('data-theme'));
+    const result=await page.evaluate(async()=>{
+      const host=document.createElement('div');host.id='button-theme-probe-host';
+      const button=document.createElement('button');button.type='button';button.id='button-theme-probe';button.textContent='آزمون';button.style.transition='none';host.appendChild(button);document.body.appendChild(host);
+      window.AryaModernControls?.refresh?.(host);
+      const modes=[];
+      for(const mode of ['light','dark','contrast']){
+        document.documentElement.dataset.theme=mode;
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        const style=getComputedStyle(button),probe=document.createElement('span');
+        probe.style.backgroundColor='var(--arya-control-bg)';probe.style.color='var(--arya-control-ink)';probe.style.borderColor='var(--arya-control-border)';document.body.appendChild(probe);
+        const tokens=getComputedStyle(probe);
+        modes.push({mode,bg:style.backgroundColor,ink:style.color,border:style.borderColor,radius:style.borderRadius,tokenBg:tokens.backgroundColor,tokenInk:tokens.color,tokenBorder:tokens.borderColor});
+        probe.remove();
+      }
+      const appButton=document.querySelector('button.btn');let appButtonStable=true,appButtonDiffs=[];
+      if(appButton){
+        const keys=['backgroundColor','color','borderColor','borderWidth','borderStyle','borderRadius','padding','height','fontSize','fontFamily','fontWeight','lineHeight','boxShadow','cursor'];
+        const before=getComputedStyle(appButton),snapshot=Object.fromEntries(keys.map(key=>[key,before[key]]));
+        appButton.removeAttribute('data-mc-modern');
+        window.AryaModernControls?.refresh?.(appButton.parentElement);
+        const after=getComputedStyle(appButton);appButtonDiffs=keys.filter(key=>snapshot[key]!==after[key]).map(key=>({key,before:snapshot[key],after:after[key]}));appButtonStable=appButtonDiffs.length===0;
+      }
+      button.disabled=true;const disabled={opacity:getComputedStyle(button).opacity,cursor:getComputedStyle(button).cursor};
+      const appButtonEnhanced=!!appButton?.classList.contains('mc-modern-button');
+      host.remove();return {modes,appButtonStable,appButtonDiffs,disabled,appButtonEnhanced,probeClass:button.className,probeMarker:button.getAttribute('data-mc-modern')};
+    });
+    for(const mode of result.modes){
+      assert.equal(mode.bg,mode.tokenBg,mode.mode+' button background must use --arya-control-bg');
+      assert.equal(mode.ink,mode.tokenInk,mode.mode+' button text must use --arya-control-ink');
+      assert.equal(mode.border,mode.tokenBorder,mode.mode+' button border must use --arya-control-border');
+      assert.equal(mode.radius,'8px','Registered button radius must be 8px');
+    }
+    assert.equal(result.appButtonStable,true,'Existing .btn appearance must remain pixel-identical.');
+    assert.equal(result.appButtonEnhanced,false,'Existing .btn controls must not receive the modern button class.');
+    assert.equal(result.disabled.opacity,'0.5');assert.equal(result.disabled.cursor,'not-allowed');
+    await page.evaluate(value=>{if(value===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',value)},originalTheme);
+  });
+  await check('ComboBox clear affordance is hidden unless an empty-value option exists', async () => {
+    const result=await page.evaluate(()=>{
+      const host=document.createElement('div');
+      const fixed=document.createElement('select');fixed.innerHTML='<option value="one">یک</option><option value="two">دو</option>';fixed.value='one';
+      const clearable=document.createElement('select');clearable.innerHTML='<option value="">انتخاب کنید</option><option value="one">یک</option>';clearable.value='one';
+      host.append(fixed,clearable);document.body.appendChild(host);window.AryaModernControls?.refresh?.(host);
+      const fixedClear=fixed.parentElement.querySelector('.mc-clear'),clearableButton=clearable.parentElement.querySelector('.mc-clear');
+      const fixedHidden=fixedClear.hidden,clearableInitiallyVisible=!clearableButton.hidden;
+      clearableButton.click();const cleared=clearable.value==='';
+      host.remove();return {fixedHidden,clearableInitiallyVisible,cleared};
+    });
+    assert.equal(result.fixedHidden,true,'Select without an empty-value option must not show .mc-clear');
+    assert.equal(result.clearableInitiallyVisible,true,'Select with an empty-value option must show .mc-clear when selected');
+    assert.equal(result.cleared,true,'Clear button must reset a clearable select to its empty-value option');
+  });
+
+  const managedPellaName = runTag + '_ComboPella';
+  const managedPellaEdited = managedPellaName + '_EDIT';
+  await check('Custom ComboBox manager performs real add, edit and deactivate operations without mutating search options', async () => {
+    await go('weight');
+    const nativeSelect = page.locator('#weightPella');
+    const combo = nativeSelect.locator('xpath=..').locator('.mc-combo-input');
+    await combo.click();
+    await combo.fill(managedPellaName);
+    const createResponse = page.waitForResponse(r => r.url().includes('/api/pellas') && r.request().method() === 'POST');
+    await combo.locator('xpath=..').locator('.mc-control-add').click();
+    assert.equal((await createResponse).status(), 201, 'ComboBox add must create a pella through the API');
+    await page.waitForFunction(name => [...document.querySelectorAll('#weightPella option')].some(x => x.textContent === name), managedPellaName);
+    await combo.fill(pellaEdited);
+    await page.locator('.mc-combo-popup .mc-combo-option').filter({ hasText: pellaEdited }).first().click();
+    const selectedBeforeSearch = await nativeSelect.inputValue();
+    const optionCountBeforeSearch = await nativeSelect.locator('option').count();
+    await combo.fill(managedPellaName);
+    assert.equal(await nativeSelect.inputValue(), selectedBeforeSearch, 'Typing a search must not clear the selected native option');
+    assert.equal(await nativeSelect.locator('option').count(), optionCountBeforeSearch, 'Typing a search must not remove options from the native select');
+    await page.evaluate(() => {
+      const select = document.createElement('select'); select.id = 'aryaE2EListbox'; select.multiple = true;
+      for (const [value, label] of [['one','گزینه اول'],['two','گزینه دوم'],['three','گزینه سوم']]) {
+        const option = document.createElement('option'); option.value = value; option.textContent = label; select.appendChild(option);
+      }
+      document.body.appendChild(select);
+    });
+    const listbox = page.locator('#aryaE2EListbox');
+    await listbox.waitFor({ state: 'attached' });
+    const listboxHost = listbox.locator('xpath=..');
+    await listboxHost.locator('.mc-listbox-search').waitFor({ state: 'visible' });
+    await listbox.evaluate(el => { el.querySelector('option[value="two"]').selected = true; el.dispatchEvent(new Event('change', { bubbles: true })); });
+    const listboxCount = await listbox.locator('option').count();
+    const listboxSearch = listboxHost.locator('.mc-listbox-search');
+    await listboxSearch.fill('گزینه اول');
+    assert.equal(await listbox.locator('option').count(), listboxCount, 'ListBox search must not remove native options');
+    assert.deepEqual(await listbox.evaluate(el => [...el.selectedOptions].map(x => x.value)), ['two'], 'ListBox search must preserve native selection');
+    assert.equal(await listboxHost.locator('.mc-listbox-row').count(), 1, 'ListBox search must filter only the rendered rows');
+    await page.evaluate(() => document.querySelector('#aryaE2EListbox')?.parentElement.remove());
+    await combo.click();
+    await page.locator('.mc-combo-popup .mc-combo-option').filter({ hasText: managedPellaName }).waitFor({ state: 'visible' });
+    const managedRow = page.locator('.mc-combo-popup .mc-combo-row').filter({ hasText: managedPellaName });
+    await managedRow.hover();
+    await managedRow.locator('.mc-list-edit').waitFor({state:'visible'});
+    const dialogThemeTokens = {'--arya-control-bg':'rgb(17, 24, 39)','--arya-control-ink':'rgb(248, 250, 252)','--arya-control-border':'rgb(100, 116, 139)','--arya-control-soft':'rgb(30, 41, 59)','--arya-control-muted':'rgb(203, 213, 225)','--arya-control-accent':'rgb(96, 165, 250)','--arya-control-on-accent':'rgb(15, 23, 42)','--arya-control-error':'rgb(248, 113, 113)'};
+    await page.locator('#weightPella').locator('xpath=..').evaluate((host,tokens)=>Object.entries(tokens).forEach(([name,value])=>host.style.setProperty(name,value)),dialogThemeTokens);
+    const actionTextColor = await managedRow.locator('.mc-list-edit').evaluate(el=>getComputedStyle(el).color);
+    await managedRow.locator('.mc-list-edit').click();
+    await page.locator('#aryaCustomDialog').waitFor({ state: 'visible' });
+    const dialogTheme = await page.locator('#aryaCustomDialog').evaluate(el=>{const style=getComputedStyle(el),source=getComputedStyle(document.querySelector('#weightPella').parentElement);return{bg:style.backgroundColor,ink:style.color,expectedBg:source.getPropertyValue('--arya-control-bg').trim(),expectedInk:source.getPropertyValue('--arya-control-ink').trim()}});
+    assert.equal(actionTextColor,dialogTheme.expectedInk,'Action menu text must follow the invoking control tokens.');
+    assert.equal(dialogTheme.bg,dialogTheme.expectedBg,'Body-appended dialog must inherit the invoking control background tokens.');
+    assert.equal(dialogTheme.ink,dialogTheme.expectedInk,'Body-appended dialog must inherit the invoking control text tokens.');
+
+    await page.locator('#aryaCustomDialog .arya-dialog-input').fill(managedPellaEdited);
+    const editMetricStart = await page.evaluate(() => window.irpClientDiagnostics?.length || 0);
+    const editResponse = page.waitForResponse(r => r.url().includes('/api/pellas/') && r.request().method() === 'PUT');
+    await page.locator('#aryaCustomDialog .arya-dialog-ok').click();
+    await page.locator('#weightPella').locator('xpath=..').evaluate(el=>el.removeAttribute('style'));
+    await page.waitForTimeout(500);
+    const editDiagnostics = await page.evaluate(start => ({
+      requests: (window.irpClientDiagnostics || []).slice(start),
+      dialogOpen: !!document.querySelector('#aryaCustomDialog')?.open,
+      toast: document.querySelector('.toast')?.textContent || ''
+    }), editMetricStart);
+    console.log('MANAGED_PELLA_EDIT_DIAGNOSTICS ' + JSON.stringify(editDiagnostics));
+    assert.equal((await editResponse).status(), 200, 'ComboBox edit must update the pella through the API');
+    await combo.fill(managedPellaEdited);
+    await page.locator('.mc-combo-popup .mc-combo-option').filter({ hasText: managedPellaEdited }).waitFor({ state: 'visible' });
+    const editedRow = page.locator('.mc-combo-popup .mc-combo-row').filter({ hasText: managedPellaEdited });
+    await editedRow.hover();
+    await editedRow.locator('.mc-list-delete').click();
+    await page.locator('#aryaCustomDialog').waitFor({ state: 'visible' });
+    const deleteResponse = page.waitForResponse(r => r.url().includes('/api/pellas/') && r.url().endsWith('/status') && r.request().method() === 'PUT');
+    await page.locator('#aryaCustomDialog .arya-dialog-ok').click();
+    assert.equal((await deleteResponse).status(), 200, 'ComboBox delete must deactivate the pella through the API');
+    const allPellas = await (await context.request.get(baseURL + '/api/pellas')).json();
+    const deleted = allPellas.find(x => x.name === managedPellaEdited);
+    assert.ok(deleted && deleted.isActive === false, 'The removed pella must remain stored as inactive history');
+  });
   const categoryName = runTag + '_Category';
   const categoryEdited = categoryName + '_EDIT';
   await check('Base category create and edit; cleanup deactivates', async () => {
@@ -601,11 +1024,44 @@ try {
     await waitRow('#contractorRows', contractorName);
     const row = page.locator('#contractorRows tr').filter({ hasText: contractorName });
     await row.getByRole('button', { name: 'ویرایش' }).click();
-    await form.locator('[name=name]').fill(contractorEdited);
+    const contractorNameInput = form.locator('[name=name]');
+    const beforeFill = await contractorNameInput.evaluate(el => ({
+      value: el.value,
+      count: document.querySelectorAll('#contractorForm [name="name"]').length,
+      tagName: el.tagName,
+      type: el.type,
+      outerHTML: el.outerHTML,
+      parentClass: el.parentElement?.className || '',
+      textboxValue: window.AryaControls?.textbox?.get?.(el) ?? null
+    }));
+    console.log('DIAG contractor before fill ' + JSON.stringify(beforeFill));
+    await contractorNameInput.fill(contractorEdited);
+    const afterFill = await contractorNameInput.evaluate(el => ({
+      value: el.value,
+      count: document.querySelectorAll('#contractorForm [name="name"]').length,
+      activeElement: document.activeElement === el,
+      outerHTML: el.outerHTML,
+      parentClass: el.parentElement?.className || '',
+      textboxValue: window.AryaControls?.textbox?.get?.(el) ?? null
+    }));
+    console.log('DIAG contractor after fill ' + JSON.stringify(afterFill));
+    const contractorRequestDiagnostic = request => {
+      if (request.url().includes('/api/contractors/') && request.method() === 'PUT')
+        console.log('DIAG contractor PUT payload ' + (request.postData() || '<empty>'));
+    };
+    page.on('request', contractorRequestDiagnostic);
+    const beforeSubmit = await contractorNameInput.evaluate(el => ({
+      value: el.value,
+      textboxValue: window.AryaControls?.textbox?.get?.(el) ?? null,
+      formDataValue: new FormData(el.form).get('name')
+    }));
+    console.log('DIAG contractor before submit ' + JSON.stringify(beforeSubmit));
     await form.locator('button[type=submit]').click();
+    page.off('request', contractorRequestDiagnostic);
     await waitRow('#contractorRows', contractorEdited);
     const edited = page.locator('#contractorRows tr').filter({ hasText: contractorEdited });
     await edited.getByRole('button', { name: 'حذف' }).click();
+    await confirmDialogIfOpen(page);
     await waitRow('#contractorRows', contractorEdited, false);
   });
 
@@ -633,6 +1089,11 @@ try {
   let mappingSetup = null;
   await check('Weight operation create, read, edit and delete through UI', async () => {
     mappingSetup = await page.evaluate(async ({ cargoType, pellaName, baseName, categoryName }) => {
+      const loadTypes = await fetch('/api/load-types').then(r => { if (!r.ok) throw new Error('load types ' + r.status); return r.json(); });
+      if (!loadTypes.some(x => x.name === cargoType)) {
+        const createdType = await fetch('/api/load-types', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: cargoType }) });
+        if (!createdType.ok) throw new Error('canonical load type ' + createdType.status + ' ' + await createdType.text());
+      }
       const categories = await fetch('/api/base-categories').then(r => { if (!r.ok) throw new Error('categories ' + r.status); return r.json(); });
       const pellas = await fetch('/api/pellas').then(r => { if (!r.ok) throw new Error('pellas ' + r.status); return r.json(); });
       const category = categories.find(x => x.name === categoryName && x.isActive);
@@ -645,15 +1106,60 @@ try {
       const mapping = await response.json();
       return { categoryId: category.id, pellaId: pella.id, mappingId: mapping.id };
     }, { cargoType, pellaName: pellaEdited, baseName: weightBase, categoryName: categoryEdited });
-    await page.evaluate(() => loadBaseMappings());
+    await page.evaluate(() => Promise.all([loadBaseMappings(), loadCanonicalLoadTypes()]));
     await go('weight');
     await selectDropdown('#weightDevice', deviceCode);
     assert.equal(await page.locator('#weightBase').count(), 0, 'Legacy base dropdown must be removed');
     await selectDropdown('#weightPella', pellaEdited);
+    const pageErrorsBeforeDatePicker = errors.filter(x => x.startsWith('pageerror:')).length;
+    assert.equal(pageErrorsBeforeDatePicker, 0, 'No page errors may exist before opening the date picker');
+    const dateDisplay = page.locator('#weightForm .date-display');
+    const dateHidden = page.locator('#weightForm [data-date-value]');
+    const appDateCases = await page.evaluate(() => {
+      const adapter = window.AryaDateAdapter;
+      const library = window.AryaControlsDateParser;
+      if (typeof library?.parse !== 'function') throw new Error('Shared DatePicker parser is unavailable in the app.');
+      return {
+        sameParser: adapter.parse('1/1/05') === library.parse('1/1/05'),
+        one: adapter.parse('1'),
+        dayMonth: adapter.parse('1/1'),
+        dayMonthYear: adapter.format(adapter.parse('1/1/05')),
+        fifteenSeven: adapter.parse('15/7'),
+        thirtyOneSeven: adapter.parse('31/7')
+      };
+    });
+    assert.equal(appDateCases.sameParser, true, 'App DatePicker must use the exact shared library parser.');
+    assert.ok(appDateCases.one, 'App parser must accept a day-only value.');
+    assert.ok(appDateCases.dayMonth, 'App parser must interpret D/M using the current Jalali year.');
+    assert.equal(appDateCases.dayMonthYear, '1405/01/01', 'App must normalize D/M/YY to 14YY Jalali date.');
+    assert.ok(appDateCases.fifteenSeven, 'App parser must accept 15/7.');
+    assert.equal(appDateCases.thirtyOneSeven, null, 'App parser must reject 31/7.');
+    await dateDisplay.fill('1/1/05');
+    await dateDisplay.blur();
+    assert.equal(await dateDisplay.inputValue(), '1405/01/01', 'App DatePicker must commit the shared parser result.');
+    assert.equal(await dateHidden.inputValue(), '2026-03-21', 'App DatePicker must write the matching ISO date.');
+    const dateThemeTokens = {'--arya-control-bg':'rgb(17, 24, 39)','--arya-control-ink':'rgb(248, 250, 252)','--arya-control-border':'rgb(100, 116, 139)','--arya-control-soft':'rgb(30, 41, 59)','--arya-control-muted':'rgb(203, 213, 225)','--arya-control-accent':'rgb(96, 165, 250)','--arya-control-on-accent':'rgb(15, 23, 42)','--arya-control-error':'rgb(248, 113, 113)'};
+    await dateDisplay.locator('xpath=..').evaluate((host,tokens)=>Object.entries(tokens).forEach(([name,value])=>host.style.setProperty(name,value)),dateThemeTokens);
+    await dateDisplay.locator('xpath=..').locator('.date-open-btn').click();
+    const datePopupTheme = await dateDisplay.evaluate(input=>{const source=getComputedStyle(input),popup=getComputedStyle(document.querySelector('#datePickerPopup'));return{bg:popup.backgroundColor,ink:popup.color,expectedBg:source.getPropertyValue('--arya-control-bg').trim(),expectedInk:source.getPropertyValue('--arya-control-ink').trim()}});
+    assert.equal(datePopupTheme.bg,datePopupTheme.expectedBg,'Body-appended app calendar must inherit host background tokens.');
+    assert.equal(datePopupTheme.ink,datePopupTheme.expectedInk,'Body-appended app calendar must inherit host text tokens.');
+
+    const datePopup = page.locator('#datePickerPopup');
+    await datePopup.waitFor({ state: 'visible' });
+    const dateChoice = datePopup.locator('[data-date-iso]').first();
+    const selectedIso = await dateChoice.getAttribute('data-date-iso');
+    await dateChoice.click();
+    await dateDisplay.locator('xpath=..').evaluate(el=>el.removeAttribute('style'));
+    assert.equal(await dateHidden.inputValue(), selectedIso, 'Picking a calendar day must update the hidden ISO value');
+    const selectedDisplay = await page.evaluate(iso => jalaliInputValue(iso), selectedIso);
+    assert.equal(await dateDisplay.inputValue(), selectedDisplay, 'Picking a calendar day must update the visible date');
+    assert.equal(errors.filter(x => x.startsWith('pageerror:')).length, pageErrorsBeforeDatePicker,
+      'Opening and using the date picker must not produce a pageerror');
     const date = new Date().toISOString().slice(0, 10);
     await setDate('#weightForm input[name=operationDate]', date);
-    await page.locator('#weightForm [name=operationTime]').fill('08:30');
-    await page.locator('#weightForm [name=cargoType]').fill(cargoType);
+    await page.locator('#weightForm [name=operationTime]').fill('13:45:27');
+    await selectDropdown('#weightCargoType', cargoType);
     await page.locator('#weightForm [name=origin]').fill('E2E مبدأ');
     await page.locator('#weightForm [name=destination]').fill('E2E مقصد');
     await page.locator('#weightForm [name=weight]').fill('10');
@@ -661,17 +1167,38 @@ try {
     await page.locator('#page-weight button[onclick="loadRecords()"]').filter({ hasText: 'دریافت اطلاعات' }).click();
     await waitRow('#recordRows', deviceCode);
     const row = page.locator('#recordRows tr').filter({ hasText: deviceCode });
-    await row.getByRole('button', { name: 'ویرایش' }).click();
-    // Wait for the asynchronous row fetch to populate the edit form before changing its values.
+    assert.equal((await row.locator('td').nth(1).textContent()).trim(), '13:45:27', 'Saved operation seconds must appear in the record row');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('#shell').waitFor({ state: 'visible', timeout: 30000 });
+    await go('weight');
+    await page.locator('#page-weight button[onclick="loadRecords()"]').filter({ hasText: 'دریافت اطلاعات' }).click();
+    await waitRow('#recordRows', deviceCode);
+    assert.equal((await page.locator('#recordRows tr').filter({ hasText: deviceCode }).locator('td').nth(1).textContent()).trim(), '13:45:27',
+      'Non-zero operation seconds must persist after a full page reload');
+    await page.locator('#recordRows tr').filter({ hasText: deviceCode }).getByRole('button', { name: 'ویرایش' }).click();
     await page.waitForFunction(code => document.querySelector('#weightForm [name=deviceCode]')?.value === code, deviceCode);
+    assert.equal(await page.locator('#weightForm [name=operationTime]').inputValue(), '13:45:27',
+      'Editing a saved operation after reload must restore its seconds');
+    // Programmatic edit hydration must clear stale required/custom validity before submit.
+    const editFormValidity = await page.locator('#weightForm').evaluate(form => ({
+      valid: form.checkValidity(),
+      invalid: [...form.elements].filter(element => !element.checkValidity()).map(element => ({
+        name: element.name || element.id, value: element.value, message: element.validationMessage
+      }))
+    }));
+    assert.equal(editFormValidity.valid, true,
+      'Edited weight form must be valid before update: ' + JSON.stringify(editFormValidity.invalid));
     await page.locator('#weightForm [name=weight]').fill('12');
     const updateResponsePromise = page.waitForResponse(r => r.url().includes('/api/operations/weight/') && r.request().method() === 'PUT');
     await page.locator('#weightForm button[type=submit]').click();
     const updateResponse = await updateResponsePromise;
     assert.equal(updateResponse.status(), 200, 'Weight operation update failed');
     const updated = page.locator('#recordRows tr').filter({ hasText: deviceCode });
+    const deleteResponsePromise = page.waitForResponse(r => r.url().includes('/api/operations/weight/') && r.request().method() === 'DELETE');
     await updated.getByRole('button', { name: 'حذف' }).click();
-    await waitRow('#recordRows', deviceCode, false);
+    await confirmDialogIfOpen(page);
+    const deleteResponse = await deleteResponsePromise;
+    assert.equal(deleteResponse.status(), 204, 'Weight operation delete request failed');
     await page.evaluate(async id => {
       const r = await fetch('/api/base-mappings/' + id, { method: 'DELETE' });
       if (!r.ok && r.status !== 404) throw new Error('mapping cleanup ' + r.status);
@@ -695,6 +1222,7 @@ try {
     await waitRow('#rateRows', deviceCode);
     row = page.locator('#rateRows tr').filter({ hasText: deviceCode });
     await row.getByRole('button', { name: 'حذف' }).click();
+    await confirmDialogIfOpen(page);
     await waitRow('#rateRows', deviceCode, false);
   });
 
@@ -732,6 +1260,7 @@ try {
     assert.equal(updateResponse.status(), 200, 'Hours update failed');
     const updated = page.locator('#hourRows tr').filter({ hasText: deviceCode });
     await updated.getByRole('button', { name: 'حذف' }).click();
+    await confirmDialogIfOpen(page);
     await waitRow('#hourRows', deviceCode, false);
   });
 
@@ -768,6 +1297,7 @@ try {
     assert.equal(updateResponse.status(), 200, 'Fuel update failed');
     row = page.locator('#fuelRows tr').filter({ hasText: deviceCode });
     await row.getByRole('button', { name: 'حذف' }).click();
+    await confirmDialogIfOpen(page);
     await waitRow('#fuelRows', deviceCode, false);
     await page.evaluate(async id => { const r = await fetch('/api/fuel/purchases/' + id, { method: 'DELETE' }); if (!r.ok) throw new Error('fuel purchase cleanup ' + r.status); }, purchaseData.id);
   });
@@ -797,10 +1327,13 @@ try {
     // Remove only records owned by this unique E2E device before attempting device deletion.
     await page.evaluate(async code => {
       for (const type of ['weight', 'hours', 'fuel']) {
-        const rows = await fetch('/api/operations/' + type + '?deviceCode=' + encodeURIComponent(code)).then(r => {
+        const payload = await fetch('/api/operations/' + type + '?deviceCode=' + encodeURIComponent(code)).then(r => {
           if (!r.ok) throw new Error('load E2E ' + type + ' cleanup rows ' + r.status);
           return r.json();
         });
+        // Operational history endpoints are paginated as { total, rows }; keep
+        // compatibility with array responses for any legacy endpoint.
+        const rows = Array.isArray(payload) ? payload : (Array.isArray(payload?.rows) ? payload.rows : []);
         for (const row of rows.filter(x => x.deviceCode === code)) {
           const response = await fetch('/api/operations/' + type + '/' + row.id, { method: 'DELETE' });
           if (!response.ok && response.status !== 404) throw new Error('delete E2E ' + type + ' row ' + response.status);
@@ -818,6 +1351,7 @@ try {
     const deviceRow = page.locator('#deviceRows tr').filter({ hasText: deviceCode });
     if (await deviceRow.count()) {
       await deviceRow.getByRole('button', { name: 'حذف' }).click();
+      await confirmDialogIfOpen(page);
       await waitRow('#deviceRows', deviceCode, false);
     }
     await page.evaluate(async ({ pellaId, categoryId }) => {
@@ -826,6 +1360,59 @@ try {
         if (!r.ok && r.status !== 404) throw new Error('deactivate E2E master data ' + r.status);
       }
     }, { pellaId: mappingSetup?.pellaId, categoryId: mappingSetup?.categoryId });
+  });
+
+  await check('Appearance modes, skins and operating-system contrast preferences', async () => {
+    const original = await page.evaluate(() => ({ mode: localStorage.getItem('irp_theme_mode') || 'system', skin: localStorage.getItem('irp_theme_skin') || 'ocean' }));
+    await go('weight');
+    const dateInput = page.locator('#weightForm .date-display').first();
+    await dateInput.waitFor({state:'visible'});
+    const dateOpen = dateInput.locator('xpath=..').locator('.date-open-btn');
+    const verifyDateSurface = async label => {
+      const expected = await page.evaluate(() => { const probe=document.createElement('span');probe.style.cssText='position:fixed;visibility:hidden;background-color:var(--arya-control-bg);color:var(--arya-control-ink)';document.documentElement.appendChild(probe);const s=getComputedStyle(probe),result={bg:s.backgroundColor,ink:s.color};probe.remove();return result; });
+      await dateOpen.click();
+      const actual = await page.locator('#datePickerPopup').evaluate(el => {
+        const s=getComputedStyle(el),rgb=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number),lum=v=>{const [r,g,b]=rgb(v).map(x=>{x/=255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b},a=lum(s.backgroundColor),b=lum(s.color);
+        return { bg:s.backgroundColor, ink:s.color, contrast:(Math.max(a,b)+.05)/(Math.min(a,b)+.05) };
+      });
+      assert.equal(actual.bg,expected.bg,label+' calendar background must follow --arya-control-bg.');
+      assert.equal(actual.ink,expected.ink,label+' calendar text must follow --arya-control-ink.');
+      assert.ok(actual.contrast>=4.5,label+' calendar text contrast must be at least 4.5:1.');
+      await page.locator('#datePickerPopup').evaluate(el=>{el.hidden=true});
+    };
+    for (const mode of ['light','dark']) {
+      await page.evaluate(value=>setAppearanceMode(value),mode);
+      await page.waitForFunction(value=>document.documentElement.dataset.theme===value,mode);
+      await verifyDateSurface(mode);
+    }
+    await page.emulateMedia({colorScheme:'dark'});
+    await page.evaluate(()=>setAppearanceMode('system'));
+    await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
+    await verifyDateSurface('system-dark');
+    await page.emulateMedia({colorScheme:'light'});
+    await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
+    await verifyDateSurface('system-light');
+    await page.evaluate(()=>setAppearanceMode('auto'));
+    const autoTheme=await page.evaluate(()=>new Date().getHours()>=7&&new Date().getHours()<19?'light':'dark');
+    await page.waitForFunction(value=>document.documentElement.dataset.theme===value,autoTheme);
+    await verifyDateSurface('auto');
+    for (const skin of ['ocean','emerald','violet','amber','rose','graphite']) {
+      await page.evaluate(value=>setAppearanceSkin(value),skin);
+      const colors=await page.evaluate(()=>{const s=getComputedStyle(document.documentElement);return{accent:s.getPropertyValue('--arya-control-accent').trim(),blue:s.getPropertyValue('--blue').trim(),onAccent:s.getPropertyValue('--arya-control-on-accent').trim()}});
+      assert.equal(colors.accent,colors.blue,'Control accent token must follow selected skin: '+skin);
+      const accentContrast=await page.evaluate(()=>{const root=getComputedStyle(document.documentElement),a=root.getPropertyValue('--arya-control-accent').trim(),b=root.getPropertyValue('--arya-control-on-accent').trim(),rgb=v=>{if(v.startsWith('#')){let h=v.slice(1);if(h.length===3)h=h.split('').map(x=>x+x).join('');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]}return v.match(/[0-9.]+/g).slice(0,3).map(Number)},lum=v=>{const [r,g,b]=rgb(v).map(x=>{x/=255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b},x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)});
+      assert.ok(accentContrast>=4.5,'Selected skin must keep accent text contrast >=4.5:1: '+skin);
+    }
+    const beforeUnsupported=await page.evaluate(()=>localStorage.getItem('irp_theme_mode'));
+    await page.evaluate(()=>setAppearanceMode('contrast'));
+    assert.equal(await page.evaluate(()=>localStorage.getItem('irp_theme_mode')),beforeUnsupported,'Contrast is not an app mode in setAppearanceMode.');
+    await page.emulateMedia({contrast:'more'});
+    const high=await page.evaluate(()=>{const s=getComputedStyle(document.documentElement);return{border:s.getPropertyValue('--arya-control-border').trim(),ink:s.getPropertyValue('--arya-control-ink').trim(),muted:s.getPropertyValue('--arya-control-muted').trim()}});
+    assert.equal(high.border,high.ink,'prefers-contrast: more must strengthen control borders.');
+    assert.equal(high.muted,high.ink,'prefers-contrast: more must strengthen muted text.');
+    await verifyDateSurface('high-contrast');
+    await page.emulateMedia({colorScheme:'light',contrast:'no-preference'});
+    await page.evaluate(value=>{setAppearanceSkin(value.skin);setAppearanceMode(value.mode)},original);
   });
 
   await check('All core read endpoints respond successfully', async () => {

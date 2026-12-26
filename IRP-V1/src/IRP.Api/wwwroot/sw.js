@@ -1,4 +1,5 @@
-const CACHE_NAME = 'arya-shell-v14';
+/* وضعیت: کش پوسته آریا نسخه ۱۰۳؛ APP_SHELL از asset-versions.json همگام می‌شود و منابع Manifest و فونت‌ها هنگام نصب پیش‌کش می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+const CACHE_NAME = 'arya-shell-v105';
 const API_CACHE = 'arya-api-v11';
 const DB_NAME = 'arya-offline-queue';
 const DB_VERSION = 2;
@@ -12,11 +13,52 @@ function userIdFromToken(token) {
   } catch { return ''; }
 }
 
-const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/arya-192.svg', '/icons/arya-512.svg'];
+const APP_SHELL = [
+  "/",
+  "/index.html",
+  "/manifest.webmanifest",
+  "/icons/arya-192.svg",
+  "/icons/arya-512.svg",
+  "/chart-builder.html",
+  "/fonts/vazirmatn.css",
+  "/fonts/sahel.css",
+  "/fonts/shabnam.css",
+  "/fonts/samim.css",
+  "/fonts/gandom.css",
+  "/css/arya-app-overrides.css?v=1.0.3",
+  "/css/arya-app.css?v=1.0.2",
+  "/css/arya-chart-builder.css?v=1.0.1",
+  "/css/arya-desktop-dialog.css?v=1.0.0",
+  "/css/arya-online-setup.css?v=1.0.0",
+  "/css/arya-update-manager.css?v=1.0.0",
+  "/js/arya-api-runtime.js?v=1.0.0",
+  "/js/arya-app-core.js?v=1.0.4",
+  "/js/arya-auth-settings.js?v=1.0.0",
+  "/js/arya-chart-builder.js?v=1.0.0",
+  "/js/arya-chart-engine.js?v=1.4.2",
+  "/js/arya-desktop-dialog.js?v=1.0.0",
+  "/js/arya-list-manager.js?v=1.0.1",
+  "/js/arya-load-planning.js?v=1.0.6",
+  "/js/arya-module-loader.js?v=1.0.12",
+  "/js/arya-online-setup.js?v=1.0.0",
+  "/js/arya-operations.js?v=1.0.6",
+  "/js/arya-pwa-registration.js?v=1.0.0",
+  "/js/arya-reference-reports-import.js?v=1.0.0",
+  "/js/arya-report-chart-bridge.js?v=1.0.0",
+  "/js/arya-update-manager.js?v=1.0.0",
+  "/js/arya-users-dashboard.js?v=1.3.7",
+  "/modules/manifest.json"
+];
 
 async function cacheApplicationShell() {
   const cache = await caches.open(CACHE_NAME);
   await cache.addAll(APP_SHELL);
+  const moduleResponse = await fetch('/modules/manifest.json', { cache: 'no-store' });
+  if (!moduleResponse.ok) throw new Error('Shared module manifest could not be loaded.');
+  const moduleManifest = await moduleResponse.json();
+  const moduleAssets = Array.isArray(moduleManifest.precache) ? moduleManifest.precache : [];
+  if (moduleAssets.length === 0) throw new Error('Shared module manifest has no offline assets.');
+  await cache.addAll(moduleAssets);
   try {
     const response = await fetch('/fonts/manifest.json', { cache: 'no-store' });
     if (response.ok) {
@@ -295,6 +337,12 @@ self.addEventListener('message', event => {
       await flushQueue();
     })());
   }
+  // وضعیت: نسخه پوسته‌ای را که همین Service Worker کنترل می‌کند به صفحه اعلام می‌کند.
+  if (data.type === 'GET_APP_VERSION') {
+    const status = { type: 'ARYA_APP_VERSION', shellVersion: CACHE_NAME, shellBuild: CACHE_NAME.replace('arya-shell-v', '') };
+    event.ports?.[0]?.postMessage(status);
+    event.source?.postMessage(status);
+  }
   if (data.type === 'GET_QUEUE_STATUS') {
     event.waitUntil((async () => {
       const queued = await queueAll();
@@ -334,6 +382,35 @@ self.addEventListener('fetch', event => {
     return;
   }
   if (request.method !== 'GET') return;
+  if (url.pathname === '/modules/manifest.json') {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(request);
+      try {
+        const response = await fetch(request, { cache: 'no-store' });
+        if (!response.ok) return cached || response;
+        const moduleManifest = await response.clone().json();
+        const moduleAssets = Array.isArray(moduleManifest.precache) ? moduleManifest.precache : [];
+        if (moduleAssets.length === 0) return cached || Response.error();
+        let previousAssets = [];
+        if (cached) {
+          try {
+            const previousManifest = await cached.clone().json();
+            previousAssets = Array.isArray(previousManifest.precache) ? previousManifest.precache : [];
+          } catch {}
+        }
+        await cache.addAll(moduleAssets);
+        await cache.put(request, response.clone());
+        for (const oldAsset of previousAssets) {
+          if (!moduleAssets.includes(oldAsset)) await cache.delete(oldAsset);
+        }
+        return response;
+      } catch {
+        return cached || Response.error();
+      }
+    })());
+    return;
+  }
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).then(async response => {
       if (response.ok) {

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>آزمون مستقل موتور نمودار آریا</title>
+  <link rel="stylesheet" href="../src/IRP.Api/wwwroot/controls/controls.css">
+  <link rel="stylesheet" href="../src/IRP.Api/wwwroot/lib/modern-controls/modern-controls.css">
+  <link rel="stylesheet" href="../src/IRP.Api/wwwroot/css/modern-controls-v2.css?v=2.0.15">
+  <style>
+    /* وضعیت: پوسته خصمانه برای آزمون استقلال نمودارها از CSS میزبان؛ فقط همین صفحه آزمایشی است. */
+    *{box-sizing:border-box}
+    body{margin:0;padding:16px;font-family:Tahoma,Arial,sans-serif;direction:rtl;background:var(--arya-control-soft);color:var(--arya-control-ink);--mc-control-bg:var(--arya-control-bg);--mc-control-ink:var(--arya-control-ink);--mc-control-border:var(--arya-control-border);--mc-control-soft:var(--arya-control-soft);--mc-control-muted:var(--arya-control-muted);--mc-control-accent:var(--arya-control-accent);--mc-control-on-accent:var(--arya-control-on-accent)}
+    #charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+    .chart-host{min-width:0;width:100%;min-height:220px;padding:10px;border:1px solid var(--arya-control-border);border-radius:12px;background:var(--arya-control-bg);color:var(--arya-control-ink)}
+    svg{display:block!important;max-width:100%!important;height:auto!important}
+  </style>
+  <script src="../src/IRP.Api/wwwroot/js/arya-chart-engine.js?v=1.4.2"></script>
+</head>
+<body>
+  <h1>آزمون مستقل نمودارها</h1>
+  <button id="theme-button" type="button" class="mc-modern-button">دکمه آزمون پوسته</button>
+  <main id="charts"></main>
+   <section id="theme-chart" class="chart-host" aria-label="نمودار آزمون پوسته"></section>
+   <section id="gauge-chart" class="chart-host" aria-label="گیج آزمون گرادیانت"></section>
+  <script>
+    /* وضعیت: آزمون کتابخانه نمودار بدون API، شناسه‌های برنامه یا ModernControls میزبان. */
+    const memory=new Map();
+    AryaChartEngine.configure({storage:{getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,value)}});
+    const types=['bar','stacked','hbar','line','area','scatter','pie','donut','radar','gauge'];
+    const data={names:['سری اول','سری دوم'],labels:['فروردین','اردیبهشت','خرداد'],series:[[12,25,31],[5,11,18]]};
+    const rendered=types.map(type=>{
+      const host=document.createElement('section');host.className='chart-host';document.querySelector('#charts').appendChild(host);
+      const svg=AryaChartEngine.init(host,{type,title:'نمودار '+type,width:320,height:220,legend:'none'},data);
+      const rect=svg?.getBoundingClientRect();
+      const result={type,svg:!!svg&&svg.tagName.toLowerCase()==='svg',settingsButton:!!host.querySelector('.arya-chart-settings-trigger'),width:rect?.width||0,invalid:/NaN|Infinity/.test(svg?.outerHTML||'')};
+      return result;
+    });
+    const themeHost=document.querySelector('#theme-chart');
+    AryaChartEngine.init(themeHost,{type:'line',title:'آزمون رنگ پوسته',width:520,height:280,legend:'bottom',showGrid:true,values:true,themeAware:false},{names:['سری رنگی'],labels:['الف','ب','ج','د'],series:[[2,5,3,8]]});
+    const gaugeHost=document.querySelector('#gauge-chart');
+    AryaChartEngine.init(gaugeHost,{type:'gauge',title:'گرادیانت پیوسته',width:520,height:260,legend:'none',min:0,max:100,values:true},{names:['مصرف'],labels:['مصرف سوخت'],series:[[55]]});
+    const lifecycleHost=document.createElement('section');lifecycleHost.className='chart-host';document.body.appendChild(lifecycleHost);
+    AryaChartEngine.init(lifecycleHost,{type:'line',title:'چرخه مستقل',width:320,height:220,legend:'none'},{names:['روند'],labels:['الف','ب'],series:[[2,4]]});
+    const before=AryaChartEngine.get(lifecycleHost);
+    AryaChartEngine.set(lifecycleHost,{title:'چرخه به‌روزشده'});
+    AryaChartEngine.updateData(lifecycleHost,{names:['روند'],labels:['الف','ب','ج'],series:[[3,5,8]]});
+    AryaChartEngine.resize(lifecycleHost,360,240);
+    const after=AryaChartEngine.get(lifecycleHost);
+    const settingsButton=lifecycleHost.querySelector('.arya-chart-settings-trigger');
+    settingsButton?.click();
+    const settingsDialog=document.getElementById('aryaChartSettingsDialog');
+    const settingsOpens=!!settingsDialog?.open;
+    if(settingsDialog?.open)settingsDialog.close();
+    const destroyed=AryaChartEngine.destroy(lifecycleHost);
+    window.portableChartResults={
+      ready:true,version:AryaChartEngine.version,types,rendered,
+      noAppGlobals:!window.AryaModernControls&&!window.AryaModernControlsV2&&!window.AryaApp,
+      fileProtocol:location.protocol==='file:',
+      beforeTitle:before?.options.title,afterTitle:after?.options.title,
+      afterLabels:after?.data.labels,afterViewBox:after.options.width+'x'+after.options.height,
+      settingsOpens,destroyed,afterDestroy:AryaChartEngine.get(lifecycleHost),storageAdapter:memory instanceof Map
+    };
+  </script>
+</body>
+</html>

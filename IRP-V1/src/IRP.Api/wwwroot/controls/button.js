@@ -1,0 +1,2 @@
+/* وضعیت: ماژول مستقل Button آریا؛ دکمه‌های دارای کلاس ظاهری برنامه بدون تغییر حفظ می‌شوند و فقط دکمه‌های بدون کلاس، کنترل مدرن می‌گیرند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+(function(){ "use strict";const modules=window.AryaControlModules=window.AryaControlModules||{};modules.button=function(context){const mark=context.mark;return function enhanceButton(el){if(el.hasAttribute(mark))return;if(el.classList.length>0){el.setAttribute(mark,"button-preserved");return;}el.setAttribute(mark,"button");el.classList.add("arya-modern-button");};};})();

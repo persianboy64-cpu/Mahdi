@@ -1,0 +1,77 @@
+<!doctype html>
+<!-- وضعیت: صفحه آزمایش ساده TimePicker؛ بدون بازنویسی CSS کنترل و با استفاده از استایل اصلی بسته قابل‌انتقال. تغییر بعدی نیازمند تأیید مالک پروژه است. -->
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>آزمایش TimePicker آریا</title>
+<link rel="stylesheet" href="../../src/IRP.Api/wwwroot/controls/controls.css">
+<link rel="stylesheet" href="../../src/IRP.Api/wwwroot/controls/controls-extended.css">
+<script defer src="../../src/IRP.Api/wwwroot/controls/core.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/textbox.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/combo.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/listbox.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/date.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/time.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/button.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/checkbox.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/radio.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/file.js"></script>
+<script defer src="../../src/IRP.Api/wwwroot/controls/standalone.js"></script>
+</head>
+<body>
+<main>
+<h1>آزمایش TimePicker آریا</h1>
+<p>این صفحه فقط کنترل ساعت را آزمایش می‌کند. هیچ CSS اختصاصی برای تغییر ظاهر یا چیدمان پنل ساعت اضافه نشده است.</p>
+<section>
+<label for="test-time">ساعت آزمایشی</label>
+<input id="test-time" type="time" value="13:45" data-arya-digit-mode="fa">
+<label for="digit-mode">نمایش ارقام این کنترل</label>
+<select id="digit-mode">
+<option value="fa" selected>فارسی</option>
+<option value="en">لاتین</option>
+</select>
+<button type="button" id="open-picker">باز کردن انتخابگر ساعت</button>
+<button type="button" id="check">بررسی ساختار کنترل</button>
+<output id="report" aria-live="polite">آماده آزمایش</output>
+</section>
+<section>
+<h2>موارد آزمایش</h2>
+<ol>
+<li>پنل انتخاب ساعت بدون به‌هم‌زدن چیدمان صفحه باز شود.</li>
+<li>سه ستون ساعت، دقیقه و ثانیه و دکمه‌های افزایش/کاهش دیده شوند.</li>
+<li>دکمه تأیید مقدار انتخابی را ثبت کند.</li>
+<li>لمس دکمه بازکردن پنل در گوشی، صفحه‌کلید را باز نکند.</li>
+<li>لمس خود ورودی امکان تایپ را فراهم کند.</li>
+<li>تغییر حالت ارقام فقط روی همین کنترل اثر بگذارد.</li>
+</ol>
+</section>
+</main>
+<script>
+document.addEventListener("DOMContentLoaded",()=>{
+ const input=document.getElementById("test-time");
+ const mode=document.getElementById("digit-mode");
+ const report=document.getElementById("report");
+ mode.addEventListener("change",()=>window.AryaControls?.setDigitMode(input,mode.value));
+ window.AryaControls?.setDigitMode(input,"fa");
+ document.getElementById("open-picker").addEventListener("click",()=>{
+  input.closest(".arya-modern-time")?.querySelector(".arya-time-trigger")?.click();
+ });
+ document.getElementById("check").addEventListener("click",()=>{
+  const host=input.closest(".arya-modern-time");
+  const panel=host?.querySelector(".arya-time-panel");
+  const checks=[
+   ["کنترل راه‌اندازی شده",!!host],
+   ["دکمه بازکردن وجود دارد",!!host?.querySelector(".arya-time-trigger")],
+   ["پنل انتخاب ساعت وجود دارد",!!panel],
+   ["سه ستون وجود دارد",panel?.querySelectorAll(".arya-time-column").length===3],
+   ["شش دکمه افزایش/کاهش وجود دارد",panel?.querySelectorAll(".arya-time-step").length===6],
+   ["دکمه تأیید وجود دارد",!!panel?.querySelector(".arya-time-accept")],
+   ["API انتخاب ارقام وجود دارد",typeof window.AryaControls?.setDigitMode==="function"]
+  ];
+  report.textContent=checks.map(([name,ok])=>(ok?"✓ ":"✕ ")+name).join("\n");
+ });
+});
+</script>
+</body>
+</html>

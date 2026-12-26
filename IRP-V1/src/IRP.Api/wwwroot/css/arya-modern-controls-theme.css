@@ -1,0 +1,12 @@
+/* وضعیت: نگاشت توکن‌های پوسته آریا به کتابخانه مستقل کنترل‌ها در تمام تم‌ها؛ این نگاشت پس از توکن‌های پیش‌فرض کتابخانه اعمال می‌شود. هر تغییر بعدی نیازمند تأیید صریح مالک است. */
+:root,:root[data-theme],body{
+ --mc-control-bg:var(--arya-control-bg,#fff);
+ --mc-control-ink:var(--arya-control-ink,#17243a);
+ --mc-control-border:var(--arya-control-border,#d0d5dd);
+ --mc-control-soft:var(--arya-control-soft,#f2f4f7);
+ --mc-control-muted:var(--arya-control-muted,#667085);
+ --mc-control-accent:var(--arya-control-accent,#4778f5);
+ --mc-control-on-accent:var(--arya-control-on-accent,#000);
+ --mc-control-error:var(--arya-control-error,#b42318);
+ --mc-control-success:var(--arya-control-success,#027a48);
+}

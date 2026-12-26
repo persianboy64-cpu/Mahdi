@@ -1,3 +1,4 @@
+/* قاعده معماری لازم‌الاجرا: تمام ورودی‌های متنی باید از Base TextBox مشترک ارث‌بری/قرارداد واحد بگیرند؛ نوع و رفتار با Property تعیین شود؛ ظاهر، قاب و جایگاه دکمه‌ها فقط متعلق به پایه باشد. در RTL، Action اختصاصی داخل قاب سمت چپ و Clear داخل همان قاب سمت راست است. Picker باید زیرساخت مشترک با محتوای قابل‌تعویض (تقویم، ساعت، فهرست و...) باشد. جزئیات: DESIGN-RULES.md. این یادداشت به‌تنهایی مجوز تغییر رفتار فعلی نیست؛ تغییر ماژول نهایی فقط با تأیید صریح مالک پروژه. */
 /* وضعیت: ماژول مستقل TimePicker؛ نمایش ارقام فارسی/لاتین مستقل و جلوگیری از فوکوس ورودی هنگام بازکردن/تأیید Picker. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (function(){"use strict";const modules=window.AryaControlModules=window.AryaControlModules||{};modules.time=function(context){const {mark,dispatch,Core,createClearButton,attachMessage,latinDigits,formatDigits}=context;
 function enhanceTime(el){

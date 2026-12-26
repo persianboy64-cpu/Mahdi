@@ -13,7 +13,7 @@ const postalValid=v=>/^\d{10}$/.test(digits(v));
 const jalaliBreaks=[-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];
 const jalaliLeap=year=>{const div=(a,b)=>Math.trunc(a/b),mod=(a,b)=>a-div(a,b)*b;if(year<jalaliBreaks[0]||year>=jalaliBreaks[jalaliBreaks.length-1])return false;let leapJ=-14,jp=jalaliBreaks[0],jm=0,jump=0;for(let i=1;i<jalaliBreaks.length;i++){jm=jalaliBreaks[i];jump=jm-jp;if(year<jm)break;leapJ+=div(jump,33)*8+div(mod(jump,33),4);jp=jm}let n=year-jp;leapJ+=div(n,33)*8+div(mod(n,33)+3,4);if(mod(jump,33)===4&&jump-n===4)leapJ++;const leapG=div(year+621,4)-div((div(year+621,100)+1)*3,4)-150;if(jump-n<6)n=n-jump+div(jump+4,33)*33;let leap=mod(mod(n+1,33)-1,4);if(leap===-1)leap=4;return leap===0};
 const dateValid=v=>{const m=latin(v).match(/^(1[34]\d{2})\/(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])$/);if(!m)return false;const y=+m[1],mo=+m[2],d=+m[3],max=mo<=6?31:mo<=11?30:jalaliLeap(y)?30:29;return d<=max};
-const timeValid=v=>/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(latin(v));
+const timeValid=v=>/^([01]\d|2[0-3]):[0-5]\d$/.test(latin(v));
 const emailValid=v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
 const urlValid=v=>{try{const u=new URL(v);return ["http:","https:"].includes(u.protocol)&&u.hostname.includes(".")}catch{return false}};
 const textSanitize=v=>String(v??"");
@@ -23,7 +23,7 @@ const moneySanitize=v=>{let s=latin(v).replace(/[^\d.-]/g,"").replace(/(?!^)-/g,
 const phoneSanitize=v=>latin(v).replace(/[^\d+()\- ]/g,"");
 const noSpace=v=>String(v??"").replace(/\s/g,"");
 const dateSanitize=v=>{const d=digits(v).slice(0,8);return d.length>6?d.slice(0,4)+"/"+d.slice(4,6)+"/"+d.slice(6):d.length>4?d.slice(0,4)+"/"+d.slice(4):d};
-const timeSanitize=v=>{const d=digits(v).slice(0,6);return d.length>4?d.slice(0,2)+":"+d.slice(2,4)+":"+d.slice(4):d.length>2?d.slice(0,2)+":"+d.slice(2):d};
+const timeSanitize=v=>{const d=digits(v).slice(0,4);return d.length>2?d.slice(0,2)+":"+d.slice(2):d};
 const identity=v=>v,valid=(test,message)=>v=>!v||test(v)?"":message;
 const make=(inputMode="text",dir="auto",sanitize=textSanitize,format=identity,parse=identity,validate=()=>"",maxLength=null,align="start",digitMode="preserve",clearable=true,adornments={start:false,end:false})=>Object.freeze({inputMode,dir,sanitize,format,parse,validate,maxLength,align,digits:digitMode,clearable,adornments:Object.freeze(adornments)});
 const TYPES=Object.freeze({
@@ -40,7 +40,7 @@ const TYPES=Object.freeze({
  password:make("text","ltr",textSanitize,identity,identity,()=>"",null,"left","preserve"),
  search:make("search","auto",textSanitize,identity,identity,()=>"",null,"start","preserve"),
  date:make("numeric","ltr",dateSanitize,identity,identity,valid(dateValid,"تاریخ شمسی نادرست است"),10,"left","en"),
- time:make("numeric","ltr",timeSanitize,identity,identity,valid(timeValid,"ساعت نادرست است"),8,"left","en"),
+ time:make("numeric","ltr",timeSanitize,identity,identity,valid(timeValid,"ساعت نادرست است"),5,"left","en"),
  combo:make("text","auto",textSanitize,identity,identity,()=>"",null,"start","preserve"),
  listsearch:make("search","auto",textSanitize,identity,identity,()=>"",null,"start","preserve"),
  gridcell:make("text","auto",textSanitize,identity,identity,()=>"",null,"start","preserve")

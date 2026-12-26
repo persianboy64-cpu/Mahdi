@@ -492,7 +492,7 @@ modules.date=function(context){
    const a=adapter(),h=hidden();
    if(h&&h.value!==iso){h.value=iso;dispatch(h,"change")}
    const formatted=showDigits(iso?a.format(iso):"",input);
-   if(isDateTimeKind){const currentTime=String(input.value||"").match(/(?:^|[ T])(d{2}:d{2})$/)?.[1]||"00:00";input.value=formatted+" "+currentTime;}else input.value=formatted;
+   if(isDateTimeKind){const currentTime=String(input.value||"").match(/(?:^|[ T])(\d{2}:\d{2})$/)?.[1]||"00:00";input.value=formatted+" "+currentTime;}else input.value=formatted;
    input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();close();input.value=showDigits(input.value,input);
   };
   const clearValue=()=>{validationRequested=true;const h=hidden();if(h&&h.value){h.value="";dispatch(h,"change")}input.value="";input.setCustomValidity("");dispatch(input,"input");dispatch(input,"change");validate();syncClear();input.focus()};
@@ -571,8 +571,8 @@ function enhanceTime(el){
  };
  const formatted=p=>p.map(two).join(":");let parts=[0,0,0];
  const refresh=()=>{Core.syncFieldState(field,{disabled:el.disabled,invalid:host.classList.contains("mc-invalid"),readonly:el.readOnly,value:!!el.value});if(clear){clear.hidden=!showClearButton||!el.value||el.disabled;clear.disabled=el.disabled||el.readOnly}if(trigger){trigger.disabled=el.disabled||el.readOnly;trigger.hidden=!showActionButton}};
- const write=(notify=true)=>{const time=showDigits(formatted(parts));if(isDateTimeKind){const date=String(el.value||"").match(/^(d{4}/d{2}/d{2})/)?.[1]||window.ModernControlsDateParser?.today?.()||"";el.value=date?date+" "+time:time}else el.value=time;if(usesTimeBehavior){el.setCustomValidity("");el.setAttribute("aria-invalid","false");host.classList.remove("mc-invalid")}refresh();if(notify){dispatch(el,"input");dispatch(el,"change")}};
- const read=()=>{const value=isDateTimeKind?(String(el.value||"").match(/(?:^|[ T])(d{2}:d{2}(?::d{2})?)$/)?.[1]||""):el.value;parts=parse(value)||(()=>{const n=new Date();return[n.getHours(),n.getMinutes(),0]})()};
+ const write=(notify=true)=>{const time=showDigits(formatted(parts));if(isDateTimeKind){const date=String(el.value||"").match(/^(\d{4}\/\d{2}\/\d{2})/)?.[1]||window.ModernControlsDateParser?.today?.()||"";el.value=date?date+" "+time:time}else el.value=time;if(usesTimeBehavior){el.setCustomValidity("");el.setAttribute("aria-invalid","false");host.classList.remove("mc-invalid")}refresh();if(notify){dispatch(el,"input");dispatch(el,"change")}};
+ const read=()=>{const value=isDateTimeKind?(String(el.value||"").match(/(?:^|[ T])(\d{2}:\d{2}(?::\d{2})?)$/)?.[1]||""):el.value;parts=parse(value)||(()=>{const n=new Date();return[n.getHours(),n.getMinutes(),0]})()};
  const close=()=>popupController.close("module");
  const change=(i,d)=>{const max=[24,60,60];parts[i]=(parts[i]+d+max[i])%max[i];draw()};
  const makeButton=(txt,label,fn,cls="")=>{const b=Core.createActionButton({text:txt,className:"mc-time-step "+cls,title:label,label,role:"time-step"});b.addEventListener("click",fn);return b};

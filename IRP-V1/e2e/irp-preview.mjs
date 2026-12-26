@@ -862,7 +862,7 @@ try {
 
   /* وضعیت: آزمون B1؛ تغییر پوسته بدون انتظار انیمیشن و حفظ کامل دکمه‌های دارای کلاس برنامه بررسی می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
   await check('Registered buttons follow control tokens while existing app buttons remain unchanged', async () => {
-    await page.waitForFunction(()=>Array.from(document.styleSheets).some(sheet=>sheet.href?.includes('lib/modern-controls/modern-controls.css?v=2.3.4')),'Modern Controls 2 theme stylesheet must be loaded before button appearance checks.');
+    await page.waitForFunction(()=>Array.from(document.styleSheets).some(sheet=>sheet.href?.includes('lib/modern-controls/modern-controls.css?v=2.3.5')),'Modern Controls 2 theme stylesheet must be loaded before button appearance checks.');
     const originalTheme=await page.evaluate(()=>document.documentElement.getAttribute('data-theme'));
     const result=await page.evaluate(async()=>{
       const host=document.createElement('div');host.id='button-theme-probe-host';

@@ -64,3 +64,9 @@
 .arya-modern-field .arya-text-add:hover:not(:disabled),.arya-modern-field .arya-text-add:focus-visible{border-color:var(--arya-control-muted);background:var(--arya-control-soft)}
 
 .arya-modern-field .arya-text-add:disabled{opacity:.35;cursor:default}
+
+/* وضعیت: T1 ـ slotهای مشترک TextBox و میزبان Popup؛ تغییر بعدی فقط با تأیید مالک مجاز است. */
+.arya-modern-field>[data-arya-slot]{box-sizing:border-box!important;display:flex!important;align-items:center!important;flex:0 0 auto!important;min-width:0!important;height:100%!important}
+.arya-modern-field>[data-arya-slot][hidden],.arya-modern-field>[data-arya-popup-host][hidden]{display:none!important}
+.arya-modern-field>[data-arya-slot="start"]{order:0}.arya-modern-field>input,.arya-modern-field>textarea{order:1}.arya-modern-field>[data-arya-slot="end"]{order:2}.arya-modern-field>[data-arya-textbox-clear]{order:3}.arya-modern-field>[data-arya-popup-host]{order:4;position:absolute!important;inset:auto!important;z-index:2147483647!important}
+.arya-modern-field>textarea{resize:vertical;min-height:64px}

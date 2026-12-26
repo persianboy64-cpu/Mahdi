@@ -9,7 +9,7 @@ const libraryCss = read('lib/modern-controls/modern-controls.css');
 const textCss = read('controls/controls.css');
 const themeCss = read('css/arya-modern-controls-theme.css');
 const compat = read('js/arya-modern-controls-compat.js');
-const textModule = read('controls/text.js');
+const textModule = read('controls/textbox.js');
 const browser = await chromium.launch({ headless: true });
 const errors = [];
 try {

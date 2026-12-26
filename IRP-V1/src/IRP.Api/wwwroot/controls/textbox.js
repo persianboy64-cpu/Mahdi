@@ -1,0 +1,91 @@
+/* وضعیت: T1 ـ هسته TextBox واحد؛ رجیستری انواع ورودی و پوسته مشترک تثبیت شده است. تغییر این بخش فقط با تأیید صریح مالک پروژه مجاز است. */
+(function(){
+"use strict";
+const Core=window.AryaControlsCore||window.ModernControlsCore||{};
+const mark="data-arya-modern",instances=new WeakMap(),destroyed=new WeakSet();
+const latin=value=>String(value??"").replace(/[۰-۹٠-٩]/g,c=>{const n=c.charCodeAt(0);return String(n>=0x660&&n<=0x669?n-0x660:n-0x6f0)});
+const fa=value=>latin(value).replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
+const digits=value=>latin(value).replace(/\D/g,"");
+const dispatch=(el,type)=>el.dispatchEvent(new Event(type,{bubbles:true}));
+const nationalCodeValid=value=>{const v=digits(value);if(!/^\d{10}$/.test(v)||/^(\d)\1{9}$/.test(v))return false;let s=0;for(let i=0;i<9;i++)s+=Number(v[i])*(10-i);const r=s%11;return Number(v[9])===(r<2?r:11-r)};
+const mobileValid=v=>/^09\d{9}$/.test(digits(v));
+const postalValid=v=>/^\d{10}$/.test(digits(v));
+const dateValid=v=>{const m=latin(v).match(/^(1[34]\d{2})\/(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])$/);if(!m)return false;const mo=+m[2],d=+m[3];return d<=(mo<=6?31:30)};
+const timeValid=v=>/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(latin(v));
+const emailValid=v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+const urlValid=v=>{try{const u=new URL(v);return ["http:","https:"].includes(u.protocol)&&u.hostname.includes(".")}catch{return false}};
+const textSanitize=v=>String(v??"");
+const integerSanitize=v=>latin(v).replace(/[^\d-]/g,"").replace(/(?!^)-/g,"");
+const decimalSanitize=v=>latin(v).replace(/[٫٬]/g,".").replace(/[^\d.-]/g,"").replace(/(?!^)-/g,"").replace(/(\..*)\./g,"$1");
+const moneySanitize=v=>{let s=latin(v).replace(/[^\d.-]/g,"").replace(/(?!^)-/g,"");const p=s.split(".");return p.length>1?p.shift()+"."+p.join(""):s};
+const phoneSanitize=v=>latin(v).replace(/[^\d+()\- ]/g,"");
+const noSpace=v=>String(v??"").replace(/\s/g,"");
+const dateSanitize=v=>{const d=digits(v).slice(0,8);return d.length>6?d.slice(0,4)+"/"+d.slice(4,6)+"/"+d.slice(6):d.length>4?d.slice(0,4)+"/"+d.slice(4):d};
+const timeSanitize=v=>{const d=digits(v).slice(0,6);return d.length>4?d.slice(0,2)+":"+d.slice(2,4)+":"+d.slice(4):d.length>2?d.slice(0,2)+":"+d.slice(2):d};
+const identity=v=>v,valid=(test,message)=>v=>!v||test(v)?"":message;
+const make=(inputMode="text",dir="auto",sanitize=textSanitize,format=identity,parse=identity,validate=()=>"",maxLength=null,align="start",digitMode="preserve",clearable=true,adornments={start:false,end:false})=>Object.freeze({inputMode,dir,sanitize,format,parse,validate,maxLength,align,digits:digitMode,clearable,adornments:Object.freeze(adornments)});
+const TYPES=Object.freeze({
+ text:make(),multiline:make("text","auto",textSanitize,identity,identity,()=>"",null,"start","preserve"),
+ integer:make("numeric","ltr",integerSanitize,identity,v=>v,valid(v=>/^-?\d+$/.test(v),"عدد صحیح نادرست است"),null,"right","en"),
+ decimal:make("decimal","ltr",decimalSanitize,identity,v=>v,valid(v=>/^-?\d+(?:\.\d+)?$/.test(v),"عدد اعشاری نادرست است"),null,"right","en"),
+ money:make("decimal","ltr",moneySanitize,v=>{if(!v)return"";const p=v.split(".");p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,",");return p.join(".")},v=>v,valid(v=>/^-?\d+(?:\.\d+)?$/.test(v),"مبلغ نادرست است"),null,"right","en"),
+ mobile:make("tel","ltr",v=>digits(v).slice(0,11),identity,identity,valid(mobileValid,"شماره موبایل نادرست است"),11,"left","en"),
+ tel:make("tel","ltr",phoneSanitize,identity,identity,valid(v=>/^[+]?[\d ()-]{5,20}$/.test(v),"شماره تلفن نادرست است"),40,"left","en"),
+ nationalcode:make("numeric","ltr",v=>digits(v).slice(0,10),identity,identity,valid(nationalCodeValid,"کد ملی نادرست است"),10,"left","en"),
+ postalcode:make("numeric","ltr",v=>digits(v).slice(0,10),identity,identity,valid(postalValid,"کد پستی باید ۱۰ رقم باشد"),10,"left","en"),
+ email:make("email","ltr",noSpace,identity,identity,valid(emailValid,"ایمیل نادرست است"),254,"left","preserve"),
+ url:make("url","ltr",v=>String(v??"").trim(),identity,identity,valid(urlValid,"نشانی وب نادرست است"),2048,"left","preserve"),
+ password:make("text","ltr",textSanitize,identity,identity,()=>"",null,"left","preserve"),
+ search:make("search","auto",textSanitize,identity,identity,()=>"",null,"start","preserve"),
+ date:make("numeric","ltr",dateSanitize,identity,identity,valid(dateValid,"تاریخ شمسی نادرست است"),10,"left","en"),
+ time:make("numeric","ltr",timeSanitize,identity,identity,valid(timeValid,"ساعت نادرست است"),8,"left","en"),
+ combo:make("text","auto",textSanitize,identity,identity,()=>"",null,"start","preserve"),
+ listsearch:make("search","auto",textSanitize,identity,identity,()=>"",null,"start","preserve"),
+ gridcell:make("text","auto",textSanitize,identity,identity,()=>"",null,"start","preserve")
+});
+const aliases=Object.freeze({int:"integer",number:"decimal",dec:"decimal",currency:"money",nationalCode:"nationalcode",national_code:"nationalcode",postalCode:"postalcode",postal_code:"postalcode",mail:"email",textarea:"multiline"});
+function resolveType(value){const raw=String(value||"text"),key=aliases[raw]||raw.toLowerCase();if(!TYPES[key])throw new TypeError("نوع ورودی پشتیبانی نمی‌شود: "+raw);return key}
+function node(tag,className){const n=document.createElement(tag);n.className=className;return n}
+function init(el,options={}){
+ if(!el||!el.matches?.("input,textarea"))throw new TypeError("TextBox فقط روی input یا textarea نصب می‌شود.");
+ if(instances.has(el))return instances.get(el);
+ if(el.hasAttribute("data-arya-internal")||el.hasAttribute("data-mc-internal")||el.hasAttribute("data-mc-modern")||el.hasAttribute(mark)||el.type==="hidden"||el.type==="file"||el.type==="checkbox"||el.type==="radio"||el.type==="submit"||el.type==="button"||el.type==="range"||el.type==="color"||el.classList.contains("date-display"))return null;
+ const attrs=[...el.attributes].map(a=>[a.name,a.value]),parent=el.parentNode,next=el.nextSibling,originalType=el.type;
+ const host=node("span","arya-modern-field");host.dataset.aryaTextbox="1";
+ const start=node("span","arya-textbox-adornment arya-textbox-adornment-start");start.dataset.aryaSlot="start";start.hidden=true;
+ const end=node("span","arya-textbox-adornment arya-textbox-adornment-end");end.dataset.aryaSlot="end";end.hidden=true;
+ const clear=Core.createClearButton?Core.createClearButton(options.clearLabel||"پاک کردن"):(()=>{const b=document.createElement("button");b.type="button";b.className="arya-clear";b.textContent="×";b.setAttribute("aria-label",options.clearLabel||"پاک کردن");return b})();
+ clear.classList.add("arya-clear");clear.dataset.aryaTextboxClear="1";
+ const popup=node("div","arya-textbox-popup-host");popup.dataset.aryaPopupHost="1";popup.hidden=true;popup.setAttribute("aria-live","off");
+ parent.insertBefore(host,el);host.append(start,el,end,clear,popup);
+ const message=Core.attachMessage?Core.attachMessage(host):node("small","arya-field-message");if(!message.isConnected)host.after(message);
+ el.setAttribute(mark,"text");
+ const native=(originalType||"text").toLowerCase(),inferred=el.tagName==="TEXTAREA"?"multiline":native==="number"?(el.step==="1"?"integer":"decimal"):["search","email","tel","password"].includes(native)?native:"text";
+ let type=resolveType(options.type||options.mode||el.dataset.aryaType||el.dataset.aryaMode||inferred);
+ if(type!=="password"&&el.tagName==="INPUT")el.type="text";
+ const spec=()=>TYPES[type],digitMode=()=>el.dataset.aryaDigitMode||spec().digits;
+ const display=v=>digitMode()==="fa"?fa(v):latin(v);
+ const applyDirection=()=>{const s=spec();el.inputMode=s.inputMode;el.dir=el.dataset.aryaDir||s.dir;el.style.textAlign=s.align==="start"?"":s.align;el.classList.toggle("ltr",el.dir==="ltr");host.classList.toggle("arya-textbox-rtl",el.dir==="rtl");host.classList.toggle("arya-textbox-ltr",el.dir==="ltr")};
+ const adorn=(slot,value)=>{slot.replaceChildren();if(value==null||value===false){slot.hidden=true;return}slot.hidden=false;if(value instanceof Node)slot.append(value);else slot.textContent=String(value)};
+ const refresh=()=>{host.classList.toggle("has-value",!!el.value&&!el.disabled&&!el.readOnly);clear.hidden=!spec().clearable||!el.value;clear.disabled=el.disabled||el.readOnly;clear.tabIndex=clear.hidden?-1:0};
+ const sanitize=()=>{const s=spec(),raw=s.sanitize(el.value,el),limited=s.maxLength==null?raw:String(raw).slice(0,s.maxLength);el.value=display(s.format(limited,el))};
+ const validate=(show=true)=>{const v=latin(el.value).trim();let error="";if(el.required&&!v)error="این فیلد الزامی است";else error=spec().validate(v,el)||"";if(show){host.classList.toggle("arya-invalid",!!error);message.textContent=error;el.setAttribute("aria-invalid",String(!!error));el.setCustomValidity(error)}return !error};
+ const setType=value=>{type=resolveType(value);el.dataset.aryaType=type;el.dataset.aryaResolvedType=type;el.dataset.aryaResolvedMode=type;applyDirection();if(type==="password")el.type="password";else if(el.tagName==="INPUT")el.type="text";if(spec().maxLength!=null)el.maxLength=spec().maxLength;sanitize();refresh();return type};
+ el.dataset.aryaType=type;el.dataset.aryaResolvedType=type;el.dataset.aryaResolvedMode=type;applyDirection();
+ if(spec().maxLength!=null&&el.maxLength<0)el.maxLength=spec().maxLength;
+ if(options.startAdornment!==undefined)adorn(start,options.startAdornment);if(options.endAdornment!==undefined)adorn(end,options.endAdornment);
+ const onInput=()=>{sanitize();refresh();if(el.getAttribute("aria-invalid")==="true")validate()};
+ const onChange=()=>{refresh();validate()};
+ const onBlur=()=>{sanitize();refresh();validate()};
+ const onFocus=()=>{el.value=latin(el.value);refresh()};
+ const onClear=()=>{if(clear.disabled)return;el.value="";validate();refresh();dispatch(el,"input");dispatch(el,"change");el.focus()};
+ el.addEventListener("input",onInput);el.addEventListener("change",onChange);el.addEventListener("blur",onBlur);el.addEventListener("focus",onFocus);clear.addEventListener("click",onClear);
+ sanitize();refresh();
+ const api={get(){return latin(el.value)},parse(){return spec().parse(latin(el.value),el)},set(value){el.value=String(value??"");sanitize();refresh();validate();dispatch(el,"input");dispatch(el,"change");return latin(el.value)},get raw(){return el.value},get type(){return type},set type(v){setType(v)},get element(){return el},get host(){return host},get popupHost(){return popup},get adornments(){return{start,end}},setAdornment(side,value){adorn(side==="start"?start:end,value);return api},setDigitMode(mode){if(!["fa","en","preserve"].includes(mode))throw new TypeError("digit mode must be fa, en or preserve");el.dataset.aryaDigitMode=mode;el.value=display(latin(el.value));return mode},destroy(){el.removeEventListener("input",onInput);el.removeEventListener("change",onChange);el.removeEventListener("blur",onBlur);el.removeEventListener("focus",onFocus);clear.removeEventListener("click",onClear);if(host.parentNode)host.parentNode.replaceChild(el,host);message.remove();for(const n of [...el.getAttributeNames()])el.removeAttribute(n);for(const [n,v] of attrs)el.setAttribute(n,v);if(parent&&el.parentNode!==parent)parent.insertBefore(el,next?.parentNode===parent?next:null);instances.delete(el);destroyed.add(el)}};
+ instances.set(el,api);return api;
+}
+function scan(root=document){const selector='input:not([data-arya-internal]):not([data-mc-internal]):not([data-mc-modern]):not([data-arya-modern]):not([type=hidden]):not([type=file]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=range]):not([type=color]):not([type=time]):not([type=date]):not(.date-display),textarea:not([data-arya-internal]):not([data-mc-internal]):not([data-mc-modern]):not([data-arya-modern])';if(root.matches?.(selector)&&!destroyed.has(root))init(root,{type:root.dataset.aryaType||root.dataset.aryaMode});root.querySelectorAll?.(selector).forEach(el=>{if(!destroyed.has(el))init(el,{type:el.dataset.aryaType||el.dataset.aryaMode})})}
+const api=window.AryaControls=window.AryaControls||{};api.textbox=Object.freeze({init,get(el){return instances.get(el)?.get()??el?.value},set(el,value){const x=instances.get(el);if(x)return x.set(value);if(el)el.value=String(value??"");return el?.value},destroy(el){instances.get(el)?.destroy()},types:TYPES,scan});api.text=api.textbox;
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(),{once:true});else scan();
+new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(n=>{if(n.nodeType===1)scan(n)}))).observe(document.documentElement,{childList:true,subtree:true});
+})();

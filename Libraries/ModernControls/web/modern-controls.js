@@ -651,10 +651,11 @@ registerControl("checkbox",'input[type="checkbox"]:not([data-mc-modern]):not([da
 registerControl("radio",'input[type="radio"]:not([data-mc-modern]):not([data-mc-internal])',modules.radio(controlContext));
 registerControl("file",'input[type="file"]:not([data-mc-modern]):not([data-mc-internal])',modules.file(controlContext));
 
+function orderedModules(){return [...controlModules.entries()].sort(([a],[b])=>{const p=n=>n==="typed-input"?0:(n==="date-input"||n==="time-input"||n==="date"||n==="time")?2:1;return p(a)-p(b)}).map(([,module])=>module)}
 function scan(root=document){
- for(const module of controlModules.values())root.querySelectorAll(module.selector).forEach(module.enhance);
+ for(const module of orderedModules())root.querySelectorAll(module.selector).forEach(module.enhance);
  if(root.matches?.("input,textarea,select,button,.date-display")&&!root.hasAttribute(mark)){
-  for(const module of controlModules.values())if(root.matches(module.selector)){module.enhance(root);break}
+  for(const module of orderedModules())if(root.matches(module.selector)){module.enhance(root);break}
  }
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(),{once:true});else scan();

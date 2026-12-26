@@ -20,10 +20,9 @@ for (const [asset, version] of Object.entries(config.assets)) {
   const escaped = asset.replaceAll('.', '\\.').replaceAll('/', '\\/');
   const pattern = new RegExp(escaped + '(?:\\?v=[^"\\s]+)?', 'g');
   const replacement = asset + '?v=' + version;
-  const htmlBefore = html, workerBefore = worker;
+  if (!html.includes(asset) && !worker.includes(asset)) throw new Error('Configured asset is not referenced by index.html or sw.js: ' + asset);
   html = html.replace(pattern, replacement);
   worker = worker.replace(pattern, replacement);
-  if (html === htmlBefore && worker === workerBefore) throw new Error('Configured asset is not referenced by index.html or sw.js: ' + asset);
 }
 const cacheName = 'arya-shell-v' + config.shellCacheVersion;
 worker = worker.replace(/const CACHE_NAME = 'arya-shell-v[0-9]+';/, "const CACHE_NAME = '" + cacheName + "';");

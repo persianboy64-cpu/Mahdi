@@ -692,6 +692,10 @@ try {
     });
     assert.ok(autoFilter.filtered > autoFilter.beforeApply, 'Applying a dashboard filter must request refreshed data: ' + JSON.stringify(autoFilter));
     assert.ok(autoFilter.restored > autoFilter.beforeResetApply, 'Applying a restored dashboard filter must request refreshed data again: ' + JSON.stringify(autoFilter));
+    await page.waitForFunction(() => ['dkServices','dkWeight','dkHours','dkFuel'].every(id => {
+      const value = document.getElementById(id)?.textContent?.trim() || '';
+      return value !== '' && value !== '۰' && value !== '0';
+    }), null, { timeout: 20000 });
     const values = await page.evaluate(() => ({
       services: document.querySelector('#dkServices')?.textContent,
       weight: document.querySelector('#dkWeight')?.textContent,

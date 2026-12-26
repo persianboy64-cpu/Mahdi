@@ -34,8 +34,8 @@ function enhanceSelect(sel){
  input.autocomplete="off";input.spellcheck=false;input.placeholder="برای جستجو حروف یا عدد تایپ کنید…";
  input.setAttribute("role","combobox");input.setAttribute("aria-autocomplete","list");input.setAttribute("aria-expanded","false");
  input.setAttribute("aria-label",sel.getAttribute("aria-label")||sel.getAttribute("name")||"جستجو و انتخاب");
- const entry=document.createElement("div");entry.className="mc-control-entry mc-v2-combo-field";
- const add=document.createElement("button");add.type="button";add.className="mc-control-action mc-control-add mc-v2-combo-action";add.textContent="+";add.title="افزودن";add.setAttribute("aria-label","افزودن مورد");add.setAttribute("data-mc-internal","true");
+ const entry=document.createElement("div");entry.className="mc-control-entry mc-v2-combo-field";Core.applyFieldContract(entry,"listbox");Core.applyFieldContract(entry,"combo");
+ const add=document.createElement("button");add.type="button";add.className="mc-control-action mc-control-add mc-v2-combo-action";Core.applyActionContract(add,"add");add.textContent="+";add.title="افزودن";add.setAttribute("aria-label","افزودن مورد");add.setAttribute("data-mc-internal","true");
  const clear=createClearButton("خالی کردن");
  entry.append(add,input,clear);
  const popup=document.createElement("div");popup.className="mc-combo-popup";popup.setAttribute("role","listbox");popup.setAttribute("popover","manual");
@@ -474,9 +474,9 @@ function enhanceTime(el){
  if(el.hasAttribute(mark))return;
  el.setAttribute(mark,"time");el.dataset.mcOriginalType="time";el.type="text";el.inputMode="numeric";el.autocomplete="off";el.spellcheck=false;el.placeholder="ساعت:دقیقه:ثانیه";el.classList.add("ltr");const digitMode=()=>el.dataset.mcDigitMode||"en";const showDigits=value=>formatDigits?formatDigits(value,digitMode()):value;
  const host=document.createElement("span");host.className="mc-modern-time";el.parentNode.insertBefore(host,el);host.appendChild(el);const message=attachMessage(host);
- const field=document.createElement("span");field.className="mc-modern-field";host.insertBefore(field,el);field.appendChild(el);
+ const field=document.createElement("span");field.className="mc-modern-field";Core.applyFieldContract(field,"time");host.insertBefore(field,el);field.appendChild(el);
  const clear=createClearButton("خالی کردن");field.appendChild(clear);
- const trigger=document.createElement("button");trigger.type="button";trigger.className="mc-time-trigger";trigger.textContent="◷";trigger.title="انتخاب ساعت";trigger.setAttribute("aria-label","انتخاب ساعت");trigger.setAttribute("aria-expanded","false");trigger.setAttribute("data-mc-internal","true");field.insertBefore(trigger,el);
+ const trigger=document.createElement("button");trigger.type="button";trigger.className="mc-time-trigger";Core.applyActionContract(trigger,"popup-trigger");trigger.textContent="◷";trigger.title="انتخاب ساعت";trigger.setAttribute("aria-label","انتخاب ساعت");trigger.setAttribute("aria-expanded","false");trigger.setAttribute("data-mc-internal","true");field.insertBefore(trigger,el);
  const panel=document.createElement("div");panel.className="mc-time-panel";panel.dir="ltr";panel.style.direction="ltr";panel.hidden=true;panel.setAttribute("role","dialog");panel.setAttribute("aria-label","انتخاب ساعت");host.appendChild(panel);
  const two=n=>String(n).padStart(2,"0");
  const parse=value=>{
@@ -513,16 +513,16 @@ return enhanceTime;
 
 
 /* وضعیت: ماژول نهایی کتابخانه مستقل ModernControls.Web؛ هر تغییر بعدی فقط با تأیید صریح مالک مجاز است. */
-(function(){ "use strict";const modules=window.ModernControlModules=window.ModernControlModules||{};modules.button=function(context){const mark=context.mark;return function enhanceButton(el){if(el.hasAttribute(mark))return;if(el.classList.length>0){el.setAttribute(mark,"button-preserved");return;}el.setAttribute(mark,"button");el.classList.add("mc-modern-button");};};})();
+(function(){ "use strict";const modules=window.ModernControlModules=window.ModernControlModules||{};modules.button=function(context){const mark=context.mark;return function enhanceButton(el){if(el.hasAttribute(mark))return;if(el.classList.length>0){el.setAttribute(mark,"button-preserved");return;}el.setAttribute(mark,"button");el.classList.add("mc-modern-button");context.Core.applyActionContract(el,"button");};};})();
 
 /* وضعیت: ماژول نهایی کتابخانه مستقل ModernControls.Web؛ هر تغییر بعدی فقط با تأیید صریح مالک مجاز است. */
-(function(){ "use strict";const modules=window.ModernControlModules=window.ModernControlModules||{};modules.checkbox=function(context){const mark=context.mark;return function enhanceCheckbox(el){if(el.hasAttribute(mark))return;el.setAttribute(mark,"checkbox");el.classList.add("mc-modern-choice");el.setAttribute("aria-checked",String(!!el.checked));const sync=()=>el.setAttribute("aria-checked",String(!!el.checked));el.addEventListener("change",sync);el.addEventListener("input",sync);};};})();
+(function(){ "use strict";const modules=window.ModernControlModules=window.ModernControlModules||{};modules.checkbox=function(context){const mark=context.mark;return function enhanceCheckbox(el){if(el.hasAttribute(mark))return;el.setAttribute(mark,"checkbox");el.classList.add("mc-modern-choice");context.Core.applyActionContract(el,"choice");el.setAttribute("aria-checked",String(!!el.checked));const sync=()=>el.setAttribute("aria-checked",String(!!el.checked));el.addEventListener("change",sync);el.addEventListener("input",sync);};};})();
 
 /* وضعیت: ماژول نهایی کتابخانه مستقل ModernControls.Web؛ هر تغییر بعدی فقط با تأیید صریح مالک مجاز است. */
 (function(){ "use strict";const modules=window.ModernControlModules=window.ModernControlModules||{};modules.radio=function(context){const mark=context.mark;return function enhanceRadio(el){if(el.hasAttribute(mark))return;el.setAttribute(mark,"radio");el.classList.add("mc-modern-choice");el.setAttribute("aria-checked",String(!!el.checked));const sync=()=>el.setAttribute("aria-checked",String(!!el.checked));el.addEventListener("change",sync);el.addEventListener("input",sync);};};})();
 
 /* وضعیت: ماژول نهایی کتابخانه مستقل ModernControls.Web؛ هر تغییر بعدی فقط با تأیید صریح مالک مجاز است. */
-(function(){ "use strict";const modules=window.ModernControlModules=window.ModernControlModules||{};modules.file=function(context){const mark=context.mark;return function enhanceFile(el){if(el.hasAttribute(mark))return;el.setAttribute(mark,"file");const host=document.createElement("span");host.className="mc-modern-file";el.parentNode.insertBefore(host,el);host.appendChild(el);const button=document.createElement("button");button.type="button";button.className="mc-file-trigger mc-modern-button";button.textContent="انتخاب فایل";const name=document.createElement("span");name.className="mc-file-name";name.textContent="فایلی انتخاب نشده است";host.append(button,name);const sync=()=>{button.disabled=el.disabled;host.classList.toggle("disabled",el.disabled);name.textContent=el.files?.length?[...el.files].map(file=>file.name).join("، "):"فایلی انتخاب نشده است"};button.addEventListener("click",()=>{if(!el.disabled)el.click()});el.addEventListener("change",sync);el.form?.addEventListener("reset",()=>setTimeout(sync,0));sync();};};})();
+(function(){ "use strict";const modules=window.ModernControlModules=window.ModernControlModules||{};modules.file=function(context){const mark=context.mark;return function enhanceFile(el){if(el.hasAttribute(mark))return;el.setAttribute(mark,"file");const host=document.createElement("span");host.className="mc-modern-file mc-control-shell";el.parentNode.insertBefore(host,el);host.appendChild(el);const button=document.createElement("button");button.type="button";button.className="mc-file-trigger mc-modern-button";context.Core.applyActionContract(button,"file-trigger");button.textContent="انتخاب فایل";const name=document.createElement("span");name.className="mc-file-name";name.textContent="فایلی انتخاب نشده است";host.append(button,name);const sync=()=>{button.disabled=el.disabled;host.classList.toggle("disabled",el.disabled);name.textContent=el.files?.length?[...el.files].map(file=>file.name).join("، "):"فایلی انتخاب نشده است"};button.addEventListener("click",()=>{if(!el.disabled)el.click()});el.addEventListener("change",sync);el.form?.addEventListener("reset",()=>setTimeout(sync,0));sync();};};})();
 
 /* وضعیت: رجیستری نهایی کتابخانه مستقل ModernControls.Web؛ هر تغییر بعدی فقط با تأیید صریح مالک مجاز است. */
 (()=>{

@@ -132,31 +132,11 @@ modules.date=function(context){
    todayButton.addEventListener("click",()=>select(today));clearButton.addEventListener("click",()=>select(""));
    foot.append(todayButton,clearButton);popup.appendChild(foot);
   };
-  const position=()=>{
-   if(!popup||popup.hidden)return;
-   const rect=input.getBoundingClientRect(),view=window.visualViewport;
-   const viewTop=view?view.offsetTop:0,viewLeft=view?view.offsetLeft:0;
-   const viewHeight=view?view.height:window.innerHeight,viewWidth=view?view.width:window.innerWidth;
-   const edge=8,gap=6;
-   const above=Math.max(0,rect.top-viewTop-gap-edge);
-   const below=Math.max(0,viewTop+viewHeight-rect.bottom-gap-edge);
-   const naturalHeight=popup.scrollHeight||popup.offsetHeight;
-   const placeAbove=naturalHeight>below&&above>below;
-   const available=Math.max(96,placeAbove?above:below);
-   popup.style.maxHeight=available+"px";
-   popup.style.overflowY="auto";
-   popup.style.overscrollBehavior="contain";
-   const height=popup.offsetHeight,width=popup.offsetWidth;
-   const left=viewLeft+Math.max(edge,Math.min(viewWidth-width-edge,rect.right-width));
-   const rawTop=placeAbove?rect.top-height-gap:rect.bottom+gap;
-   const top=Math.max(viewTop+edge,Math.min(viewTop+viewHeight-height-edge,rawTop));
-   popup.style.left=left+"px";popup.style.top=top+"px";
-  };
   const open=()=>{
    if(input.disabled||input.readOnly)return;
-   if(!popup){popup=document.createElement("div");popup.className="mc-date-popup";popup.hidden=true;popup.setAttribute("role","dialog");popup.setAttribute("aria-label","تقویم شمسی");document.body.appendChild(popup)}
+   if(!popup){popup=document.createElement("div");popup.className="mc-date-popup mc-popup-surface";popup.hidden=true;popup.setAttribute("role","dialog");popup.setAttribute("aria-label","تقویم شمسی");document.body.appendChild(popup)}
    window.ModernControlsCore?.syncControlTheme?.(input,popup);
-   anchorIso=selectedIso()||localIso();render();if(!popupController)popupController=Core.registerPopup({host,popup,trigger:externalButton||ownButton||input,position,onClose:()=>{popup.hidden=true}});popupController.open();
+   anchorIso=selectedIso()||localIso();render();if(!popupController)popupController=Core.registerPopup({host,popup,trigger:externalButton||ownButton||input,anchor:input,onClose:()=>{popup.hidden=true}});popupController.open();
   };
   const select=iso=>{
    validationRequested=true;
@@ -177,8 +157,6 @@ modules.date=function(context){
    }else if(event.key==="F4"||event.altKey&&event.key==="ArrowDown"){open();event.preventDefault()}
   });
   /* مدیریت کلیک بیرون و Escape توسط ModernControlsCore انجام می‌شود. */
-  window.addEventListener("resize",position);window.addEventListener("scroll",position,true);
-  window.visualViewport?.addEventListener("resize",position);window.visualViewport?.addEventListener("scroll",position);
   input.addEventListener("invalid",()=>{validationRequested=true;validate()});
   input.form?.addEventListener("submit",()=>{validationRequested=true;validate()},true);
   input.form?.addEventListener("reset",()=>setTimeout(()=>{close();validationRequested=false;input.setCustomValidity("");input.setAttribute("aria-invalid","false");host.classList.remove("mc-invalid");message.textContent="";syncClear()},0));

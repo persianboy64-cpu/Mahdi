@@ -23,4 +23,4 @@ ModernControls.configureInput(document.querySelector("#date"), {
 });
 ```
 
-انواع ورودی: Text، Integer، Number، Decimal، Money، Currency، Percentage، Email، Phone، Mobile، NationalCode، Password، Url، Date و Time. انواع دکمه: None، Add، DatePicker، TimePicker و Custom.
+انواع ورودی: Text، Integer، Number، Decimal، Money، Currency، Percentage، Email، Phone، Mobile، NationalCode، Password، Url، Date، Time و DateTime. نوع DateTime تاریخ شمسی و ساعت ۲۴ساعته را در قالب `yyyy/MM/dd HH:mm` اعتبارسنجی می‌کند؛ DatePicker و TimePicker نیز می‌توانند جداگانه بخش مربوط را بدون حذف بخش دیگر تغییر دهند. انواع دکمه: None، Add، DatePicker، TimePicker و Custom.

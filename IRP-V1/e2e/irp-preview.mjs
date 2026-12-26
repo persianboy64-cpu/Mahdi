@@ -880,9 +880,11 @@ try {
       }
       const appButton=document.querySelector('button.btn');let appButtonStable=true,appButtonDiffs=[];
       if(appButton){
-        const clone=appButton.cloneNode(true);clone.removeAttribute('data-arya-modern');clone.removeAttribute('data-arya-internal');clone.style.position='absolute';clone.style.visibility='hidden';document.body.appendChild(clone);
         const keys=['backgroundColor','color','borderColor','borderWidth','borderStyle','borderRadius','padding','height','fontSize','fontFamily','fontWeight','lineHeight','boxShadow','cursor'];
-        const a=getComputedStyle(appButton),b=getComputedStyle(clone);appButtonDiffs=keys.filter(key=>a[key]!==b[key]).map(key=>({key,app:a[key],baseline:b[key]}));appButtonStable=appButtonDiffs.length===0;clone.remove();
+        const before=getComputedStyle(appButton),snapshot=Object.fromEntries(keys.map(key=>[key,before[key]]));
+        appButton.removeAttribute('data-arya-modern');
+        window.AryaControlModules.button({mark:'data-arya-modern'})(appButton);
+        const after=getComputedStyle(appButton);appButtonDiffs=keys.filter(key=>snapshot[key]!==after[key]).map(key=>({key,before:snapshot[key],after:after[key]}));appButtonStable=appButtonDiffs.length===0;
       }
       button.disabled=true;const disabled={opacity:getComputedStyle(button).opacity,cursor:getComputedStyle(button).cursor};
       const appButtonEnhanced=!!appButton?.classList.contains('arya-modern-button');

@@ -206,7 +206,7 @@ p{line-height:1.9;margin:6px 0;color:var(--arya-control-muted)}
 <script src="../src/IRP.Api/wwwroot/controls/checkbox.js"></script>
 <script src="../src/IRP.Api/wwwroot/controls/radio.js"></script>
 <script src="../src/IRP.Api/wwwroot/controls/file.js"></script>
-<script src="../src/IRP.Api/wwwroot/controls/standalone.js"></script>
+<script src="../src/IRP.Api/wwwroot/js/modern-controls-v2.js?v=2.0.14"></script>
 <script>
 (function(){
 "use strict";
@@ -217,7 +217,7 @@ const rows=[
  {value:"truck-4",label:"کامیون ۰۴",canEdit:false,canDelete:false},
  {value:"loader-5",label:"لودر ۰۵",canEdit:false,canDelete:false}
 ];
-window.AryaControls.configureLists({
+window.AryaModernControls.configureLists({
  async load(){await new Promise(resolve=>setTimeout(resolve,250));return rows.map(item=>({...item}));},
  canManage(){return false;},
  error(error){document.getElementById("providerStatus").textContent="خطا: "+String(error);console.error(error);}
@@ -247,7 +247,7 @@ document.getElementById("sampleForm").addEventListener("submit",event=>{event.pr
 document.getElementById("sampleForm").addEventListener("reset",()=>setTimeout(()=>document.getElementById("formStatus").textContent="فرم بازنشانی شد.",0));
 document.getElementById("file").addEventListener("change",()=>{const file=document.getElementById("file").files?.[0];document.getElementById("actionStatus").textContent=file?"فایل انتخاب‌شده: "+file.name:"فایلی انتخاب نشده است.";});
 setTimeout(()=>{
- const modules=window.AryaControls?.modules?.()||[];
+ const modules=window.AryaModernControls?.modules?.()||[];
  document.getElementById("moduleStatus").textContent="ماژول‌های فعال: "+(window.AryaControls.text?"TextBox، ":"")+modules.join("، ");
  document.getElementById("providerStatus").textContent="Provider آزمایشی فعال است؛ گزینه‌ها در بارگذاری اولیه خوانده می‌شوند.";
 },0);

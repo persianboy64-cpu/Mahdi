@@ -28,7 +28,7 @@ const TYPES=Object.freeze({
  text:make(),multiline:make("text","auto",textSanitize,identity,identity,()=>"",null,"start","preserve"),
  integer:make("numeric","ltr",integerSanitize,identity,v=>v,valid(v=>/^-?\d+$/.test(v),"عدد صحیح نادرست است"),null,"right","en"),
  decimal:make("decimal","ltr",decimalSanitize,identity,v=>v,valid(v=>/^-?\d+(?:\.\d+)?$/.test(v),"عدد اعشاری نادرست است"),null,"right","en"),
- money:make("decimal","ltr",moneySanitize,v=>{if(!v)return"";const p=v.split(".");p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,",");return p.join(".")},v=>v,valid(v=>/^-?\d+(?:\.\d+)?$/.test(v),"مبلغ نادرست است"),null,"right","en"),
+ money:make("decimal","ltr",moneySanitize,v=>{if(!v)return"";const p=v.split(".");p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,",");return p.join(".")},v=>v,valid(v=>/^-?\d+(?:\.\d+)?$/.test(v.replace(/,/g,"")),"مبلغ نادرست است"),null,"right","en"),
  mobile:make("tel","ltr",v=>digits(v).slice(0,11),identity,identity,valid(mobileValid,"شماره موبایل نادرست است"),11,"left","en"),
  tel:make("tel","ltr",phoneSanitize,identity,identity,valid(v=>/^[+]?[\d ()-]{5,20}$/.test(v),"شماره تلفن نادرست است"),40,"left","en"),
  nationalcode:make("numeric","ltr",v=>digits(v).slice(0,10),identity,identity,valid(nationalCodeValid,"کد ملی نادرست است"),10,"left","en"),
@@ -64,7 +64,7 @@ function init(el,options={}){
  let type=resolveType(options.type||options.mode||el.dataset.aryaType||el.dataset.aryaMode||inferred);
  if(type!=="password"&&el.tagName==="INPUT")el.type="text";
  const spec=()=>TYPES[type],digitMode=()=>el.dataset.aryaDigitMode||spec().digits;let maxLengthOverride=null;
- const display=v=>digitMode()==="fa"?fa(v):latin(v);
+ const display=v=>digitMode()==="fa"?fa(v):digitMode()==="preserve"?String(v??""):latin(v);
  const applyDirection=()=>{const s=spec();el.inputMode=s.inputMode;el.dir=el.dataset.aryaDir||s.dir;el.style.textAlign=s.align==="start"?"":s.align;el.classList.toggle("ltr",el.dir==="ltr");host.classList.toggle("arya-textbox-rtl",el.dir==="rtl");host.classList.toggle("arya-textbox-ltr",el.dir==="ltr")};
  const adorn=(slot,value)=>{slot.replaceChildren();if(value==null||value===false){slot.hidden=true;return}slot.hidden=false;if(value instanceof Node)slot.append(value);else slot.textContent=String(value)};
  const refresh=()=>{host.classList.toggle("has-value",!!el.value&&!el.disabled&&!el.readOnly);clear.hidden=!(el.__aryaTextboxClearable??spec().clearable)||!el.value;clear.disabled=el.disabled||el.readOnly;clear.tabIndex=clear.hidden?-1:0};
@@ -77,7 +77,7 @@ function init(el,options={}){
  const onInput=()=>{sanitize();refresh();if(el.getAttribute("aria-invalid")==="true")validate()};
  const onChange=()=>{refresh();validate()};
  const onBlur=()=>{sanitize();refresh();validate()};
- const onFocus=()=>{el.value=latin(el.value);refresh()};
+ const onFocus=()=>{if(digitMode()!=="preserve")el.value=latin(el.value);refresh()};
  const onClear=()=>{if(clear.disabled)return;el.value="";validate();refresh();dispatch(el,"input");dispatch(el,"change");el.focus()};
  el.addEventListener("input",onInput);el.addEventListener("change",onChange);el.addEventListener("blur",onBlur);el.addEventListener("focus",onFocus);clear.addEventListener("click",onClear);
  sanitize();refresh();
@@ -88,11 +88,11 @@ function init(el,options={}){
  el.removeEventListener("change",onChange);el.addEventListener("change",onChangeWithHook);
  el.addEventListener("keydown",onKey);
  const api={
-  get(){return latin(el.value)},
-  parse(){return spec().parse(latin(el.value),el)},
+  get(){return digitMode()==="preserve"?el.value:latin(el.value)},
+  parse(){return spec().parse(digitMode()==="preserve"?el.value:latin(el.value),el)},
   set(value){el.value=String(value??"");sanitize();refresh();validate();dispatch(el,"input");dispatch(el,"change");return latin(el.value)},
   get raw(){return el.value},
-  get value(){return latin(el.value)},
+  get value(){return digitMode()==="preserve"?el.value:latin(el.value)},
   set value(v){api.set(v)},
   get type(){return type},
   set type(v){api.update({type:v})},
@@ -107,7 +107,7 @@ function init(el,options={}){
   setDigitMode(mode){if(!["fa","en","preserve"].includes(mode))throw new TypeError("digit mode must be fa, en or preserve");el.dataset.aryaDigitMode=mode;el.value=display(latin(el.value));return mode},
   update(props={}){
    if(!props||typeof props!=="object")throw new TypeError("update expects a properties object.");
-   const previousType=type,previousValue=latin(el.value);
+   const previousType=type,previousValue=digitMode()==="preserve"?String(el.value):latin(el.value);
    if(props.type!==undefined||props.mode!==undefined)setType(props.type??props.mode);
    if(props.required!==undefined)el.required=!!props.required;
    if(props.disabled!==undefined)el.disabled=!!props.disabled;

@@ -1,4 +1,4 @@
-/* وضعیت: استایل و توکن‌های پایه TextBox و پاک‌کننده به هسته مستقل منتقل شده‌اند؛ قوانین ویژه Combo/List/Date/Time در modern-controls-v2.css باقی می‌مانند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: توکن‌های مشترک Modern Controls برای TextBox، Button و سطوح نمودار؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت: استایل‌های مخصوص عملیات از کتابخانه مستقل جدا شده‌اند؛ این فایل فقط استایل کنترل‌های مشترک را نگه می‌دارد. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت: C1 نهایی؛ چیدمان پایه TextBox فقط در یک بلوک تعریف شده است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت: تنها چیدمان مجاز ModernTextBox؛ host فلکس، ورودی منعطف و پاک‌کننده بدون هم‌پوشانی. */
@@ -42,6 +42,7 @@
 }
 :root[data-theme="light"]{--arya-control-muted:#667085;--arya-control-error:#b42318;--arya-control-success:#027a48}
 :root[data-theme="dark"]{--arya-control-bg:var(--surface,#152235);--arya-control-ink:var(--ink,#e6edf7);--arya-control-border:var(--line,#344256);--arya-control-soft:var(--surface-soft,#202e42);--arya-control-muted:#9aa9bd;--arya-control-error:#f97066;--arya-control-success:#75e0a7}
+:root[data-theme="contrast"]{color-scheme:light;--arya-control-bg:#fff;--arya-control-ink:#000;--arya-control-border:#000;--arya-control-soft:#e5e5e5;--arya-control-muted:#333;--arya-control-accent:#000;--arya-control-on-accent:#fff;--arya-control-error:#8b0000;--arya-control-success:#005a20}
 :root[data-skin="violet"],:root[data-skin="graphite"]{--arya-control-on-accent:#fff}
 @media(prefers-color-scheme:dark){:root:not([data-theme]){--arya-control-bg:#152235;--arya-control-ink:#e6edf7;--arya-control-border:#344256;--arya-control-soft:#202e42;--arya-control-muted:#9aa9bd;--arya-control-error:#f97066;--arya-control-success:#75e0a7}}
 @media(prefers-contrast:more){:root{--arya-control-border:var(--arya-control-ink);--arya-control-muted:var(--arya-control-ink)}:root[data-theme]{--arya-control-border:var(--arya-control-ink);--arya-control-muted:var(--arya-control-ink)}}

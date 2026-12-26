@@ -1,4 +1,4 @@
-/* وضعیت: S2.4 ـ Combo مستقل؛ Refresh داده‌ها گزینه‌های native و مقدار انتخاب‌شده را حفظ می‌کند و رکوردها با شناسه، مقدار یا متن نگاشت می‌شوند. نمایش مستقل ارقام فارسی/لاتین در گزینه‌ها نیز پشتیبانی می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: Combo مستقل؛ پاک‌کن فقط برای Select دارای گزینه مقدارخالی نمایش داده می‌شود و Refresh انتخاب موجود را حفظ می‌کند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 (function(){"use strict";const modules=window.AryaControlModules=window.AryaControlModules||{};modules.combo=function(context){const {mark,dispatch,Core,createClearButton,attachMessage,latinDigits,normalizeControlText,scoreControlOption}=context;const listProvider=()=>context.getListProvider?.()||null;
 function enhanceSelect(sel){
  if(sel.hasAttribute(mark))return;
@@ -18,11 +18,12 @@ function enhanceSelect(sel){
  const managerKey=sel.dataset.aryaList||"";let managerRows=[],shown=[],active=-1,request=0;
  const managerButton=(label,title,cls,fn)=>{const b=document.createElement("button");b.type="button";b.className="arya-list-action "+cls;b.textContent=label;b.title=title;b.setAttribute("aria-label",title);b.setAttribute("data-arya-internal","true");b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();fn()});return b};
  const selectedText=()=>((sel.options[sel.selectedIndex]||{}).text||"").trim();
+  const canClear=()=>Array.from(sel.options).some(option=>option.value==="");
  const validate=()=>{const error=sel.required&&!sel.value?"انتخاب این مورد الزامی است":"";message.textContent=error;host.classList.toggle("arya-invalid",!!error);entry.classList.toggle("arya-invalid",!!error);input.setAttribute("aria-invalid",String(!!error));return !error};
  /* وضعیت: متن کامل گزینه انتخاب‌شده هنگام سرریز در راهنمای شناور نمایش داده می‌شود؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
  const measureCanvas=document.createElement("canvas"),measureContext=measureCanvas.getContext("2d");
  const syncTitle=()=>{const label=selectedText();if(!label){input.removeAttribute("title");return}if(!measureContext){input.title=label;return}measureContext.font=getComputedStyle(input).font;input.title=measureContext.measureText(label).width>Math.max(0,input.clientWidth-16)?label:""};
- const sync=()=>{if(document.activeElement!==input&&!host.classList.contains("open"))input.value=selectedText();syncTitle();input.disabled=sel.disabled;add.hidden=!managerKey||!listProvider()?.canManage?.();add.disabled=sel.disabled||!input.value.trim();clear.hidden=sel.disabled||!sel.value;clear.disabled=sel.disabled;entry.classList.toggle("has-value",!!input.value);input.setAttribute("aria-required",String(sel.required));input.setAttribute("aria-disabled",String(sel.disabled));if(input.getAttribute("aria-invalid")==="true")validate();};
+ const sync=()=>{if(document.activeElement!==input&&!host.classList.contains("open"))input.value=selectedText();syncTitle();input.disabled=sel.disabled;add.hidden=!managerKey||!listProvider()?.canManage?.();add.disabled=sel.disabled||!input.value.trim();clear.hidden=sel.disabled||!canClear()||!sel.value;clear.disabled=sel.disabled;entry.classList.toggle("has-value",!!input.value);input.setAttribute("aria-required",String(sel.required));input.setAttribute("aria-disabled",String(sel.disabled));if(input.getAttribute("aria-invalid")==="true")validate();};
   const positionPopup=()=>{
    if(!host.classList.contains("open"))return;
    const rect=entry.getBoundingClientRect(),gap=4,pad=8;
@@ -145,7 +146,7 @@ function enhanceSelect(sel){
   finally{sync()}
  };
  add.addEventListener("mousedown",e=>e.preventDefault());add.addEventListener("click",addItem);
- clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",()=>{sel.value="";dispatch(sel,"input");dispatch(sel,"change");input.value="";sync();open(true);input.focus()});
+ clear.addEventListener("mousedown",e=>e.preventDefault());clear.addEventListener("click",()=>{if(!canClear())return;sel.value="";dispatch(sel,"input");dispatch(sel,"change");input.value="";sync();open(true);input.focus()});
  input.addEventListener("focus",()=>open());
  input.addEventListener("blur",()=>{setTimeout(()=>{if(!host.contains(document.activeElement)){close();sync()}},0)});
  input.addEventListener("click",()=>{if(!host.classList.contains("open"))open()});

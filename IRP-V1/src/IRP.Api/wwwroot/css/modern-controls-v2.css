@@ -1,4 +1,4 @@
-/* وضعیت: کتابخانه کنترل‌های اختصاصی ComboBox، ListBox، Date و Time؛ استایل‌های پایه TextBox و پاک‌کننده در controls/controls.css قرار دارند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: کتابخانه کنترل‌های اختصاصی؛ دکمه‌های ثبت‌شده با توکن‌های مشترک و :where() استایل می‌گیرند تا کلاس‌های برنامه بدون تغییر بمانند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 
 .arya-clear[data-arya-clear-placement="overlay-left"]{position:absolute!important;left:5px!important;right:auto!important;top:50%!important;transform:translateY(-50%)!important;z-index:2!important}
 .arya-modern-field textarea{height:auto;min-height:64px;padding:7px 8px;resize:vertical}
@@ -176,9 +176,10 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.5;cursor:not-a
 
 /* وضعیت: پوسته یکپارچه دکمه، گزینه‌های تیک‌دار و انتخاب فایل؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 .arya-modern-button{font:inherit;transition:background-color .15s,border-color .15s,box-shadow .15s}
-button.arya-modern-button.arya-styled{border:1px solid var(--arya-control-border);border-radius:8px;background:var(--arya-control-bg);color:var(--arya-control-ink);padding:7px 12px;cursor:pointer}
-button.arya-modern-button.arya-styled:hover:not(:disabled),button.arya-modern-button.arya-styled:focus-visible{border-color:var(--arya-control-ink);background:var(--arya-control-soft);outline:0}
-button.arya-modern-button:disabled{opacity:.5;cursor:not-allowed}
+:where(button.arya-modern-button){box-sizing:border-box;min-height:36px;padding:7px 12px;border:1px solid var(--arya-control-border);border-radius:8px;background:var(--arya-control-bg);color:var(--arya-control-ink);font:inherit;cursor:pointer}
+:where(button.arya-modern-button:hover:not(:disabled),button.arya-modern-button:focus-visible){border-color:var(--arya-control-ink);background:var(--arya-control-soft);outline:0}
+:where(button.arya-modern-button:focus-visible){box-shadow:0 0 0 2px color-mix(in srgb,var(--arya-control-accent) 28%,transparent)}
+:where(button.arya-modern-button:disabled){opacity:.5;cursor:not-allowed}
 input.arya-modern-choice{appearance:none;-webkit-appearance:none;display:inline-grid;place-content:center;width:18px;height:18px;min-width:18px;min-height:18px;margin:0 2px;vertical-align:middle;border:1.5px solid var(--arya-control-border);border-radius:4px;background:var(--arya-control-bg);cursor:pointer}
 input.arya-modern-choice[type=radio]{border-radius:50%}
 input.arya-modern-choice[type=checkbox]::before{content:"";width:9px;height:5px;border:solid var(--arya-control-on-accent);border-width:0 0 2px 2px;transform:rotate(-45deg) scale(0)}

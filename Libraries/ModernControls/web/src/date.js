@@ -81,7 +81,7 @@ modules.date=function(context){
  function findHidden(input){const key=input.dataset.dateKey;if(!key)return null;return [...document.querySelectorAll("[data-date-value]")].find(x=>x.dataset.dateValue===key)||null}
  function monthStart(year,month){return isoFromJalali(year,month,1)}
  function monthMove(anchor,delta){const p=jalaliFromIso(anchor);if(!p)return anchor;let y=p.year,m=p.month+delta;if(m<1){m=12;y--}else if(m>12){m=1;y++}return monthStart(y,m)||anchor}
- function makeButton(text,className,label){const b=document.createElement("button");b.type="button";b.className=className;b.textContent=text;if(label)b.setAttribute("aria-label",label);b.setAttribute("data-mc-internal","true");return b}
+ function makeButton(text,className,label){return Core.createActionButton({text,className,label,role:"date-popup"})}
  function enhanceDate(input){
   if(instances.has(input)||input.hasAttribute(mark))return;
   input.setAttribute(mark,"date");input.setAttribute("autocomplete","off");input.setAttribute("inputmode","numeric");input.setAttribute("placeholder",input.getAttribute("placeholder")||"۱۴۰۵/۰۱/۰۱");input.maxLength=10;

@@ -1,4 +1,4 @@
-/* وضعیت: هسته مشترک و رجیستری ModernControls.Web؛ قواعد عمومی همه کنترل‌ها فقط در ModernControlsCore تعریف می‌شوند. هر تغییر بعدی نیازمند تأیید صریح مالک پروژه است. */
+/* وضعیت: مرحله دوم؛ سازنده مرکزی دکمه‌ها و قرارداد مشترک همه کنترل‌ها در ModernControlsCore تعریف شده است. هر تغییر بعدی نیازمند تأیید صریح مالک پروژه است. */
 /* وضعیت: ماژول نهایی کتابخانه مستقل ModernControls.Web؛ هر تغییر بعدی فقط با تأیید صریح مالک مجاز است. */
 (function(){ "use strict";
 const normalizeDigits=value=>String(value??"").replace(/[۰-۹٠-٩]/g,c=>{const n=c.charCodeAt(0);return String(n>=0x660&&n<=0x669?n-0x660:n-0x6f0)});
@@ -9,9 +9,9 @@ function syncControlTheme(source,target){if(!target)return target;const origin=s
 function refreshControlThemeSurfaces(){document.querySelectorAll('[data-mc-control-theme-surface="true"]').forEach(target=>{const source=target._mcControlThemeSource;if(source?.isConnected)syncControlTheme(source,target)})}
 /* وضعیت: قرارداد مرکزی ظاهر و رفتار عمومی همه کنترل‌ها؛ تغییر بعدی فقط با تأیید صریح مالک پروژه مجاز است. */
 function applyFieldContract(field,kind="text"){if(!field)return field;field.classList.add("mc-control-field");field.dataset.mcControlField=kind;return field}function createTextBoxField({field,input,action=null,clear=null,kind="text"}={}){if(!field||!input)return null;applyFieldContract(field,kind);field.replaceChildren(...[action,input,clear].filter(Boolean));if(action)applyActionContract(action,action.dataset.mcControlAction||"action");if(clear)applyActionContract(clear,"clear");return{field,input,action,clear}}
-function applyActionContract(button,role="action"){if(!button)return button;button.classList.add("mc-control-action");button.dataset.mcControlAction=role;return button}
+function applyActionContract(button,role="action"){if(!button)return button;button.classList.add("mc-control-action");button.dataset.mcControlAction=role;return button}function createActionButton({text="",label="",title="",className="",role="action",disabled=false,hidden=false}={}){const b=document.createElement("button");b.type="button";if(className)b.className=className;b.textContent=text;if(title)b.title=title;if(label||title)b.setAttribute("aria-label",label||title);b.disabled=!!disabled;b.hidden=!!hidden;b.setAttribute("data-mc-internal","true");applyActionContract(b,role);return b}
 function syncFieldState(field,{disabled=false,invalid=false,readonly=false,value=false}={}){if(!field)return;field.classList.toggle("is-disabled",!!disabled);field.classList.toggle("is-invalid",!!invalid);field.classList.toggle("is-readonly",!!readonly);field.classList.toggle("has-value",!!value)}
-function createClearButton(label="پاک کردن",placement="inline"){const b=document.createElement("button");b.type="button";b.className="mc-clear";b.textContent="×";b.title=label;b.setAttribute("aria-label",label);b.setAttribute("data-mc-internal","true");if(placement)b.dataset.mcClearPlacement=placement;applyActionContract(b,"clear");return b}
+function createClearButton(label="پاک کردن",placement="inline"){const b=createActionButton({text:"×",label,title:label,className:"mc-clear",role:"clear"});if(placement)b.dataset.mcClearPlacement=placement;return b}
 function attachMessage(host){const m=document.createElement("small");m.className="mc-field-message";m.setAttribute("aria-live","polite");host.after(m);return m}
 let activePopup=null;const popupControllers=new Set();let popupEventsBound=false;
 function positionPopup({anchor,popup,align="end",gap=6,margin=8}={}){
@@ -49,7 +49,7 @@ function registerPopup({host,popup,trigger=null,anchor=null,align="end",position
  const api={contains,closeOnOutside,closeOnEscape,isOpen:()=>opened,reposition,open(){if(destroyed)return false;if(activePopup&&activePopup!==api)activePopup.close("superseded");opened=true;activePopup=api;host?.classList.add("mc-popup-open");if(popup)popup.hidden=false;onOpen?.();reposition();return true},close(reason="api"){if(!opened)return false;opened=false;if(activePopup===api)activePopup=null;host?.classList.remove("mc-popup-open");if(popup)popup.hidden=true;onClose?.(reason);return true},toggle(){return opened?(api.close("toggle"),false):api.open()},destroy(){api.close("destroy");destroyed=true;popupControllers.delete(api)}};
  popupControllers.add(api);bindPopupEvents();return api;
 }
-window.ModernControlsCore=Object.freeze({createClearButton,attachMessage,normalizeDigits,toPersianDigits,formatDigits,syncControlTheme,refreshControlThemeSurfaces,applyFieldContract,createTextBoxField,applyActionContract,syncFieldState,positionPopup,registerPopup});
+window.ModernControlsCore=Object.freeze({createClearButton,createActionButton,attachMessage,normalizeDigits,toPersianDigits,formatDigits,syncControlTheme,refreshControlThemeSurfaces,applyFieldContract,createTextBoxField,applyActionContract,syncFieldState,positionPopup,registerPopup});
 })();
 
 /* وضعیت: ماژول نهایی کتابخانه مستقل ModernControls.Web؛ هر تغییر بعدی فقط با تأیید صریح مالک مجاز است. */
@@ -64,13 +64,13 @@ function enhanceSelect(sel){
  input.setAttribute("role","combobox");input.setAttribute("aria-autocomplete","list");input.setAttribute("aria-expanded","false");
  input.setAttribute("aria-label",sel.getAttribute("aria-label")||sel.getAttribute("name")||"جستجو و انتخاب");
  const entry=document.createElement("div");entry.className="mc-control-entry mc-v2-combo-field";
- const add=document.createElement("button");add.type="button";add.className="mc-control-action mc-control-add mc-v2-combo-action";Core.applyActionContract(add,"add");add.textContent="+";add.title="افزودن";add.setAttribute("aria-label","افزودن مورد");add.setAttribute("data-mc-internal","true");
+ const add=Core.createActionButton({text:"+",className:"mc-control-add mc-v2-combo-action",title:"افزودن",label:"افزودن مورد",role:"add"});
  const clear=createClearButton("خالی کردن");
  Core.createTextBoxField({field:entry,input,action:add,clear,kind:"combo"});
  const popup=document.createElement("div");popup.className="mc-combo-popup";popup.setAttribute("role","listbox");popup.setAttribute("popover","manual");
  host.append(entry,popup);const message=attachMessage(host);
  const managerKey=sel.dataset.mcList||"";let managerRows=[],shown=[],active=-1,request=0;
- const managerButton=(label,title,cls,fn)=>{const b=document.createElement("button");b.type="button";b.className="mc-list-action "+cls;b.textContent=label;b.title=title;b.setAttribute("aria-label",title);b.setAttribute("data-mc-internal","true");b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();fn()});return b};
+ const managerButton=(label,title,cls,fn)=>{const b=Core.createActionButton({text:label,className:"mc-list-action "+cls,title,label:title,role:"manager-action"});b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();fn()});return b};
  const selectedText=()=>((sel.options[sel.selectedIndex]||{}).text||"").trim();
   const canClear=()=>Array.from(sel.options).some(option=>option.value==="");
  const validate=()=>{const error=sel.required&&!sel.value?"انتخاب این مورد الزامی است":"";message.textContent=error;host.classList.toggle("mc-invalid",!!error);entry.classList.toggle("mc-invalid",!!error);input.setAttribute("aria-invalid",String(!!error));return !error};
@@ -235,13 +235,13 @@ function enhanceListBox(sel){
  const search=document.createElement("input");search.type="text";search.inputMode="search";search.className="mc-listbox-search mc-v2-combo-input";
  search.placeholder="مورد جدید یا جستجو";search.setAttribute("aria-label","جستجو در فهرست");search.setAttribute("data-mc-internal","true");
  const entry=document.createElement("div");entry.className="mc-control-entry mc-v2-combo-field";
- const add=document.createElement("button");add.type="button";add.className="mc-control-action mc-control-add";Core.applyActionContract(add,"add");add.textContent="+";add.title="افزودن";add.setAttribute("aria-label","افزودن مورد");add.setAttribute("data-mc-internal","true");
+ const add=Core.createActionButton({text:"+",className:"mc-control-add",title:"افزودن",label:"افزودن مورد",role:"add"});
  const clear=createClearButton("خالی کردن جستجو و انتخاب‌ها");
  Core.createTextBoxField({field:entry,input:search,action:add,clear,kind:"listbox"});
  const list=document.createElement("div");list.className="mc-listbox-options";list.setAttribute("role","listbox");list.setAttribute("aria-multiselectable",String(multi));
  host.append(entry,list);const message=attachMessage(host);
  const managerKey=sel.dataset.mcList||"";let managerRows=[],version=0,managerLoading=!!managerKey,managerRequesting=false,managerError=null;
- const managerButton=(label,title,cls,fn)=>{const b=document.createElement("button");b.type="button";b.className="mc-list-action "+cls;b.textContent=label;b.title=title;b.setAttribute("aria-label",title);b.setAttribute("data-mc-internal","true");b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();fn()});return b};
+ const managerButton=(label,title,cls,fn)=>{const b=Core.createActionButton({text:label,className:"mc-list-action "+cls,title,label:title,role:"manager-action"});b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();fn()});return b};
  const validate=()=>{const hasSelection=[...sel.selectedOptions].some(x=>x.value!=="");const error=sel.required&&(multi?!hasSelection:!sel.value)?"حداقل یک مورد انتخاب کنید":"";message.textContent=error;host.classList.toggle("mc-invalid",!!error);entry.classList.toggle("mc-invalid",!!error);search.setAttribute("aria-invalid",String(!!error));return !error};
  const sync=()=>{search.disabled=sel.disabled;add.hidden=!managerKey||!listProvider()?.canManage?.();add.disabled=sel.disabled||!search.value.trim();clear.hidden=!search.value&&![...sel.selectedOptions].some(x=>x.value!=="");clear.disabled=sel.disabled;search.setAttribute("aria-disabled",String(sel.disabled));list.setAttribute("aria-disabled",String(sel.disabled));list.hidden=sel.disabled;host.classList.toggle("disabled",sel.disabled);Core.syncFieldState(entry,{disabled:sel.disabled,invalid:host.classList.contains("mc-invalid"),readonly:search.readOnly,value:!!search.value});validate()};
  /* وضعیت: بازخوانی ListBox فقط گزینه‌های ساخته‌شده از منبع داده را جایگزین می‌کند؛ گزینه‌های ثابت HTML و انتخاب‌های قبلی حفظ می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
@@ -389,7 +389,7 @@ modules.date=function(context){
  function findHidden(input){const key=input.dataset.dateKey;if(!key)return null;return [...document.querySelectorAll("[data-date-value]")].find(x=>x.dataset.dateValue===key)||null}
  function monthStart(year,month){return isoFromJalali(year,month,1)}
  function monthMove(anchor,delta){const p=jalaliFromIso(anchor);if(!p)return anchor;let y=p.year,m=p.month+delta;if(m<1){m=12;y--}else if(m>12){m=1;y++}return monthStart(y,m)||anchor}
- function makeButton(text,className,label){const b=document.createElement("button");b.type="button";b.className=className;b.textContent=text;if(label)b.setAttribute("aria-label",label);b.setAttribute("data-mc-internal","true");return b}
+ function makeButton(text,className,label){return Core.createActionButton({text,className,label,role:"date-popup"})}
  function enhanceDate(input){
   if(instances.has(input)||input.hasAttribute(mark))return;
   input.setAttribute(mark,"date");input.setAttribute("autocomplete","off");input.setAttribute("inputmode","numeric");input.setAttribute("placeholder",input.getAttribute("placeholder")||"۱۴۰۵/۰۱/۰۱");input.maxLength=10;
@@ -483,7 +483,7 @@ function enhanceTime(el){
  const host=document.createElement("span");host.className="mc-modern-time";el.parentNode.insertBefore(host,el);host.appendChild(el);const message=attachMessage(host);
  const field=document.createElement("span");field.className="mc-modern-field";host.insertBefore(field,el);
  const clear=createClearButton("خالی کردن");
- const trigger=document.createElement("button");trigger.type="button";trigger.className="mc-time-trigger";trigger.textContent="◷";trigger.title="انتخاب ساعت";trigger.setAttribute("aria-label","انتخاب ساعت");trigger.setAttribute("aria-expanded","false");trigger.setAttribute("data-mc-internal","true");Core.createTextBoxField({field,input:el,action:trigger,clear,kind:"time"});
+ const trigger=Core.createActionButton({text:"◷",className:"mc-time-trigger",title:"انتخاب ساعت",label:"انتخاب ساعت",role:"popup-trigger"});trigger.setAttribute("aria-expanded","false");Core.createTextBoxField({field,input:el,action:trigger,clear,kind:"time"});
  const panel=document.createElement("div");panel.className="mc-time-panel mc-popup-surface";panel.dir="ltr";panel.style.direction="ltr";panel.hidden=true;panel.setAttribute("role","dialog");panel.setAttribute("aria-label","انتخاب ساعت");host.appendChild(panel);
  const popupController=Core.registerPopup({host,popup:panel,trigger,anchor:el,onClose:()=>trigger.setAttribute("aria-expanded","false")});
  const two=n=>String(n).padStart(2,"0");
@@ -499,7 +499,7 @@ function enhanceTime(el){
  const read=()=>{parts=parse(el.value)||(()=>{const n=new Date();return[n.getHours(),n.getMinutes(),0]})()};
  const close=()=>popupController.close("module");
  const change=(i,d)=>{const max=[24,60,60];parts[i]=(parts[i]+d+max[i])%max[i];draw()};
- const makeButton=(txt,label,fn,cls="")=>{const b=document.createElement("button");b.type="button";b.className="mc-time-step "+cls;b.textContent=txt;b.title=label;b.setAttribute("aria-label",label);b.setAttribute("data-mc-internal","true");b.addEventListener("click",fn);return b};
+ const makeButton=(txt,label,fn,cls="")=>{const b=Core.createActionButton({text:txt,className:"mc-time-step "+cls,title:label,label,role:"time-step"});b.addEventListener("click",fn);return b};
  function draw(){
   panel.replaceChildren();
   ["ساعت","دقیقه","ثانیه"].forEach((label,i)=>{const col=document.createElement("div");col.className="mc-time-column";const heading=document.createElement("span");heading.className="mc-time-label";heading.textContent=label;col.appendChild(heading);col.appendChild(makeButton("▲",label+" بیشتر",()=>change(i,1)));const out=document.createElement("output");out.textContent=showDigits(two(parts[i]));out.setAttribute("aria-live","polite");col.appendChild(out);col.appendChild(makeButton("▼",label+" کمتر",()=>change(i,-1)));panel.appendChild(col)});

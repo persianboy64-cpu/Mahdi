@@ -1,4 +1,4 @@
-/* وضعیت: ماژول نهایی کتابخانه مستقل ModernControls.Web؛ هر تغییر بعدی فقط با تأیید صریح مالک مجاز است. */
+/* وضعیت: ماژول نهایی کتابخانه مستقل ModernControls.Web؛ ساخت دکمه‌های عملیاتی فقط از سازنده مرکزی Core انجام می‌شود. تغییر بعدی فقط با تأیید صریح مالک مجاز است. */
 (function(){"use strict";const modules=window.ModernControlModules=window.ModernControlModules||{};modules.listbox=function(context){const {mark,dispatch,Core,createClearButton,attachMessage,latinDigits,normalizeControlText}=context;const listProvider=()=>context.getListProvider?.()||null;
 function enhanceListBox(sel){
  if(sel.hasAttribute(mark))return;
@@ -9,13 +9,13 @@ function enhanceListBox(sel){
  const search=document.createElement("input");search.type="text";search.inputMode="search";search.className="mc-listbox-search mc-v2-combo-input";
  search.placeholder="مورد جدید یا جستجو";search.setAttribute("aria-label","جستجو در فهرست");search.setAttribute("data-mc-internal","true");
  const entry=document.createElement("div");entry.className="mc-control-entry mc-v2-combo-field";
- const add=document.createElement("button");add.type="button";add.className="mc-control-action mc-control-add";add.textContent="+";add.title="افزودن";add.setAttribute("aria-label","افزودن مورد");add.setAttribute("data-mc-internal","true");
+ const add=Core.createActionButton({text:"+",className:"mc-control-add",title:"افزودن",label:"افزودن مورد",role:"add"});
  const clear=createClearButton("خالی کردن جستجو و انتخاب‌ها");
  entry.append(add,search,clear);
  const list=document.createElement("div");list.className="mc-listbox-options";list.setAttribute("role","listbox");list.setAttribute("aria-multiselectable",String(multi));
  host.append(entry,list);const message=attachMessage(host);
  const managerKey=sel.dataset.mcList||"";let managerRows=[],version=0,managerLoading=!!managerKey,managerRequesting=false,managerError=null;
- const managerButton=(label,title,cls,fn)=>{const b=document.createElement("button");b.type="button";b.className="mc-list-action "+cls;b.textContent=label;b.title=title;b.setAttribute("aria-label",title);b.setAttribute("data-mc-internal","true");b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();fn()});return b};
+ const managerButton=(label,title,cls,fn)=>{const b=Core.createActionButton({text:label,className:"mc-list-action "+cls,title,label:title,role:"manager-action"});b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();fn()});return b};
  const validate=()=>{const hasSelection=[...sel.selectedOptions].some(x=>x.value!=="");const error=sel.required&&(multi?!hasSelection:!sel.value)?"حداقل یک مورد انتخاب کنید":"";message.textContent=error;host.classList.toggle("mc-invalid",!!error);entry.classList.toggle("mc-invalid",!!error);search.setAttribute("aria-invalid",String(!!error));return !error};
  const sync=()=>{search.disabled=sel.disabled;add.hidden=!managerKey||!listProvider()?.canManage?.();add.disabled=sel.disabled||!search.value.trim();clear.hidden=!search.value&&![...sel.selectedOptions].some(x=>x.value!=="");clear.disabled=sel.disabled;search.setAttribute("aria-disabled",String(sel.disabled));list.setAttribute("aria-disabled",String(sel.disabled));list.hidden=sel.disabled;host.classList.toggle("disabled",sel.disabled);entry.classList.toggle("has-value",!!search.value);validate()};
  /* وضعیت: بازخوانی ListBox فقط گزینه‌های ساخته‌شده از منبع داده را جایگزین می‌کند؛ گزینه‌های ثابت HTML و انتخاب‌های قبلی حفظ می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */

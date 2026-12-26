@@ -1,4 +1,4 @@
-/* وضعیت: ماژول نهایی کتابخانه مستقل ModernControls.Web؛ هر تغییر بعدی فقط با تأیید صریح مالک مجاز است. */
+/* وضعیت: ماژول نهایی کتابخانه مستقل ModernControls.Web؛ ساخت دکمه‌های عملیاتی فقط از سازنده مرکزی Core انجام می‌شود. تغییر بعدی فقط با تأیید صریح مالک مجاز است. */
 (function(){"use strict";const modules=window.ModernControlModules=window.ModernControlModules||{};modules.combo=function(context){const {mark,dispatch,Core,createClearButton,attachMessage,latinDigits,normalizeControlText,scoreControlOption}=context;const listProvider=()=>context.getListProvider?.()||null;
 function enhanceSelect(sel){
  if(sel.hasAttribute(mark))return;
@@ -10,13 +10,13 @@ function enhanceSelect(sel){
  input.setAttribute("role","combobox");input.setAttribute("aria-autocomplete","list");input.setAttribute("aria-expanded","false");
  input.setAttribute("aria-label",sel.getAttribute("aria-label")||sel.getAttribute("name")||"جستجو و انتخاب");
  const entry=document.createElement("div");entry.className="mc-control-entry mc-v2-combo-field";
- const add=document.createElement("button");add.type="button";add.className="mc-control-action mc-control-add mc-v2-combo-action";add.textContent="+";add.title="افزودن";add.setAttribute("aria-label","افزودن مورد");add.setAttribute("data-mc-internal","true");
+ const add=Core.createActionButton({text:"+",className:"mc-control-add mc-v2-combo-action",title:"افزودن",label:"افزودن مورد",role:"add"});
  const clear=createClearButton("خالی کردن");
  entry.append(add,input,clear);
  const popup=document.createElement("div");popup.className="mc-combo-popup";popup.setAttribute("role","listbox");popup.setAttribute("popover","manual");
  host.append(entry,popup);const message=attachMessage(host);
  const managerKey=sel.dataset.mcList||"";let managerRows=[],shown=[],active=-1,request=0;
- const managerButton=(label,title,cls,fn)=>{const b=document.createElement("button");b.type="button";b.className="mc-list-action "+cls;b.textContent=label;b.title=title;b.setAttribute("aria-label",title);b.setAttribute("data-mc-internal","true");b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();fn()});return b};
+ const managerButton=(label,title,cls,fn)=>{const b=Core.createActionButton({text:label,className:"mc-list-action "+cls,title,label:title,role:"manager-action"});b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();fn()});return b};
  const selectedText=()=>((sel.options[sel.selectedIndex]||{}).text||"").trim();
   const canClear=()=>Array.from(sel.options).some(option=>option.value==="");
  const validate=()=>{const error=sel.required&&!sel.value?"انتخاب این مورد الزامی است":"";message.textContent=error;host.classList.toggle("mc-invalid",!!error);entry.classList.toggle("mc-invalid",!!error);input.setAttribute("aria-invalid",String(!!error));return !error};

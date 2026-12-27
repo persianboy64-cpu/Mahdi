@@ -1070,6 +1070,7 @@ try {
       textboxValue: window.AryaControls?.textbox?.get?.(el) ?? null
     }));
     assert.equal(beforeFill.value, contractorName, 'Editing must load the current contractor name into the shared TextBox.');
+    await contractorNameInput.evaluate(el => { window.__contractorTextBoxEvents = []; for (const type of ['focus','blur','focusin','focusout','beforeinput','input','change']) el.addEventListener(type, event => window.__contractorTextBoxEvents.push({ type: event.type, value: el.value, active: document.activeElement === el }), true); });
     await contractorNameInput.fill(contractorEdited);
     const afterFill = await contractorNameInput.evaluate(el => ({
       value: el.value,
@@ -1077,7 +1078,8 @@ try {
       activeElement: document.activeElement === el,
       outerHTML: el.outerHTML,
       parentClass: el.parentElement?.className || '',
-      textboxValue: window.AryaControls?.textbox?.get?.(el) ?? null
+      textboxValue: window.AryaControls?.textbox?.get?.(el) ?? null,
+      events: window.__contractorTextBoxEvents || []
     }));
     assert.equal(afterFill.value, contractorEdited, 'Contractor TextBox must accept a new value after editing. Diagnostics: ' + JSON.stringify({ beforeFill, afterFill }));
     assert.equal(afterFill.textboxValue, contractorEdited, 'TextBox.get must return the edited contractor name.');

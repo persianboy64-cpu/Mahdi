@@ -81,9 +81,9 @@ assert.ok(html.includes('/js/arya-module-loader.js'), 'The application must load
 assert.ok(html.includes('/js/arya-users-dashboard.js?v=' + assetVersions.assets['/js/arya-users-dashboard.js']), 'The shared custom dialog theme bridge must be loaded using the central asset version.');
 assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.1') && listManagerCode.includes('async edit(key,item,sourceElement)') && listManagerCode.includes('async remove(key,item,sourceElement)'), 'List manager must forward the invoking control to custom dialogs.');
 assert.doesNotMatch(html, /modern-controls-v2\.(?:js|css)\?v=/, 'The application must not hardcode Modern Controls 2 asset versions.');
-assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.3.8'), 'The central manifest must define the current Modern Controls 2 script version.');
+assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.3.9'), 'The central manifest must define the current Modern Controls 2 script version.');
 assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.1'), 'List manager must be loaded as an independent module after Modern Controls 2.');
-assert.ok(moduleManifest.modules.modernControls.stylesheet.includes('v=2.3.5'), 'The central manifest must define the current Modern Controls 2 stylesheet version.');
+assert.ok(moduleManifest.modules.modernControls.stylesheet.includes('v=2.3.6'), 'The central manifest must define the current Modern Controls 2 stylesheet version.');
 const standaloneControlsJs = readAsset('lib/modern-controls/modern-controls.js');
 const standaloneControlsCss = readAsset('lib/modern-controls/modern-controls.css');
 const controlsCompat = readAsset('js/arya-modern-controls-compat.js');

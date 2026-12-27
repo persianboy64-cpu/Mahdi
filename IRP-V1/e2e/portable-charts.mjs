@@ -18,7 +18,7 @@ try{
     throw new Error('Portable chart page failed before readiness. Page errors: '+pageErrors.join(' | ')+'; failed requests: '+failedRequests.join(' | '));
   }
   try {
-    await page.waitForFunction(()=>window.ModernControls?.version==='2.3.9'&&document.querySelector('#theme-button')?.getAttribute('data-mc-modern')==='button',null,{timeout:5000});
+    await page.waitForFunction(()=>window.ModernControls?.version==='2.3.10'&&document.querySelector('#theme-button')?.getAttribute('data-mc-modern')==='button',null,{timeout:5000});
   } catch(error) {
     const state=await page.evaluate(()=>({version:window.ModernControls?.version,modules:window.ModernControls?.modules?.(),buttonClass:document.querySelector('#theme-button')?.className,buttonMark:document.querySelector('#theme-button')?.getAttribute('data-mc-modern'),tabIndex:document.querySelector('#theme-button')?.tabIndex,errors:[]}));
     throw new Error('ModernControls did not register the standalone button: '+JSON.stringify(state),{cause:error});

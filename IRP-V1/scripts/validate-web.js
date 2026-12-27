@@ -329,8 +329,10 @@ assert.ok(dateCode.includes('window.AryaControlsDateParser=Object.freeze({parse:
   'The shared DatePicker module must expose its built-in parser for the application adapter.');
 assert.ok(dateCode.includes('a[2].length===2?1400+Number(a[2])'),
   'The shared parser must interpret D/M/YY as Jalali year 14YY.');
-assert.ok(dateCode.includes('textBox.init(input,{type:"date"') && dateCode.includes('textApi.setAdornment("end",calendarButton)'),
-  'DatePicker must use the shared TextBox base and its adornment slot.');
+assert.ok(dateCode.includes('textBox.init(input,{type:"date"') &&
+  dateCode.includes('getComputedStyle(layoutHost).direction') &&
+  dateCode.includes('textApi.setAdornment(layoutDirection==="rtl"?"start":"end",calendarButton)'),
+  'DatePicker must use the shared TextBox base and the layout-aware adornment slot.');
 assert.doesNotMatch(dateCode, /createClearButton|attachMessage|input\.setCustomValidity/,
   'DatePicker must not own an input, clear, message, or validation shell.');
 assert.ok(textCode.includes('requiredAfterInteraction') && textCode.includes('el.__aryaUserInteracted'),

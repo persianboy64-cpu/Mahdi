@@ -122,7 +122,6 @@ html body button:not([class*="arya-"]){font:inherit}
 :root:not([data-theme="dark"]){--arya-control-border:#d0d5dd}
 html body button:not([class*="arya-"]){font:inherit}
 .arya-modern-field .arya-text-add{color:var(--blue,#4778f5)!important}
-.field>.arya-modern-field{height:38px!important;min-height:38px!important}
 
 /* وضعیت: M0 ـ حفظ کنتراست دسترس‌پذیری؛ در حالت prefers-contrast: more مرز کنترل با رنگ متن پرکنتراست هماهنگ می‌شود. تغییر بعدی فقط با تأیید مالک پروژه. */
 /* وضعیت: M0 ـ حالت کنتراست بالا باید توکن هر دو هسته قدیمی و مستقل را تقویت کند؛ تغییر بعدی فقط با تأیید مالک پروژه. */
@@ -134,3 +133,5 @@ html body button:not([class*="arya-"]){font:inherit}
 :root[data-theme="light"] .date-control.irp-date-control{height:40px!important;min-height:40px!important;border-color:#d0d5dd!important}
 :root[data-theme="light"] .date-control>.mc-modern-field,
 :root[data-theme="light"] .date-control.irp-date-control>.mc-modern-field{height:40px!important;min-height:40px!important;border-color:#d0d5dd!important}
+/* وضعیت: M0 ـ اصلاح رنگ دکمه افزودن Combo در پیاده‌سازی واقعی mc-*؛ تغییر بعدی فقط با تأیید مالک پروژه. */
+.mc-control-add.mc-v2-combo-action{color:rgb(37,99,235)!important}

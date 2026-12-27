@@ -228,6 +228,7 @@ function jalaliInputValue(iso){const p=getCalendarParts(fromIsoDate(iso));return
 function parseConfiguredCalendarDate(value){
  const raw=String(value??'').replace(/[۰-۹٠-٩]/g,c=>{const n=c.charCodeAt(0);return String(n>=0x660&&n<=0x669?n-0x660:n-0x6f0)}).replace(/[\s\u200e\u200f]/g,'');
  if(!raw)return null;
+ if(calendarName()==='persian'&&window.AryaControlsDateParser)return window.AryaControlsDateParser?.parse(value)||null;
  let year,month,day;
  if(/^\d{8}$/.test(raw)){year=Number(raw.slice(0,4));month=Number(raw.slice(4,6));day=Number(raw.slice(6,8))}
  else{

@@ -181,7 +181,7 @@ try {
   const required = page.locator('#diag-required');
   const requiredHidden = page.locator('[data-date-value="diagRequired"]');
   assert.equal(await input.getAttribute('readonly'), null, 'Date input must be editable.');
-  assert.ok(await input.evaluate(el => !!el.closest('.arya-modern-field')?.querySelector('.arya-textbox-adornment-end .arya-date-trigger')), 'Calendar button must use the TextBox adornment slot.');
+  assert.ok(await input.evaluate(el => !!el.closest('.arya-modern-field')?.querySelector('.arya-textbox-adornment-start .arya-date-trigger')), 'RTL calendar action must use the TextBox start adornment slot.');
   assert.ok(await input.evaluate(el => !!el.closest('.arya-modern-field')?.querySelector('.arya-clear')), 'Clear button must come from the TextBox base.');
   assert.notEqual(await required.getAttribute('aria-invalid'), 'true', 'Untouched required date must not show an error.');
 

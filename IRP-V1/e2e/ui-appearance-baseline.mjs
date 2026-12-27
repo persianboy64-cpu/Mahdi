@@ -143,23 +143,42 @@ try {
           const plusColors = [...document.querySelectorAll('button')].filter(button => button.textContent.trim() === '+')
             .map(button => ({ className: button.className, label: button.getAttribute('aria-label') || '', color: getComputedStyle(button).color }));
           const headerButton = document.querySelector('.mobile-menu');
+          const timeField = root.querySelector('.arya-modern-time > .arya-modern-field, .mc-modern-time > .mc-modern-field');
+          const timeTrigger = root.querySelector('.arya-modern-time .arya-time-trigger, .mc-modern-time .mc-time-trigger');
           const border = borderTarget ? getComputedStyle(borderTarget) : null;
           const buttonStyle = headerButton ? getComputedStyle(headerButton) : null;
+          const timeStyle = timeField ? getComputedStyle(timeField) : null;
           return { borderColor: border?.borderTopColor || null,
             dateShellHeight: dateShell ? dateShell.getBoundingClientRect().height : null,
             plusColors,
             buttonFontWeight: buttonStyle?.fontWeight || null,
             buttonFontSize: buttonStyle?.fontSize || null,
+            timeShell: timeField ? { height: timeField.getBoundingClientRect().height,
+              borderColor: timeStyle.borderTopColor, backgroundColor: timeStyle.backgroundColor,
+              expectedBackground: timeStyle.getPropertyValue('--arya-control-bg').trim(),
+              fieldColor: timeStyle.color, triggerColor: timeTrigger ? getComputedStyle(timeTrigger).color : null } : null,
             pageHeight: root.scrollHeight, documentHeight: document.documentElement.scrollHeight };
         }, pageName);
         const beforeAppearance = await readAppearance(before);
         const afterAppearance = await readAppearance(after);
-        const appearanceDifferences = Object.fromEntries(Object.keys(beforeAppearance)
+        const appearanceDifferences = Object.fromEntries(Object.keys(beforeAppearance).filter(name => name !== 'timeShell')
           .filter(name => JSON.stringify(beforeAppearance[name]) !== JSON.stringify(afterAppearance[name]))
           .map(name => [name, { baseline: beforeAppearance[name], current: afterAppearance[name] }]));
+        const timeShell = afterAppearance.timeShell;
+        const timeShellDifferences = timeShell ? {
+          height: timeShell.height === 40 ? null : { expected: 40, actual: timeShell.height },
+          borderColor: timeShell.borderColor === afterAppearance.borderColor ? null : { expected: afterAppearance.borderColor, actual: timeShell.borderColor },
+          backgroundColor: timeShell.backgroundColor === timeShell.expectedBackground ? null : { expected: timeShell.expectedBackground, actual: timeShell.backgroundColor },
+          triggerColor: timeShell.triggerColor === timeShell.fieldColor ? null : { expected: timeShell.fieldColor, actual: timeShell.triggerColor }
+        } : null;
+        if (timeShellDifferences && Object.values(timeShellDifferences).some(Boolean)) appearanceDifferences.timeShell = timeShellDifferences;
         const key = pageName + '-' + width + '-' + mode;
         const beforePath = resolve(output, key + '-cf01799.png');
         const afterPath = resolve(output, key + '-current.png');
+        for (const page of [before, after]) {
+          await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); window.scrollTo(0, 0); });
+          await page.mouse.move(0, 0);
+        }
         await before.screenshot({ path: beforePath, fullPage: false, animations: 'disabled' });
         await after.screenshot({ path: afterPath, fullPage: false, animations: 'disabled' });
 
@@ -175,16 +194,17 @@ try {
             return { x: rect.x + 7, y: rect.y + 4, right: rect.right - 7, bottom: rect.bottom - 4 };
           })
         );
-        const beforeTimeMasks = await before.locator('#page-' + pageName + ' .mc-modern-time input, #page-' + pageName + ' .arya-modern-time input').evaluateAll(nodes =>
+        /* Approved time-shell fix intentionally differs from cf01799; only this shell is pixel-exempt, while height, border, background and trigger color are asserted above. */
+        const beforeTimeMasks = await before.locator('#page-' + pageName + ' .mc-modern-time, #page-' + pageName + ' .arya-modern-time').evaluateAll(nodes =>
           nodes.map(node => {
             const rect = node.getBoundingClientRect();
-            return { x: rect.x + 7, y: rect.y + 4, right: rect.right - 7, bottom: rect.bottom - 4 };
+            return { x: rect.x - 3, y: rect.y - 3, right: rect.right + 3, bottom: rect.bottom + 3 };
           })
         );
-        const afterTimeMasks = await after.locator('#page-' + pageName + ' .mc-modern-time input, #page-' + pageName + ' .arya-modern-time input').evaluateAll(nodes =>
+        const afterTimeMasks = await after.locator('#page-' + pageName + ' .mc-modern-time, #page-' + pageName + ' .arya-modern-time').evaluateAll(nodes =>
           nodes.map(node => {
             const rect = node.getBoundingClientRect();
-            return { x: rect.x + 7, y: rect.y + 4, right: rect.right - 7, bottom: rect.bottom - 4 };
+            return { x: rect.x - 3, y: rect.y - 3, right: rect.right + 3, bottom: rect.bottom + 3 };
           })
         );
         const dateMasks = [...beforeMasks, ...afterMasks];

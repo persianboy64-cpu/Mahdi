@@ -121,6 +121,7 @@ try {
       }, pageName);
       await page.locator('#page-' + pageName).waitFor({ state: 'visible', timeout: 20000 });
       await page.waitForLoadState('networkidle', { timeout: 20000 });
+      await page.evaluate(async () => { await document.fonts.ready; await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); });
       await page.waitForTimeout(180);
     }
 

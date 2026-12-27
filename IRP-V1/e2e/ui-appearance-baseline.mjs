@@ -134,7 +134,7 @@ try {
             document.activeElement?.blur();
             window.scrollTo(0, 0);
           }, mode);
-          await page.waitForTimeout(90);
+          await page.waitForTimeout(250);
         }
         const key = pageName + '-' + width + '-' + mode;
         const beforePath = resolve(output, key + '-cf01799.png');

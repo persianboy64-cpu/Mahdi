@@ -113,14 +113,14 @@ html body button:not([class*="arya-"]):not([class]){font:inherit}
 
 /* وضعیت: M0 ـ تطبیق دقیق ظاهر با مرجع cf01799؛ هر تغییر بعدی در این قواعد نیازمند تأیید مالک پروژه است. */
 :root:not([data-theme="dark"]){--arya-control-border:#d0d5dd}
-html body button:not([class*="arya-"]){font:inherit}
+html body button.mobile-menu{font:inherit}
 .arya-modern-field .arya-text-add{color:var(--blue,#4778f5)}
 .date-control>.arya-modern-field.arya-date-host{height:38px!important;min-height:38px!important}
 
 
 /* وضعیت: M0 ـ بازگردانی مقادیر ظاهری دقیق مرجع cf01799؛ تغییرات بعدی فقط با تأیید مالک پروژه. */
 :root:not([data-theme="dark"]){--arya-control-border:#d0d5dd}
-html body button:not([class*="arya-"]){font:inherit}
+html body button.mobile-menu{font:inherit}
 .arya-modern-field .arya-text-add{color:var(--blue,#4778f5)!important}
 
 /* وضعیت: M0 ـ حفظ کنتراست دسترس‌پذیری؛ در حالت prefers-contrast: more مرز کنترل با رنگ متن پرکنتراست هماهنگ می‌شود. تغییر بعدی فقط با تأیید مالک پروژه. */

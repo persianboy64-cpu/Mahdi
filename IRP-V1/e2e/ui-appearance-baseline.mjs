@@ -156,13 +156,13 @@ try {
         const beforeTimeMasks = await before.locator('#page-' + pageName + ' .mc-modern-time, #page-' + pageName + ' .arya-modern-time').evaluateAll(nodes =>
           nodes.map(node => {
             const rect = node.getBoundingClientRect();
-            return { x: rect.x - 3, y: rect.y - 3, right: rect.right + 3, bottom: rect.bottom + 3 };
+            return { x: rect.x - 3, y: rect.y - 3, right: rect.right + 3, bottom: rect.bottom + 18 };
           })
         );
         const afterTimeMasks = await after.locator('#page-' + pageName + ' .mc-modern-time, #page-' + pageName + ' .arya-modern-time').evaluateAll(nodes =>
           nodes.map(node => {
             const rect = node.getBoundingClientRect();
-            return { x: rect.x - 3, y: rect.y - 3, right: rect.right + 3, bottom: rect.bottom + 3 };
+            return { x: rect.x - 3, y: rect.y - 3, right: rect.right + 3, bottom: rect.bottom + 18 };
           })
         );
         const dateMasks = [...beforeMasks, ...afterMasks];

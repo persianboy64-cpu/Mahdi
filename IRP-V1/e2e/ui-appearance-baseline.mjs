@@ -140,14 +140,14 @@ try {
           const root = document.querySelector('#page-' + name);
           const dateShell = root.querySelector('.date-control > .arya-modern-field.arya-date-host') || root.querySelector('.date-control');
           const borderTarget = dateShell || root.querySelector('.arya-modern-time > .arya-modern-field') || root.querySelector('.arya-modern-field');
-          const plus = document.querySelector('.nav-entry .nav-add');
-          const headerButton = document.querySelector('.mobile-menu') || document.querySelector('.top-icon-btn');
+          const plusColors = [...document.querySelectorAll('button')].filter(button => button.textContent.trim() === '+')
+            .map(button => ({ className: button.className, label: button.getAttribute('aria-label') || '', color: getComputedStyle(button).color }));
+          const headerButton = document.querySelector('.mobile-menu');
           const border = borderTarget ? getComputedStyle(borderTarget) : null;
-          const plusStyle = plus ? getComputedStyle(plus) : null;
           const buttonStyle = headerButton ? getComputedStyle(headerButton) : null;
           return { borderColor: border?.borderTopColor || null,
             dateShellHeight: dateShell ? dateShell.getBoundingClientRect().height : null,
-            plusColor: plusStyle?.color || null,
+            plusColors,
             buttonFontWeight: buttonStyle?.fontWeight || null,
             buttonFontSize: buttonStyle?.fontSize || null,
             pageHeight: root.scrollHeight, documentHeight: document.documentElement.scrollHeight };
@@ -163,28 +163,28 @@ try {
         await before.screenshot({ path: beforePath, fullPage: false, animations: 'disabled' });
         await after.screenshot({ path: afterPath, fullPage: false, animations: 'disabled' });
 
-        const beforeMasks = await before.locator('#page-' + pageName + ' .date-control, #page-' + pageName + ' .mc-date-host').evaluateAll(nodes =>
+        const beforeMasks = await before.locator('#page-' + pageName + ' input.date-display').evaluateAll(nodes =>
           nodes.map(node => {
             const rect = node.getBoundingClientRect();
-            return { x: rect.x - 3, y: rect.y - 3, right: rect.right + 3, bottom: rect.bottom + 3 };
+            return { x: rect.x + 7, y: rect.y + 4, right: rect.right - 7, bottom: rect.bottom - 4 };
           })
         );
-        const afterMasks = await after.locator('#page-' + pageName + ' .date-control, #page-' + pageName + ' .mc-date-host').evaluateAll(nodes =>
+        const afterMasks = await after.locator('#page-' + pageName + ' input.date-display').evaluateAll(nodes =>
           nodes.map(node => {
             const rect = node.getBoundingClientRect();
-            return { x: rect.x - 3, y: rect.y - 3, right: rect.right + 3, bottom: rect.bottom + 3 };
+            return { x: rect.x + 7, y: rect.y + 4, right: rect.right - 7, bottom: rect.bottom - 4 };
           })
         );
-        const beforeTimeMasks = await before.locator('#page-' + pageName + ' .mc-modern-time, #page-' + pageName + ' .arya-modern-time').evaluateAll(nodes =>
+        const beforeTimeMasks = await before.locator('#page-' + pageName + ' .mc-modern-time input, #page-' + pageName + ' .arya-modern-time input').evaluateAll(nodes =>
           nodes.map(node => {
             const rect = node.getBoundingClientRect();
-            return { x: rect.x - 3, y: rect.y - 3, right: rect.right + 3, bottom: rect.bottom + 18 };
+            return { x: rect.x + 7, y: rect.y + 4, right: rect.right - 7, bottom: rect.bottom - 4 };
           })
         );
-        const afterTimeMasks = await after.locator('#page-' + pageName + ' .mc-modern-time, #page-' + pageName + ' .arya-modern-time').evaluateAll(nodes =>
+        const afterTimeMasks = await after.locator('#page-' + pageName + ' .mc-modern-time input, #page-' + pageName + ' .arya-modern-time input').evaluateAll(nodes =>
           nodes.map(node => {
             const rect = node.getBoundingClientRect();
-            return { x: rect.x - 3, y: rect.y - 3, right: rect.right + 3, bottom: rect.bottom + 18 };
+            return { x: rect.x + 7, y: rect.y + 4, right: rect.right - 7, bottom: rect.bottom - 4 };
           })
         );
         const dateMasks = [...beforeMasks, ...afterMasks];
@@ -224,13 +224,14 @@ try {
         }
         const diffPath = resolve(output, key + '-diff.png');
         writeFileSync(diffPath, PNG.sync.write(diff));
-        const result = { page: pageName, width, theme: mode,
+        const result = { page: pageName, width, theme: mode, baselineAppearance: beforeAppearance,
+          currentAppearance: afterAppearance, appearanceDifferences,
           changedPixelsInsideDateFields: dateChanged, changedPixelsInsideTimeFields: timeChanged,
           changedPixelsOutsideDateAndTimeFields: outsideChanged,
           diffBoundsOutsideAllowedFields: outsideChanged ? { left: minX, top: minY, right: maxX, bottom: maxY } : null,
           allowedDateRegions: dateMasks.length, allowedTimeRegions: timeMasks.length };
         results.push(result);
-        if (outsideChanged) failures.push(result);
+        if (outsideChanged || Object.keys(appearanceDifferences).length) failures.push(result);
       }
     }
   }

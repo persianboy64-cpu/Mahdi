@@ -1,14 +1,14 @@
 {
-  "shellCacheVersion": 118,
+  "shellCacheVersion": 119,
   "assets": {
-    "/css/arya-app-overrides.css": "1.0.4",
+    "/css/arya-app-overrides.css": "1.0.5",
     "/css/arya-app.css": "1.0.2",
     "/css/arya-chart-builder.css": "1.0.1",
     "/css/arya-desktop-dialog.css": "1.0.0",
     "/css/arya-online-setup.css": "1.0.0",
     "/css/arya-update-manager.css": "1.0.0",
     "/js/arya-api-runtime.js": "1.0.0",
-    "/js/arya-app-core.js": "1.0.4",
+    "/js/arya-app-core.js": "1.0.5",
     "/js/arya-auth-settings.js": "1.0.0",
     "/js/arya-chart-builder.js": "1.0.0",
     "/js/arya-chart-engine.js": "1.4.2",

@@ -155,7 +155,7 @@ try {
         const beforeAppearance = await readAppearance(before);
         const afterAppearance = await readAppearance(after);
         const appearanceDifferences = Object.fromEntries(Object.keys(beforeAppearance)
-          .filter(name => beforeAppearance[name] !== afterAppearance[name])
+          .filter(name => JSON.stringify(beforeAppearance[name]) !== JSON.stringify(afterAppearance[name]))
           .map(name => [name, { baseline: beforeAppearance[name], current: afterAppearance[name] }]));
         const key = pageName + '-' + width + '-' + mode;
         const beforePath = resolve(output, key + '-cf01799.png');

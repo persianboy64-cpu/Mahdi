@@ -288,7 +288,7 @@ assert.ok(controlsCode.includes('registerControl("button"') && controlsCode.incl
 assert.ok(controlsCode.includes('registerControl("checkbox"') && controlsCode.includes('modules.checkbox(controlContext)'), 'Modern checkbox registry binding is missing.');
 assert.ok(controlsCode.includes('registerControl("radio"') && controlsCode.includes('modules.radio(controlContext)'), 'Modern radio registry binding is missing.');
 assert.ok(controlsCode.includes('registerControl("file"') && controlsCode.includes('modules.file(controlContext)'), 'Modern file registry binding is missing.');
-assert.ok(controlsJs.includes("registerControl(\"button\",'button[data-arya-register]"), 'App buttons must opt in before modern styling.');
+assert.ok(readAsset('js/modern-controls-v2.js').includes("registerControl(\"button\",'button[data-arya-register]"), 'App buttons must opt in before modern styling.');
 assert.ok(controlsCss.includes('arya-modern-button') && controlsCss.includes('arya-modern-choice') && controlsCss.includes('arya-modern-file'), 'Remaining modern control styles are missing.');
 assert.ok(controlsCss.includes(':where(button.arya-modern-button)') && controlsCss.includes('var(--arya-control-bg)') && controlsCss.includes('var(--arya-control-ink)'), 'Registered buttons must use zero-specificity shared-token styles.');
 assert.ok(controlsCss.includes('appearance:none;-webkit-appearance:none') && controlsCss.includes(':where(button.arya-modern-button:disabled)'), 'Registered buttons must suppress native appearance and style disabled state.');

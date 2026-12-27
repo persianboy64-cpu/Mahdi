@@ -75,5 +75,5 @@ const aryaListManager={
   await this.refresh(key);
  }
 };
-window.addEventListener('DOMContentLoaded',()=>window.AryaModernControls?.configureLists(aryaListManager),{once:true});
+const configureAryaLists=()=>window.AryaModernControls?.configureLists(aryaListManager);if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',configureAryaLists,{once:true});else configureAryaLists();
 

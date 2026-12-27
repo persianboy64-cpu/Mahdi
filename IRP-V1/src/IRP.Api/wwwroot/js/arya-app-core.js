@@ -226,13 +226,13 @@ function refreshDateControls(){
 }
 function jalaliInputValue(iso){const p=getCalendarParts(fromIsoDate(iso));return [p.year,p.month,p.day].map(x=>String(x).padStart(2,'0')).join('/')}
 function parseConfiguredCalendarDate(value){
- const raw=String(value??'').replace(/[۰-۹٠-٩]/g,c=>{const n=c.charCodeAt(0);return String(n>=0x660&&n<=0x669?n-0x660:n-0x6f0)}).replace(/[\\s\\u200e\\u200f]/g,'');
+ const raw=String(value??'').replace(/[۰-۹٠-٩]/g,c=>{const n=c.charCodeAt(0);return String(n>=0x660&&n<=0x669?n-0x660:n-0x6f0)}).replace(/[\s\u200e\u200f]/g,'');
  if(!raw)return null;
  let year,month,day;
- if(/^\\d{8}$/.test(raw)){year=Number(raw.slice(0,4));month=Number(raw.slice(4,6));day=Number(raw.slice(6,8))}
+ if(/^\d{8}$/.test(raw)){year=Number(raw.slice(0,4));month=Number(raw.slice(4,6));day=Number(raw.slice(6,8))}
  else{
-  const parts=raw.split(/[\\/.-]/);
-  if(parts.length<1||parts.length>3||parts.some(part=>!/^\\d{1,4}$/.test(part)))return null;
+  const parts=raw.split(/[\/.-]/);
+  if(parts.length<1||parts.length>3||parts.some(part=>!/^\d{1,4}$/.test(part)))return null;
   const current=getCalendarParts(fromIsoDate(localTodayIso()));
   if(parts.length===1){year=current.year;month=current.month;day=Number(parts[0])}
   else if(parts.length===2){year=current.year;day=Number(parts[0]);month=Number(parts[1])}

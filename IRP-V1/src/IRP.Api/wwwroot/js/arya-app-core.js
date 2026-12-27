@@ -225,10 +225,30 @@ function refreshDateControls(){
  ensureDatePopup().classList.add('hidden')
 }
 function jalaliInputValue(iso){const p=getCalendarParts(fromIsoDate(iso));return [p.year,p.month,p.day].map(x=>String(x).padStart(2,'0')).join('/')}
+function parseConfiguredCalendarDate(value){
+ const raw=String(value??'').replace(/[۰-۹٠-٩]/g,c=>{const n=c.charCodeAt(0);return String(n>=0x660&&n<=0x669?n-0x660:n-0x6f0)}).replace(/[\\s\\u200e\\u200f]/g,'');
+ if(!raw)return null;
+ let year,month,day;
+ if(/^\\d{8}$/.test(raw)){year=Number(raw.slice(0,4));month=Number(raw.slice(4,6));day=Number(raw.slice(6,8))}
+ else{
+  const parts=raw.split(/[\\/.-]/);
+  if(parts.length<1||parts.length>3||parts.some(part=>!/^\\d{1,4}$/.test(part)))return null;
+  const current=getCalendarParts(fromIsoDate(localTodayIso()));
+  if(parts.length===1){year=current.year;month=current.month;day=Number(parts[0])}
+  else if(parts.length===2){year=current.year;day=Number(parts[0]);month=Number(parts[1])}
+  else if(parts[0].length===4){year=Number(parts[0]);month=Number(parts[1]);day=Number(parts[2])}
+  else{day=Number(parts[0]);month=Number(parts[1]);year=parts[2].length===2?1400+Number(parts[2]):Number(parts[2])}
+ }
+ if(![year,month,day].every(Number.isInteger)||year<1||month<1||month>12||day<1||day>31)return null;
+ const iso=calendarDateToIso(year,month,day);
+ if(!iso)return null;
+ const actual=getCalendarParts(fromIsoDate(iso));
+ return actual.year===year&&actual.month===month&&actual.day===day?iso:null;
+}
 function commitManualDateInput(input){
  const hidden=document.querySelector('[data-date-value="'+input.dataset.dateKey+'"]'),raw=input.value.trim();
  if(!raw){input.setCustomValidity('');if(hidden&&hidden.value){hidden.value='';hidden.dispatchEvent(new Event('change',{bubbles:true}))}return true}
- const iso=window.AryaControlsDateParser?.parse(raw)||null;
+ const iso=parseConfiguredCalendarDate(raw);
  if(!iso){input.setCustomValidity('تاریخ معتبر نیست؛ نمونه: ۱۴۰۵/۰۱/۰۱');input.reportValidity();return false}
  input.setCustomValidity('');input.value=jalaliInputValue(iso);
  if(hidden&&hidden.value!==iso){hidden.value=iso;hidden.dispatchEvent(new Event('change',{bubbles:true}))}
@@ -236,7 +256,7 @@ function commitManualDateInput(input){
 }
 
 /* وضعیت: پل اتصال DatePicker به موتور تقویم آریا؛ منطق تقویم در میزبان باقی می‌ماند. */
-window.AryaDateAdapter={parse:value=>window.AryaControlsDateParser?.parse(value)||null,format:jalaliInputValue,commit:commitManualDateInput,step(input,delta){const hidden=document.querySelector('[data-date-value="'+input.dataset.dateKey+'"]');const iso=hidden?.value||window.AryaControlsDateParser?.parse(input.value);if(!iso)return null;const date=fromIsoDate(iso);date.setUTCDate(date.getUTCDate()+delta);const next=toIsoDate(date);if(hidden&&hidden.value!==next){hidden.value=next;hidden.dispatchEvent(new Event('change',{bubbles:true}))}return jalaliInputValue(next)}};
+window.AryaDateAdapter={parse:parseConfiguredCalendarDate,format:jalaliInputValue,commit:commitManualDateInput,step(input,delta){const hidden=document.querySelector('[data-date-value="'+input.dataset.dateKey+'"]');const iso=hidden?.value||parseConfiguredCalendarDate(input.value);if(!iso)return null;const date=fromIsoDate(iso);date.setUTCDate(date.getUTCDate()+delta);const next=toIsoDate(date);if(hidden&&hidden.value!==next){hidden.value=next;hidden.dispatchEvent(new Event('change',{bubbles:true}))}return jalaliInputValue(next)}};
 window.AryaModernControls?.configureDate(window.AryaDateAdapter);
 function monthBounds(anchor){const target=getCalendarParts(anchor);let first=null,last=null;for(let n=-40;n<=40;n++){const d=new Date(anchor.getTime()+n*86400000),p=getCalendarParts(d);if(p.year===target.year&&p.month===target.month){if(!first)first=d;last=d}}return {first,last}}
 function calendarDateToIso(year,month,day){const calendar=calendarName(),gregorianYear=calendar==='gregory'?year:calendar==='islamic-umalqura'?Math.floor(year*.970224+621.5774):year+621,guess=new Date(Date.UTC(gregorianYear,month-1,Math.min(day,28)));for(let n=-370;n<=370;n++){const d=new Date(guess.getTime()+n*86400000),p=getCalendarParts(d);if(p.year===year&&p.month===month&&p.day===day)return toIsoDate(d)}return null}

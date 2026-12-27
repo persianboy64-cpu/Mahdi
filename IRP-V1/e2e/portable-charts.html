@@ -16,10 +16,12 @@
     svg{display:block!important;max-width:100%!important;height:auto!important}
   </style>
   <script src="../src/IRP.Api/wwwroot/js/arya-chart-engine.js?v=1.4.2"></script>
+  <script src="../src/IRP.Api/wwwroot/lib/modern-controls/modern-controls.js?v=2.3.9"></script>
 </head>
 <body>
   <h1>آزمون مستقل نمودارها</h1>
-  <button id="theme-button" type="button" class="mc-modern-button">دکمه آزمون پوسته</button>
+  <span id="keyboard-start" tabindex="0" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden"></span>
+  <button id="theme-button" type="button">دکمه آزمون پوسته</button>
   <main id="charts"></main>
    <section id="theme-chart" class="chart-host" aria-label="نمودار آزمون پوسته"></section>
    <section id="gauge-chart" class="chart-host" aria-label="گیج آزمون گرادیانت"></section>

@@ -78,11 +78,14 @@ try{
   assert.equal(buttonColors.ink,buttonColors.tokenInk,mode+' registered button text must use control tokens');
   assert.equal(buttonColors.border,buttonColors.tokenBorder,mode+' registered button border must use control tokens');
   assert.equal(buttonColors.radius,'8px','Registered button radius must be 8px');
+  assert.equal(await page.locator('#theme-button').getAttribute('data-mc-modern'),'button','Theme button must be registered by ModernControls.');
+  assert.equal(await page.locator('#theme-button').evaluate(el=>el.classList.contains('mc-modern-button')),true,'Registered button must receive the shared button class.');
     await page.locator('#theme-button').hover();
     // Wait for the 150ms custom-button hover transition before reading computed styles.
     await page.waitForFunction(()=>{const el=document.querySelector('#theme-button');const probe=document.createElement('span');probe.style.backgroundColor='var(--arya-control-soft)';document.body.appendChild(probe);const expected=getComputedStyle(probe).backgroundColor;probe.remove();return !!el&&getComputedStyle(el).backgroundColor===expected;},null,{timeout:1000});
   const buttonHover=await page.locator('#theme-button').evaluate(el=>{const probe=document.createElement('span');probe.style.backgroundColor='var(--arya-control-soft)';document.body.appendChild(probe);const expected=getComputedStyle(probe).backgroundColor,actual=getComputedStyle(el).backgroundColor;probe.remove();return {expected,actual}});
   assert.equal(buttonHover.actual,buttonHover.expected,mode+' button hover must follow --arya-control-soft');
+  await page.locator('#keyboard-start').focus();
   await page.keyboard.press('Tab');
   const focusVisible=await page.locator('#theme-button').evaluate(el=>({focused:document.activeElement===el,shadow:getComputedStyle(el).boxShadow}));
   assert.equal(focusVisible.focused,true,'Registered button must remain keyboard focusable');

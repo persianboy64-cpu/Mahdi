@@ -26,8 +26,10 @@ function dateTags(html) {
   return [...html.matchAll(/<input\b(?=[^>]*\bclass=["'][^"']*\bdate-display\b[^"']*["'])[^>]*>/gi)].map(x => x[0]);
 }
 function attr(tag, name) {
-  const match = tag.match(new RegExp('\\b' + name + '=["\\']([^"\\']*)["\\']', 'i'));
-  return match ? match[1] : '';
+  for (const match of tag.matchAll(/\b([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
+    if (match[1].toLowerCase() === String(name).toLowerCase()) return match[2] ?? match[3] ?? '';
+  }
+  return '';
 }
 function makeFields(tags) {
   return tags.map((tag, index) => {

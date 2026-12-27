@@ -125,7 +125,8 @@ html body button:not([class*="arya-"]){font:inherit}
 .field>.arya-modern-field{height:38px!important;min-height:38px!important}
 
 /* وضعیت: M0 ـ حفظ کنتراست دسترس‌پذیری؛ در حالت prefers-contrast: more مرز کنترل با رنگ متن پرکنتراست هماهنگ می‌شود. تغییر بعدی فقط با تأیید مالک پروژه. */
-@media(prefers-contrast:more){:root{--arya-control-border:var(--arya-control-ink)}}
+/* وضعیت: M0 ـ حالت کنتراست بالا باید توکن هر دو هسته قدیمی و مستقل را تقویت کند؛ تغییر بعدی فقط با تأیید مالک پروژه. */
+@media(prefers-contrast:more){:root{--arya-control-border:var(--arya-control-ink);--mc-control-border:var(--mc-control-ink)}}
 
 
 /* وضعیت: M0 ـ اصلاح ظاهر DateControl و دکمه افزودن در کنترل‌های واقعی mc-*؛ فقط تم روشن تغییر می‌کند و تم‌های دیگر مطابق cf01799 می‌مانند. تغییر بعدی فقط با تأیید مالک پروژه. */

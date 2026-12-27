@@ -138,17 +138,17 @@ try {
         }
         const readAppearance = page => page.evaluate(({name, mode}) => {
           const root = document.querySelector('#page-' + name);
-          const dateShell = root.querySelector('.date-control > .arya-modern-field.arya-date-host') || root.querySelector('.date-control');
+          const dateShell = root.querySelector('.date-control.irp-date-control') || root.querySelector('.date-control');
           const borderTarget = dateShell || root.querySelector('.arya-modern-time > .arya-modern-field') || root.querySelector('.arya-modern-field');
           const plusColors = [...document.querySelectorAll('button')].filter(button => button.textContent.trim() === '+')
             .map(button => ({ className: button.className, label: button.getAttribute('aria-label') || '', color: getComputedStyle(button).color }));
           const headerButton = document.querySelector('.mobile-menu');
           const submitButton = root.querySelector('#weightForm button[type="submit"]');
           const submitStyle = submitButton ? getComputedStyle(submitButton) : null;
-          const addButton = root.querySelector('.arya-modern-field .arya-text-add');
+          const addButton = root.querySelector('.mc-control-entry .mc-control-add.mc-v2-combo-action, .arya-modern-field .arya-text-add');
           const addStyle = addButton ? getComputedStyle(addButton) : null;
-          const timeField = root.querySelector('.arya-modern-time > .arya-modern-field, .mc-modern-time > .mc-modern-field');
-          const timeTrigger = root.querySelector('.arya-modern-time .arya-time-trigger, .mc-modern-time .mc-time-trigger');
+          const timeField = root.querySelector('.mc-modern-time > .mc-modern-field, .arya-modern-time > .arya-modern-field');
+          const timeTrigger = root.querySelector('.mc-modern-time .mc-time-trigger, .arya-modern-time .arya-time-trigger');
           const border = borderTarget ? getComputedStyle(borderTarget) : null;
           const buttonStyle = headerButton ? getComputedStyle(headerButton) : null;
           const timeStyle = timeField ? getComputedStyle(timeField) : null;
@@ -174,10 +174,18 @@ try {
           await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); window.scrollTo(0, 0); });
           await page.mouse.move(-10, -10);
         }
+        const key = pageName + '-' + width + '-' + mode;
         const beforeAppearance = await readAppearance(before);
         const afterAppearance = await readAppearance(after);
         assert.equal(afterAppearance.borderColor, beforeAppearance.borderColor, key + ' computed field border must match cf01799.');
-        if (mode === 'light') assert.equal(afterAppearance.borderColor, 'rgb(208, 213, 221)', key + ' light field border must be #d0d5dd.');
+        if (mode === 'light') {
+          assert.equal(afterAppearance.borderColor, 'rgb(208, 213, 221)', key + ' light field border must be #d0d5dd.');
+          assert.equal(afterAppearance.dateShellHeight, 40, key + ' light date shell height must be 40px.');
+          if (afterAppearance.plusButtonColor) assert.equal(afterAppearance.plusButtonColor, 'rgb(37, 99, 235)', key + ' ComboBox add action must use accent blue.');
+        } else {
+          assert.equal(afterAppearance.borderColor, beforeAppearance.borderColor, key + ' non-light border must match cf01799.');
+          assert.equal(afterAppearance.dateShellHeight, beforeAppearance.dateShellHeight, key + ' non-light date height must match cf01799.');
+        }
         assert.equal(afterAppearance.buttonFontWeight, '400', key + ' mobile menu font weight must be 400.');
         assert.equal(afterAppearance.buttonFontSize, '14px', key + ' mobile menu font size must be 14px.');
         assert.deepEqual(afterAppearance.plusColors, beforeAppearance.plusColors, key + ' every plus button color must match cf01799.');
@@ -196,7 +204,6 @@ try {
           triggerColor: timeShell.triggerColor === timeShell.fieldColor ? null : { expected: timeShell.fieldColor, actual: timeShell.triggerColor }
         } : (['weight','hours'].includes(pageName) ? { missing: 'approved time shell is required on this page' } : null);
         if (timeShellDifferences && Object.values(timeShellDifferences).some(Boolean)) appearanceDifferences.timeShell = timeShellDifferences;
-        const key = pageName + '-' + width + '-' + mode;
         const beforePath = resolve(output, key + '-cf01799.png');
         const afterPath = resolve(output, key + '-current.png');
         await before.screenshot({ path: beforePath, fullPage: false, animations: 'disabled' });

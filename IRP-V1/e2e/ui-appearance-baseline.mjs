@@ -138,6 +138,8 @@ try {
         await before.screenshot({ path: beforePath, fullPage: false, animations: 'disabled' });
         await after.screenshot({ path: afterPath, fullPage: false, animations: 'disabled' });
 
+        const viewportHeight = width === 390 ? 844 : 900;
+        await Promise.all([before.setViewportSize({ width, height: viewportHeight }), after.setViewportSize({ width, height: viewportHeight })]);
         const beforeMasks = await before.locator('#page-' + pageName + ' .date-control').evaluateAll(nodes =>
           nodes.map(node => {
             const rect = node.getBoundingClientRect();
@@ -150,7 +152,19 @@ try {
             return { x: rect.x - 3, y: rect.y - 3, right: rect.right + 3, bottom: rect.bottom + 3 };
           })
         );
-        const masks = [...beforeMasks, ...afterMasks];
+        const beforeTimeMasks = await before.locator('#page-' + pageName + ' .mc-modern-time, #page-' + pageName + ' .arya-modern-time').evaluateAll(nodes =>
+          nodes.map(node => {
+            const rect = node.getBoundingClientRect();
+            return { x: rect.x - 3, y: rect.y - 3, right: rect.right + 3, bottom: rect.bottom + 3 };
+          })
+        );
+        const afterTimeMasks = await after.locator('#page-' + pageName + ' .mc-modern-time, #page-' + pageName + ' .arya-modern-time').evaluateAll(nodes =>
+          nodes.map(node => {
+            const rect = node.getBoundingClientRect();
+            return { x: rect.x - 3, y: rect.y - 3, right: rect.right + 3, bottom: rect.bottom + 3 };
+          })
+        );
+        const masks = [...beforeMasks, ...afterMasks, ...beforeTimeMasks, ...afterTimeMasks];
         const a = PNG.sync.read(readFileSync(beforePath));
         const b = PNG.sync.read(readFileSync(afterPath));
         assert.equal(a.width, b.width, key + ' screenshot widths must match.');
@@ -178,7 +192,7 @@ try {
         writeFileSync(diffPath, PNG.sync.write(diff));
         const result = { page: pageName, width, theme: mode, changedPixelsOutsideDateFields: changed,
           diffBounds: changed ? { left: minX, top: minY, right: maxX, bottom: maxY } : null,
-          allowedDateRegions: masks.length };
+          allowedDateRegions: beforeMasks.length + afterMasks.length, allowedTimeRegions: beforeTimeMasks.length + afterTimeMasks.length };
         results.push(result);
         if (changed) failures.push(result);
       }

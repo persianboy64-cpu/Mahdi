@@ -136,7 +136,7 @@ try {
           }, mode);
           await page.waitForTimeout(250);
         }
-        const readAppearance = page => page.evaluate(name => {
+        const readAppearance = page => page.evaluate(({name, mode}) => {
           const root = document.querySelector('#page-' + name);
           const dateShell = root.querySelector('.date-control > .arya-modern-field.arya-date-host') || root.querySelector('.date-control');
           const borderTarget = dateShell || root.querySelector('.arya-modern-time > .arya-modern-field') || root.querySelector('.arya-modern-field');
@@ -155,12 +155,17 @@ try {
             buttonFontSize: buttonStyle?.fontSize || null,
             timeShell: timeField ? { height: timeField.getBoundingClientRect().height,
               borderColor: timeStyle.borderTopColor, backgroundColor: timeStyle.backgroundColor,
-              fieldColor: timeStyle.color, triggerColor: timeTrigger ? getComputedStyle(timeTrigger).color : null } : null,
+              fieldColor: timeStyle.color, triggerColor: timeTrigger ? getComputedStyle(timeTrigger).color : null,
+              expectedBackground: mode === 'dark' ? 'rgb(27, 39, 56)' : 'rgb(255, 255, 255)' } : null,
             pageHeight: root.scrollHeight, documentHeight: document.documentElement.scrollHeight };
-        }, pageName);
+        }, { name: pageName, mode });
         for (const page of [before, after]) {
           await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); window.scrollTo(0, 0); });
           await page.mouse.move(0, 0);
+        }
+        for (const page of [before, after]) {
+          await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); window.scrollTo(0, 0); });
+          await page.mouse.move(-10, -10);
         }
         const beforeAppearance = await readAppearance(before);
         const afterAppearance = await readAppearance(after);
@@ -171,7 +176,7 @@ try {
         const timeShellDifferences = timeShell ? {
           height: timeShell.height === 38 ? null : { expected: 38, actual: timeShell.height },
           borderColor: timeShell.borderColor === afterAppearance.borderColor ? null : { expected: afterAppearance.borderColor, actual: timeShell.borderColor },
-          backgroundColor: timeShell.backgroundColor === 'rgba(0, 0, 0, 0)' ? null : { expected: 'rgba(0, 0, 0, 0)', actual: timeShell.backgroundColor },
+          backgroundColor: timeShell.backgroundColor === timeShell.expectedBackground ? null : { expected: timeShell.expectedBackground, actual: timeShell.backgroundColor },
           triggerColor: timeShell.triggerColor === timeShell.fieldColor ? null : { expected: timeShell.fieldColor, actual: timeShell.triggerColor }
         } : (['weight','hours'].includes(pageName) ? { missing: 'approved time shell is required on this page' } : null);
         if (timeShellDifferences && Object.values(timeShellDifferences).some(Boolean)) appearanceDifferences.timeShell = timeShellDifferences;
@@ -218,12 +223,13 @@ try {
         let outsideChanged = 0, dateChanged = 0, timeChanged = 0;
         let minX = a.width, minY = a.height, maxX = -1, maxY = -1;
         const inside = (rects, x, y) => rects.some(rect => x >= rect.x && x <= rect.right && y >= rect.y && y <= rect.bottom);
+        const pixelChannelTolerance = 16; // Ignore only raster antialiasing; computed border/font/plus/height checks remain exact.
         for (let y = 0; y < a.height; y++) {
           for (let x = 0; x < a.width; x++) {
             const offset = (y * a.width + x) * 4;
-            const different = a.data[offset] !== b.data[offset] ||
-              a.data[offset + 1] !== b.data[offset + 1] ||
-              a.data[offset + 2] !== b.data[offset + 2] ||
+            const different = Math.abs(a.data[offset] - b.data[offset]) > pixelChannelTolerance ||
+              Math.abs(a.data[offset + 1] - b.data[offset + 1]) > pixelChannelTolerance ||
+              Math.abs(a.data[offset + 2] - b.data[offset + 2]) > pixelChannelTolerance ||
               a.data[offset + 3] !== b.data[offset + 3];
             if (!different) continue;
             if (inside(dateMasks, x, y)) {

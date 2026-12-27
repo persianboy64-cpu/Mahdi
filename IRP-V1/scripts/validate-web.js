@@ -61,7 +61,7 @@ for (const name of diagnosticFiles) {
 }
 assert.match(diagnosticHtml['controls-diagnostic.html'], /src=["']\.\.\/\.\.\/src\/IRP\.Api\/wwwroot\/controls\/core\.js["']/);
 assert.match(diagnosticHtml['controls-diagnostic.html'], /src=["']\.\.\/\.\.\/src\/IRP\.Api\/wwwroot\/controls\/standalone\.js["']/);
-assert.match(diagnosticHtml['datepicker-mobile-diagnostic.html'], /src=["']\.\.\/\.\.\/src\/IRP\.Api\/wwwroot\/controls\/date\.js["']/);
+assert.match(diagnosticHtml['datepicker-mobile-diagnostic.html'], /src=["']\.\.\/\.\.\/src\/IRP\.Api\/wwwroot\/controls\/date\.js(?:\?v=[^"']+)?["']/);
 assert.match(diagnosticHtml['datepicker-mobile-diagnostic.html'], /window\.AryaControlModules\.date\(context\)/, 'DatePicker diagnostic must exercise the shared date module.');
 assert.doesNotMatch(diagnosticHtml['datepicker-mobile-diagnostic.html'], /createClearButton:\s*\(|attachMessage:\s*host\s*=>/, 'DatePicker diagnostic must reuse shared core helpers.');
 assert.match(diagnosticHtml['timepicker-diagnostic.html'], /src=["']\.\.\/\.\.\/src\/IRP\.Api\/wwwroot\/controls\/standalone\.js["']/);

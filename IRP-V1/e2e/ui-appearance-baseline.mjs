@@ -162,23 +162,34 @@ try {
             return { x: rect.x - 3, y: rect.y - 3, right: rect.right + 3, bottom: rect.bottom + 3 };
           })
         );
-        const masks = [...beforeMasks, ...afterMasks, ...beforeTimeMasks, ...afterTimeMasks];
+        const dateMasks = [...beforeMasks, ...afterMasks];
+        const timeMasks = [...beforeTimeMasks, ...afterTimeMasks];
         const a = PNG.sync.read(readFileSync(beforePath));
         const b = PNG.sync.read(readFileSync(afterPath));
         assert.equal(a.width, b.width, key + ' screenshot widths must match.');
         assert.equal(a.height, b.height, key + ' screenshot heights must match.');
         const diff = new PNG({ width: a.width, height: a.height });
-        let changed = 0, minX = a.width, minY = a.height, maxX = -1, maxY = -1;
+        let outsideChanged = 0, dateChanged = 0, timeChanged = 0;
+        let minX = a.width, minY = a.height, maxX = -1, maxY = -1;
+        const inside = (rects, x, y) => rects.some(rect => x >= rect.x && x <= rect.right && y >= rect.y && y <= rect.bottom);
         for (let y = 0; y < a.height; y++) {
           for (let x = 0; x < a.width; x++) {
-            const masked = masks.some(rect => x >= rect.x && x <= rect.right && y >= rect.y && y <= rect.bottom);
             const offset = (y * a.width + x) * 4;
             const different = a.data[offset] !== b.data[offset] ||
               a.data[offset + 1] !== b.data[offset + 1] ||
               a.data[offset + 2] !== b.data[offset + 2] ||
               a.data[offset + 3] !== b.data[offset + 3];
-            if (different && !masked) {
-              changed++;
+            if (!different) continue;
+            if (inside(dateMasks, x, y)) {
+              dateChanged++;
+              diff.data[offset] = 255; diff.data[offset + 1] = 191;
+              diff.data[offset + 2] = 0; diff.data[offset + 3] = 255;
+            } else if (inside(timeMasks, x, y)) {
+              timeChanged++;
+              diff.data[offset] = 0; diff.data[offset + 1] = 128;
+              diff.data[offset + 2] = 255; diff.data[offset + 3] = 255;
+            } else {
+              outsideChanged++;
               minX = Math.min(minX, x); minY = Math.min(minY, y);
               maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
               diff.data[offset] = 255; diff.data[offset + 1] = 0;
@@ -188,11 +199,13 @@ try {
         }
         const diffPath = resolve(output, key + '-diff.png');
         writeFileSync(diffPath, PNG.sync.write(diff));
-        const result = { page: pageName, width, theme: mode, changedPixelsOutsideDateFields: changed,
-          diffBounds: changed ? { left: minX, top: minY, right: maxX, bottom: maxY } : null,
-          allowedDateRegions: beforeMasks.length + afterMasks.length, allowedTimeRegions: beforeTimeMasks.length + afterTimeMasks.length };
+        const result = { page: pageName, width, theme: mode,
+          changedPixelsInsideDateFields: dateChanged, changedPixelsInsideTimeFields: timeChanged,
+          changedPixelsOutsideDateAndTimeFields: outsideChanged,
+          diffBoundsOutsideAllowedFields: outsideChanged ? { left: minX, top: minY, right: maxX, bottom: maxY } : null,
+          allowedDateRegions: dateMasks.length, allowedTimeRegions: timeMasks.length };
         results.push(result);
-        if (changed) failures.push(result);
+        if (outsideChanged) failures.push(result);
       }
     }
   }
@@ -202,9 +215,9 @@ try {
     throw new Error('Visual comparison pages emitted JavaScript errors: ' + JSON.stringify(pageErrors));
   }
   if (failures.length) {
-    throw new Error('Unexpected pixel differences outside date fields versus cf01799: ' + JSON.stringify(failures));
+    throw new Error('Unexpected pixel differences outside date and time fields versus cf01799: ' + JSON.stringify(failures));
   }
-  console.log('PASS cf01799 visual baseline: 20 screenshots, 5 pages, 390/1280, light/dark; no pixel differences outside intended date fields.');
+  console.log('PASS cf01799 visual baseline: 20 screenshots, 5 pages, 390/1280, light/dark; date/time differences reported separately, with no other pixel differences.');
   await beforeContext.close();
   await afterContext.close();
 } finally {

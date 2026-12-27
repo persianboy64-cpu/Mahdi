@@ -21,6 +21,7 @@ function ensureBaseline() {
   }
 }
 function gitShow(path) {
+  execFileSync('git', ['cat-file', '-e', baselineSha + ':' + path], { stdio: 'ignore' });
   return execFileSync('git', ['show', baselineSha + ':' + path], { maxBuffer: 32 * 1024 * 1024 });
 }
 function mime(path) {
@@ -92,9 +93,10 @@ try {
     return route.continue();
   });
 
+  const appUrl = baseUrl + '/index.html';
   await Promise.all([
-    before.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' }),
-    after.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' })
+    before.goto(appUrl, { waitUntil: 'domcontentloaded' }),
+    after.goto(appUrl, { waitUntil: 'domcontentloaded' })
   ]);
   await Promise.all([
     before.locator('#page-weight').waitFor({ state: 'attached', timeout: 30000 }),

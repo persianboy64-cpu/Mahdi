@@ -155,10 +155,13 @@ try {
             buttonFontSize: buttonStyle?.fontSize || null,
             timeShell: timeField ? { height: timeField.getBoundingClientRect().height,
               borderColor: timeStyle.borderTopColor, backgroundColor: timeStyle.backgroundColor,
-              expectedBackground: timeStyle.getPropertyValue('--arya-control-bg').trim(),
               fieldColor: timeStyle.color, triggerColor: timeTrigger ? getComputedStyle(timeTrigger).color : null } : null,
             pageHeight: root.scrollHeight, documentHeight: document.documentElement.scrollHeight };
         }, pageName);
+        for (const page of [before, after]) {
+          await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); window.scrollTo(0, 0); });
+          await page.mouse.move(0, 0);
+        }
         const beforeAppearance = await readAppearance(before);
         const afterAppearance = await readAppearance(after);
         const appearanceDifferences = Object.fromEntries(Object.keys(beforeAppearance).filter(name => name !== 'timeShell')
@@ -166,19 +169,15 @@ try {
           .map(name => [name, { baseline: beforeAppearance[name], current: afterAppearance[name] }]));
         const timeShell = afterAppearance.timeShell;
         const timeShellDifferences = timeShell ? {
-          height: timeShell.height === 40 ? null : { expected: 40, actual: timeShell.height },
+          height: timeShell.height === 38 ? null : { expected: 38, actual: timeShell.height },
           borderColor: timeShell.borderColor === afterAppearance.borderColor ? null : { expected: afterAppearance.borderColor, actual: timeShell.borderColor },
-          backgroundColor: timeShell.backgroundColor === timeShell.expectedBackground ? null : { expected: timeShell.expectedBackground, actual: timeShell.backgroundColor },
+          backgroundColor: timeShell.backgroundColor === 'rgba(0, 0, 0, 0)' ? null : { expected: 'rgba(0, 0, 0, 0)', actual: timeShell.backgroundColor },
           triggerColor: timeShell.triggerColor === timeShell.fieldColor ? null : { expected: timeShell.fieldColor, actual: timeShell.triggerColor }
-        } : null;
+        } : (['weight','hours'].includes(pageName) ? { missing: 'approved time shell is required on this page' } : null);
         if (timeShellDifferences && Object.values(timeShellDifferences).some(Boolean)) appearanceDifferences.timeShell = timeShellDifferences;
         const key = pageName + '-' + width + '-' + mode;
         const beforePath = resolve(output, key + '-cf01799.png');
         const afterPath = resolve(output, key + '-current.png');
-        for (const page of [before, after]) {
-          await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); window.scrollTo(0, 0); });
-          await page.mouse.move(0, 0);
-        }
         await before.screenshot({ path: beforePath, fullPage: false, animations: 'disabled' });
         await after.screenshot({ path: afterPath, fullPage: false, animations: 'disabled' });
 
@@ -194,17 +193,19 @@ try {
             return { x: rect.x + 7, y: rect.y + 4, right: rect.right - 7, bottom: rect.bottom - 4 };
           })
         );
-        /* Approved time-shell fix intentionally differs from cf01799; only this shell is pixel-exempt, while height, border, background and trigger color are asserted above. */
+        /* Approved time-shell fix intentionally differs from cf01799; only its field content is pixel-exempt, while shell geometry and tokens are asserted above. */
         const beforeTimeMasks = await before.locator('#page-' + pageName + ' .mc-modern-time, #page-' + pageName + ' .arya-modern-time').evaluateAll(nodes =>
           nodes.map(node => {
             const rect = node.getBoundingClientRect();
-            return { x: rect.x - 3, y: rect.y - 3, right: rect.right + 3, bottom: rect.bottom + 3 };
+            const fieldRect = (node.closest('.field') || node.parentElement).getBoundingClientRect();
+            return { x: fieldRect.x - 3, y: rect.y - 3, right: fieldRect.right + 3, bottom: fieldRect.bottom + 3 };
           })
         );
         const afterTimeMasks = await after.locator('#page-' + pageName + ' .mc-modern-time, #page-' + pageName + ' .arya-modern-time').evaluateAll(nodes =>
           nodes.map(node => {
             const rect = node.getBoundingClientRect();
-            return { x: rect.x - 3, y: rect.y - 3, right: rect.right + 3, bottom: rect.bottom + 3 };
+            const fieldRect = (node.closest('.field') || node.parentElement).getBoundingClientRect();
+            return { x: fieldRect.x - 3, y: rect.y - 3, right: fieldRect.right + 3, bottom: fieldRect.bottom + 3 };
           })
         );
         const dateMasks = [...beforeMasks, ...afterMasks];

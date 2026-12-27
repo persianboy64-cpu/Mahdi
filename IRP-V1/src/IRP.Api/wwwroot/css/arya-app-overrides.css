@@ -106,7 +106,7 @@
 :root[data-theme="dark"]{--arya-control-border:#344256}
 :root[data-theme="contrast"]{--arya-control-border:#000}
 @media(prefers-color-scheme:dark){:root:not([data-theme]){--arya-control-border:#344256}}
-@media(prefers-contrast:more){:root{--arya-control-border:var(--arya-control-ink)}}
+@media(prefers-contrast:more){:root:not([data-theme="dark"]),:root[data-theme="dark"]{--arya-control-border:var(--arya-control-ink)}}
 html body button:not([class*="arya-"]):not([class]){font:inherit}
 .date-control>.arya-modern-field.arya-date-host{height:38px;min-height:38px}
 #datePickerPopup{background:var(--arya-control-bg);color:var(--arya-control-ink);border-color:var(--arya-control-border)}

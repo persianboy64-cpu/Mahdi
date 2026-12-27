@@ -154,6 +154,7 @@ try {
           const timeStyle = timeField ? getComputedStyle(timeField) : null;
           return { borderColor: border?.borderTopColor || null,
             dateShellHeight: dateShell ? dateShell.getBoundingClientRect().height : null,
+            dateShellHeights: [...root.querySelectorAll('.date-control')].map(node => node.getBoundingClientRect().height),
             plusColors,
             buttonFontWeight: buttonStyle?.fontWeight || null,
             buttonFontSize: buttonStyle?.fontSize || null,
@@ -181,18 +182,20 @@ try {
         if (mode === 'light') {
           assert.equal(afterAppearance.borderColor, 'rgb(208, 213, 221)', key + ' light field border must be #d0d5dd.');
           assert.equal(afterAppearance.dateShellHeight, 40, key + ' light date shell height must be 40px.');
+          assert.ok(afterAppearance.dateShellHeights.filter(height => height > 0).every(height => height === 40), key + ' every rendered light date field must be 40px.');
           if (afterAppearance.plusButtonColor) assert.equal(afterAppearance.plusButtonColor, 'rgb(37, 99, 235)', key + ' ComboBox add action must use accent blue.');
         } else {
           assert.equal(afterAppearance.borderColor, beforeAppearance.borderColor, key + ' non-light border must match cf01799.');
-          assert.equal(afterAppearance.dateShellHeight, beforeAppearance.dateShellHeight, key + ' non-light date height must match cf01799.');
+          assert.deepEqual(afterAppearance.dateShellHeights, beforeAppearance.dateShellHeights, key + ' non-light date field heights must match cf01799.');
         }
         assert.equal(afterAppearance.buttonFontWeight, '400', key + ' mobile menu font weight must be 400.');
         assert.equal(afterAppearance.buttonFontSize, '14px', key + ' mobile menu font size must be 14px.');
         assert.deepEqual(afterAppearance.plusColors, beforeAppearance.plusColors, key + ' every plus button color must match cf01799.');
         if (mode !== 'light') assert.equal(afterAppearance.dateShellHeight, beforeAppearance.dateShellHeight, key + ' non-light date shell height must match cf01799.');
-        assert.equal(afterAppearance.pageHeight, beforeAppearance.pageHeight, key + ' page height must match cf01799.');
-        assert.equal(afterAppearance.documentHeight, beforeAppearance.documentHeight, key + ' document height must match cf01799.');
-        const appearanceDifferences = Object.fromEntries(Object.keys(beforeAppearance).filter(name => name !== 'timeShell' && !(mode === 'light' && ['borderColor','dateShellHeight'].includes(name)))
+        const dateHeightDelta = mode === 'light' ? afterAppearance.dateShellHeights.reduce((sum, height, index) => sum + height - (beforeAppearance.dateShellHeights[index] || 0), 0) : 0;
+        assert.equal(afterAppearance.pageHeight, beforeAppearance.pageHeight + dateHeightDelta, key + ' page height must match cf01799 plus exact approved date-field height changes.');
+        assert.equal(afterAppearance.documentHeight, beforeAppearance.documentHeight + dateHeightDelta, key + ' document height must match cf01799 plus exact approved date-field height changes.');
+        const appearanceDifferences = Object.fromEntries(Object.keys(beforeAppearance).filter(name => name !== 'timeShell' && !(mode === 'light' && ['borderColor','dateShellHeight','dateShellHeights'].includes(name)))
           .filter(name => JSON.stringify(beforeAppearance[name]) !== JSON.stringify(afterAppearance[name]))
           .map(name => [name, { baseline: beforeAppearance[name], current: afterAppearance[name] }]));
         const timeShell = afterAppearance.timeShell;

@@ -173,7 +173,9 @@ modules.date=function(context){
    else if(event.key==="Enter"||event.key==="Tab")commit();
   };
   const calendarButton=makeButton("▦","arya-date-trigger","باز کردن تقویم شمسی");
-  textApi.setAdornment((input.dir||document.documentElement.dir||"rtl").toLowerCase()==="rtl"?"start":"end",calendarButton);
+  const layoutHost=input.parentElement?.parentElement||input.parentElement;
+  const layoutDirection=layoutHost?getComputedStyle(layoutHost).direction:(document.documentElement.dir||"rtl");
+  textApi.setAdornment(layoutDirection==="rtl"?"start":"end",calendarButton);
   textApi.update({placeholder:input.getAttribute("placeholder")||"۱۴۰۵/۰۱/۰۱",hooks:{onCommit:commit,onClose:commit,onKey}});
   textApi.validate();
   calendarButton.addEventListener("pointerdown",event=>event.preventDefault());

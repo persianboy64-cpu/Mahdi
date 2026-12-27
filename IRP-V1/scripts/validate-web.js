@@ -96,12 +96,12 @@ assert.ok(moduleManifest.modules.modernControls.themeStylesheet.includes('v=1.0.
 assert.ok(moduleManifest.precache.includes(moduleManifest.modules.modernControls.script) && moduleManifest.precache.includes(moduleManifest.modules.modernControls.stylesheet) && moduleManifest.precache.includes(moduleManifest.modules.modernControls.compatScript) && moduleManifest.precache.includes(moduleManifest.modules.modernControls.themeStylesheet), 'Standalone library assets must be precached for offline use.');
 
 assert.ok(moduleManifest.modules.modernControls.extendedStylesheet.includes('controls-extended.css?v=1.0.1'), 'The central manifest must load the extended stylesheet containing the DatePicker and additional control skins.');
-assert.ok(moduleManifest.modules.modernControls.coreStylesheet.includes('v=1.0.7'), 'The shared control token stylesheet must use the refreshed version.');
+assert.ok(moduleManifest.modules.modernControls.coreStylesheet.includes('v=1.0.8'), 'The shared control token stylesheet must use the refreshed version.');
 assert.ok(moduleManifest.modules.modernControls.textScript.includes('textbox.js?v=1.0.2'), 'The TextBox base script must use a refreshed cache version.');
 assert.ok(moduleManifest.modules.modernControls.dateScript.includes('v=1.0.7'), 'The central manifest must define the current DatePicker script version.');
-assert.equal(moduleManifest.version,'1.0.37','Module manifest cache version must be bumped with the DatePicker rebuild.');
-assert.equal(assetVersions.shellCacheVersion,110,'Service-worker shell cache must be bumped with the DatePicker rebuild.');
-assert.equal(assetVersions.assets['/js/arya-module-loader.js'],'1.0.16','Module loader asset version must match index and service worker.');
+assert.equal(moduleManifest.version,'1.0.38','Module manifest cache version must be bumped with the DatePicker rebuild.');
+assert.equal(assetVersions.shellCacheVersion,111,'Service-worker shell cache must be bumped with the DatePicker rebuild.');
+assert.equal(assetVersions.assets['/js/arya-module-loader.js'],'1.0.17','Module loader asset version must match index and service worker.');
 assert.ok([moduleManifest.modules.modernControls.coreScript,moduleManifest.modules.modernControls.textScript,moduleManifest.modules.modernControls.comboScript,moduleManifest.modules.modernControls.listScript,moduleManifest.modules.modernControls.dateScript,moduleManifest.modules.modernControls.timeScript,moduleManifest.modules.modernControls.buttonScript,moduleManifest.modules.modernControls.checkboxScript,moduleManifest.modules.modernControls.radioScript,moduleManifest.modules.modernControls.fileScript,moduleManifest.modules.modernControls.coreStylesheet,moduleManifest.modules.modernControls.extendedStylesheet,moduleManifest.modules.modernControls.script,moduleManifest.modules.modernControls.stylesheet].every(x=>moduleManifest.precache.includes(x)), 'Manifest precaches all shared controls assets.');
 
 assert.ok(!html.includes('id="scaleCodeSlicer" data-mc-list="devices"'), 'Scale slicer must not be a managed CRUD list.');

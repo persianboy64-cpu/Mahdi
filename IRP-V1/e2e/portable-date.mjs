@@ -254,22 +254,15 @@ try {
       inputBackground: getComputedStyle(el).backgroundColor,
       triggerWidth: trigger.getBoundingClientRect().width,
       clearWidth: clear.getBoundingClientRect().width,
-      triggerStyle: { width: getComputedStyle(trigger).width, minWidth: getComputedStyle(trigger).minWidth, flex: getComputedStyle(trigger).flex, padding: getComputedStyle(trigger).padding },
-      clearStyle: { width: getComputedStyle(clear).width, minWidth: getComputedStyle(clear).minWidth, maxWidth: getComputedStyle(clear).maxWidth, flex: getComputedStyle(clear).flex, padding: getComputedStyle(clear).padding, boxSizing: getComputedStyle(clear).boxSizing, margin: getComputedStyle(clear).margin, transform: getComputedStyle(clear).transform, position: getComputedStyle(clear).position, display: getComputedStyle(clear).display },
-      clearClass: clear.className,
-      clearPlacement: clear.dataset.aryaClearPlacement || '',
-      clearInlineStyle: clear.getAttribute('style') || '',
-      matchedPaddingRules: (() => { const found=[]; const scan=rules=>{for(const rule of rules){if(rule.selectorText&&rule.style&&rule.style.getPropertyValue('padding')){try{if(clear.matches(rule.selectorText))found.push({selector:rule.selectorText,padding:rule.style.getPropertyValue('padding'),important:rule.style.getPropertyPriority('padding')});}catch{}}if(rule.cssRules)scan(rule.cssRules);}};for(const sheet of document.styleSheets){try{scan(sheet.cssRules);}catch{}}return found;})(),
       triggerParent: trigger.parentElement?.className || '',
       clearParent: clear.parentElement?.className || ''
     };
   });
-  console.log('DIAG hostile TextBox adornments ' + JSON.stringify(hostile));
   assert.ok(hostile.hostHeight <= 42, 'Hostile CSS must not inflate the TextBox frame.');
   assert.ok(hostile.inputHeight <= 40, 'Hostile CSS must not inflate the date input.');
   assert.equal(hostile.inputBorder, '0px', 'Hostile host border must not replace the TextBox input border.');
   assert.notEqual(hostile.inputBackground, 'rgb(255, 0, 255)', 'Hostile host background must not replace the TextBox input background.');
-  assert.ok(hostile.triggerWidth <= 32 && hostile.clearWidth <= 32, 'Hostile CSS must not resize TextBox adornments: ' + JSON.stringify(hostile));
+  assert.ok(hostile.triggerWidth <= 32 && hostile.clearWidth <= 32, 'Hostile CSS must not resize TextBox adornments.');
   assert.deepEqual(errors, [], 'Standalone hostile-host page must have no runtime errors.');
   await page.screenshot({ path: join(artifactRoot, 'hostile-host-390.png'), fullPage: true });
   await page.setViewportSize({ width: 1280, height: 900 });

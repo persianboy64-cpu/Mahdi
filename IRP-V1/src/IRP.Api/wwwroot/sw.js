@@ -25,7 +25,7 @@ const APP_SHELL = [
   "/fonts/shabnam.css",
   "/fonts/samim.css",
   "/fonts/gandom.css",
-  "/css/arya-app-overrides.css?v=1.0.7",
+  "/css/arya-app-overrides.css?v=1.0.8",
   "/css/arya-app.css?v=1.0.2",
   "/css/arya-chart-builder.css?v=1.0.1",
   "/css/arya-desktop-dialog.css?v=1.0.0",

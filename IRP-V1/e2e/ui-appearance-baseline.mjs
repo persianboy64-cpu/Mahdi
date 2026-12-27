@@ -184,8 +184,8 @@ try {
         if (mode !== 'light') assert.equal(afterAppearance.borderColor, beforeAppearance.borderColor, key + ' non-light computed field border must match cf01799.');
         if (mode === 'light') {
           assert.equal(afterAppearance.borderColor, 'rgb(208, 213, 221)', key + ' light field border must be #d0d5dd.');
-          assert.equal(afterAppearance.dateShellHeight, 40, key + ' light date shell height must be 40px.');
-          assert.ok(afterAppearance.dateShellHeights.filter(height => height > 0).every(height => height === 40), key + ' every rendered light date field must be 40px.');
+          assert.equal(afterAppearance.dateShellHeight, 38, key + ' light date shell height must match cf01799 at 38px.');
+          assert.ok(afterAppearance.dateShellHeights.filter(height => height > 0).every(height => height === 38), key + ' every rendered light date field must match cf01799 at 38px.');
           if (afterAppearance.plusButtonColor) assert.equal(afterAppearance.plusButtonColor, 'rgb(37, 99, 235)', key + ' ComboBox add action must use accent blue.');
         } else {
           assert.equal(afterAppearance.borderColor, beforeAppearance.borderColor, key + ' non-light border must match cf01799.');

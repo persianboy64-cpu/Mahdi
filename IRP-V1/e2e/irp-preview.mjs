@@ -1079,7 +1079,7 @@ try {
       parentClass: el.parentElement?.className || '',
       textboxValue: window.AryaControls?.textbox?.get?.(el) ?? null
     }));
-    assert.equal(afterFill.value, contractorEdited, 'Contractor TextBox must accept a new value after editing.');
+    assert.equal(afterFill.value, contractorEdited, 'Contractor TextBox must accept a new value after editing. Diagnostics: ' + JSON.stringify({ beforeFill, afterFill }));
     assert.equal(afterFill.textboxValue, contractorEdited, 'TextBox.get must return the edited contractor name.');
     await form.locator('button[type=submit]').click();
     await waitRow('#contractorRows', contractorEdited);

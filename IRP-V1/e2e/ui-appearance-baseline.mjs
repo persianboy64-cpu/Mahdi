@@ -143,6 +143,10 @@ try {
           const plusColors = [...document.querySelectorAll('button')].filter(button => button.textContent.trim() === '+')
             .map(button => ({ className: button.className, label: button.getAttribute('aria-label') || '', color: getComputedStyle(button).color }));
           const headerButton = document.querySelector('.mobile-menu');
+          const submitButton = root.querySelector('#weightForm button[type="submit"]');
+          const submitStyle = submitButton ? getComputedStyle(submitButton) : null;
+          const addButton = root.querySelector('.arya-modern-field .arya-text-add');
+          const addStyle = addButton ? getComputedStyle(addButton) : null;
           const timeField = root.querySelector('.arya-modern-time > .arya-modern-field, .mc-modern-time > .mc-modern-field');
           const timeTrigger = root.querySelector('.arya-modern-time .arya-time-trigger, .mc-modern-time .mc-time-trigger');
           const border = borderTarget ? getComputedStyle(borderTarget) : null;
@@ -153,6 +157,9 @@ try {
             plusColors,
             buttonFontWeight: buttonStyle?.fontWeight || null,
             buttonFontSize: buttonStyle?.fontSize || null,
+            submitButtonFontWeight: submitStyle?.fontWeight || null,
+            submitButtonFontSize: submitStyle?.fontSize || null,
+            plusButtonColor: addStyle?.color || null,
             timeShell: timeField ? { height: timeField.getBoundingClientRect().height,
               borderColor: timeStyle.borderTopColor, backgroundColor: timeStyle.backgroundColor,
               fieldColor: timeStyle.color, triggerColor: timeTrigger ? getComputedStyle(timeTrigger).color : null,

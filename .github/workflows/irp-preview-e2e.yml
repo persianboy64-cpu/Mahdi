@@ -53,7 +53,7 @@ jobs:
             if curl --fail --silent "$IRP_BASE_URL/health/ready" >/dev/null \
               && curl --fail --silent "$IRP_BASE_URL/index.html" | grep -q 'settings-card-copy' \
               && curl --fail --silent "$IRP_BASE_URL/api/operations/fuel" >/dev/null \
-              && curl --fail --silent "$IRP_BASE_URL/modules/manifest.json?v=1.0.33" | grep -Fq 'button.js?v=1.0.1' \
+              && curl --fail --silent "$IRP_BASE_URL/modules/manifest.json?v=1.0.34" | grep -Fq 'button.js?v=1.0.1' \
               && curl --fail --silent "$IRP_BASE_URL/modules/manifest.json?v=1.0.33" | grep -Fq 'textbox.js?v=1.0.2' \
               && curl --fail --silent "$IRP_BASE_URL/modules/manifest.json?v=1.0.33" | grep -Fq 'date.js?v=1.0.5' \
               && curl --fail --silent "$IRP_BASE_URL/modules/manifest.json?v=1.0.33" | grep -Fq 'controls-extended.css?v=1.0.1' \
@@ -62,7 +62,7 @@ jobs:
               && curl --fail --silent "$IRP_BASE_URL/controls/button.js?v=1.0.1" | grep -Fq 'button-preserved' \
               && curl --fail --silent "$IRP_BASE_URL/controls/controls-extended.css?v=1.0.0" | grep -Fq '.arya-date-popup' \
               && curl --fail --silent "$IRP_BASE_URL/lib/modern-controls/modern-controls.js?v=2.3.8" | grep -Fq 'window.ModernControls=' \
-              && curl --fail --silent "$IRP_BASE_URL/lib/modern-controls/modern-controls.css?v=2.3.5" | grep -Fq '.mc-modern-combo' \
+              && curl --fail --silent "$IRP_BASE_URL/lib/modern-controls/modern-controls.css?v=2.3.6" | grep -Fq '.mc-modern-combo' \
               && curl --fail --silent "$IRP_BASE_URL/js/arya-modern-controls-compat.js?v=1.0.1" | grep -Fq 'bridgeLocalTheme' \
               && curl --fail --silent "$IRP_BASE_URL/js/arya-users-dashboard.js?v=$DASHBOARD_ASSET_VERSION" | grep -Fq 'dialog.style.setProperty(token,value)' \
               && curl --fail --silent "$IRP_BASE_URL/js/arya-list-manager.js?v=1.0.1" | grep -Fq 'sourceElement' \

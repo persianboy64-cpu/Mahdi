@@ -416,3 +416,5 @@ html body :not(#_):is(.mc-control-entry,.mc-v2-combo-field,.mc-modern-field) inp
 .mc-date-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
 .mc-date-action{border:0;border-radius:6px;background:transparent;color:var(--mc-control-accent);font:inherit;font-size:11px;padding:5px 8px;cursor:pointer}
 .mc-date-action:hover{background:var(--mc-control-soft)}
+
+.mc-modern-time>.mc-control-entry>input:not([type=checkbox]):not([type=radio]){display:block!important;flex:1 1 0!important;box-sizing:border-box!important;width:0!important;min-width:0!important;max-width:none!important;height:100%!important;min-height:0!important;margin:0!important;padding:0 8px!important;border:0!important;border-radius:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:inherit!important;font:inherit!important;line-height:1.5!important}

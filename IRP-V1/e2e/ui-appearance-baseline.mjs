@@ -1,0 +1,200 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { extname, resolve } from 'node:path';
+import { PNG } from 'pngjs';
+
+const baselineSha = 'cf017994454d26c1a051cea4c26b17816334ea66';
+const baseUrl = String(process.env.IRP_BASE_URL || '').replace(/\/+$/, '');
+if (!baseUrl) throw new Error('IRP_BASE_URL is required for the cf01799 appearance comparison.');
+const repoRoot = process.cwd();
+const webRoot = 'IRP-V1/src/IRP.Api/wwwroot';
+const output = resolve('artifacts/ui-appearance');
+mkdirSync(output, { recursive: true });
+
+function ensureBaseline() {
+  try {
+    execFileSync('git', ['cat-file', '-e', baselineSha + '^{commit}'], { stdio: 'ignore' });
+  } catch {
+    execFileSync('git', ['fetch', '--no-tags', 'origin', baselineSha], { stdio: 'inherit' });
+  }
+}
+function gitShow(path) {
+  return execFileSync('git', ['show', baselineSha + ':' + path], { maxBuffer: 32 * 1024 * 1024 });
+}
+function mime(path) {
+  const ext = extname(path).toLowerCase();
+  return ({ '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' })[ext] || 'application/octet-stream';
+}
+ensureBaseline();
+
+const changedPaths = execFileSync('git', ['diff', '--name-only', baselineSha, 'HEAD'], { encoding: 'utf8' })
+  .split(/\r?\n/).filter(Boolean);
+const baselinePaths = new Set(changedPaths.filter(path =>
+  path.startsWith(webRoot + '/') && /\.(?:html|js|css|json|svg|webmanifest)$/i.test(path)
+));
+for (const path of [
+  webRoot + '/index.html',
+  webRoot + '/js/arya-module-loader.js',
+  webRoot + '/modules/manifest.json'
+]) baselinePaths.add(path);
+
+const baselineAssets = new Map();
+for (const path of baselinePaths) {
+  try {
+    const bytes = gitShow(path);
+    const relative = path.slice(webRoot.length + 1).replace(/\\/g, '/');
+    baselineAssets.set('/' + relative, bytes);
+    if (relative === 'index.html') baselineAssets.set('/', bytes);
+  } catch {}
+}
+if (!baselineAssets.has('/') || !baselineAssets.has('/modules/manifest.json')) {
+  throw new Error('Could not construct the cf01799 frontend snapshot from Git history.');
+}
+
+const currentIndex = readFileSync(resolve(webRoot, 'index.html'), 'utf8');
+const currentManifest = JSON.parse(readFileSync(resolve(webRoot, 'modules/manifest.json'), 'utf8'));
+const remoteIndex = await fetch(baseUrl + '/index.html', { cache: 'no-store' }).then(response => {
+  if (!response.ok) throw new Error('Preview index is unavailable: HTTP ' + response.status);
+  return response.text();
+});
+const remoteManifest = await fetch(baseUrl + '/modules/manifest.json?v=' + currentManifest.version, { cache: 'no-store' }).then(response => {
+  if (!response.ok) throw new Error('Preview module manifest is unavailable: HTTP ' + response.status);
+  return response.text();
+});
+const loaderMatch = currentIndex.match(/arya-module-loader\.js\?v=([^"'\\s]+)/);
+if (!loaderMatch || !remoteIndex.includes('arya-module-loader.js?v=' + loaderMatch[1]) ||
+    !remoteManifest.includes('"version": "' + currentManifest.version + '"')) {
+  throw new Error('PREVIEW_DEPLOYMENT_MISMATCH: the Render preview does not serve the current branch frontend assets; deploy the branch to the preview host before visual comparison.');
+}
+
+const origin = new URL(baseUrl).origin;
+const browser = await chromium.launch({ headless: true });
+const pages = {};
+const pageErrors = { before: [], after: [] };
+try {
+  const beforeContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+  const afterContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+  const before = await beforeContext.newPage();
+  const after = await afterContext.newPage();
+  pages.before = before;
+  pages.after = after;
+  before.on('pageerror', error => pageErrors.before.push(error.message));
+  after.on('pageerror', error => pageErrors.after.push(error.message));
+
+  await before.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    if (url.origin === origin) {
+      const body = baselineAssets.get(url.pathname);
+      if (body) return route.fulfill({ status: 200, contentType: mime(url.pathname), body });
+    }
+    return route.continue();
+  });
+
+  await Promise.all([
+    before.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' }),
+    after.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' })
+  ]);
+  await Promise.all([
+    before.locator('#page-weight').waitFor({ state: 'attached', timeout: 30000 }),
+    after.locator('#page-weight').waitFor({ state: 'attached', timeout: 30000 })
+  ]);
+  await Promise.all([
+    before.evaluate(() => document.fonts.ready),
+    after.evaluate(() => document.fonts.ready)
+  ]);
+
+  const results = [];
+  const failures = [];
+  const pagesToCompare = ['weight', 'hours', 'fuel', 'finance', 'devices'];
+  for (const pageName of pagesToCompare) {
+    for (const page of [before, after]) {
+      await page.evaluate(name => {
+        if (typeof go !== 'function') throw new Error('Application page navigation function is unavailable.');
+        go(name);
+        document.querySelectorAll('.table-wrap').forEach(element => { element.style.display = 'none'; });
+        document.activeElement?.blur();
+        window.scrollTo(0, 0);
+      }, pageName);
+      await page.locator('#page-' + pageName).waitFor({ state: 'visible', timeout: 20000 });
+      await page.waitForTimeout(180);
+    }
+
+    for (const width of [390, 1280]) {
+      for (const mode of ['light', 'dark']) {
+        for (const page of [before, after]) {
+          await page.setViewportSize({ width, height: 900 });
+          await page.evaluate(value => {
+            document.documentElement.dataset.theme = value;
+            document.activeElement?.blur();
+            window.scrollTo(0, 0);
+          }, mode);
+          await page.waitForTimeout(90);
+        }
+        const key = pageName + '-' + width + '-' + mode;
+        const beforePath = resolve(output, key + '-cf01799.png');
+        const afterPath = resolve(output, key + '-current.png');
+        await before.screenshot({ path: beforePath, fullPage: false, animations: 'disabled' });
+        await after.screenshot({ path: afterPath, fullPage: false, animations: 'disabled' });
+
+        const beforeMasks = await before.locator('#page-' + pageName + ' .date-control').evaluateAll(nodes =>
+          nodes.map(node => {
+            const rect = node.getBoundingClientRect();
+            return { x: rect.x - 3, y: rect.y - 3, right: rect.right + 3, bottom: rect.bottom + 3 };
+          })
+        );
+        const afterMasks = await after.locator('#page-' + pageName + ' .date-control').evaluateAll(nodes =>
+          nodes.map(node => {
+            const rect = node.getBoundingClientRect();
+            return { x: rect.x - 3, y: rect.y - 3, right: rect.right + 3, bottom: rect.bottom + 3 };
+          })
+        );
+        const masks = [...beforeMasks, ...afterMasks];
+        const a = PNG.sync.read(readFileSync(beforePath));
+        const b = PNG.sync.read(readFileSync(afterPath));
+        assert.equal(a.width, b.width, key + ' screenshot widths must match.');
+        assert.equal(a.height, b.height, key + ' screenshot heights must match.');
+        const diff = new PNG({ width: a.width, height: a.height });
+        let changed = 0, minX = a.width, minY = a.height, maxX = -1, maxY = -1;
+        for (let y = 0; y < a.height; y++) {
+          for (let x = 0; x < a.width; x++) {
+            const masked = masks.some(rect => x >= rect.x && x <= rect.right && y >= rect.y && y <= rect.bottom);
+            const offset = (y * a.width + x) * 4;
+            const different = a.data[offset] !== b.data[offset] ||
+              a.data[offset + 1] !== b.data[offset + 1] ||
+              a.data[offset + 2] !== b.data[offset + 2] ||
+              a.data[offset + 3] !== b.data[offset + 3];
+            if (different && !masked) {
+              changed++;
+              minX = Math.min(minX, x); minY = Math.min(minY, y);
+              maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+              diff.data[offset] = 255; diff.data[offset + 1] = 0;
+              diff.data[offset + 2] = 0; diff.data[offset + 3] = 255;
+            }
+          }
+        }
+        const diffPath = resolve(output, key + '-diff.png');
+        writeFileSync(diffPath, PNG.sync.write(diff));
+        const result = { page: pageName, width, theme: mode, changedPixelsOutsideDateFields: changed,
+          diffBounds: changed ? { left: minX, top: minY, right: maxX, bottom: maxY } : null,
+          allowedDateRegions: masks.length };
+        results.push(result);
+        if (changed) failures.push(result);
+      }
+    }
+  }
+
+  writeFileSync(resolve(output, 'summary.json'), JSON.stringify({ baseline: baselineSha, current: process.env.GITHUB_SHA || 'working-tree', results, failures, pageErrors }, null, 2));
+  if (pageErrors.before.length || pageErrors.after.length) {
+    throw new Error('Visual comparison pages emitted JavaScript errors: ' + JSON.stringify(pageErrors));
+  }
+  if (failures.length) {
+    throw new Error('Unexpected pixel differences outside date fields versus cf01799: ' + JSON.stringify(failures));
+  }
+  console.log('PASS cf01799 visual baseline: 20 screenshots, 5 pages, 390/1280, light/dark; no pixel differences outside intended date fields.');
+  await beforeContext.close();
+  await afterContext.close();
+} finally {
+  await browser.close();
+}

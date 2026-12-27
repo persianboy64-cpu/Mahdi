@@ -84,7 +84,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb
-          npm install --no-save playwright@1.58.0
+          npm install --no-save playwright@1.58.0 pngjs
           npx playwright install --with-deps chromium
       - name: Validate modern controls and shared chart engine
         run: |

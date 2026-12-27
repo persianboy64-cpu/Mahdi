@@ -116,3 +116,10 @@ html body button:not([class*="arya-"]):not([class]){font:inherit}
 html body button:not([class*="arya-"]){font:inherit}
 .arya-modern-field .arya-text-add{color:var(--blue,#4778f5)}
 .date-control>.arya-modern-field.arya-date-host{height:38px!important;min-height:38px!important}
+
+
+/* وضعیت: M0 ـ بازگردانی مقادیر ظاهری دقیق مرجع cf01799؛ تغییرات بعدی فقط با تأیید مالک پروژه. */
+:root:not([data-theme="dark"]){--arya-control-border:#d0d5dd}
+html body button:not([class*="arya-"]){font:inherit}
+.arya-modern-field .arya-text-add{color:var(--blue,#4778f5)!important}
+.field>.arya-modern-field{height:38px!important;min-height:38px!important}

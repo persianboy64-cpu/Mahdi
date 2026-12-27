@@ -1,5 +1,5 @@
 {
-  "version": "1.0.41",
+  "version": "1.0.42",
   "modules": {
     "modernControls": {
       "version": "2.3.11",
@@ -12,7 +12,7 @@
       "listScript": "/controls/listbox.js?v=1.0.5",
       "dateScript": "/controls/date.js?v=1.0.7",
       "timeScript": "/controls/time.js?v=1.0.0",
-      "buttonScript": "/controls/button.js?v=1.0.2",
+      "buttonScript": "/controls/button.js?v=1.0.3",
       "checkboxScript": "/controls/checkbox.js?v=1.0.0",
       "radioScript": "/controls/radio.js?v=1.0.0",
       "fileScript": "/controls/file.js?v=1.0.0",
@@ -33,7 +33,7 @@
     "/js/modern-controls-v2.js?v=2.0.14",
     "/controls/controls-extended.css?v=1.0.1",
     "/css/modern-controls-v2.css?v=2.0.15",
-    "/controls/button.js?v=1.0.2",
+    "/controls/button.js?v=1.0.3",
     "/controls/checkbox.js?v=1.0.0",
     "/controls/radio.js?v=1.0.0",
     "/controls/file.js?v=1.0.0",

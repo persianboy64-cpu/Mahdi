@@ -99,9 +99,9 @@ assert.ok(moduleManifest.modules.modernControls.extendedStylesheet.includes('con
 assert.ok(moduleManifest.modules.modernControls.coreStylesheet.includes('v=1.0.9'), 'The shared control token stylesheet must use the refreshed version.');
 assert.ok(moduleManifest.modules.modernControls.textScript.includes('textbox.js?v=1.0.2'), 'The TextBox base script must use a refreshed cache version.');
 assert.ok(moduleManifest.modules.modernControls.dateScript.includes('v=1.0.7'), 'The central manifest must define the current DatePicker script version.');
-assert.equal(moduleManifest.version,'1.0.41','Module manifest cache version must be bumped with the DatePicker rebuild.');
-assert.equal(assetVersions.shellCacheVersion,114,'Service-worker shell cache must be bumped with the DatePicker rebuild.');
-assert.equal(assetVersions.assets['/js/arya-module-loader.js'],'1.0.20','Module loader asset version must match index and service worker.');
+assert.equal(moduleManifest.version,'1.0.42','Module manifest cache version must be bumped with the DatePicker rebuild.');
+assert.equal(assetVersions.shellCacheVersion,115,'Service-worker shell cache must be bumped with the DatePicker rebuild.');
+assert.equal(assetVersions.assets['/js/arya-module-loader.js'],'1.0.21','Module loader asset version must match index and service worker.');
 assert.ok([moduleManifest.modules.modernControls.coreScript,moduleManifest.modules.modernControls.textScript,moduleManifest.modules.modernControls.comboScript,moduleManifest.modules.modernControls.listScript,moduleManifest.modules.modernControls.dateScript,moduleManifest.modules.modernControls.timeScript,moduleManifest.modules.modernControls.buttonScript,moduleManifest.modules.modernControls.checkboxScript,moduleManifest.modules.modernControls.radioScript,moduleManifest.modules.modernControls.fileScript,moduleManifest.modules.modernControls.coreStylesheet,moduleManifest.modules.modernControls.extendedStylesheet,moduleManifest.modules.modernControls.script,moduleManifest.modules.modernControls.stylesheet].every(x=>moduleManifest.precache.includes(x)), 'Manifest precaches all shared controls assets.');
 
 assert.ok(!html.includes('id="scaleCodeSlicer" data-mc-list="devices"'), 'Scale slicer must not be a managed CRUD list.');
@@ -274,8 +274,8 @@ assert.deepEqual(forbiddenLegacyFieldFiles, [], 'Legacy field references may rem
 assert.ok(buttonCode.includes('modules.button=function(context)'), 'Independent Button module is missing.');
 assert.ok(buttonCode.includes('if(!el.hasAttribute("data-arya-register"))return;'), 'Button module must be explicit opt-in.');
 assert.ok(buttonCode.includes('if(el.classList.length>0){el.setAttribute(mark,"button-preserved");return;}'), 'Buttons with existing app classes must be preserved without modern styling.'); 
-assert.equal(moduleManifest.modules.modernControls.buttonScript, '/controls/button.js?v=1.0.2', 'Button module cache version must be refreshed.');
-assert.ok(moduleManifest.precache.includes('/controls/button.js?v=1.0.2'), 'Updated Button module must be precached.');
+assert.equal(moduleManifest.modules.modernControls.buttonScript, '/controls/button.js?v=1.0.3', 'Button module cache version must be refreshed.');
+assert.ok(moduleManifest.precache.includes('/controls/button.js?v=1.0.3'), 'Updated Button module must be precached.');
 const controlsGallery = fs.readFileSync(htmlPath.replace('src/IRP.Api/wwwroot/index.html', 'e2e/controls-gallery.html'), 'utf8');
 for (const asset of ['controls.css','controls-extended.css','modern-controls-v2.css?v=2.0.15','controls/core.js','controls/textbox.js','controls/combo.js','controls/listbox.js','controls/date.js','controls/time.js','controls/button.js','controls/checkbox.js','controls/radio.js','controls/file.js','js/modern-controls-v2.js?v=2.0.15']) assert.ok(controlsGallery.includes(asset), 'Standalone control gallery must load ' + asset + '.');
 assert.ok(controlsGallery.includes('data-theme-choice="dark"') && controlsGallery.includes('data-theme-choice="contrast"') && controlsGallery.includes('data-theme-choice="system"') && controlsGallery.includes('"--arya-control-bg":"#fdf4ff"'), 'Standalone control gallery must exercise theme modes and ancestor-only token overrides.');

@@ -140,7 +140,7 @@ try {
           const root = document.querySelector('#page-' + name);
           const dateShell = root.querySelector('.date-control.irp-date-control') || root.querySelector('.date-control');
           const borderTarget = dateShell || root.querySelector('.arya-modern-time > .arya-modern-field') || root.querySelector('.arya-modern-field');
-          const plusColors = [...document.querySelectorAll('button')].filter(button => button.textContent.trim() === '+')
+          const plusColors = [...document.querySelectorAll('button')].filter(button => button.textContent.trim() === '+' && !button.matches('.mc-control-add.mc-v2-combo-action, .arya-text-add'))
             .map(button => ({ className: button.className, label: button.getAttribute('aria-label') || '', color: getComputedStyle(button).color }));
           const headerButton = document.querySelector('.mobile-menu');
           const submitButton = root.querySelector('#weightForm button[type="submit"]');

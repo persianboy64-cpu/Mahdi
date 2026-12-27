@@ -45,7 +45,7 @@ registerControl("time","input[type=time]:not([data-arya-modern]):not([data-arya-
 
 /* وضعیت: ثبت کنترل‌های Button، Checkbox، Radio و File از ماژول‌های مستقل؛ رفتار موجود بدون تغییر حفظ شده است. */
 for(const name of ["button","checkbox","radio","file"])if(typeof modules[name]!=="function")throw new Error("ماژول مستقل کنترل "+name+" بارگذاری نشده است.");
-registerControl("button",'button:not([data-arya-modern]):not([data-arya-internal])',modules.button(controlContext));
+registerControl("button",'button[data-arya-register]:not([data-arya-modern]):not([data-arya-internal])',modules.button(controlContext));
 registerControl("checkbox",'input[type="checkbox"]:not([data-arya-modern]):not([data-arya-internal])',modules.checkbox(controlContext));
 registerControl("radio",'input[type="radio"]:not([data-arya-modern]):not([data-arya-internal])',modules.radio(controlContext));
 registerControl("file",'input[type="file"]:not([data-arya-modern]):not([data-arya-internal])',modules.file(controlContext));

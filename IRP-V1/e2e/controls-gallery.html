@@ -57,11 +57,11 @@ p{line-height:1.9;margin:6px 0;color:var(--arya-control-muted)}
 
 <section class="toolbar" aria-label="آزمون پوسته">
 <strong>پوسته:</strong>
-<button type="button" data-theme-choice="light">روشن</button>
-<button type="button" data-theme-choice="dark">تاریک</button>
-<button type="button" data-theme-choice="contrast">کنتراست</button>
-<button type="button" data-theme-choice="system">سیستم</button>
-<button type="button" id="hostTokens">توکن سفارشی میزبان</button>
+<button data-arya-register type="button" data-theme-choice="light">روشن</button>
+<button data-arya-register type="button" data-theme-choice="dark">تاریک</button>
+<button data-arya-register type="button" data-theme-choice="contrast">کنتراست</button>
+<button data-arya-register type="button" data-theme-choice="system">سیستم</button>
+<button data-arya-register type="button" id="hostTokens">توکن سفارشی میزبان</button>
 <span class="status" id="themeStatus">روشن</span>
 </section>
 
@@ -123,8 +123,8 @@ p{line-height:1.9;margin:6px 0;color:var(--arya-control-muted)}
 </div>
 <p>تقویم در بدنه صفحه و بیرون از میزبان ساخته می‌شود؛ با فعال‌کردن توکن سفارشی میزبان، رنگ Popup تقویم هم باید همان رنگ میزبان شود.</p>
 <div class="actions">
-<button type="button" id="openDate">بازکردن تقویم</button>
-<button type="button" id="openTime">بازکردن انتخاب ساعت</button>
+<button data-arya-register type="button" id="openDate">بازکردن تقویم</button>
+<button data-arya-register type="button" id="openTime">بازکردن انتخاب ساعت</button>
 </div>
 </section>
 
@@ -132,10 +132,10 @@ p{line-height:1.9;margin:6px 0;color:var(--arya-control-muted)}
 <h2>Button، Checkbox، Radio و FilePicker</h2>
 <div class="fields">
 <label class="field">دکمه استاندارد
-<button type="button" id="normalButton">اجرای آزمایش دکمه</button>
+<button data-arya-register type="button" id="normalButton">اجرای آزمایش دکمه</button>
 </label>
 <label class="field">دکمه غیرفعال
-<button type="button" disabled>دکمه غیرفعال</button>
+<button data-arya-register type="button" disabled>دکمه غیرفعال</button>
 </label>
 <label class="field">دکمه قدیمی برنامه ـ باید بدون تغییر بماند
 <button type="button" class="legacy-sample">ظاهر اختصاصی قدیمی</button>
@@ -156,13 +156,13 @@ p{line-height:1.9;margin:6px 0;color:var(--arya-control-muted)}
 <section class="card">
 <h2>Dialog و Action Menu</h2>
 <div class="actions">
-<button type="button" id="openDialog">نمایش پنجره سفارشی</button>
+<button data-arya-register type="button" id="openDialog">نمایش پنجره سفارشی</button>
 <details class="action-menu">
 <summary>منوی عملیات ▾</summary>
 <div class="menu-items">
-<button type="button" data-menu-action="edit">ویرایش</button>
-<button type="button" data-menu-action="copy">کپی</button>
-<button type="button" data-menu-action="delete">حذف</button>
+<button data-arya-register type="button" data-menu-action="edit">ویرایش</button>
+<button data-arya-register type="button" data-menu-action="copy">کپی</button>
+<button data-arya-register type="button" data-menu-action="delete">حذف</button>
 </div>
 </details>
 </div>
@@ -176,8 +176,8 @@ p{line-height:1.9;margin:6px 0;color:var(--arya-control-muted)}
 <input id="requiredText" type="text" required placeholder="برای آزمون اعتبارسنجی خالی بگذارید">
 </label>
 <div class="actions">
-<button type="submit">اعتبارسنجی فرم</button>
-<button type="reset">بازنشانی فرم</button>
+<button data-arya-register type="submit">اعتبارسنجی فرم</button>
+<button data-arya-register type="reset">بازنشانی فرم</button>
 </div>
 </form>
 <div class="status" id="formStatus">آماده آزمون</div>
@@ -190,8 +190,8 @@ p{line-height:1.9;margin:6px 0;color:var(--arya-control-muted)}
 <h2>پنجره سفارشی آریا</h2>
 <p class="arya-dialog-message">رنگ پس‌زمینه، متن، کادر و دکمه‌ها را در پوسته‌های روشن، تاریک و کنتراست بررسی کنید.</p>
 <div class="arya-dialog-actions">
-<button type="button" id="dialogCancel">انصراف</button>
-<button type="button" id="dialogAccept">تأیید</button>
+<button data-arya-register type="button" id="dialogCancel">انصراف</button>
+<button data-arya-register type="button" id="dialogAccept">تأیید</button>
 </div>
 </div>
 </dialog>
@@ -206,7 +206,7 @@ p{line-height:1.9;margin:6px 0;color:var(--arya-control-muted)}
 <script src="../src/IRP.Api/wwwroot/controls/checkbox.js"></script>
 <script src="../src/IRP.Api/wwwroot/controls/radio.js"></script>
 <script src="../src/IRP.Api/wwwroot/controls/file.js"></script>
-<script src="../src/IRP.Api/wwwroot/js/modern-controls-v2.js?v=2.0.14"></script>
+<script src="../src/IRP.Api/wwwroot/js/modern-controls-v2.js?v=2.0.15"></script>
 <script>
 (function(){
 "use strict";

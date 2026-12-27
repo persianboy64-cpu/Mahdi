@@ -81,14 +81,14 @@ assert.ok(html.includes('/js/arya-module-loader.js'), 'The application must load
 assert.ok(html.includes('/js/arya-users-dashboard.js?v=' + assetVersions.assets['/js/arya-users-dashboard.js']), 'The shared custom dialog theme bridge must be loaded using the central asset version.');
 assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.2') && listManagerCode.includes('async edit(key,item,sourceElement)') && listManagerCode.includes('async remove(key,item,sourceElement)'), 'List manager must forward the invoking control to custom dialogs.');
 assert.doesNotMatch(html, /modern-controls-v2\.(?:js|css)\?v=/, 'The application must not hardcode Modern Controls 2 asset versions.');
-assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.3.10'), 'The central manifest must define the current Modern Controls 2 script version.');
+assert.ok(moduleManifest.modules.modernControls.script.includes('v=2.3.11'), 'The central manifest must define the current Modern Controls 2 script version.');
 assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.2'), 'List manager must be loaded as an independent module after Modern Controls 2.');
 assert.ok(moduleManifest.modules.modernControls.stylesheet.includes('v=2.3.6'), 'The central manifest must define the current Modern Controls 2 stylesheet version.');
 const standaloneControlsJs = readAsset('lib/modern-controls/modern-controls.js');
 const standaloneControlsCss = readAsset('lib/modern-controls/modern-controls.css');
 const controlsCompat = readAsset('js/arya-modern-controls-compat.js');
 const controlsTheme = readAsset('css/arya-modern-controls-theme.css');
-assert.ok(standaloneControlsJs.includes('window.ModernControls=') && standaloneControlsJs.includes('version:"2.3.10"') && standaloneControlsCss.includes('.mc-modern-combo') && standaloneControlsCss.includes('button.mc-modern-button:disabled{opacity:.5!important;cursor:not-allowed!important}'), 'The application must use the standalone ModernControls library bundle and its disabled-button state.');
+assert.ok(standaloneControlsJs.includes('window.ModernControls=') && standaloneControlsJs.includes('version:"2.3.11"') && standaloneControlsCss.includes('.mc-modern-combo') && standaloneControlsCss.includes('button.mc-modern-button:disabled{opacity:.5!important;cursor:not-allowed!important}'), 'The application must use the standalone ModernControls library bundle and its disabled-button state.');
 assert.ok(controlsCompat.includes('window.AryaModernControls=Controls') && controlsCompat.includes('window.AryaControlsCore') && controlsCompat.includes('bridgeLocalTheme') && controlsCompat.includes('new MutationObserver'), 'Arya compatibility APIs and local theme tokens must delegate to the standalone library.');
 assert.ok(moduleManifest.modules.modernControls.compatScript.includes('v=1.0.1'), 'The compatibility adapter asset must be versioned.');
 assert.ok(controlsTheme.includes(':root,:root[data-theme],body') && controlsTheme.includes('--mc-control-bg:var(--arya-control-bg'), 'The standalone controls must inherit Arya theme tokens in light, dark and contrast modes.');
@@ -99,9 +99,9 @@ assert.ok(moduleManifest.modules.modernControls.extendedStylesheet.includes('con
 assert.ok(moduleManifest.modules.modernControls.coreStylesheet.includes('v=1.0.9'), 'The shared control token stylesheet must use the refreshed version.');
 assert.ok(moduleManifest.modules.modernControls.textScript.includes('textbox.js?v=1.0.2'), 'The TextBox base script must use a refreshed cache version.');
 assert.ok(moduleManifest.modules.modernControls.dateScript.includes('v=1.0.7'), 'The central manifest must define the current DatePicker script version.');
-assert.equal(moduleManifest.version,'1.0.40','Module manifest cache version must be bumped with the DatePicker rebuild.');
-assert.equal(assetVersions.shellCacheVersion,113,'Service-worker shell cache must be bumped with the DatePicker rebuild.');
-assert.equal(assetVersions.assets['/js/arya-module-loader.js'],'1.0.19','Module loader asset version must match index and service worker.');
+assert.equal(moduleManifest.version,'1.0.41','Module manifest cache version must be bumped with the DatePicker rebuild.');
+assert.equal(assetVersions.shellCacheVersion,114,'Service-worker shell cache must be bumped with the DatePicker rebuild.');
+assert.equal(assetVersions.assets['/js/arya-module-loader.js'],'1.0.20','Module loader asset version must match index and service worker.');
 assert.ok([moduleManifest.modules.modernControls.coreScript,moduleManifest.modules.modernControls.textScript,moduleManifest.modules.modernControls.comboScript,moduleManifest.modules.modernControls.listScript,moduleManifest.modules.modernControls.dateScript,moduleManifest.modules.modernControls.timeScript,moduleManifest.modules.modernControls.buttonScript,moduleManifest.modules.modernControls.checkboxScript,moduleManifest.modules.modernControls.radioScript,moduleManifest.modules.modernControls.fileScript,moduleManifest.modules.modernControls.coreStylesheet,moduleManifest.modules.modernControls.extendedStylesheet,moduleManifest.modules.modernControls.script,moduleManifest.modules.modernControls.stylesheet].every(x=>moduleManifest.precache.includes(x)), 'Manifest precaches all shared controls assets.');
 
 assert.ok(!html.includes('id="scaleCodeSlicer" data-mc-list="devices"'), 'Scale slicer must not be a managed CRUD list.');
@@ -272,11 +272,12 @@ assert.deepEqual(forbiddenLegacyFieldFiles, [], 'Legacy field references may rem
 
 
 assert.ok(buttonCode.includes('modules.button=function(context)'), 'Independent Button module is missing.');
+assert.ok(buttonCode.includes('if(!el.hasAttribute("data-arya-register"))return;'), 'Button module must be explicit opt-in.');
 assert.ok(buttonCode.includes('if(el.classList.length>0){el.setAttribute(mark,"button-preserved");return;}'), 'Buttons with existing app classes must be preserved without modern styling.'); 
-assert.equal(moduleManifest.modules.modernControls.buttonScript, '/controls/button.js?v=1.0.1', 'Button module cache version must be refreshed.');
-assert.ok(moduleManifest.precache.includes('/controls/button.js?v=1.0.1'), 'Updated Button module must be precached.');
+assert.equal(moduleManifest.modules.modernControls.buttonScript, '/controls/button.js?v=1.0.2', 'Button module cache version must be refreshed.');
+assert.ok(moduleManifest.precache.includes('/controls/button.js?v=1.0.2'), 'Updated Button module must be precached.');
 const controlsGallery = fs.readFileSync(htmlPath.replace('src/IRP.Api/wwwroot/index.html', 'e2e/controls-gallery.html'), 'utf8');
-for (const asset of ['controls.css','controls-extended.css','modern-controls-v2.css?v=2.0.15','controls/core.js','controls/textbox.js','controls/combo.js','controls/listbox.js','controls/date.js','controls/time.js','controls/button.js','controls/checkbox.js','controls/radio.js','controls/file.js','js/modern-controls-v2.js?v=2.0.14']) assert.ok(controlsGallery.includes(asset), 'Standalone control gallery must load ' + asset + '.');
+for (const asset of ['controls.css','controls-extended.css','modern-controls-v2.css?v=2.0.15','controls/core.js','controls/textbox.js','controls/combo.js','controls/listbox.js','controls/date.js','controls/time.js','controls/button.js','controls/checkbox.js','controls/radio.js','controls/file.js','js/modern-controls-v2.js?v=2.0.15']) assert.ok(controlsGallery.includes(asset), 'Standalone control gallery must load ' + asset + '.');
 assert.ok(controlsGallery.includes('data-theme-choice="dark"') && controlsGallery.includes('data-theme-choice="contrast"') && controlsGallery.includes('data-theme-choice="system"') && controlsGallery.includes('"--arya-control-bg":"#fdf4ff"'), 'Standalone control gallery must exercise theme modes and ancestor-only token overrides.');
 assert.ok(controlsGallery.includes('configureLists') && controlsGallery.includes('data-arya-listbox') && controlsGallery.includes('arya-custom-dialog'), 'Standalone control gallery must exercise provider-backed lists and custom dialogs.');
 assert.ok(controlsGallery.includes('window.AryaModernControls.configureLists'), 'Control gallery must exercise the production Modern Controls 2 registry.');
@@ -287,6 +288,7 @@ assert.ok(controlsCode.includes('registerControl("button"') && controlsCode.incl
 assert.ok(controlsCode.includes('registerControl("checkbox"') && controlsCode.includes('modules.checkbox(controlContext)'), 'Modern checkbox registry binding is missing.');
 assert.ok(controlsCode.includes('registerControl("radio"') && controlsCode.includes('modules.radio(controlContext)'), 'Modern radio registry binding is missing.');
 assert.ok(controlsCode.includes('registerControl("file"') && controlsCode.includes('modules.file(controlContext)'), 'Modern file registry binding is missing.');
+assert.ok(controlsJs.includes("registerControl(\"button\",'button[data-arya-register]"), 'App buttons must opt in before modern styling.');
 assert.ok(controlsCss.includes('arya-modern-button') && controlsCss.includes('arya-modern-choice') && controlsCss.includes('arya-modern-file'), 'Remaining modern control styles are missing.');
 assert.ok(controlsCss.includes(':where(button.arya-modern-button)') && controlsCss.includes('var(--arya-control-bg)') && controlsCss.includes('var(--arya-control-ink)'), 'Registered buttons must use zero-specificity shared-token styles.');
 assert.ok(controlsCss.includes('appearance:none;-webkit-appearance:none') && controlsCss.includes(':where(button.arya-modern-button:disabled)'), 'Registered buttons must suppress native appearance and style disabled state.');

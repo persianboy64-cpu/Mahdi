@@ -135,3 +135,5 @@ html body button.mobile-menu{font:inherit}
 :root[data-theme="light"] .date-control.irp-date-control>.mc-modern-field{height:40px!important;min-height:40px!important;border-color:#d0d5dd!important}
 /* وضعیت: M0 ـ اصلاح رنگ دکمه افزودن Combo در پیاده‌سازی واقعی mc-*؛ تغییر بعدی فقط با تأیید مالک پروژه. */
 .mc-control-add.mc-v2-combo-action{color:rgb(37,99,235)!important}
+/* وضعیت: N1-N3 ـ پوسته بیرونی DateControl در صفحات آریا هم‌ارتفاع مرجع ۳۸px است؛ کنترل مستقل و رنگ مرز تم روشن دست‌نخورده می‌ماند. تغییر بعدی فقط با تأیید مالک پروژه. */
+:root .page .date-control,:root .page .date-control.irp-date-control{height:38px!important;min-height:38px!important}

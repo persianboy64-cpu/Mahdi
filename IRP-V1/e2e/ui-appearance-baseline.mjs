@@ -169,6 +169,15 @@ try {
         }
         const beforeAppearance = await readAppearance(before);
         const afterAppearance = await readAppearance(after);
+        assert.equal(afterAppearance.borderColor, beforeAppearance.borderColor, key + ' computed field border must match cf01799.');
+        if (mode === 'light') assert.equal(afterAppearance.borderColor, 'rgb(208, 213, 221)', key + ' light field border must be #d0d5dd.');
+        assert.equal(afterAppearance.buttonFontWeight, '400', key + ' mobile menu font weight must be 400.');
+        assert.equal(afterAppearance.buttonFontSize, '14px', key + ' mobile menu font size must be 14px.');
+        assert.deepEqual(afterAppearance.plusColors, beforeAppearance.plusColors, key + ' every plus button color must match cf01799.');
+        assert.equal(afterAppearance.dateShellHeight, beforeAppearance.dateShellHeight, key + ' date shell height must match cf01799.');
+        assert.equal(afterAppearance.dateShellHeight, 38, key + ' date shell height must be 38px.');
+        assert.equal(afterAppearance.pageHeight, beforeAppearance.pageHeight, key + ' page height must match cf01799.');
+        assert.equal(afterAppearance.documentHeight, beforeAppearance.documentHeight, key + ' document height must match cf01799.');
         const appearanceDifferences = Object.fromEntries(Object.keys(beforeAppearance).filter(name => name !== 'timeShell')
           .filter(name => JSON.stringify(beforeAppearance[name]) !== JSON.stringify(afterAppearance[name]))
           .map(name => [name, { baseline: beforeAppearance[name], current: afterAppearance[name] }]));
@@ -223,13 +232,12 @@ try {
         let outsideChanged = 0, dateChanged = 0, timeChanged = 0;
         let minX = a.width, minY = a.height, maxX = -1, maxY = -1;
         const inside = (rects, x, y) => rects.some(rect => x >= rect.x && x <= rect.right && y >= rect.y && y <= rect.bottom);
-        const pixelChannelTolerance = 16; // Ignore only raster antialiasing; computed border/font/plus/height checks remain exact.
         for (let y = 0; y < a.height; y++) {
           for (let x = 0; x < a.width; x++) {
             const offset = (y * a.width + x) * 4;
-            const different = Math.abs(a.data[offset] - b.data[offset]) > pixelChannelTolerance ||
-              Math.abs(a.data[offset + 1] - b.data[offset + 1]) > pixelChannelTolerance ||
-              Math.abs(a.data[offset + 2] - b.data[offset + 2]) > pixelChannelTolerance ||
+            const different = a.data[offset] !== b.data[offset] ||
+              a.data[offset + 1] !== b.data[offset + 1] ||
+              a.data[offset + 2] !== b.data[offset + 2] ||
               a.data[offset + 3] !== b.data[offset + 3];
             if (!different) continue;
             if (inside(dateMasks, x, y)) {

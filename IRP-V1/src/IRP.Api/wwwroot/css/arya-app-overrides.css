@@ -110,3 +110,9 @@
 html body button:not([class*="arya-"]):not([class]){font:inherit}
 .date-control>.arya-modern-field.arya-date-host{height:38px;min-height:38px}
 #datePickerPopup{background:var(--arya-control-bg);color:var(--arya-control-ink);border-color:var(--arya-control-border)}
+
+/* وضعیت: M0 ـ تطبیق دقیق ظاهر با مرجع cf01799؛ هر تغییر بعدی در این قواعد نیازمند تأیید مالک پروژه است. */
+:root:not([data-theme="dark"]){--arya-control-border:#d0d5dd}
+html body button:not([class*="arya-"]){font:inherit}
+.arya-modern-field .arya-text-add{color:var(--blue,#4778f5)}
+.date-control>.arya-modern-field.arya-date-host{height:38px!important;min-height:38px!important}

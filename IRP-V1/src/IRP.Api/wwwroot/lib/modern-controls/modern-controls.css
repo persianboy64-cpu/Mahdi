@@ -422,7 +422,7 @@ html body :not(#_):is(.mc-control-entry,.mc-v2-combo-field,.mc-modern-field) inp
 
 
 /* وضعیت: M0 ـ هماهنگی تزئینات با DOM واقعی کتابخانه مستقل؛ رنگ افزودن آبی و تزئینات Clear/ListBox/Time فقط با کلاس‌های mc-* هدف‌گیری می‌شوند. تغییر بعدی فقط با تأیید مالک پروژه. */
-.mc-control-entry .mc-control-add.mc-v2-combo-action{color:var(--mc-control-accent)!important}
+.mc-control-entry .mc-control-add.mc-v2-combo-action{color:#2563eb!important}
 .mc-control-entry .mc-clear{color:var(--mc-control-muted)}
 .mc-modern-listbox .mc-list-action{color:var(--mc-control-ink)}
 .mc-modern-listbox .mc-list-action.mc-list-delete{color:var(--mc-control-error)}

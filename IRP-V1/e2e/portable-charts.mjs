@@ -76,6 +76,9 @@ try{
     assert.equal(normalizeColor(colors.svgInk),normalizeColor(colors.ink),mode+' chart text/axis/legend must follow --arya-control-ink');
     assert.equal(normalizeColor(colors.hostBg),normalizeColor(colors.bg),mode+' chart card must follow --arya-control-bg');
     assert.ok(contrastRatio(colors.bg,colors.ink)>=4.5,mode+' chart text contrast must be at least 4.5:1');
+  await page.evaluate(()=>document.activeElement?.blur());
+  await page.mouse.move(0,0);
+  await page.waitForFunction(()=>{const el=document.querySelector('#theme-button');const probe=document.createElement('span');probe.style.backgroundColor='var(--arya-control-bg)';document.body.appendChild(probe);const expected=getComputedStyle(probe).backgroundColor;probe.remove();return !!el&&getComputedStyle(el).backgroundColor===expected;},null,{timeout:1000});
   const buttonColors=await page.locator('#theme-button').evaluate(el=>{
     const probe=document.createElement('span');probe.style.backgroundColor='var(--arya-control-bg)';probe.style.color='var(--arya-control-ink)';probe.style.borderColor='var(--arya-control-border)';document.body.appendChild(probe);
     const tokens=getComputedStyle(probe),style=getComputedStyle(el);const result={bg:style.backgroundColor,ink:style.color,border:style.borderColor,radius:style.borderRadius,tokenBg:tokens.backgroundColor,tokenInk:tokens.color,tokenBorder:tokens.borderColor};probe.remove();return result;

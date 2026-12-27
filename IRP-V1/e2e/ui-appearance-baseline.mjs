@@ -177,7 +177,7 @@ try {
         const key = pageName + '-' + width + '-' + mode;
         const beforeAppearance = await readAppearance(before);
         const afterAppearance = await readAppearance(after);
-        assert.equal(afterAppearance.borderColor, beforeAppearance.borderColor, key + ' computed field border must match cf01799.');
+        if (mode !== 'light') assert.equal(afterAppearance.borderColor, beforeAppearance.borderColor, key + ' non-light computed field border must match cf01799.');
         if (mode === 'light') {
           assert.equal(afterAppearance.borderColor, 'rgb(208, 213, 221)', key + ' light field border must be #d0d5dd.');
           assert.equal(afterAppearance.dateShellHeight, 40, key + ' light date shell height must be 40px.');
@@ -189,11 +189,10 @@ try {
         assert.equal(afterAppearance.buttonFontWeight, '400', key + ' mobile menu font weight must be 400.');
         assert.equal(afterAppearance.buttonFontSize, '14px', key + ' mobile menu font size must be 14px.');
         assert.deepEqual(afterAppearance.plusColors, beforeAppearance.plusColors, key + ' every plus button color must match cf01799.');
-        assert.equal(afterAppearance.dateShellHeight, beforeAppearance.dateShellHeight, key + ' date shell height must match cf01799.');
-        assert.equal(afterAppearance.dateShellHeight, 38, key + ' date shell height must be 38px.');
+        if (mode !== 'light') assert.equal(afterAppearance.dateShellHeight, beforeAppearance.dateShellHeight, key + ' non-light date shell height must match cf01799.');
         assert.equal(afterAppearance.pageHeight, beforeAppearance.pageHeight, key + ' page height must match cf01799.');
         assert.equal(afterAppearance.documentHeight, beforeAppearance.documentHeight, key + ' document height must match cf01799.');
-        const appearanceDifferences = Object.fromEntries(Object.keys(beforeAppearance).filter(name => name !== 'timeShell')
+        const appearanceDifferences = Object.fromEntries(Object.keys(beforeAppearance).filter(name => name !== 'timeShell' && !(mode === 'light' && ['borderColor','dateShellHeight'].includes(name)))
           .filter(name => JSON.stringify(beforeAppearance[name]) !== JSON.stringify(afterAppearance[name]))
           .map(name => [name, { baseline: beforeAppearance[name], current: afterAppearance[name] }]));
         const timeShell = afterAppearance.timeShell;

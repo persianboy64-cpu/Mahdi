@@ -1,5 +1,5 @@
 /* وضعیت: کش پوسته آریا نسخه ۱۰۳؛ APP_SHELL از asset-versions.json همگام می‌شود و منابع Manifest و فونت‌ها هنگام نصب پیش‌کش می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
-const CACHE_NAME = 'arya-shell-v115';
+const CACHE_NAME = 'arya-shell-v116';
 const API_CACHE = 'arya-api-v11';
 const DB_NAME = 'arya-offline-queue';
 const DB_VERSION = 2;
@@ -47,7 +47,7 @@ const APP_SHELL = [
   "/js/arya-report-chart-bridge.js?v=1.0.0",
   "/js/arya-update-manager.js?v=1.0.0",
   "/js/arya-users-dashboard.js?v=1.3.7",
-  "/js/modern-controls-v2.js?v=2.0.15",
+  "/js/modern-controls-v2.js?v=2.0.16",
   "/modules/manifest.json"
 ];
 

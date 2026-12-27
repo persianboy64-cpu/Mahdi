@@ -80,6 +80,17 @@ jobs:
           echo "Allowing the Render rolling update to settle before browser CRUD."
           sleep 60
           curl --fail --silent "$IRP_BASE_URL/health/ready" >/dev/null
+      - name: Verify preview frontend matches the current branch
+        run: |
+          OPS_ASSET_VERSION="$(node -p "require('./IRP-V1/src/IRP.Api/wwwroot/asset-versions.json').assets['/js/arya-operations.js']")"
+          if ! curl --fail --silent "$IRP_BASE_URL/index.html" | grep -Fq "arya-operations.js?v=$OPS_ASSET_VERSION"; then
+            echo "::error::Preview API is ready, but the deployed index does not reference the current contractor editor asset."
+            exit 1
+          fi
+          if ! curl --fail --silent "$IRP_BASE_URL/js/arya-operations.js?v=$OPS_ASSET_VERSION" | grep -Fq 'Number(updated?.id)!==Number(contractorId)'; then
+            echo "::error::Preview API is ready, but the Render frontend is stale. Deploy feat/arya-controls to the preview host; this is an environment/deployment blocker."
+            exit 1
+          fi
       - name: Install Chromium and virtual display
         run: |
           sudo apt-get update

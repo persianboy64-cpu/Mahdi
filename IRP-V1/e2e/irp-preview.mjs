@@ -1025,6 +1025,7 @@ try {
     const row = page.locator('#contractorRows tr').filter({ hasText: contractorName });
     await row.getByRole('button', { name: 'ویرایش' }).click();
     const contractorNameInput = form.locator('[name=name]');
+    await contractorNameInput.scrollIntoViewIfNeeded();
     const beforeFill = await contractorNameInput.evaluate(el => ({
       value: el.value,
       count: document.querySelectorAll('#contractorForm [name="name"]').length,
@@ -1034,7 +1035,7 @@ try {
       parentClass: el.parentElement?.className || '',
       textboxValue: window.AryaControls?.textbox?.get?.(el) ?? null
     }));
-    console.log('DIAG contractor before fill ' + JSON.stringify(beforeFill));
+    assert.equal(beforeFill.value, contractorName, 'Editing must load the current contractor name into the shared TextBox.');
     await contractorNameInput.fill(contractorEdited);
     const afterFill = await contractorNameInput.evaluate(el => ({
       value: el.value,
@@ -1044,20 +1045,9 @@ try {
       parentClass: el.parentElement?.className || '',
       textboxValue: window.AryaControls?.textbox?.get?.(el) ?? null
     }));
-    console.log('DIAG contractor after fill ' + JSON.stringify(afterFill));
-    const contractorRequestDiagnostic = request => {
-      if (request.url().includes('/api/contractors/') && request.method() === 'PUT')
-        console.log('DIAG contractor PUT payload ' + (request.postData() || '<empty>'));
-    };
-    page.on('request', contractorRequestDiagnostic);
-    const beforeSubmit = await contractorNameInput.evaluate(el => ({
-      value: el.value,
-      textboxValue: window.AryaControls?.textbox?.get?.(el) ?? null,
-      formDataValue: new FormData(el.form).get('name')
-    }));
-    console.log('DIAG contractor before submit ' + JSON.stringify(beforeSubmit));
+    assert.equal(afterFill.value, contractorEdited, 'Contractor TextBox must accept a new value after editing.');
+    assert.equal(afterFill.textboxValue, contractorEdited, 'TextBox.get must return the edited contractor name.');
     await form.locator('button[type=submit]').click();
-    page.off('request', contractorRequestDiagnostic);
     await waitRow('#contractorRows', contractorEdited);
     const edited = page.locator('#contractorRows tr').filter({ hasText: contractorEdited });
     await edited.getByRole('button', { name: 'حذف' }).click();

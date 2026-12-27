@@ -255,7 +255,11 @@ try {
       triggerWidth: trigger.getBoundingClientRect().width,
       clearWidth: clear.getBoundingClientRect().width,
       triggerStyle: { width: getComputedStyle(trigger).width, minWidth: getComputedStyle(trigger).minWidth, flex: getComputedStyle(trigger).flex, padding: getComputedStyle(trigger).padding },
-      clearStyle: { width: getComputedStyle(clear).width, minWidth: getComputedStyle(clear).minWidth, flex: getComputedStyle(clear).flex, padding: getComputedStyle(clear).padding },
+      clearStyle: { width: getComputedStyle(clear).width, minWidth: getComputedStyle(clear).minWidth, maxWidth: getComputedStyle(clear).maxWidth, flex: getComputedStyle(clear).flex, padding: getComputedStyle(clear).padding, boxSizing: getComputedStyle(clear).boxSizing, margin: getComputedStyle(clear).margin, transform: getComputedStyle(clear).transform, position: getComputedStyle(clear).position, display: getComputedStyle(clear).display },
+      clearClass: clear.className,
+      clearPlacement: clear.dataset.aryaClearPlacement || '',
+      clearInlineStyle: clear.getAttribute('style') || '',
+      matchedPaddingRules: (() => { const found=[]; const scan=rules=>{for(const rule of rules){if(rule.selectorText&&rule.style&&rule.style.getPropertyValue('padding')){try{if(clear.matches(rule.selectorText))found.push({selector:rule.selectorText,padding:rule.style.getPropertyValue('padding'),important:rule.style.getPropertyPriority('padding')});}catch{}}if(rule.cssRules)scan(rule.cssRules);}};for(const sheet of document.styleSheets){try{scan(sheet.cssRules);}catch{}}return found;})(),
       triggerParent: trigger.parentElement?.className || '',
       clearParent: clear.parentElement?.className || ''
     };

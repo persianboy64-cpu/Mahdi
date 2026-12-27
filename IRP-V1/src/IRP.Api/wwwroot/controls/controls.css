@@ -18,7 +18,7 @@
 
 .arya-modern-field input[readonly],.arya-modern-field input:disabled,.arya-modern-field textarea:disabled{background:transparent;color:var(--arya-control-muted);opacity:.8}
 
-.arya-modern-field>.arya-clear{
+.arya-clear,.arya-modern-field>.arya-clear{
  box-sizing:border-box!important;position:static!important;inset:auto!important;transform:none!important;
  display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 30px!important;
  width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;

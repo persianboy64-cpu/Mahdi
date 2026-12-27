@@ -124,7 +124,7 @@ try {
     for (const width of [390, 1280]) {
       for (const mode of ['light', 'dark']) {
         for (const page of [before, after]) {
-          await page.setViewportSize({ width, height: 900 });
+          await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
           await page.evaluate(value => {
             document.documentElement.dataset.theme = value;
             document.activeElement?.blur();
@@ -138,8 +138,6 @@ try {
         await before.screenshot({ path: beforePath, fullPage: false, animations: 'disabled' });
         await after.screenshot({ path: afterPath, fullPage: false, animations: 'disabled' });
 
-        const viewportHeight = width === 390 ? 844 : 900;
-        await Promise.all([before.setViewportSize({ width, height: viewportHeight }), after.setViewportSize({ width, height: viewportHeight })]);
         const beforeMasks = await before.locator('#page-' + pageName + ' .date-control').evaluateAll(nodes =>
           nodes.map(node => {
             const rect = node.getBoundingClientRect();

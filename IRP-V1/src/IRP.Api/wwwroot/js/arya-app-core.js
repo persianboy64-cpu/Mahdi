@@ -197,7 +197,7 @@ const fmtWeight=v=>fmt(companySettings?.weightUnit==='kg'?Number(v||0)*1000:Numb
 const weightUnit=()=>companySettings?.weightUnit==='kg'?'کیلوگرم':'تن';
 const moneyUnit=()=>String(companySettings?.currencyUnit||'rial').toLowerCase()==='toman'?'تومان':'ریال';
 const calendarName=()=>companySettings?.calendarType==='gregorian'?'gregory':companySettings?.calendarType==='hijri'?'islamic-umalqura':'persian';
-window.AryaControlsDateParser=window.AryaControlsDateParser||window.ModernControlsDateParser;
+Object.defineProperty(window,'AryaControlsDateParser',{configurable:true,get:()=>window.ModernControlsDateParser});
 const dateFmt=(iso,options={})=>{if(!iso)return '';const d=new Date(iso.length===10?iso+'T00:00:00':iso);return new Intl.DateTimeFormat('fa-IR-u-nu-arabext',{calendar:calendarName(),...options}).format(d)};
 const dateLocale=()=>'fa-IR-u-nu-arabext';
 const calendarFormatter=()=>new Intl.DateTimeFormat('en-US-u-ca-'+calendarName()+'-nu-latn',{year:'numeric',month:'numeric',day:'numeric'});

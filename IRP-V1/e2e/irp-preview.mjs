@@ -918,30 +918,38 @@ try {
     assert.equal(result.cleared,true,'Clear button must reset a clearable select to its empty-value option');
   });
 
-  await check('Weight time input inherits the shared TextBox shell', async () => {
+  await check('Weight and hours time inputs inherit the shared TextBox shell', async () => {
+    const readTimeShell = async selector => {
+      const input = page.locator(selector);
+      await input.waitFor({ state: 'visible' });
+      return input.evaluate(el => {
+        const field = el.parentElement;
+        const host = field?.parentElement;
+        const inputRect = el.getBoundingClientRect();
+        const fieldRect = field?.getBoundingClientRect();
+        const style = field ? getComputedStyle(field) : null;
+        return {
+          hostClass: host?.className || '',
+          fieldClass: field?.className || '',
+          borderStyle: style?.borderTopStyle || '',
+          borderWidth: style?.borderTopWidth || '',
+          inputInsideShell: !!fieldRect && inputRect.left >= fieldRect.left && inputRect.right <= fieldRect.right &&
+            inputRect.top >= fieldRect.top && inputRect.bottom <= fieldRect.bottom
+        };
+      });
+    };
     await go('weight');
-    const input = page.locator('#weightForm input[name=operationTime]');
-    await input.waitFor({ state: 'visible' });
-    const shell = await input.evaluate(el => {
-      const field = el.parentElement;
-      const host = field?.parentElement;
-      const inputRect = el.getBoundingClientRect();
-      const fieldRect = field?.getBoundingClientRect();
-      const style = field ? getComputedStyle(field) : null;
-      return {
-        hostClass: host?.className || '',
-        fieldClass: field?.className || '',
-        borderStyle: style?.borderTopStyle || '',
-        borderWidth: style?.borderTopWidth || '',
-        inputInsideShell: !!fieldRect && inputRect.left >= fieldRect.left && inputRect.right <= fieldRect.right &&
-          inputRect.top >= fieldRect.top && inputRect.bottom <= fieldRect.bottom
-      };
-    });
-    assert.ok(shell.hostClass.includes('mc-modern-time'), 'Weight time control must use the shared ModernControls time host.');
-    assert.ok(shell.fieldClass.includes('mc-control-entry'), 'Time input must inherit the shared TextBox shell class.');
-    assert.equal(shell.borderStyle, 'solid', 'Time TextBox shell must retain its visible border.');
-    assert.equal(shell.borderWidth, '1px', 'Time TextBox shell border must be one pixel.');
-    assert.equal(shell.inputInsideShell, true, 'Time input and its placeholder area must remain inside the field shell.');
+    const weight = await readTimeShell('#weightForm input[name=operationTime]');
+    await go('hours');
+    const start = await readTimeShell('#hoursForm input[name=startTime]');
+    const end = await readTimeShell('#hoursForm input[name=endTime]');
+    for (const [label, shell] of [['weight', weight], ['hours-start', start], ['hours-end', end]]) {
+      assert.ok(shell.hostClass.includes('mc-modern-time'), label + ' must use the shared ModernControls time host.');
+      assert.ok(shell.fieldClass.includes('mc-control-entry'), label + ' must inherit the shared TextBox shell class.');
+      assert.equal(shell.borderStyle, 'solid', label + ' TextBox shell must retain its visible border.');
+      assert.equal(shell.borderWidth, '1px', label + ' TextBox shell border must be one pixel.');
+      assert.equal(shell.inputInsideShell, true, label + ' input and placeholder area must remain inside the field shell.');
+    }
   });
 
   const managedPellaName = runTag + '_ComboPella';

@@ -143,6 +143,17 @@ try{
   });
   assert.equal(normalizeColor(osDark.svgBg),normalizeColor(osDark.bg),'System dark mode without data-theme must re-render chart background');
   assert.equal(normalizeColor(osDark.svgInk),normalizeColor(osDark.ink),'System dark mode without data-theme must re-render chart text');
+  await page.waitForFunction(()=>{
+    const el=document.querySelector('#theme-button');
+    const probe=document.createElement('span');
+    probe.style.backgroundColor='var(--arya-control-bg)';
+    probe.style.color='var(--arya-control-ink)';
+    document.body.appendChild(probe);
+    const tokens=getComputedStyle(probe),style=el?getComputedStyle(el):null;
+    const ready=!!style&&style.backgroundColor===tokens.backgroundColor&&style.color===tokens.color;
+    probe.remove();
+    return ready;
+  },null,{timeout:1000});
   const osDarkButton=await page.locator('#theme-button').evaluate(el=>{const probe=document.createElement('span');probe.style.backgroundColor='var(--arya-control-bg)';probe.style.color='var(--arya-control-ink)';document.body.appendChild(probe);const tokens=getComputedStyle(probe),style=getComputedStyle(el);const result={bg:style.backgroundColor,ink:style.color,expectedBg:tokens.backgroundColor,expectedInk:tokens.color,hasTheme:document.documentElement.hasAttribute('data-theme')};probe.remove();return result});
   assert.equal(osDarkButton.hasTheme,false,'System color-scheme test must run without data-theme');
   assert.equal(osDarkButton.bg,osDarkButton.expectedBg,'Button must follow prefers-color-scheme without data-theme');

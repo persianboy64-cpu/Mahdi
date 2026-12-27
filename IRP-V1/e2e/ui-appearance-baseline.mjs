@@ -155,7 +155,6 @@ try {
           return { borderColor: border?.borderTopColor || null,
             dateShellHeight: dateShell ? dateShell.getBoundingClientRect().height : null,
             dateShellHeights: [...root.querySelectorAll('.date-control')].map(node => node.getBoundingClientRect().height),
-            dateShellMetrics: [...root.querySelectorAll('.date-control')].map(node => { const rect = node.getBoundingClientRect(); return { top: Math.round(rect.top), height: rect.height }; }),
             plusColors,
             buttonFontWeight: buttonStyle?.fontWeight || null,
             buttonFontSize: buttonStyle?.fontSize || null,

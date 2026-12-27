@@ -63,7 +63,7 @@ const remoteManifest = await fetch(baseUrl + '/modules/manifest.json?v=' + curre
   if (!response.ok) throw new Error('Preview module manifest is unavailable: HTTP ' + response.status);
   return response.text();
 });
-const loaderMatch = currentIndex.match(/arya-module-loader\.js\?v=([^"'\\s]+)/);
+const loaderMatch = currentIndex.match(/arya-module-loader\.js\?v=([^"'\s]+)/);
 if (!loaderMatch || !remoteIndex.includes('arya-module-loader.js?v=' + loaderMatch[1]) ||
     !remoteManifest.includes('"version": "' + currentManifest.version + '"')) {
   throw new Error('PREVIEW_DEPLOYMENT_MISMATCH: the Render preview does not serve the current branch frontend assets; deploy the branch to the preview host before visual comparison.');

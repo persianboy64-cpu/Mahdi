@@ -133,6 +133,8 @@ try{
   assert.ok(hues[0]>95&&hues[2]>25&&hues[2]<75&&hues[4]<15,'Gauge gradient must visibly sample green, amber and red');
   const gaugeGeometry=await page.locator('#gauge-chart > svg:not([aria-hidden="true"])').evaluate(svg=>({ticks:svg.querySelectorAll('path:not([data-gauge-gradient-segment])').length,needle:!!svg.querySelector('.arya-chart-tooltip-target'),labels:[...svg.querySelectorAll('text')].map(x=>x.textContent).filter(x=>x==='E'||x==='F')}));
   assert.ok(gaugeGeometry.ticks>=10&&gaugeGeometry.needle&&gaugeGeometry.labels.includes('E')&&gaugeGeometry.labels.includes('F'),'Gauge needle, ticks and E/F labels must remain present');
+  await page.locator('#theme-button').evaluate(el=>el.blur());
+  await page.mouse.move(0,0);
   await page.evaluate(()=>{document.documentElement.removeAttribute('data-theme');document.documentElement.dataset.skin='ocean'});
   await page.emulateMedia({colorScheme:'dark'});await page.waitForTimeout(100);
   const osDark=await page.evaluate(()=>{

@@ -138,13 +138,13 @@ try {
         await before.screenshot({ path: beforePath, fullPage: false, animations: 'disabled' });
         await after.screenshot({ path: afterPath, fullPage: false, animations: 'disabled' });
 
-        const beforeMasks = await before.locator('#page-' + pageName + ' .date-control').evaluateAll(nodes =>
+        const beforeMasks = await before.locator('#page-' + pageName + ' .date-control, #page-' + pageName + ' .mc-date-host').evaluateAll(nodes =>
           nodes.map(node => {
             const rect = node.getBoundingClientRect();
             return { x: rect.x - 3, y: rect.y - 3, right: rect.right + 3, bottom: rect.bottom + 3 };
           })
         );
-        const afterMasks = await after.locator('#page-' + pageName + ' .date-control').evaluateAll(nodes =>
+        const afterMasks = await after.locator('#page-' + pageName + ' .date-control, #page-' + pageName + ' .mc-date-host').evaluateAll(nodes =>
           nodes.map(node => {
             const rect = node.getBoundingClientRect();
             return { x: rect.x - 3, y: rect.y - 3, right: rect.right + 3, bottom: rect.bottom + 3 };

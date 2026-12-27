@@ -211,8 +211,9 @@ input.mc-modern-choice:disabled{opacity:.5;cursor:not-allowed}
 .mc-modern-combo .mc-list-action{display:grid!important;place-items:center!important;flex:0 0 28px!important;width:28px!important;height:28px!important;min-height:28px!important;padding:0!important;border:1px solid transparent!important;border-radius:6px!important;background:transparent!important;color:var(--mc-control-ink)!important;font:inherit!important;line-height:1!important;cursor:pointer!important;visibility:hidden}
 .mc-modern-listbox .mc-listbox-row:hover .mc-list-action,
 .mc-modern-listbox .mc-listbox-row:focus-within .mc-list-action,
-.mc-modern-combo .mc-combo-row:hover .mc-list-action,
-.mc-modern-combo .mc-combo-row:focus-within .mc-list-action{visibility:visible}
+/* وضعیت: K3 ـ ComboBox Popup به body منتقل می‌شود؛ نمایش Action باید به ریشهٔ واقعی Popup متصل باشد. */
+.mc-combo-popup .mc-combo-row:hover .mc-list-action,
+.mc-combo-popup .mc-combo-row:focus-within .mc-list-action{visibility:visible}
 .mc-modern-listbox .mc-list-action:hover,
 .mc-modern-combo .mc-list-action:hover{border-color:var(--mc-control-muted)!important;background:var(--mc-control-soft)!important}
 .mc-modern-listbox .mc-list-add,

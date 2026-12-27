@@ -432,7 +432,7 @@ html body :not(#_):is(.mc-control-entry,.mc-v2-combo-field,.mc-modern-field) inp
 
 
 /* وضعیت: M0 ـ بازگردانی چیدمان TimeControl در فرم‌ها به مرجع cf01799 با انتخابگرهای DOM واقعی mc-*؛ بدون تغییر در کنترل‌های دیگر. تغییر بعدی فقط با تأیید مالک پروژه. */
-.field>.mc-modern-time{display:flex!important;align-items:center!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;height:40px!important;min-height:40px!important}
-.field>.mc-modern-time>.mc-control-entry{display:flex!important;align-items:center!important;flex:1 1 auto!important;box-sizing:border-box!important;width:auto!important;min-width:0!important;height:40px!important;min-height:40px!important}
+.field>.mc-modern-time{display:flex!important;align-items:center!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;height:38px!important;min-height:38px!important}
+.field>.mc-modern-time>.mc-control-entry{display:flex!important;align-items:center!important;flex:1 1 auto!important;box-sizing:border-box!important;width:auto!important;min-width:0!important;height:38px!important;min-height:38px!important}
 .field>.mc-modern-time>.mc-control-entry>input:not([type=checkbox]):not([type=radio]){flex:1 1 0!important;width:0!important;min-width:0!important;max-width:none!important;direction:ltr!important;text-align:left!important}
-@media(max-width:620px){.field>.mc-modern-time{min-height:40px!important}.field>.mc-modern-time>.mc-control-entry{min-height:40px!important}}
+@media(max-width:620px){.field>.mc-modern-time{min-height:38px!important}.field>.mc-modern-time>.mc-control-entry{min-height:38px!important}}

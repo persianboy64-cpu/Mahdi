@@ -19,7 +19,7 @@ try {
  <select id="combo" data-mc-list="demo"><option value="">انتخاب</option><option value="1">دستگاه ۱۲</option></select>
  <select id="listbox" multiple><option value="a">فروردین</option><option value="b">اردیبهشت</option></select>
  <input id="date" class="date-display" type="text" inputmode="none">
- <input id="time" type="time" step="1"><button id="button" type="button">آزمایش</button>
+ <input id="time" type="time" step="1"><button id="button" type="button" data-mc-register>آزمایش</button>
  <label><input id="checkbox" type="checkbox">گزینه</label><label><input id="radio" type="radio" name="r">رادیو</label>
  <input id="file" type="file"><input id="text" type="text" value="۱۲۳">
  </form></body></html>`);

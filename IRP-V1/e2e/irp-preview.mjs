@@ -867,7 +867,7 @@ try {
     const originalTheme=await page.evaluate(()=>document.documentElement.getAttribute('data-theme'));
     const result=await page.evaluate(async()=>{
       const host=document.createElement('div');host.id='button-theme-probe-host';
-      const button=document.createElement('button');button.type='button';button.id='button-theme-probe';button.textContent='آزمون';button.style.transition='none';host.appendChild(button);document.body.appendChild(host);
+      const button=document.createElement('button');button.type='button';button.id='button-theme-probe';button.setAttribute('data-mc-register','');button.textContent='آزمون';button.style.transition='none';host.appendChild(button);document.body.appendChild(host);
       window.AryaModernControls?.refresh?.(host);
       const modes=[];
       for(const mode of ['light','dark','contrast']){

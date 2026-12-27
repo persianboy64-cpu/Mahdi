@@ -131,7 +131,7 @@ try{
   const hues=[.03,.25,.5,.75,.97].map(t=>hue(sampleAt(t).color));
   for(let i=1;i<hues.length;i++)assert.ok(hues[i]<=hues[i-1]+1,'Gauge gradient hue must move continuously from green through amber to red: '+hues.join(','));
   assert.ok(hues[0]>95&&hues[2]>25&&hues[2]<75&&hues[4]<15,'Gauge gradient must visibly sample green, amber and red');
-  const gaugeGeometry=await page.locator('#gauge-chart svg').evaluate(svg=>({ticks:svg.querySelectorAll('path:not([data-gauge-gradient-segment])').length,needle:!!svg.querySelector('.arya-chart-tooltip-target'),labels:[...svg.querySelectorAll('text')].map(x=>x.textContent).filter(x=>x==='E'||x==='F')}));
+  const gaugeGeometry=await page.locator('#gauge-chart > svg:not([aria-hidden="true"])').evaluate(svg=>({ticks:svg.querySelectorAll('path:not([data-gauge-gradient-segment])').length,needle:!!svg.querySelector('.arya-chart-tooltip-target'),labels:[...svg.querySelectorAll('text')].map(x=>x.textContent).filter(x=>x==='E'||x==='F')}));
   assert.ok(gaugeGeometry.ticks>=10&&gaugeGeometry.needle&&gaugeGeometry.labels.includes('E')&&gaugeGeometry.labels.includes('F'),'Gauge needle, ticks and E/F labels must remain present');
   await page.evaluate(()=>{document.documentElement.removeAttribute('data-theme');document.documentElement.dataset.skin='ocean'});
   await page.emulateMedia({colorScheme:'dark'});await page.waitForTimeout(100);
@@ -147,12 +147,12 @@ try{
   assert.equal(osDarkButton.hasTheme,false,'System color-scheme test must run without data-theme');
   assert.equal(osDarkButton.bg,osDarkButton.expectedBg,'Button must follow prefers-color-scheme without data-theme');
   assert.equal(osDarkButton.ink,osDarkButton.expectedInk,'Button text must follow prefers-color-scheme without data-theme');
-  const previousSvg=await page.locator('#theme-chart svg').elementHandle();
+  const previousSvg=await page.locator('#theme-chart > svg:not([aria-hidden="true"])').elementHandle();
   await page.evaluate(()=>document.documentElement.dataset.skin='rose');
   await page.waitForFunction(svg=>!svg.isConnected,previousSvg);await previousSvg.dispose();
   await page.emulateMedia({colorScheme:'light'});await page.waitForTimeout(80);
   await page.evaluate(()=>document.documentElement.dataset.theme='dark');await page.waitForTimeout(80);
-  const themeExport=await page.locator('#theme-chart svg').evaluate(svg=>({serialized:new XMLSerializer().serializeToString(svg),bg:svg.querySelector('rect').getAttribute('fill'),ink:svg.getAttribute('fill')}));
+  const themeExport=await page.locator('#theme-chart > svg:not([aria-hidden="true"])').evaluate(svg=>({serialized:new XMLSerializer().serializeToString(svg),bg:svg.querySelector('rect').getAttribute('fill'),ink:svg.getAttribute('fill')}));
   const themeExportTokens=await page.evaluate(()=>{
     const host=document.querySelector('#theme-chart'),probe=document.createElement('span');probe.style.backgroundColor='var(--arya-control-bg)';probe.style.color='var(--arya-control-ink)';host.appendChild(probe);
     const values={bg:getComputedStyle(probe).backgroundColor,ink:getComputedStyle(probe).color};probe.remove();return values;
@@ -163,10 +163,10 @@ try{
   const customColors={bg:'#123456',fg:'#ffffff',grid:'#abcdef'};
   await page.evaluate(colors=>window.AryaChartEngine.set(document.querySelector('#theme-chart'),{...colors,customSurface:true}),customColors);
   await page.evaluate(()=>document.documentElement.dataset.theme='light');await page.waitForTimeout(80);
-  const preserved=await page.locator('#theme-chart svg').evaluate(svg=>({bg:svg.querySelector('rect').getAttribute('fill'),ink:svg.getAttribute('fill')}));
+  const preserved=await page.locator('#theme-chart > svg:not([aria-hidden="true"])').evaluate(svg=>({bg:svg.querySelector('rect').getAttribute('fill'),ink:svg.getAttribute('fill')}));
   assert.equal(preserved.bg,customColors.bg,'Saved user custom chart background must win over theme changes');
   assert.equal(preserved.ink,customColors.fg,'Saved user custom chart text must win over theme changes');
-  const exportColors=await page.locator('#theme-chart svg').evaluate(svg=>new XMLSerializer().serializeToString(svg));
+  const exportColors=await page.locator('#theme-chart > svg:not([aria-hidden="true"])').evaluate(svg=>new XMLSerializer().serializeToString(svg));
   assert.ok(exportColors.includes(customColors.bg)&&exportColors.includes(customColors.fg),'SVG export must preserve the currently rendered chart colors');
   await page.evaluate(()=>window.AryaChartEngine.set(document.querySelector('#theme-chart'),{customSurface:false}));
   await page.waitForTimeout(50);

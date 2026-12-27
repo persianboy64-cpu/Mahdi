@@ -120,6 +120,7 @@ try {
         window.scrollTo(0, 0);
       }, pageName);
       await page.locator('#page-' + pageName).waitFor({ state: 'visible', timeout: 20000 });
+      await page.waitForLoadState('networkidle', { timeout: 20000 });
       await page.waitForTimeout(180);
     }
 

@@ -155,6 +155,7 @@ try {
           return { borderColor: border?.borderTopColor || null,
             dateShellHeight: dateShell ? dateShell.getBoundingClientRect().height : null,
             dateShellHeights: [...root.querySelectorAll('.date-control')].map(node => node.getBoundingClientRect().height),
+            dateShellMetrics: [...root.querySelectorAll('.date-control')].map(node => { const rect = node.getBoundingClientRect(); return { top: Math.round(rect.top), height: rect.height }; }),
             plusColors,
             buttonFontWeight: buttonStyle?.fontWeight || null,
             buttonFontSize: buttonStyle?.fontSize || null,
@@ -192,7 +193,7 @@ try {
         assert.equal(afterAppearance.buttonFontSize, '14px', key + ' mobile menu font size must be 14px.');
         assert.deepEqual(afterAppearance.plusColors, beforeAppearance.plusColors, key + ' every plus button color must match cf01799.');
         if (mode !== 'light') assert.equal(afterAppearance.dateShellHeight, beforeAppearance.dateShellHeight, key + ' non-light date shell height must match cf01799.');
-        const dateHeightDelta = mode === 'light' ? afterAppearance.dateShellHeights.reduce((sum, height, index) => sum + height - (beforeAppearance.dateShellHeights[index] || 0), 0) : 0;
+        const dateHeightDelta = mode === 'light' ? (() => { const rowDeltas = new Map(); afterAppearance.dateShellMetrics.forEach((metric, index) => { const beforeMetric = beforeAppearance.dateShellMetrics[index]; if (beforeMetric && beforeMetric.height > 0 && metric.height > 0) { const row = beforeMetric.top; rowDeltas.set(row, Math.max(rowDeltas.get(row) || 0, metric.height - beforeMetric.height)); } }); return [...rowDeltas.values()].reduce((sum, delta) => sum + delta, 0); })() : 0;
         assert.equal(afterAppearance.pageHeight, beforeAppearance.pageHeight + dateHeightDelta, key + ' page height must match cf01799 plus exact approved date-field height changes.');
         assert.equal(afterAppearance.documentHeight, beforeAppearance.documentHeight + dateHeightDelta, key + ' document height must match cf01799 plus exact approved date-field height changes.');
         const appearanceDifferences = Object.fromEntries(Object.keys(beforeAppearance).filter(name => name !== 'timeShell' && !(mode === 'light' && ['borderColor','dateShellHeight','dateShellHeights'].includes(name)))

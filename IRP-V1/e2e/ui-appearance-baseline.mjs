@@ -165,7 +165,9 @@ try {
               borderColor: timeStyle.borderTopColor, backgroundColor: timeStyle.backgroundColor,
               fieldColor: timeStyle.color, triggerColor: timeTrigger ? getComputedStyle(timeTrigger).color : null,
               expectedBackground: mode === 'dark' ? 'rgb(27, 39, 56)' : 'rgb(255, 255, 255)' } : null,
-            pageHeight: root.scrollHeight, documentHeight: document.documentElement.scrollHeight };
+            pageHeight: root.scrollHeight, documentHeight: document.documentElement.scrollHeight,
+            fields: [...root.querySelectorAll('.field')].map((node,index) => { const r=node.getBoundingClientRect(), child=node.firstElementChild, cr=child?.getBoundingClientRect(); return {index,label:node.querySelector('label')?.textContent?.trim()||'',childClass:typeof child?.className==='string'?child.className:'',top:Math.round(r.top),height:r.height,childTop:cr?Math.round(cr.top):null,childHeight:cr?.height??null}; }),
+            rootChildren: [...root.children].map((node,index) => { const r=node.getBoundingClientRect(); return {index,tag:node.tagName,id:node.id,className:typeof node.className==='string'?node.className:'',top:Math.round(r.top),height:r.height}; }) };
         }, { name: pageName, mode });
         for (const page of [before, after]) {
           await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); window.scrollTo(0, 0); });
@@ -193,6 +195,7 @@ try {
         assert.deepEqual(afterAppearance.plusColors, beforeAppearance.plusColors, key + ' every plus button color must match cf01799.');
         if (mode !== 'light') assert.equal(afterAppearance.dateShellHeight, beforeAppearance.dateShellHeight, key + ' non-light date shell height must match cf01799.');
         const dateHeightDelta = mode === 'light' ? Math.max(0, ...afterAppearance.dateShellHeights.map((height, index) => height - (beforeAppearance.dateShellHeights[index] || 0))) : 0;
+        if (afterAppearance.pageHeight !== beforeAppearance.pageHeight + dateHeightDelta) console.log('M0_LAYOUT_DIAGNOSTIC', JSON.stringify({ key, before: beforeAppearance, after: afterAppearance, dateHeightDelta }));
         assert.equal(afterAppearance.pageHeight, beforeAppearance.pageHeight + dateHeightDelta, key + ' page height must match cf01799 plus exact approved date-field height changes.');
         assert.equal(afterAppearance.documentHeight, beforeAppearance.documentHeight + dateHeightDelta, key + ' document height must match cf01799 plus exact approved date-field height changes.');
         const appearanceDifferences = Object.fromEntries(Object.keys(beforeAppearance).filter(name => name !== 'timeShell' && !(mode === 'light' && ['borderColor','dateShellHeight','dateShellHeights'].includes(name)))

@@ -43,8 +43,9 @@ jobs:
       - name: Install Git Subtree
         run: |
           sudo apt-get update
-          sudo apt-get install -y git git-subtree
-          dpkg -s git-subtree >/dev/null
+          sudo apt-get install -y git
+          sudo install -m 0755 /usr/share/doc/git/contrib/subtree/git-subtree /usr/local/bin/git-subtree
+          command -v git-subtree
 
       - name: Import GPG signing key
         uses: crazy-max/ghaction-import-gpg@v6

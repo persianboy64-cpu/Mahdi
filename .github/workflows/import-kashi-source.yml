@@ -4,6 +4,11 @@
 name: Import Kashi Source
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/import-kashi-source.yml
   workflow_dispatch:
     inputs:
       source_ref:
@@ -22,6 +27,7 @@ concurrency:
 
 jobs:
   import-kashi:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[run-kashi-import]')
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
@@ -55,7 +61,7 @@ jobs:
 
       - name: Fetch Kashi source
         env:
-          SOURCE_REF: ${{ inputs.source_ref }}
+          SOURCE_REF: ${{ github.event.inputs.source_ref || 'main' }}
         run: |
           git remote add kashi https://github.com/Sepantapouya/Kashi.git
           git fetch --no-tags kashi "$SOURCE_REF"

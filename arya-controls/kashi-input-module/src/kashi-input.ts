@@ -119,6 +119,10 @@ export class KashiInput extends HTMLBase {
     const el = this.control;
     const len = el.value.length;
     const off = this.hasAttribute("disabled") || this.hasAttribute("readonly");
+    if ((!bool(this, "actionable") || off) && this.getAttribute("type") === "password" && this.revealed) {
+      this.revealed = false;
+      (el as HTMLInputElement).type = "password";
+    }
     const start = this.querySelector<HTMLElement>(".k-input__start")!;
     const end = this.querySelector<HTMLElement>(".k-input__end")!;
     const password = !this.multiline && this.getAttribute("type") === "password" && this.getAttribute("revealable") !== "false";

@@ -4,6 +4,7 @@
  */
 import { build } from "rolldown";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 
 mkdirSync("dist", { recursive: true });
 await build({
@@ -29,7 +30,6 @@ const cssFiles = [
 ];
 for (const file of cssFiles) {
   const target = `dist/kashi/${file}`;
-  const { dirname } = await import("node:path");
   mkdirSync(dirname(target), { recursive: true });
   copyFileSync(`${cssRoot}/${file}`, target);
 }
@@ -43,15 +43,15 @@ const font = read("font.css");
 const base = read("base.css");
 const field = read("components/field.css");
 const input = read("components/input.css");
-const layer = (name, css) => `@layer kashi.${name} {\\n${css}\\n}\\n`;
+const layer = (name, css) => `@layer kashi.${name} {\n${css}\n}\n`;
 const css = [
-  "@layer kashi.elements, kashi.tokens, kashi.base, kashi.components;\\n",
+  "@layer kashi.elements, kashi.tokens, kashi.base, kashi.components;\n",
   font,
   layer("tokens", tokens),
   layer("base", base),
-  layer("components", `${field}\\n${input}`),
-  "/* Arya-only layout: Clear → Input → Action; both buttons use the same Kashi action class. */\\n",
-  ".k-input__start, .k-input__end { display: contents; }\\n",
-  ".k-input__action { margin-inline: -2px; }\\n",
-].join("\\n");
+  layer("components", `${field}\n${input}`),
+  "/* Arya-only layout: Clear → Input → Action; both buttons use the same Kashi action class. */\n",
+  ".k-input__start, .k-input__end { display: contents; }\n",
+  ".k-input__action { margin-inline: -2px; }\n",
+].join("\n");
 writeFileSync("dist/styles.css", css);

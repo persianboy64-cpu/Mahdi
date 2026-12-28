@@ -58,7 +58,7 @@ jobs:
       - name: Configure Git identity
         run: |
           git config user.name "Arya Kashi Import"
-          git config user.email "arya-kashi-import@users.noreply.github.com"
+          git config user.email "358448595+persianboy64-cpu@users.noreply.github.com"
           git config commit.gpgsign true
 
       - name: Fetch Kashi source

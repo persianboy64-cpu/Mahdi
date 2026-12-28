@@ -2,16 +2,35 @@ name: Arya application validation
  # وضعیت: اعتبارسنجی مستقل آریا؛ تغییرات بعدی نیازمند تأیید است.
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "feat/arya-controls"]
     paths: ["IRP-V1/**"]
   pull_request:
     paths: ["IRP-V1/**"]
   workflow_dispatch:
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Chromium for mocked control regression
+        run: |
+          npm install --no-save playwright@1.58.0
+          npx playwright install --with-deps chromium
+      - name: Run standalone controls portability test
+        run: node IRP-V1/e2e/portable-controls.mjs
+      - name: Run mocked modern controls regression
+        run: node IRP-V1/e2e/modern-controls-regression.mjs
+      - name: Upload Modern Controls before/after screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: modern-controls-clear-layout-evidence
+          path: artifacts/modern-controls/
+          if-no-files-found: warn
+          retention-days: 14
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x

@@ -96,6 +96,16 @@ jobs:
 
             const result = await page.evaluate(async () => {
               const controls = [...document.querySelectorAll("arya-kashi-input")];
+              for (const control of controls) {
+                const type = control.getAttribute("type") || "text";
+                if (control.hasAttribute("clearable") && !control.hasAttribute("disabled") &&
+                    !control.hasAttribute("readonly") && type !== "file") {
+                  const value = ({ date: "2026-12-29", month: "2026-12", week: "2026-W52",
+                    time: "12:00", "datetime-local": "2026-12-29T12:00", number: "7",
+                    color: "#000000", range: "50" })[type] || "probe";
+                  control.value = value;
+                }
+              }
               const first = controls[0];
               first.value = "order-check";
               const input = first.querySelector("input");

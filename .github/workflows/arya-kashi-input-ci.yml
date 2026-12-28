@@ -110,7 +110,7 @@ jobs:
               first.value = "order-check";
               const input = first.querySelector("input");
               const clear = first.querySelector('[data-act="clear"]');
-              const action = first.querySelector('[data-act="action"]');
+              const action = first.querySelector('[data-act="custom"]');
               const order = [clear, input, action].map(node => node ? [...first.querySelectorAll("*")].indexOf(node) : -1);
               const styles = getComputedStyle(first.querySelector(".k-input"));
               const interactive = document.querySelector("#interactive");
@@ -127,16 +127,28 @@ jobs:
               first.querySelector('[data-act="clear"]')?.click();
               const cleared = clearTarget.value === "";
               const password = controls.find(control => control.getAttribute("type") === "password");
+              const passwordButtonVisible = !!password?.querySelector('[data-act="reveal"]');
+              password?.removeAttribute("actionable");
+              const passwordHiddenWhenFalse = !password?.querySelector('[data-act="reveal"]');
+              const passwordConcealedWhenFalse = password?.querySelector("input")?.type === "password";
+              password?.setAttribute("actionable", "");
               const revealBefore = password?.querySelector("input")?.type;
               password?.querySelector('[data-act="reveal"]')?.click();
               const revealAfter = password?.querySelector("input")?.type;
+              password?.removeAttribute("actionable");
+              const passwordResetWhenDisabled = password?.querySelector("input")?.type === "password";
+              password?.setAttribute("actionable", "");
+              const revealCanBeRestored = !!password?.querySelector('[data-act="reveal"]');
+              let customActionEvent = false;
+              first.addEventListener("arya-action", () => { customActionEvent = true; }, { once: true });
+              first.querySelector('[data-act="custom"]')?.click();
               document.documentElement.dir = "ltr";
               const ltrDirection = getComputedStyle(first.querySelector(".k-input")).direction;
               document.documentElement.dir = "rtl";
               return {
                 controls: controls.length,
                 renderedControls: controls.filter(control => control.querySelector(".k-input")).length,
-                actionableButtons: controls.filter(control => control.querySelector('[data-act="action"]')).length,
+                actionableButtons: controls.filter(control => control.querySelector('[data-act="reveal"], [data-act="custom"]')).length,
                 clearButtons: controls.filter(control => control.querySelector('[data-act="clear"]')).length,
                 firstControlOrder: order,
                 display: styles.display,
@@ -145,18 +157,26 @@ jobs:
                 cleared,
                 revealBefore,
                 revealAfter,
+                passwordButtonVisible,
+                passwordHiddenWhenFalse,
+                passwordConcealedWhenFalse,
+                passwordResetWhenDisabled,
+                revealCanBeRestored,
+                customActionEvent,
                 ltrDirection
               };
             });
 
             if (result.controls < 20) throw new Error("Expected at least 20 real Kashi controls; got " + result.controls);
             if (result.renderedControls !== result.controls) throw new Error("Some custom elements did not render their Kashi control.");
-            if (result.actionableButtons < 10) throw new Error("Arya Action (+) buttons are missing.");
+            if (result.actionableButtons < 2) throw new Error("Native/custom Action buttons are missing.");
             if (result.clearButtons < 10) throw new Error("Kashi Clear buttons are missing.");
             if (result.display !== "flex") throw new Error("Kashi input layout CSS did not load.");
             if (result.counterAfter !== 1) throw new Error("show-count generated duplicate counters.");
             if (!result.cleared) throw new Error("Clear button did not clear the input.");
-            if (result.revealBefore !== "password" || result.revealAfter !== "text") throw new Error("Password reveal did not work.");
+            if (!result.passwordButtonVisible || !result.passwordHiddenWhenFalse || !result.passwordConcealedWhenFalse || !result.passwordResetWhenDisabled) throw new Error("actionable=false did not hide and conceal the native Password action.");
+            if (result.revealBefore !== "password" || result.revealAfter !== "text" || !result.revealCanBeRestored) throw new Error("Password reveal did not work when actionable=true.");
+            if (!result.customActionEvent) throw new Error("Custom Action did not emit arya-action.");
             if (result.ltrDirection !== "ltr") throw new Error("LTR direction did not propagate.");
             if (!(result.firstControlOrder[0] < result.firstControlOrder[1] && result.firstControlOrder[1] < result.firstControlOrder[2])) {
               throw new Error("Expected DOM order Clear → Input → Action.");

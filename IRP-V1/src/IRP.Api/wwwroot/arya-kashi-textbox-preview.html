@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="arya-status" content="preview-only; kashi-source-unchanged; offline-bundle-pending">
+  <title>آریا | تکست‌باکس Kashi + Action</title>
+
+  <!-- وضعیت ماژول:
+       نسخه آزمایشی مستقل تکست‌باکس آریا بر پایه Kashi 2.43.0.
+       کد، CSS، قالب و رفتار داخلی Kashi نباید در این ماژول تغییر کند.
+       تنها افزونه مجاز: Action Button مستقل آریا.
+       بسته‌بندی محلی برای اجرای کاملاً آفلاین هنوز در مرحله بعد انجام می‌شود.
+       تغییر این ماژول پس از تأیید کاربر مجاز است. -->
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@kashi-ui/css@2.43.0/dist/kashi.css">
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@kashi-ui/elements@2.43.0/dist/cdn/kashi-elements.js"></script>
+
+  <style>
+    /* فقط چیدمان پوسته و Action Button آریا؛ هیچ selector داخلی Kashi بازنویسی نمی‌شود. */
+    :root {
+      color-scheme: light;
+      font-family: Tahoma, Arial, sans-serif;
+      color: #344054;
+      background: #f7f8fa;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 28px;
+      background: #f7f8fa;
+    }
+
+    main {
+      width: min(100%, 760px);
+      margin-inline: auto;
+    }
+
+    .arya-demo-card {
+      padding: 24px;
+      border: 1px solid #e4e7ec;
+      border-radius: 14px;
+      background: #fff;
+    }
+
+    .arya-demo-title {
+      margin: 0 0 8px;
+      font-size: 17px;
+      font-weight: 600;
+    }
+
+    .arya-demo-description {
+      margin: 0 0 22px;
+      color: #667085;
+      font-size: 12px;
+      line-height: 2;
+    }
+
+    .arya-textbox-action-row {
+      display: flex;
+      flex-direction: row;
+      direction: rtl;
+      align-items: end;
+      gap: 0;
+      width: 100%;
+    }
+
+    .arya-textbox-action-row kashi-input {
+      display: block;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .arya-action-button {
+      flex: 0 0 36px;
+      width: 36px;
+      height: 36px;
+      margin-block-end: 1px;
+      display: inline-grid;
+      place-items: center;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: #475467;
+      cursor: pointer;
+      transition: border-color 120ms ease, background-color 120ms ease;
+    }
+
+    .arya-action-button:hover {
+      border-color: #d0d5dd;
+      background: #f2f4f7;
+    }
+
+    .arya-action-button:focus-visible {
+      outline: 2px solid #98a2b3;
+      outline-offset: 2px;
+    }
+
+    .arya-action-button:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+
+    .arya-action-button svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .arya-demo-output {
+      min-height: 42px;
+      margin: 18px 0 0;
+      padding: 10px 12px;
+      border: 1px solid #eaecf0;
+      border-radius: 8px;
+      background: #fafafa;
+      color: #475467;
+      font: 12px/1.9 Tahoma, Arial, sans-serif;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .arya-demo-footnote {
+      margin: 14px 0 0;
+      color: #667085;
+      font-size: 11px;
+      line-height: 1.9;
+    }
+
+    @media (max-width: 560px) {
+      body { padding: 14px; }
+      .arya-demo-card { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="arya-demo-card" aria-labelledby="aryaTextboxTitle">
+      <h1 class="arya-demo-title" id="aryaTextboxTitle">تکست‌باکس آریا بر پایه Kashi</h1>
+      <p class="arya-demo-description">
+        کنترل اصلی، کامپوننت واقعی Kashi است. استایل و رفتار آن دست‌نخورده باقی می‌ماند؛
+        تنها Action Button اختصاصی آریا در سمت راست به‌صورت افزونه اضافه شده است.
+      </p>
+
+      <div class="arya-textbox-action-row">
+        <button
+          class="arya-action-button"
+          id="aryaTextboxAction"
+          type="button"
+          aria-label="اجرای عملیات اختصاصی آریا"
+          title="عملیات اختصاصی آریا">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="8.5" cy="8.5" r="5.5"></circle>
+            <path d="m13 13 4 4"></path>
+          </svg>
+        </button>
+
+        <kashi-input
+          id="aryaTextbox"
+          name="aryaTextbox"
+          label="نام دستگاه"
+          placeholder="نام دستگاه را وارد کنید"
+          value="لودر کوماتسو"
+          clearable>
+        </kashi-input>
+      </div>
+
+      <pre class="arya-demo-output" id="aryaTextboxOutput" aria-live="polite">مقدار فعلی: لودر کوماتسو</pre>
+
+      <p class="arya-demo-footnote">
+        دکمه پاک‌کردن متعلق به خود Kashi است. دکمه سمت راست فقط یک افزونه مستقل آریاست
+        و رویداد آن از طریق کد میزبان قابل اتصال به عملیات واقعی خواهد بود.
+      </p>
+    </section>
+  </main>
+
+  <script>
+    /* وضعیت منطق افزونه آریا:
+       فقط رویدادهای این نمونه را مدیریت می‌کند؛ منطق داخلی Kashi تغییر نمی‌کند. */
+    const textbox = document.getElementById("aryaTextbox");
+    const actionButton = document.getElementById("aryaTextboxAction");
+    const output = document.getElementById("aryaTextboxOutput");
+
+    textbox.addEventListener("kashi-change", (event) => {
+      output.textContent = "مقدار فعلی: " + (event.detail?.value ?? "");
+    });
+
+    textbox.addEventListener("kashi-clear", () => {
+      output.textContent = "مقدار پاک شد.";
+    });
+
+    actionButton.addEventListener("click", () => {
+      const value = textbox.value ?? "";
+      textbox.dispatchEvent(new CustomEvent("arya-action", {
+        bubbles: true,
+        composed: true,
+        detail: { name: textbox.name, value }
+      }));
+      output.textContent = value
+        ? "Action آریا اجرا شد. مقدار: " + value
+        : "Action آریا اجرا شد؛ فیلد خالی است.";
+    });
+  </script>
+</body>
+</html>

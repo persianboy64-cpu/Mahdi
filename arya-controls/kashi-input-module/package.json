@@ -6,22 +6,20 @@
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/build.mjs"
   },
-  "dependencies": {
+  "dependencies": {},
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "rolldown": "^1.2.15",
     "@kashi-ui/persian": "file:../../third_party/kashi/packages/persian",
     "@kashi-ui/css": "file:../../third_party/kashi/packages/css",
     "@kashi-ui/tokens": "file:../../third_party/kashi/packages/tokens"
   },
-  "devDependencies": {
-    "typescript": "^5.6.0",
-    "rolldown": "^1.2.15"
-  },
-  "style": "./src/styles.css",
+  "style": "./dist/styles.css",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./styles.css": "./src/styles.css",
-    "./arya-kashi-input.css": "./src/arya-kashi-input.css"
+    "./styles.css": "./dist/styles.css"
   }
 }

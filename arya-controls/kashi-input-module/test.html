@@ -10,7 +10,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>آزمایش جامع تکست‌باکس Kashi آریا</title>
   <link rel="stylesheet" href="./dist/styles.css">
-  <link rel="stylesheet" href="./src/arya-kashi-input.css">
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; padding: 28px 16px 56px; background: var(--k-bg-canvas, #f5f5f5); color: var(--k-text-primary, #222); font-family: inherit; }
@@ -131,8 +130,9 @@
     $("#toggle-theme").addEventListener("click", () => document.body.classList.toggle("dark"));
     $("#fill-samples").addEventListener("click", () => {
       $$("arya-kashi-input").forEach((el, i) => {
-        if (el.type !== "file" && el.type !== "color" && el.type !== "range") {
-          try { el.value = el.type === "number" ? "42" : el.type === "date" ? "2026-12-29" : el.type === "time" ? "12:30" : "نمونه آزمایشی " + (i + 1); } catch {}
+        const type = el.getAttribute("type") || "text";
+        if (type !== "file" && type !== "color" && type !== "range") {
+          try { el.value = type === "number" ? "42" : type === "date" ? "2026-12-29" : type === "time" ? "12:30" : "نمونه آزمایشی " + (i + 1); } catch {}
         }
       });
       log("نمونه‌ها مقداردهی شدند");

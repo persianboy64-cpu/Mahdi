@@ -36,7 +36,8 @@ jobs:
       - name: Install Git Subtree
         run: |
           sudo apt-get update
-          sudo apt-get install -y git
+          sudo apt-get install -y git git-subtree
+          dpkg -s git-subtree >/dev/null
 
       - name: Import GPG signing key
         uses: crazy-max/ghaction-import-gpg@v6
@@ -73,6 +74,7 @@ jobs:
         run: |
           git subtree add \
             --prefix=ThirdParty/Kashi \
+            kashi \
             "$KASHI_COMMIT" \
             --squash
 

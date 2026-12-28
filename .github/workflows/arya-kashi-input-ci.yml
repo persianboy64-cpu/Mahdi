@@ -135,7 +135,7 @@ jobs:
                 cleared,
                 revealBefore,
                 revealAfter,
-                ltr
+                ltrDirection
               };
             });
 

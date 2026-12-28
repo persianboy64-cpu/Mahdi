@@ -1,39 +1,156 @@
 <!doctype html>
+<!--
+  یادداشت نسخه: صفحهٔ آزمایش مستقل Arya KashiInput بر پایهٔ Kashi 2.44.0.
+  این فایل فقط ابزار آزمایش است؛ سورس اصلی Kashi و کدهای دیگر پروژه نباید تغییر کنند.
+  تغییرات بعدی این صفحه یا ماژول نیازمند تأیید جداگانه است.
+-->
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>آزمایش ماژول مستقل KashiInput آریا</title>
+  <title>آزمایش جامع تکست‌باکس Kashi آریا</title>
   <link rel="stylesheet" href="./dist/styles.css">
   <link rel="stylesheet" href="./src/arya-kashi-input.css">
   <style>
-    :root { color-scheme: light dark; }
-    body { min-height: 100vh; padding: 32px; }
-    .demo { width: min(560px, 100%); margin: 0 auto; display: grid; gap: 20px; }
-    .toolbar { display:flex; flex-wrap:wrap; gap:8px; }
-    .toolbar button { padding:8px 12px; border:1px solid var(--k-border-control); border-radius:var(--k-radius-control); background:var(--k-bg-secondary); color:var(--k-text-primary); }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; padding: 28px 16px 56px; background: var(--k-bg-canvas, #f5f5f5); color: var(--k-text-primary, #222); font-family: inherit; }
+    .page { width: min(1050px, 100%); margin: auto; display: grid; gap: 20px; }
+    .intro, .panel, .case { border: 1px solid var(--k-border-subtle, #ddd); border-radius: 12px; background: var(--k-bg-surface, #fff); padding: 18px; }
+    .intro h1 { margin: 0 0 8px; font-size: 1.35rem; }
+    .muted, .help { color: var(--k-text-secondary, #666); font-size: .9rem; line-height: 1.8; }
+    .toolbar { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+    button.tool { padding:8px 12px; border:1px solid var(--k-border-control, #bbb); border-radius:8px; background:transparent; color:inherit; cursor:pointer; }
+    .section-title { margin: 0 0 12px; font-size: 1.05rem; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
+    .case { padding:14px; display:grid; gap:8px; min-width:0; }
+    .case h3 { margin:0; font-size:.95rem; }
+    .tag { color:var(--k-text-tertiary,#777); font: .78rem ui-monospace,monospace; direction:ltr; text-align:left; }
+    .options { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px 16px; }
+    .options label { display:flex; align-items:center; gap:8px; font-size:.9rem; }
+    .options input { accent-color:currentColor; }
+    .events { min-height:90px; max-height:220px; overflow:auto; direction:ltr; text-align:left; white-space:pre-wrap; font: .8rem/1.6 ui-monospace,monospace; padding:10px; border-radius:8px; background:var(--k-bg-secondary,#f1f1f1); }
+    .wide { grid-column:1/-1; }
+    body.dark { color-scheme:dark; background:#171717; color:#eee; }
+    body.dark .intro, body.dark .panel, body.dark .case { background:#222; border-color:#444; }
+    @media (max-width:560px) { body { padding:14px 10px 36px; } .intro,.panel { padding:14px; } }
   </style>
 </head>
 <body class="k-root">
-  <main class="demo">
-    <h2>تست TextBox کاشی در ماژول آریا</h2>
-    <div class="toolbar">
-      <button type="button" id="toggle-dir">تغییر RTL / LTR</button>
-      <button type="button" id="toggle-action">فعال / غیرفعال Action</button>
-    </div>
-    <arya-kashi-input id="sample" label="TextBox معمولی" placeholder="متن را وارد کنید" clearable actionable></arya-kashi-input>
-    <arya-kashi-input label="رمز عبور" type="password" placeholder="رمز عبور" clearable actionable></arya-kashi-input>
-    <p>دکمه + فعلاً عمداً عملکردی ندارد. Clear و نمایش رمز از منطق اصلی Kashi استفاده می‌کنند.</p>
+  <main class="page">
+    <header class="intro">
+      <h1>آزمایش جامع تکست‌باکس Kashi آریا</h1>
+      <div class="muted">همهٔ نمونه‌ها از کامپوننت منشعب‌شدهٔ <code>arya-kashi-input</code> استفاده می‌کنند. این صفحه به ModernTextBox یا کنترل‌های قبلی وابسته نیست.</div>
+      <div class="toolbar">
+        <button class="tool" id="toggle-dir" type="button">تغییر RTL / LTR</button>
+        <button class="tool" id="toggle-theme" type="button">تغییر زمینه روشن / تیره</button>
+        <button class="tool" id="fill-samples" type="button">پرکردن نمونه‌ها</button>
+        <button class="tool" id="clear-all" type="button">پاک‌کردن همه</button>
+      </div>
+    </header>
+
+    <section class="panel">
+      <h2 class="section-title">انواع ورودی متنی و داده‌ای HTML</h2>
+      <div class="grid">
+        <article class="case"><h3>متن ساده</h3><span class="tag">type="text"</span><arya-kashi-input label="نام و نام خانوادگی" placeholder="متن را وارد کنید" clearable actionable show-count maxlength="60" hint="نمونهٔ ورودی متنی"></arya-kashi-input></article>
+        <article class="case"><h3>جست‌وجو</h3><span class="tag">type="search"</span><arya-kashi-input type="search" label="جست‌وجو" placeholder="عبارت جست‌وجو" clearable actionable></arya-kashi-input></article>
+        <article class="case"><h3>ایمیل</h3><span class="tag">type="email"</span><arya-kashi-input type="email" label="پست الکترونیکی" placeholder="name@example.com" clearable actionable required></arya-kashi-input></article>
+        <article class="case"><h3>نشانی وب</h3><span class="tag">type="url"</span><arya-kashi-input type="url" label="وب‌سایت" placeholder="https://example.com" clearable actionable></arya-kashi-input></article>
+        <article class="case"><h3>تلفن</h3><span class="tag">type="tel"</span><arya-kashi-input type="tel" label="شماره تلفن" placeholder="02112345678" inputmode="tel" clearable actionable></arya-kashi-input></article>
+        <article class="case"><h3>گذرواژه</h3><span class="tag">type="password"</span><arya-kashi-input type="password" label="گذرواژه" placeholder="گذرواژه" clearable actionable minlength="8" hint="دکمه چشم برای نمایش یا پنهان‌کردن"></arya-kashi-input></article>
+        <article class="case"><h3>عدد</h3><span class="tag">type="number"</span><arya-kashi-input type="number" label="تعداد" min="0" max="1000" step="1" placeholder="0" clearable actionable></arya-kashi-input></article>
+        <article class="case"><h3>تاریخ</h3><span class="tag">type="date"</span><arya-kashi-input type="date" label="تاریخ" clearable actionable></arya-kashi-input></article>
+        <article class="case"><h3>ماه</h3><span class="tag">type="month"</span><arya-kashi-input type="month" label="ماه" clearable actionable></arya-kashi-input></article>
+        <article class="case"><h3>هفته</h3><span class="tag">type="week"</span><arya-kashi-input type="week" label="هفته" clearable actionable></arya-kashi-input></article>
+        <article class="case"><h3>ساعت</h3><span class="tag">type="time"</span><arya-kashi-input type="time" label="ساعت" clearable actionable></arya-kashi-input></article>
+        <article class="case"><h3>تاریخ و ساعت</h3><span class="tag">type="datetime-local"</span><arya-kashi-input type="datetime-local" label="تاریخ و ساعت" clearable actionable></arya-kashi-input></article>
+        <article class="case"><h3>رنگ</h3><span class="tag">type="color"</span><arya-kashi-input type="color" label="انتخاب رنگ" actionable></arya-kashi-input></article>
+        <article class="case"><h3>بازه</h3><span class="tag">type="range"</span><arya-kashi-input type="range" label="میزان" min="0" max="100" step="5" actionable></arya-kashi-input></article>
+        <article class="case"><h3>فایل</h3><span class="tag">type="file"</span><arya-kashi-input type="file" label="انتخاب فایل" actionable></arya-kashi-input></article>
+        <article class="case"><h3>ورودی کد</h3><span class="tag">variant="code"</span><arya-kashi-input variant="code" label="کد رهگیری" placeholder="ABC-12345" dir="ltr" clearable actionable maxlength="20"></arya-kashi-input></article>
+      </div>
+      <p class="help">این‌ها انواع قابل نمایش ورودی در قالب فیلد هستند. hidden و انواع دکمه‌ای مانند button، submit و reset ذاتاً تکست‌باکس نیستند؛ checkbox و radio نیز کنترل انتخابی مستقل‌اند و در این صفحه به‌عنوان TextBox نمایش داده نشده‌اند.</p>
+    </section>
+
+    <section class="panel">
+      <h2 class="section-title">اندازه‌ها و وضعیت‌های کنترل</h2>
+      <div class="grid">
+        <article class="case"><h3>کوچک</h3><span class="tag">size="sm"</span><arya-kashi-input size="sm" label="اندازه کوچک" placeholder="متن..." clearable actionable></arya-kashi-input></article>
+        <article class="case"><h3>معمولی</h3><span class="tag">size="md"</span><arya-kashi-input size="md" label="اندازه معمولی" placeholder="متن..." clearable actionable></arya-kashi-input></article>
+        <article class="case"><h3>بزرگ</h3><span class="tag">size="lg"</span><arya-kashi-input size="lg" label="اندازه بزرگ" placeholder="متن..." clearable actionable></arya-kashi-input></article>
+        <article class="case"><h3>اجباری</h3><span class="tag">required</span><arya-kashi-input label="فیلد اجباری" required placeholder="تکمیل این فیلد الزامی است" clearable actionable></arya-kashi-input></article>
+        <article class="case"><h3>غیرفعال</h3><span class="tag">disabled</span><arya-kashi-input label="فیلد غیرفعال" value="قابل ویرایش نیست" disabled clearable actionable></arya-kashi-input></article>
+        <article class="case"><h3>فقط خواندنی</h3><span class="tag">readonly</span><arya-kashi-input label="فقط خواندنی" value="مقدار ثابت" readonly clearable actionable></arya-kashi-input></article>
+        <article class="case"><h3>راهنما و خطا</h3><span class="tag">hint + error</span><arya-kashi-input label="کد شناسایی" hint="راهنمای زیر فیلد" error="مقدار واردشده معتبر نیست" clearable actionable></arya-kashi-input></article>
+        <article class="case"><h3>شمارنده نویسه</h3><span class="tag">show-count + maxlength</span><arya-kashi-input label="توضیحات کوتاه" show-count maxlength="120" placeholder="حداکثر ۱۲۰ نویسه" clearable actionable></arya-kashi-input></article>
+        <article class="case"><h3>نمایش بارگذاری</h3><span class="tag">loading</span><arya-kashi-input label="در حال بررسی" value="مقدار در حال بررسی" loading clearable></arya-kashi-input></article>
+        <article class="case"><h3>فیلد اختیاری</h3><span class="tag">optional</span><arya-kashi-input label="شماره داخلی" optional="اختیاری" placeholder="در صورت وجود"></arya-kashi-input></article>
+        <article class="case"><h3>بدون دکمه Action</h3><span class="tag">actionable=false</span><arya-kashi-input label="فقط Clear" value="برای آزمایش" clearable></arya-kashi-input></article>
+        <article class="case"><h3>بدون دکمه Clear</h3><span class="tag">clearable=false</span><arya-kashi-input label="فقط Action" value="برای آزمایش" actionable></arya-kashi-input></article>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="section-title">آزمایش تعاملی ویژگی‌ها</h2>
+      <div class="grid">
+        <article class="case wide">
+          <arya-kashi-input id="interactive" label="فیلد تعاملی" placeholder="مقداری وارد کنید" clearable actionable show-count maxlength="100" hint="تنظیمات پایین روی همین کنترل اعمال می‌شوند."></arya-kashi-input>
+          <div class="options">
+            <label><input type="checkbox" data-attr="clearable" checked> Clear</label>
+            <label><input type="checkbox" data-attr="actionable" checked> Action (+)</label>
+            <label><input type="checkbox" data-attr="required"> Required</label>
+            <label><input type="checkbox" data-attr="disabled"> Disabled</label>
+            <label><input type="checkbox" data-attr="readonly"> Readonly</label>
+            <label><input type="checkbox" data-attr="show-count" checked> شمارنده</label>
+            <label><input type="checkbox" data-attr="loading"> Loading</label>
+            <label><input type="checkbox" data-attr="revealable" data-false="false"> غیرفعال‌کردن Reveal</label>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="section-title">گزارش رویدادها</h2>
+      <p class="help">رویدادهای اختصاصی Kashi یعنی kashi-change و kashi-clear در این قسمت ثبت می‌شوند.</p>
+      <pre class="events" id="events">Waiting for interaction…</pre>
+    </section>
   </main>
+
   <script type="module" src="./dist/index.js"></script>
   <script>
-    document.getElementById("toggle-dir").addEventListener("click", () => {
+    const $ = (s, root=document) => root.querySelector(s);
+    const $$ = (s, root=document) => [...root.querySelectorAll(s)];
+    const log = (message) => {
+      const box = $("#events");
+      box.textContent = new Date().toLocaleTimeString() + "  " + message + "\n" + box.textContent;
+    };
+    document.addEventListener("kashi-change", e => log("kashi-change: " + JSON.stringify(e.detail)));
+    document.addEventListener("kashi-clear", () => log("kashi-clear"));
+    $("#toggle-dir").addEventListener("click", () => {
       document.documentElement.dir = document.documentElement.dir === "rtl" ? "ltr" : "rtl";
     });
-    document.getElementById("toggle-action").addEventListener("click", () => {
-      const input = document.getElementById("sample");
-      input.actionable = !input.actionable;
+    $("#toggle-theme").addEventListener("click", () => document.body.classList.toggle("dark"));
+    $("#fill-samples").addEventListener("click", () => {
+      $$("arya-kashi-input").forEach((el, i) => {
+        if (el.type !== "file" && el.type !== "color" && el.type !== "range") {
+          try { el.value = el.type === "number" ? "42" : el.type === "date" ? "2026-12-29" : el.type === "time" ? "12:30" : "نمونه آزمایشی " + (i + 1); } catch {}
+        }
+      });
+      log("نمونه‌ها مقداردهی شدند");
     });
+    $("#clear-all").addEventListener("click", () => {
+      $$("arya-kashi-input").forEach(el => { if (el.type !== "file") el.value = ""; });
+      log("مقادیر پاک شدند");
+    });
+    $$("[data-attr]").forEach(input => input.addEventListener("change", () => {
+      const el = $("#interactive");
+      const attr = input.dataset.attr;
+      if (attr === "revealable") {
+        if (input.checked) el.setAttribute(attr, input.dataset.false || "false");
+        else el.removeAttribute(attr);
+      } else {
+        el.toggleAttribute(attr, input.checked);
+      }
+    }));
   </script>
 </body>
 </html>

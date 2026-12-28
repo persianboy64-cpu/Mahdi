@@ -2,8 +2,9 @@
  * Arya KashiInput Module — نسخهٔ پایه ۲.۴۴.۰
  * منبع مرجع: third_party/kashi/packages/elements/src/basic.ts
  * SHA منبع: 298ace91c4e542f90693e24d6e26f89a1921b736
- * فقط تغییرات مجاز آریا: جداسازی Clear در ابتدای DOM، افزودن actionable/+ و حفظ همهٔ منطق اصلی Kashi.
- * فایل‌های مرجع third_party/kashi دست‌نخورده می‌مانند.
+ * سیاست تأییدشدهٔ آریا: actionable تمام دکمه‌های جایگاه Action، از جمله Reveal داخلی، را کنترل می‌کند.
+ * دکمهٔ عمومی ثابت وجود ندارد؛ دکمهٔ داخلی Kashi اولویت دارد و Action سفارشی فقط با action-label تعریف می‌شود.
+ * سورس مرجع third_party/kashi دست‌نخورده می‌ماند؛ تغییرات بعدی این ماژول نیازمند تأیید است.
  */
 import { numAttr } from "./parts.js";
 import { bool, emit, esc, fieldHTML, HTMLBase, msg, num, setMessages, uid } from "./base.js";
@@ -16,14 +17,12 @@ const X = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-wid
 const INFER: Partial<Record<string, string>> = { email: "email", tel: "tel", url: "url" };
 const PASS = ["name", "placeholder", "autocomplete", "inputmode", "maxlength", "minlength", "pattern", "min", "max", "step", "dir", "spellcheck"];
 
-const PLUS = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>';
-
 /**
  * فیلد متنی کاشی با برچسب، راهنما و خطا؛ با clearable دکمهٔ پاک کردن، با type="password" دکمهٔ نمایش رمز،
  * با show-count شمارندهٔ نویسه («۱۲ / ۱۰۰» با maxlength) و با loading اسپینر. input واقعی داخل عنصر است و با name مستقیم در فرم ارسال می‌شود.
  */
 export class KashiInput extends HTMLBase {
-  static observedAttributes = ["label", "hint", "error", "type", "required", "disabled", "readonly", "clearable", "actionable", "revealable", "show-count", "loading", "size", "optional", "aria-label", "value", "variant", ...PASS];
+  static observedAttributes = ["label", "hint", "error", "type", "required", "disabled", "readonly", "clearable", "actionable", "action-label", "revealable", "show-count", "loading", "size", "optional", "aria-label", "value", "variant", ...PASS];
   protected multiline = false;
   protected key = uid("kashi-input");
   protected control!: HTMLInputElement | HTMLTextAreaElement;
@@ -58,6 +57,12 @@ export class KashiInput extends HTMLBase {
   /** ویژگی افزودهٔ آریا؛ منطق اصلی KashiInput در سایر بخش‌ها حفظ شده است. */
   get actionable() { return this.hasAttribute("actionable"); }
   set actionable(value: boolean) { this.toggleAttribute("actionable", Boolean(value)); }
+  /** نام دسترس‌پذیر و متن کوتاه Action سفارشی؛ دکمهٔ داخلی Kashi اولویت دارد. */
+  get actionLabel() { return this.getAttribute("action-label") ?? ""; }
+  set actionLabel(value: string) {
+    if (value) this.setAttribute("action-label", value);
+    else this.removeAttribute("action-label");
+  }
 
   focus(options?: FocusOptions) {
     this.control?.focus(options);
@@ -95,10 +100,14 @@ export class KashiInput extends HTMLBase {
         this.control.focus();
         emit(this, "kashi-clear", {});
       } else if (b.dataset.act === "reveal") {
+        if (!this.actionable || this.hasAttribute("disabled") || this.hasAttribute("readonly")) return;
         this.revealed = !this.revealed;
         (this.control as HTMLInputElement).type = this.revealed ? "text" : "password";
         this.paint();
-        b.focus();
+        this.querySelector<HTMLButtonElement>('[data-act="reveal"]')?.focus();
+      } else if (b.dataset.act === "custom") {
+        if (!this.actionable || this.hasAttribute("disabled") || this.hasAttribute("readonly")) return;
+        emit(this, "arya-action", { value: this.control.value });
       }
     });
     this.rendered = true;
@@ -118,11 +127,19 @@ export class KashiInput extends HTMLBase {
       ? `<button type="button" class="k-input__action" data-act="clear" aria-label="${esc(msg().input.clear)}">${X}</button>`
       : "";
     start.style.display = start.innerHTML ? "contents" : "none";
-    // تمام دکمه‌های غیر از Clear در جایگاه Action قرار می‌گیرند؛ منطق Reveal عین نسخهٔ اصلی است.
+    // هر کنترل فقط یک Action دارد: دکمهٔ داخلی Kashi اولویت دارد؛ در غیر این صورت Action سفارشی اختیاری است.
+    const actionable = bool(this, "actionable") && !off;
+    const customLabel = this.getAttribute("action-label")?.trim() ?? "";
+    const actionButton = !actionable
+      ? ""
+      : password
+        ? `<button type="button" class="k-input__action" data-act="reveal" aria-label="${esc(this.revealed ? msg().input.hide : msg().input.show)}" aria-pressed="${this.revealed}">${EYE(this.revealed)}</button>`
+        : customLabel
+          ? `<button type="button" class="k-input__action" data-act="custom" aria-label="${esc(customLabel)}">${esc(customLabel)}</button>`
+          : "";
     end.innerHTML = [
       bool(this, "loading") ? `<span class="k-input__addon"><span class="k-spinner k-spinner--sm" role="status" aria-label="${esc(msg().input.checking)}"></span></span>` : "",
-      password ? `<button type="button" class="k-input__action" data-act="reveal" aria-label="${esc(this.revealed ? msg().input.hide : msg().input.show)}" aria-pressed="${this.revealed}">${EYE(this.revealed)}</button>` : "",
-      bool(this, "actionable") && !off ? `<button type="button" class="k-input__action" data-act="action" aria-label="Action">${PLUS}</button>` : "",
+      actionButton,
     ].join("");
     end.style.display = end.innerHTML ? "contents" : "none";
     const field = this.querySelector<HTMLElement>(":scope > .k-field")!;

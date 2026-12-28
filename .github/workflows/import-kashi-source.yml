@@ -37,7 +37,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y git git-subtree
-          git subtree --version
+          dpkg -s git-subtree >/dev/null
 
       - name: Import GPG signing key
         uses: crazy-max/ghaction-import-gpg@v6

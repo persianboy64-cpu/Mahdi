@@ -50,12 +50,12 @@
     <section class="panel">
       <h2 class="section-title">انواع ورودی متنی و داده‌ای HTML</h2>
       <div class="grid">
-        <article class="case"><h3>متن ساده</h3><span class="tag">type="text"</span><arya-kashi-input label="نام و نام خانوادگی" placeholder="متن را وارد کنید" clearable actionable show-count maxlength="60" hint="نمونهٔ ورودی متنی"></arya-kashi-input></article>
+        <article class="case"><h3>متن ساده</h3><span class="tag">type="text"</span><arya-kashi-input label="نام و نام خانوادگی" placeholder="متن را وارد کنید" clearable actionable action-label="بررسی" show-count maxlength="60" hint="نمونهٔ ورودی متنی"></arya-kashi-input></article>
         <article class="case"><h3>جست‌وجو</h3><span class="tag">type="search"</span><arya-kashi-input type="search" label="جست‌وجو" placeholder="عبارت جست‌وجو" clearable actionable></arya-kashi-input></article>
         <article class="case"><h3>ایمیل</h3><span class="tag">type="email"</span><arya-kashi-input type="email" label="پست الکترونیکی" placeholder="name@example.com" clearable actionable required></arya-kashi-input></article>
         <article class="case"><h3>نشانی وب</h3><span class="tag">type="url"</span><arya-kashi-input type="url" label="وب‌سایت" placeholder="https://example.com" clearable actionable></arya-kashi-input></article>
         <article class="case"><h3>تلفن</h3><span class="tag">type="tel"</span><arya-kashi-input type="tel" label="شماره تلفن" placeholder="02112345678" inputmode="tel" clearable actionable></arya-kashi-input></article>
-        <article class="case"><h3>گذرواژه</h3><span class="tag">type="password"</span><arya-kashi-input type="password" label="گذرواژه" placeholder="گذرواژه" clearable actionable minlength="8" hint="دکمه چشم برای نمایش یا پنهان‌کردن"></arya-kashi-input></article>
+        <article class="case"><h3>گذرواژه</h3><span class="tag">type="password"</span><arya-kashi-input type="password" label="گذرواژه" placeholder="گذرواژه" clearable actionable minlength="8" hint="نمایش یا پنهان‌کردن رمز فقط وقتی actionable فعال است"></arya-kashi-input></article>
         <article class="case"><h3>عدد</h3><span class="tag">type="number"</span><arya-kashi-input type="number" label="تعداد" min="0" max="1000" step="1" placeholder="0" clearable actionable></arya-kashi-input></article>
         <article class="case"><h3>تاریخ</h3><span class="tag">type="date"</span><arya-kashi-input type="date" label="تاریخ" clearable actionable></arya-kashi-input></article>
         <article class="case"><h3>ماه</h3><span class="tag">type="month"</span><arya-kashi-input type="month" label="ماه" clearable actionable></arya-kashi-input></article>
@@ -83,8 +83,8 @@
         <article class="case"><h3>شمارنده نویسه</h3><span class="tag">show-count + maxlength</span><arya-kashi-input label="توضیحات کوتاه" show-count maxlength="120" placeholder="حداکثر ۱۲۰ نویسه" clearable actionable></arya-kashi-input></article>
         <article class="case"><h3>نمایش بارگذاری</h3><span class="tag">loading</span><arya-kashi-input label="در حال بررسی" value="مقدار در حال بررسی" loading clearable></arya-kashi-input></article>
         <article class="case"><h3>فیلد اختیاری</h3><span class="tag">optional</span><arya-kashi-input label="شماره داخلی" optional="اختیاری" placeholder="در صورت وجود"></arya-kashi-input></article>
-        <article class="case"><h3>بدون دکمه Action</h3><span class="tag">actionable=false</span><arya-kashi-input label="فقط Clear" value="برای آزمایش" clearable></arya-kashi-input></article>
-        <article class="case"><h3>بدون دکمه Clear</h3><span class="tag">clearable=false</span><arya-kashi-input label="فقط Action" value="برای آزمایش" actionable></arya-kashi-input></article>
+        <article class="case"><h3>Action غیرفعال</h3><span class="tag">actionable=false</span><arya-kashi-input label="فقط Clear" value="برای آزمایش" clearable></arya-kashi-input></article>
+        <article class="case"><h3>Action بدون تعریف اختصاصی</h3><span class="tag">actionable + no action-label</span><arya-kashi-input label="فقط Action" value="برای آزمایش" actionable></arya-kashi-input></article>
       </div>
     </section>
 
@@ -92,10 +92,10 @@
       <h2 class="section-title">آزمایش تعاملی ویژگی‌ها</h2>
       <div class="grid">
         <article class="case wide">
-          <arya-kashi-input id="interactive" label="فیلد تعاملی" placeholder="مقداری وارد کنید" clearable actionable show-count maxlength="100" hint="تنظیمات پایین روی همین کنترل اعمال می‌شوند."></arya-kashi-input>
+          <arya-kashi-input id="interactive" label="فیلد تعاملی" placeholder="مقداری وارد کنید" clearable actionable action-label="اجرا" show-count maxlength="100" hint="تنظیمات پایین روی همین کنترل اعمال می‌شوند."></arya-kashi-input>
           <div class="options">
             <label><input type="checkbox" data-attr="clearable" checked> Clear</label>
-            <label><input type="checkbox" data-attr="actionable" checked> Action (+)</label>
+            <label><input type="checkbox" data-attr="actionable" checked> فعال‌سازی Action</label>
             <label><input type="checkbox" data-attr="required"> Required</label>
             <label><input type="checkbox" data-attr="disabled"> Disabled</label>
             <label><input type="checkbox" data-attr="readonly"> Readonly</label>
@@ -109,7 +109,7 @@
 
     <section class="panel">
       <h2 class="section-title">گزارش رویدادها</h2>
-      <p class="help">رویدادهای اختصاصی Kashi یعنی kashi-change و kashi-clear در این قسمت ثبت می‌شوند.</p>
+      <p class="help">رویدادهای kashi-change، kashi-clear و Action سفارشی arya-action در این قسمت ثبت می‌شوند.</p>
       <pre class="events" id="events">Waiting for interaction…</pre>
     </section>
   </main>
@@ -124,6 +124,7 @@
     };
     document.addEventListener("kashi-change", e => log("kashi-change: " + JSON.stringify(e.detail)));
     document.addEventListener("kashi-clear", () => log("kashi-clear"));
+    document.addEventListener("arya-action", e => log("arya-action: " + JSON.stringify(e.detail)));
     $("#toggle-dir").addEventListener("click", () => {
       document.documentElement.dir = document.documentElement.dir === "rtl" ? "ltr" : "rtl";
     });

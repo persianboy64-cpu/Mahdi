@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>آزمایش مستقل تکست‌باکس کاشی</title>
+
+  <!--
+    وضعیت: نمونهٔ آزمایشی مستقل — نسخهٔ اولیه
+    محدوده: فقط کنترل KashiInput؛ بدون کنترل یا ماژول دیگری.
+    منبع اصلی Kashi در third_party/kashi دست‌نخورده باقی می‌ماند.
+    این فایل صرفاً برای مشاهده و ارزیابی است؛ شخصی‌سازی آریا در این مرحله انجام نشده.
+    وابستگی‌های رسمی CSS و Web Components از CDN نسخهٔ 2.44.0 بارگیری می‌شوند.
+    هر تغییر بعدی در این فایل یا افزودن قابلیت، نیازمند تأیید جداگانه است.
+  -->
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@kashi-ui/css@2.44.0/dist/kashi.css">
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@kashi-ui/elements@2.44.0/dist/cdn/kashi-elements.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 32px;
+      box-sizing: border-box;
+      background: #f7f7f7;
+      color: #242424;
+      font-family: Vazirmatn, sans-serif;
+    }
+
+    .preview {
+      width: min(100%, 520px);
+      margin: 48px auto;
+    }
+  </style>
+</head>
+<body>
+  <main class="preview">
+    <kashi-input
+      label="تکست‌باکس کاشی"
+      placeholder="متن را وارد کنید"
+      clearable
+      name="kashi-textbox-demo">
+    </kashi-input>
+  </main>
+</body>
+</html>

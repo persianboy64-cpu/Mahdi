@@ -1,0 +1,32 @@
+{
+  "name": "@kashi-ui/docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/releases.mjs && astro dev --port 4400",
+    "build": "node scripts/releases.mjs && node ../../scripts/sizes.mjs --write && npm run package -w kashi-vscode && node ../../apps/wordpress/scripts/zip.mjs --out public/downloads/kashi-wordpress.zip && astro build",
+    "en:missing": "node i18n/generate.mjs",
+    "preview": "astro preview --port 4400",
+    "docs:build": "npm run build --prefix ../.. && node scripts/releases.mjs && astro build"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^8.1.1",
+    "@astrojs/react": "^7.1.1",
+    "@kashi-ui/bank-logos": "*",
+    "@kashi-ui/css": "*",
+    "@kashi-ui/elements": "*",
+    "@kashi-ui/font": "*",
+    "@kashi-ui/icons": "*",
+    "@kashi-ui/miniapp": "*",
+    "@kashi-ui/persian": "*",
+    "@kashi-ui/react": "*",
+    "@kashi-ui/tokens": "*",
+    "astro": "^7.4.2",
+    "cookie": "^2.0.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  }
+}

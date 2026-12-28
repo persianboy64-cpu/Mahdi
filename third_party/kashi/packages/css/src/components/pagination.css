@@ -1,0 +1,44 @@
+/* صفحه‌بندی
+ * متغیرها: --k-pagination-size  --k-pagination-radius */
+.k-pagination { display: flex; align-items: center; justify-content: space-between; gap: var(--k-space-3); flex-wrap: wrap; }
+.k-pagination__pages { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.k-pagination__page {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: var(--k-pagination-size, var(--k-pagination-size-default));
+  block-size: var(--k-pagination-size, var(--k-pagination-size-default));
+  padding-inline: var(--k-space-2);
+  border: 0;
+  border-radius: var(--k-pagination-radius, var(--k-radius-md));
+  background: transparent;
+  color: var(--k-text-tertiary);
+  font: inherit;
+  font-size: var(--k-text-sm);
+  font-weight: var(--k-weight-medium);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--k-duration-fast), color var(--k-duration-fast);
+}
+.k-pagination__page:hover { background: var(--k-bg-hover); color: var(--k-text-primary); }
+.k-pagination__page:focus-visible { outline: 2px solid transparent; box-shadow: var(--k-ring-brand); }
+.k-pagination__page[aria-current="page"] { background: var(--k-bg-active); color: var(--k-text-primary); font-weight: var(--k-weight-semibold); }
+.k-pagination__ellipsis { min-inline-size: 2.5rem; text-align: center; color: var(--k-text-quaternary); }
+.k-pagination__summary { color: var(--k-text-tertiary); font-size: var(--k-text-sm); }
+@media (max-width: 36rem) { .k-pagination__pages li:not(:has([aria-current])):not(:first-child):not(:last-child) { display: none; } }
+/* ابزارهای کمکی: تعداد در هر صفحه و پرش به صفحه */
+.k-pagination__tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-space-4); inline-size: 100%; justify-content: flex-end; padding-block-start: var(--k-space-3); border-block-start: 1px solid var(--k-border-secondary); color: var(--k-text-tertiary); font-size: var(--k-text-sm); }
+.k-pagination__tool { display: inline-flex; align-items: center; gap: var(--k-space-2); margin: 0; }
+.k-pagination__tool .k-select { inline-size: 5rem; }
+.k-pagination__jump { inline-size: 4.5rem; }
+.k-pagination__jump .k-input__control { text-align: center; }
+/* حالت رنگ اجباری (High Contrast ویندوز): زمینه و سایه حذف می‌شوند؛ حالت با رنگ‌های سیستمی نشان داده می‌شود */
+@media (forced-colors: active) {
+  .k-pagination__page[aria-current="page"] { outline: 2px solid CanvasText; outline-offset: -2px; }
+  .k-pagination__page:focus-visible { outline-color: Highlight; }
+}
+
+/* ساده: قبلی، «۳ از ۱۲»، بعدی */
+.k-pagination--simple { justify-content: center; }
+.k-pagination__of { min-inline-size: 5rem; color: var(--k-text-secondary); font-size: var(--k-text-sm); font-weight: var(--k-weight-medium); text-align: center; }
+.k-pagination__of:focus { outline: none; }
+.k-pagination__of:focus-visible { outline: 2px solid transparent; border-radius: var(--k-radius-sm); box-shadow: var(--k-ring-brand); }

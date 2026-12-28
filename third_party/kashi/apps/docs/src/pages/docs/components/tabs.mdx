@@ -1,0 +1,123 @@
+---
+layout: ../../../layouts/Docs.astro
+title: تب‌ها
+description: نمایش بخش‌های مرتبط یک محتوا در یک فضا، با سه سبک و پیمایش کامل کیبورد.
+---
+import Demo from "../../../components/Demo.astro";
+import Props from "../../../components/Props.astro";
+import { TabsVariants } from "../../../components/demos-variants";
+import { TabsDemo, TabsVerticalDemo } from "../../../components/demos";
+import { TabsOverflowDemo } from "../../../components/demos-mobile";
+
+```tsx
+import { Tabs, TabList, Tab, TabPanel } from "@kashi-ui/react";
+```
+
+## خطی
+
+<Demo html={false} code={`<Tabs defaultValue="account">
+  <TabList aria-label="تنظیمات">
+    <Tab value="account">حساب کاربری</Tab>
+    <Tab value="security">امنیت</Tab>
+    <Tab value="billing">پرداخت <Badge tone="brand" size="sm">۲</Badge></Tab>
+    <Tab value="api" disabled>API</Tab>
+  </TabList>
+  <TabPanel value="account">…</TabPanel>
+  <TabPanel value="security">…</TabPanel>
+  <TabPanel value="billing">…</TabPanel>
+</Tabs>`}>
+  <TabsDemo client:load />
+</Demo>
+
+## قرصی
+
+<Demo html={false} code={`<Tabs defaultValue="account" variant="pill">…</Tabs>`}>
+  <TabsDemo client:load variant="pill" />
+</Demo>
+
+## چندبخشی
+
+<Demo html={false} code={`<Tabs defaultValue="account" variant="segmented">…</Tabs>`}>
+  <TabsDemo client:load variant="segmented" />
+</Demo>
+
+## زبانه‌های زیاد در صفحهٔ باریک
+
+زبانه‌ها هیچ‌وقت ظرفشان را پهن‌تر نمی‌کنند: اگر در عرض جا نشوند، فهرست زبانه‌ها داخل کادر خودش افقی اسکرول می‌خورد و صفحه در موبایل اسکرول افقی نمی‌گیرد. محتوای پهن پنل (کد، جدول) هم باید اسکرول خودش را داشته باشد، مثل `overflow-x: auto`.
+
+### زبانه‌های بیشتر در منو
+
+با `overflow="menu"` زبانه‌هایی که جا نمی‌شوند به‌جای اسکرول، در منوی «بیشتر» می‌آیند و زبانهٔ فعال همیشه دیده می‌شود. گوشهٔ قاب زیر را بکشید تا باریک و پهن شود.
+
+<Demo html={false} code={`<TabList aria-label="وضعیت سفارش‌ها" overflow="menu">
+  <Tab value="all">همهٔ سفارش‌ها</Tab>
+  <Tab value="new">تازه</Tab>
+  …
+</TabList>`}>
+  <TabsOverflowDemo client:load />
+</Demo>
+
+## کیبورد
+
+| کلید | عمل |
+|---|---|
+| <kbd>Tab</kbd> | ورود به زبانهٔ فعال، سپس رفتن به محتوای پنل |
+| <kbd>←</kbd> / <kbd>→</kbd> | زبانهٔ بعد / قبل (در راست‌به‌چپ) و فعال‌سازی آن |
+| <kbd>Home</kbd> / <kbd>End</kbd> | اولین / آخرین زبانه |
+
+## عمودی
+
+برای صفحه‌های تنظیمات؛ کلیدهای ↑ و ↓ بین زبانه‌ها جابه‌جا می‌کنند. در صفحه‌های باریک خودکار افقی می‌شود.
+
+<Demo html={false} code={`<Tabs defaultValue="profile" orientation="vertical">
+  <TabList aria-label="تنظیمات حساب">…</TabList>
+  …
+</Tabs>`}>
+  <TabsVerticalDemo client:load />
+</Demo>
+
+<Props caption="ویژگی‌های جدید" rows={[
+  ["orientation", '"horizontal" | "vertical"', '"horizontal"', "جهت؛ aria-orientation و کلیدهای پیمایش هم تغییر می‌کنند"],
+  ["size", '"sm" | "md"', '"md"', "اندازه"],
+]} />
+
+متغیرهای CSS: `--k-tab-height`، `--k-tab-radius`، `--k-tabs-gap`، `--k-tabs-indicator`، `--k-tabs-list-width`.
+
+## ویژگی‌ها
+
+<Props rows={[
+  ["value / defaultValue", "string", "", "زبانهٔ فعال (Tabs)"],
+  ["onChange", "(value: string) => void", "", "با تغییر زبانه"],
+  ["variant", '"line" | "pill" | "segmented"', '"line"', "سبک"],
+  ["block", "boolean", "false", "زبانه‌ها تمام عرض را پر کنند"],
+  ["aria-label", "string", "", "نام فهرست زبانه‌ها (TabList) — الزامی"],
+  ["value", "string", "", "شناسهٔ زبانه و پنل متناظر (Tab و TabPanel)"],
+]} />
+
+نشانگر زبانهٔ فعال (خط زیر زبانه، یا پس‌زمینه در گونه‌های قرصی و چندبخشی) با تغییر زبانه به‌نرمی جابه‌جا می‌شود؛ با تنظیم «کاهش حرکت» در سیستم، بدون انیمیشن.
+
+## حالت‌های بیشتر
+
+`variant="enclosed"` زبانه را به پنل زیرش می‌چسباند. `count` شمار کنار عنوان است و با `onClose` زبانه بسته می‌شود: ضربدر با ماوس، کلید Delete با صفحه‌کلید.
+
+<Demo align="stretch" html={false} code={`<Tabs value={file} onChange={setFile} variant="enclosed">
+  <TabList aria-label="فایل‌های باز">
+    <Tab value="a" count={3} onClose={() => close("a")}>نامهٔ همکاری</Tab>
+  </TabList>
+  <TabPanel value="a">…</TabPanel>
+</Tabs>`}>
+  <TabsVariants client:load />
+</Demo>
+
+<Props caption="ویژگی‌های این حالت‌ها" rows={[
+  ["Tabs variant", '"line" | "pill" | "segmented" | "enclosed"', '"line"', "ظاهر"],
+  ["Tab icon", "ReactNode", "", "آیکون پیش از عنوان"],
+  ["Tab count", "number", "", "شمار کنار عنوان"],
+  ["Tab onClose", "() => void", "", "زبانهٔ بستنی"],
+]} />
+
+## دسترس‌پذیری
+
+- الگوی Tabs در WAI-ARIA: `tablist`، `tab` و `tabpanel` با اتصال `aria-controls` و `aria-labelledby`.
+- فقط زبانهٔ فعال در ترتیب Tab است؛ زبانه‌های غیرفعال (`disabled`) در پیمایش رد می‌شوند.
+- برای ناوبری بین صفحه‌ها از زبانه استفاده نکنید؛ لینک‌ها مناسب‌ترند.

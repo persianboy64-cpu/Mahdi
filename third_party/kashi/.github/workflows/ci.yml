@@ -1,0 +1,385 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "release/v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, contrast check and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # آسیب‌پذیری شدید در وابستگی‌هایی که به کاربر می‌رسند جلوی ادغام را می‌گیرد
+      - run: npm audit --omit=dev --audit-level=high
+      # بیلد توکن‌ها شامل بررسی کنتراست WCAG است و در صورت رد شدن شکست می‌خورد
+      - run: npm run build
+      - run: node --test scripts/status/model.test.mjs scripts/api-surface.test.mjs scripts/auto-release.test.mjs
+      # API عمومی (export ها، propها، کلاس‌های k-*، متغیرهای --k-*، تگ‌ها و ویژگی‌های وب کامپوننت، توکن‌ها) با آخرین
+      # نسخهٔ منتشرشده روی npm مقایسه می‌شود: حذف یا تغییر نام بدون changeset از نوع major و منسوخ‌کردن قبلی شکست می‌خورد
+      - name: Public API (no unannounced breaking change)
+        run: node scripts/api-surface.mjs
+      # dist-tag و قانون‌های شاخه: روی release/vN فقط وصله، با baseBranch درست
+      - name: Release channel
+        run: node scripts/release-channel.mjs
+      # اسکریپت Release گیت‌هاب فقط بعد از ادغام در main اجرا می‌شود؛ اجرای آزمایشی‌اش اینجا
+      # خطاهایی مثل پکیج تازه‌ای که package.json ندارد را پیش از ادغام نشان می‌دهد
+      - name: GitHub release notes (dry run)
+        run: node scripts/github-release.mjs --dry-run > /dev/null
+      - run: npm test
+      # پوشش تست واحد هر پکیج نباید از حداقلش (scripts/coverage-floors.json) پایین‌تر بیاید
+      - name: Unit test coverage
+        run: npm run test:coverage
+      # نگارش فارسی و RTL خود کاشی با @kashi-ui/eslint-plugin و @kashi-ui/stylelint-plugin (همان قانون‌هایی که به کاربران پیشنهاد می‌دهیم)
+      - name: Lint (Persian & RTL)
+        run: npm run lint
+      # جدول‌های داده و پیام‌های پورت‌های سرور (ports/) از vectors.json ساخته می‌شوند و باید به‌روز باشند
+      - name: Server ports data is up to date
+        run: node ports/build-data.mjs --check
+      # پلاگین فیگما در شبیه‌ساز اجرا می‌شود؛ plugin/ باید با src/ و توکن‌ها هم‌خوان باشد
+      - name: Figma plugin
+        run: |
+          npm run figma:test
+          git diff --exit-code apps/figma-plugin/plugin apps/docs/public/downloads || (echo "Figma plugin output is stale: run npm run figma:build" && exit 1)
+      # متن‌های فارسی تازه‌ای که در صفحه‌های انگلیسی هنوز ترجمه ندارند؛ فقط هشدار، چون build ترجمهٔ قبلی را نگه می‌دارد
+      - name: English pages (texts without a translation)
+        run: npm run en:missing -w @kashi-ui/docs -- --ci
+      - name: Build docs site
+        run: npm run build -w @kashi-ui/docs
+      # چیدمان ۲۰ صفحهٔ انگلیسی با فارسی یکی است، و پیوندها و لنگرهایش درست‌اند
+      - name: English pages match the Persian ones
+        run: node apps/docs/i18n/check.mjs
+      # سقف فایل‌های پلن رایگان Cloudflare
+      - name: Free-plan file budget
+        run: node scripts/site-budget.mjs
+      # ریلیز: commit نسخه با git push (نه API) و هیچ فایل بالای ۵۰ مگابایت؛ ببینید scripts/check-release-safety.mjs
+      - name: Release safety
+        run: node scripts/check-release-safety.mjs
+      # SBOM هر پکیج (CycloneDX 1.6 و SPDX 2.3) با schema رسمی سنجیده و با node_modules واقعی مقایسه می‌شود تا
+      # وابستگی‌ای جا نیفتد؛ همان چیزی که npm run release پیش از انتشار داخل پکیج‌ها می‌گذارد
+      - name: SBOM (CycloneDX + SPDX)
+        run: |
+          node --test scripts/sbom.test.mjs
+          node scripts/sbom.mjs generate
+          (cd packages/react && npm pack --dry-run --json | node -e 'const f=JSON.parse(require("fs").readFileSync(0,"utf8"))[0].files.map((x)=>x.path);for(const n of ["sbom.cdx.json","sbom.spdx.json"])if(!f.includes(n)){console.error(n+" is not in the npm package");process.exit(1)}')
+      - name: Check package contents
+        run: |
+          npm run check:icon-package
+          for p in tokens persian schemas bank-logos css react elements vue svelte eslint-plugin stylelint-plugin; do
+            (cd packages/$p && npm pack --dry-run --json > /dev/null)
+          done
+
+  wordpress:
+    name: WordPress plugin (WPCS, PHPUnit, e2e, zip)
+    # افزونهٔ وردپرس از @kashi-ui/elements/manifest.json ساخته می‌شود؛ test/sync.test.mjs شکست می‌خورد اگر
+    # عنصری در manifest باشد و در افزونه (بلوک، شورت‌کد، ویجت المنتور) نباشد. e2e در WordPress Playground (بدون Docker).
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.1"
+          tools: composer:v2
+          coverage: none
+      - run: npm ci
+      - run: npm run build
+      - name: Plugin matches the manifest
+        run: node --test apps/wordpress/test/*.test.mjs
+      - name: Composer (PHPUnit, WPCS)
+        working-directory: apps/wordpress
+        run: composer install --no-interaction --no-progress --prefer-dist
+      - name: WordPress Coding Standards
+        working-directory: apps/wordpress
+        run: vendor/bin/phpcs
+      - name: PHPUnit
+        working-directory: apps/wordpress
+        run: vendor/bin/phpunit
+      - name: Plugin zip
+        run: npm run wordpress:zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kashi-wordpress-plugin
+          path: apps/wordpress/dist/kashi.zip
+          retention-days: 30
+      - run: npx playwright install --with-deps chromium
+      # Playground جدا اجرا می‌شود تا لاگش در صورت خطا در annotation بیاید (لاگ job بدون ورود دیده نمی‌شود)
+      - name: Start WordPress Playground (Elementor, CF7, WooCommerce, demo pages)
+        working-directory: apps/wordpress
+        run: |
+          (npm run playground > playground.log 2>&1 &)
+          for i in $(seq 1 120); do
+            grep -q "Ready!" playground.log && break
+            sleep 5
+          done
+          # Playground اول کوکی می‌گذارد و به همان نشانی 302 می‌دهد؛ curl باید کوکی نگه دارد
+          C="curl -s -L -c jar.txt -b jar.txt"
+          for u in / /plain/ /kashi-blocks/ /kashi-elementor/ /kashi-cf7/; do
+            echo "$u -> $($C -o /dev/null -w '%{http_code}' "http://127.0.0.1:9400$u")" >> diag.log
+          done
+          # برای عیب‌یابی: بلوک‌ها همان‌طور که در پایگاه داده ذخیره شده‌اند و تگ‌هایی که وردپرس از آن‌ها ساخته
+          cat playground/blocks-saved.txt >> diag.log 2>/dev/null || echo "no blocks-saved.txt" >> diag.log
+          $C http://127.0.0.1:9400/kashi-blocks/ | grep -o '<kashi-[a-z-]*[^>]*>' >> diag.log || true
+          code=$($C -o /dev/null -w '%{http_code}' http://127.0.0.1:9400/plain/ || true)
+          [ "$code" = "200" ] || { echo "/plain/ answered $code"; exit 1; }
+      - name: e2e in WordPress Playground (blocks, shortcodes, Elementor, Contact Form 7)
+        working-directory: apps/wordpress
+        run: |
+          cat diag.log
+          npm run test:e2e 2>&1 | tee e2e.log; exit ${PIPESTATUS[0]}
+      - name: Show Playground and e2e logs
+        if: failure()
+        working-directory: apps/wordpress
+        run: |
+          for f in diag.log playground.log e2e.log; do
+            [ -f "$f" ] || continue
+            body=$(tail -c 3500 "$f" | sed -e 's/%/%25/g' -e 's/\r//g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=$f::$body"
+          done
+      - name: Upload e2e report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wordpress-e2e-report
+          path: apps/wordpress/playwright-report
+          retention-days: 7
+
+  flutter:
+    name: Flutter package (kashi)
+    # توکن‌های Dart از همان tokens.js ساخته می‌شوند و باید با آن هم‌خوان باشند
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/flutter
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Generated tokens are up to date
+        run: |
+          node tool/generate_provinces.mjs --check
+          node tool/generate_card_art.mjs --check
+          node tool/generate_tokens.mjs
+          git diff --exit-code lib/src/tokens.g.dart || (echo "tokens.g.dart is stale: run node tool/generate_tokens.mjs in packages/flutter" && exit 1)
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - run: dart pub publish --dry-run
+
+  # پورت‌های سرور (ports/php، ports/python، ports/go) با packages/persian/test/vectors.json تست می‌شوند؛
+  # آن فایل را خود کد TypeScript می‌سازد و تست packages/persian هم‌خوانی‌اش را چک می‌کند.
+  port-php:
+    name: Server port PHP ${{ matrix.php }} (PHPUnit, Laravel)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # خود کتابخانه PHP 8.1 می‌خواهد و بدون لاراول تست می‌شود. Laravel 10 و 11 به‌خاطر
+        # هشدارهای امنیتی Packagist دیگر با composer نصب نمی‌شوند، پس قانون‌ها روی 12 و آخرین نسخه تست می‌شوند.
+        include:
+          - php: "8.1"
+            testbench: none
+          - php: "8.2"
+            testbench: "^10.0"
+          - php: "8.4"
+            testbench: ""
+    defaults:
+      run:
+        working-directory: ports/php
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v2
+          coverage: none
+      - name: Without Laravel
+        if: matrix.testbench == 'none'
+        run: composer remove --dev --no-update orchestra/testbench
+      - name: Pin Laravel version
+        if: matrix.testbench != '' && matrix.testbench != 'none'
+        run: composer require --dev --no-update "orchestra/testbench:${{ matrix.testbench }}"
+      - run: composer update --no-interaction --no-progress --prefer-dist
+      - name: PHPUnit
+        run: vendor/bin/phpunit ${{ matrix.testbench == 'none' && '--testsuite core' || '' }}
+
+  port-python:
+    name: Server port Python ${{ matrix.python }} (pytest, Django)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python: "3.10"
+            django: "Django>=4.2,<5"
+          - python: "3.14"
+            django: "Django>=5"
+    defaults:
+      run:
+        working-directory: ports/python
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e ".[test]" "${{ matrix.django }}"
+      - name: Compiled translations are up to date
+        run: python scripts/compile_messages.py --check
+      - run: pytest
+
+  port-go:
+    name: Server port Go (go test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ports/go
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: ports/go/go.mod
+          cache: false
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - run: go vet ./...
+      - run: go test ./...
+
+  browser:
+    name: Accessibility (axe) and keyboard tests
+    # سایت مستندات ساخته می‌شود و axe روی همهٔ نمونه‌ها (روشن، تیره، کنتراست بالا) و تست‌های صفحه‌کلید در Chromium اجرا می‌شوند
+    runs-on: ubuntu-latest
+    outputs:
+      stale: ${{ steps.stale.outputs.stale }}
+      automerge: ${{ steps.stale.outputs.automerge }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run build -w @kashi-ui/docs
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:a11y
+      - run: npm run test:interaction
+      # همهٔ صفحه‌های فارسی و انگلیسی در چهار عرض: بیرون‌زدگی، خطای JavaScript، فایل گم‌شده و متن خراب
+      - run: npm run test:layout
+      # تست تصویری با عکس‌های مرجع لینوکس (tests/visual/__screenshots__/linux). روی PRهای خود مخزن، تفاوت عکس
+      # این چک را فقط تا رسیدن عکس‌های تازه قرمز نگه می‌دارد: job بعدی (screenshots) عکس‌های تازه را می‌سازد، می‌آزماید، روی شاخه commit می‌کند و فهرست عکس‌های
+      # عوض‌شده را روی PR می‌نویسد؛ CI روی همان کامیت دوباره و این بار سخت‌گیرانه اجرا می‌شود. روی main، release و fork،
+      # و درست پس از کامیت عکس‌ها، تفاوت همچنان شکست است. بدون عکس مرجع هم شکست می‌خورد تا تست بی‌صدا خاموش نماند.
+      - name: Can the screenshots be refreshed here?
+        id: refresh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SAME_REPO: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'changeset-release/') }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          allowed=false
+          if [ "$SAME_REPO" = true ]; then
+            subject=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA" --jq '.commit.message | split("\n")[0]')
+            # عکس‌ها همین حالا تازه شده‌اند؛ تفاوت دوباره یعنی عکس ناپایدار است، نه کهنه
+            [ "$subject" = "test(visual): Linux baselines" ] || allowed=true
+          fi
+          echo "allowed=$allowed" >> "$GITHUB_OUTPUT"
+      - name: Visual tests
+        id: visual
+        continue-on-error: ${{ steps.refresh.outputs.allowed == 'true' }}
+        run: |
+          if [ ! -d tests/visual/__screenshots__/linux ]; then
+            echo "::error::عکس مرجع لینوکس نیست. برچسب «update-screenshots» را روی PR بگذارید (یا «Visual baselines» را روی همین شاخه اجرا کنید)."
+            exit 1
+          fi
+          npm run test:visual
+      - name: How to update screenshots
+        if: failure() && steps.visual.outcome == 'failure'
+        run: echo "::error::تست تصویری با عکس مرجع یکی نیست. اگر تغییر ظاهری عمدی است، برچسب «update-screenshots» را روی PR بگذارید تا عکس‌ها از روی کد ادغام‌شده با main دوباره ساخته شوند. اگر عمدی نیست، گزارش playwright-report را ببینید."
+      - name: Screenshots will be refreshed
+        id: stale
+        if: steps.visual.outcome == 'failure' && steps.refresh.outputs.allowed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        # این چک برای ادغام الزامی است: با سبز شدنش، ادغام خودکار PR را همان لحظه می‌بندد و شاخه پاک می‌شود، پیش از آنکه
+        # عکس‌ها ساخته شوند (#120: سه ثانیه بعد ادغام شد و main بی‌عکس ماند). پس ادغام خودکار تا رسیدن عکس‌ها خاموش می‌شود و
+        # job بعدی دوباره روشنش می‌کند. اگر نشد خاموشش کرد، این چک قرمز می‌ماند؛ عکس‌ها در هر حال ساخته می‌شوند.
+        run: |
+          echo "stale=true" >> "$GITHUB_OUTPUT"
+          if [ "$(gh pr view "$PR" --json autoMergeRequest --jq '.autoMergeRequest != null')" != false ]; then
+            echo "automerge=true" >> "$GITHUB_OUTPUT"
+            gh pr merge "$PR" --disable-auto
+            [ "$(gh pr view "$PR" --json autoMergeRequest --jq '.autoMergeRequest != null')" = false ] || { echo "::error::ادغام خودکار خاموش نشد؛ این چک تا رسیدن عکس‌های مرجع قرمز می‌ماند."; exit 1; }
+          fi
+          echo "::notice::ظاهر بعضی نمونه‌ها عوض شده؛ job «Refresh screenshots» عکس‌های مرجع را تازه می‌کند. گزارش تفاوت‌ها در playwright-report است."
+      - name: Upload report
+        if: failure() || steps.visual.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: tests/visual/report
+          retention-days: 7
+      # تا عکس‌های تازه روی شاخه نرسیده‌اند این چک الزامی قرمز می‌ماند. پیش‌تر سبز می‌شد و PR دستی ادغام می‌شد؛ عکس‌ها نیم ساعت
+      # بعد به شاخهٔ ادغام‌شده می‌رسیدند و main و PR انتشار قرمز می‌ماندند (#141). job بعدی با شکست این job هم اجرا می‌شود و
+      # کامیت عکس‌ها CI را از نو راه می‌اندازد.
+      - name: Wait for the new screenshots before merging
+        if: steps.stale.outputs.stale == 'true'
+        run: |
+          echo "::error::ظاهر بعضی نمونه‌ها عوض شده. هنوز ادغام نکنید و کاری هم لازم نیست: «Refresh screenshots» حدود ۴۵ دقیقه بعد عکس‌های تازه را روی همین شاخه می‌گذارد و CI دوباره اجرا می‌شود."
+          exit 1
+
+  screenshots:
+    name: Refresh screenshots
+    needs: browser
+    if: ${{ !cancelled() && needs.browser.outputs.stale == 'true' }}
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: ./.github/workflows/visual-baselines.yml
+    with:
+      auto: true
+      automerge: ${{ needs.browser.outputs.automerge == 'true' }}
+    secrets: inherit
+
+  consumer:
+    name: Install in a Next.js app (npm + shadcn)
+    # کاشیِ همین کامیت را مثل یک کاربر در پروژهٔ Next.js نصب و بیلد می‌کند: scripts/consumer-test.mjs
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:consumer

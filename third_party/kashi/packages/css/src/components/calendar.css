@@ -1,0 +1,205 @@
+/* تقویم شمسی و انتخاب تاریخ
+ * ساختار را کامپوننت React می‌سازد (Calendar و DatePicker)؛ این استایل برای هر پیاده‌سازی دیگری هم قابل‌استفاده است.
+ *
+ * متغیرها: --k-calendar-day-size  --k-calendar-radius  --k-calendar-bg  --k-datepicker-width
+ */
+.k-calendar {
+  /* در گوشی ۳۲۰ پیکسلی هفت روز ۴۲ پیکسلی جا نمی‌شد و تقویم از کادر بیرون می‌زد */
+  --_day: min(var(--k-calendar-day-size, var(--k-control-calendar-day)), calc((100vw - 4.25rem) / 7));
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--k-space-2);
+  inline-size: max-content;
+  max-inline-size: 100%;
+  color: var(--k-text-primary);
+  font-size: var(--k-text-sm);
+}
+
+.k-calendar__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--k-space-2);
+}
+
+.k-calendar__selects { display: flex; gap: var(--k-space-1); min-inline-size: 0; }
+
+.k-calendar__select {
+  appearance: none;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+  min-block-size: 2.25rem;
+  padding-block: 0;
+  padding-inline: var(--k-space-3) var(--k-space-6);
+  border: 1px solid transparent;
+  border-radius: var(--k-radius-md);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23687491' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E") no-repeat,
+    transparent;
+  background-position: left var(--k-space-1_5) center;
+  background-size: 1rem;
+  color: var(--k-text-primary);
+  font: inherit;
+  font-weight: var(--k-weight-semibold);
+  cursor: pointer;
+}
+.k-calendar__select:dir(ltr) { background-position: right var(--k-space-1_5) center; }
+.k-calendar__select:hover { background-color: var(--k-bg-hover); }
+.k-calendar__select:focus-visible { outline: 2px solid transparent; border-color: var(--k-border-brand); box-shadow: var(--k-ring-brand); }
+.k-calendar__select option { background: var(--k-bg-elevated); color: var(--k-text-primary); }
+
+/* در ستون باریک‌تر از هفت روز، ستون‌ها هم‌اندازه جمع می‌شوند و روزها دایره می‌مانند */
+.k-calendar__grid { table-layout: fixed; inline-size: calc((var(--_day) + 2px) * 7); max-inline-size: 100%; border-collapse: collapse; margin-inline: auto; }
+.k-calendar__grid th {
+  block-size: 2rem;
+  padding: 0;
+  color: var(--k-text-tertiary);
+  font-size: var(--k-text-xs);
+  font-weight: var(--k-weight-medium);
+  text-align: center;
+}
+.k-calendar__grid td { padding: 1px; text-align: center; }
+
+.k-calendar__day {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--_day);
+  max-inline-size: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: var(--k-calendar-radius, var(--k-radius-full));
+  background: transparent;
+  color: var(--k-text-secondary);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--k-duration-fast) var(--k-ease-standard);
+}
+.k-calendar__day:hover { background: var(--k-bg-hover); color: var(--k-text-primary); }
+.k-calendar__day:focus-visible { outline: 2px solid transparent; box-shadow: var(--k-ring-brand); }
+
+/* امروز: نقطهٔ زیر عدد */
+.k-calendar__day[aria-current="date"] { color: var(--k-text-brand); font-weight: var(--k-weight-bold); }
+.k-calendar__day[aria-current="date"]::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 0.3rem;
+  inline-size: 0.25rem;
+  block-size: 0.25rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+[aria-selected="true"] > .k-calendar__day {
+  background: var(--k-bg-brand);
+  color: var(--k-text-on-brand);
+  font-weight: var(--k-weight-semibold);
+  box-shadow: var(--k-shadow-xs), var(--k-shadow-skeuomorphic);
+}
+[aria-selected="true"] > .k-calendar__day:focus-visible { box-shadow: var(--k-ring-brand); }
+
+/* بازهٔ تاریخ */
+.k-calendar__grid td[data-in-range] { background: var(--k-bg-brand-subtle); }
+.k-calendar__grid td[data-range-start] { border-start-start-radius: var(--k-radius-full); border-end-start-radius: var(--k-radius-full); }
+.k-calendar__grid td[data-range-end] { border-start-end-radius: var(--k-radius-full); border-end-end-radius: var(--k-radius-full); }
+.k-calendar__grid td[data-in-range] > .k-calendar__day { color: var(--k-text-primary); }
+.k-calendar__grid td:is([data-range-start], [data-range-end]) > .k-calendar__day { background: var(--k-bg-brand); color: var(--k-text-on-brand); font-weight: var(--k-weight-semibold); }
+.k-calendar__grid td[data-preview] { background: color-mix(in srgb, var(--k-bg-brand-subtle) 60%, transparent); }
+.k-calendars { display: flex; flex-wrap: wrap; gap: var(--k-space-6); }
+
+.k-calendar__day[aria-disabled="true"] {
+  color: var(--k-text-quaternary);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+.k-calendar__day[aria-disabled="true"]:hover { background: transparent; }
+
+.k-calendar__footer {
+  display: flex;
+  justify-content: center;
+  padding-block-start: var(--k-space-2);
+  border-block-start: 1px solid var(--k-border-secondary);
+}
+
+/* انتخاب تاریخ: فیلد + تقویم شناور */
+.k-datepicker { position: relative; }
+.k-datepicker .k-input { padding-inline-end: var(--k-space-1); }
+.k-datepicker__toggle { margin-block: -0.25rem; }
+
+.k-datepicker__popover {
+  position: absolute;
+  inset-inline-end: 0;
+  z-index: var(--k-z-dropdown);
+  inline-size: var(--k-datepicker-width, max-content);
+  max-inline-size: calc(100vw - 2rem);
+  padding: var(--k-space-4);
+  border: 1px solid var(--k-border-secondary);
+  border-radius: var(--k-radius-xl);
+  background: var(--k-calendar-bg, var(--k-bg-elevated));
+  box-shadow: var(--k-shadow-xl), var(--k-highlight);
+  animation: k-pop-in var(--k-duration-fast) var(--k-ease-standard);
+}
+/* باز شدن پنل‌ها (فهرست، منو، پاپ‌اور، تقویم): کمی از سمت فیلد و کمی بزرگ‌تر شدن */
+@keyframes k-pop-in { from { opacity: 0; translate: 0 -6px; scale: 0.98; } }
+@keyframes k-pop-in-up { from { opacity: 0; translate: 0 6px; scale: 0.98; } }
+
+/* متن کوچک داخل فیلد، مثل نام بانک */
+.k-input__meta {
+  color: var(--k-text-tertiary);
+  font-size: var(--k-text-sm);
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  [aria-selected="true"] > .k-calendar__day { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .k-calendar__day[aria-current="date"] { outline: 1px solid CanvasText; }
+  .k-datepicker__popover { border-color: CanvasText; }
+}
+
+/* نشان بانک داخل فیلد (کارت، شبا): لوگو + نام */
+.k-bank {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--k-space-1_5);
+  color: var(--k-text-tertiary);
+  font-size: var(--k-text-sm);
+  white-space: nowrap;
+}
+.k-bank__logo {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  flex-shrink: 0;
+  border-radius: var(--k-radius-sm);
+  animation: k-pop-in var(--k-duration-normal) var(--k-ease-standard);
+}
+/* لوگوهای تیره روی پس‌زمینهٔ تیره دیده شوند */
+[data-theme="dark"] .k-bank__logo, :root:not([data-theme]) .k-bank__logo {
+  padding: 1px;
+  background: #fff;
+}
+
+/* بازهٔ تاریخ (DateRangePicker) */
+.k-daterange__trigger { display: flex; align-items: center; gap: var(--k-space-2); text-align: start; cursor: pointer; }
+.k-daterange__trigger svg { inline-size: 1.25rem; block-size: 1.25rem; flex-shrink: 0; color: var(--k-text-tertiary); }
+.k-daterange__trigger[data-placeholder] { color: var(--k-text-tertiary); }
+.k-daterange__popover { display: flex; gap: var(--k-space-4); inset-inline-end: auto; inset-inline-start: 0; inset-block-start: calc(100% + 6px); }
+.k-daterange__presets { display: grid; align-content: start; gap: 2px; margin: 0; padding: 0 0 0 0; padding-inline-end: var(--k-space-4); border-inline-end: 1px solid var(--k-border-secondary); list-style: none; }
+.k-daterange__preset { inline-size: 100%; padding: var(--k-space-2) var(--k-space-3); border: 0; border-radius: var(--k-radius-md); background: none; color: var(--k-text-secondary); font: inherit; font-size: var(--k-text-sm); font-weight: var(--k-weight-medium); text-align: start; white-space: nowrap; cursor: pointer; }
+.k-daterange__preset:hover { background: var(--k-bg-hover); color: var(--k-text-primary); }
+.k-daterange__preset:focus-visible { outline: 2px solid transparent; box-shadow: var(--k-ring-brand); }
+.k-daterange__preset[aria-pressed="true"] { background: var(--k-bg-active); color: var(--k-text-primary); }
+.k-daterange__main { display: grid; gap: var(--k-space-3); }
+.k-daterange__footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-space-2); padding-block-start: var(--k-space-3); border-block-start: 1px solid var(--k-border-secondary); }
+.k-daterange__summary { flex: 1; min-inline-size: 10rem; color: var(--k-text-tertiary); font-size: var(--k-text-sm); }
+@media (max-width: 40rem) {
+  .k-daterange__popover { flex-direction: column; }
+  .k-daterange__presets { display: flex; flex-wrap: wrap; padding-inline-end: 0; padding-block-end: var(--k-space-3); border-inline-end: 0; border-block-end: 1px solid var(--k-border-secondary); }
+  .k-daterange__preset { inline-size: auto; }
+}
+
+/* تعطیلات: رقم قرمز، مثل تقویم‌های کاغذی */
+.k-calendar__day[data-holiday] { color: var(--k-text-error); }
+.k-calendar__day[data-holiday]:hover { color: var(--k-text-error); }
+.k-calendar__grid td[aria-selected="true"] > .k-calendar__day[data-holiday] { color: var(--k-text-on-brand); }

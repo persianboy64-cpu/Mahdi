@@ -1,0 +1,49 @@
+---
+layout: ../../../layouts/Docs.astro
+title: چیپس
+description: فیلترهای روشن و خاموش‌شونده با تعداد نتیجه، بالای فهرست یا جدول.
+---
+import Demo from "../../../components/Demo.astro";
+import Props from "../../../components/Props.astro";
+import { ChipsVariants } from "../../../components/demos-variants";
+import { ChipsDemo } from "../../../components/demos";
+
+```tsx
+import { ChipGroup } from "@kashi-ui/react";
+```
+
+## نمونه
+
+<Demo html={false} code={`<ChipGroup aria-label="وضعیت سفارش" value={v} onChange={setV} options={[
+  { value: "paid", label: "پرداخت‌شده", count: 128 },
+  { value: "pending", label: "در انتظار", count: 14 },
+  { value: "shipped", label: "ارسال‌شده", count: 96 },
+]} />`}>
+  <ChipsDemo client:load />
+</Demo>
+
+<Props rows={[
+  ["options", "{ value, label, icon?, count?, disabled? }[]", "", "چیپ‌ها"],
+  ["value / defaultValue", "string[]", "[]", "چیپ‌های روشن"],
+  ["onChange", "(value: string[]) => void", "", ""],
+  ["single", "boolean", "false", "فقط یکی روشن؛ کلیک دوباره خاموشش می‌کند"],
+  ["aria-label", "string", "", "نام گروه"],
+]} />
+
+## حالت‌های بیشتر
+
+`variant="solid"` چیپ روشن را پررنگ می‌کند و `size="sm"` برای نوار فیلتر فشرده است.
+
+<Demo align="stretch" html={false} code={`<ChipGroup variant="solid" single options={options} aria-label="دسته" />
+<ChipGroup size="sm" options={options} aria-label="دسته" />`}>
+  <ChipsVariants client:load />
+</Demo>
+
+<Props caption="ویژگی‌های این حالت‌ها" rows={[
+  ["variant", '"soft" | "solid"', '"soft"', "ظاهر چیپ روشن"],
+  ["size", '"sm" | "md"', '"md"', "اندازه"],
+]} />
+
+## دسترس‌پذیری
+
+هر چیپ یک دکمه با `aria-pressed` است. حالت روشن با تیک، رنگ و حاشیه نشان داده می‌شود، نه فقط رنگ.

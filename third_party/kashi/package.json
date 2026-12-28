@@ -1,0 +1,97 @@
+{
+  "name": "kashi",
+  "private": true,
+  "description": "کاشی — دیزاین‌سیستم فارسی، RTL-first و چندفریم‌ورکی",
+  "workspaces": [
+    "packages/tokens",
+    "packages/font",
+    "packages/persian",
+    "packages/schemas",
+    "packages/bank-logos",
+    "packages/icons",
+    "packages/css",
+    "packages/react",
+    "packages/elements",
+    "packages/vue",
+    "packages/svelte",
+    "packages/tailwind",
+    "packages/miniapp",
+    "packages/mcp",
+    "packages/codemod",
+    "packages/eslint-plugin",
+    "packages/stylelint-plugin",
+    "apps/docs",
+    "apps/sanje",
+    "apps/vscode"
+  ],
+  "scripts": {
+    "build": "npm run build -w @kashi-ui/tokens && npm run build -w @kashi-ui/persian && npm run build -w @kashi-ui/schemas && npm run build -w @kashi-ui/bank-logos && npm run build -w @kashi-ui/icons && npm run build -w @kashi-ui/css && npm run build -w @kashi-ui/react && npm run build -w @kashi-ui/elements && npm run build -w @kashi-ui/vue && npm run build -w @kashi-ui/svelte && npm run build -w @kashi-ui/tailwind && npm run build -w @kashi-ui/miniapp && npm run build -w @kashi-ui/mcp && npm run build -w @kashi-ui/codemod && npm run build -w @kashi-ui/eslint-plugin && npm run build -w @kashi-ui/stylelint-plugin && node apps/wordpress/scripts/build.mjs",
+    "test": "npm test -w @kashi-ui/tokens && npm test -w @kashi-ui/persian && npm test -w @kashi-ui/schemas && npm test -w @kashi-ui/icons && npm test -w @kashi-ui/react && npm test -w @kashi-ui/elements && npm test -w @kashi-ui/vue && npm test -w @kashi-ui/svelte && npm test -w @kashi-ui/tailwind && npm test -w @kashi-ui/miniapp && npm test -w @kashi-ui/mcp && npm test -w @kashi-ui/codemod && npm test -w @kashi-ui/eslint-plugin && npm test -w @kashi-ui/stylelint-plugin && npm test -w @kashi-ui/font && npm run build -w kashi-vscode && npm test -w kashi-vscode && node --test apps/wordpress/test/*.test.mjs && npm run size",
+    "lint": "npm run lint:js && npm run lint:css",
+    "lint:js": "eslint --max-warnings=0 \"packages/*/src/**/*.{js,mjs,ts,tsx,vue,svelte,astro}\" \"apps/*/src/**/*.{js,mjs,ts,tsx,vue,svelte,astro}\"",
+    "lint:css": "stylelint \"packages/css/src/**/*.css\" \"apps/*/src/**/*.css\"",
+    "size": "node scripts/sizes.mjs",
+    "size:update": "node scripts/sizes.mjs --update",
+    "test:visual": "playwright test --project=light --project=dark",
+    "test:visual:update": "playwright test --project=light --project=dark --update-snapshots",
+    "test:a11y": "playwright test --project=a11y-light --project=a11y-dark --project=a11y-contrast",
+    "test:layout": "playwright test --project=layout",
+    "test:interaction": "playwright test --project=interaction",
+    "test:safari": "KASHI_BROWSER=webkit playwright test --project=layout --project=interaction",
+    "hunt": "node tests/hunt/run.mjs",
+    "hunt:test": "node --test tests/hunt/self.test.mjs",
+    "dev": "npx --yes serve . -l 4321",
+    "docs": "npm run dev -w @kashi-ui/docs",
+    "docs:build": "npm run build && npm run build -w @kashi-ui/docs",
+    "changeset": "changeset",
+    "version-packages": "node scripts/featured.mjs prepare && changeset version && node scripts/featured.mjs apply && node packages/icons/scripts/releases.mjs && npm install --package-lock-only && npm run build && npm run figma:build",
+    "test:consumer": "node scripts/consumer-test.mjs",
+    "test:coverage": "node scripts/coverage.mjs",
+    "release": "npm run build && npm test && npm run check:icon-package && npm run test:consumer && node scripts/sbom.mjs generate && changeset publish",
+    "check:icon-package": "node scripts/check-icon-package.mjs",
+    "figma:build": "node apps/figma-plugin/build.mjs",
+    "figma:test": "node apps/figma-plugin/build.mjs && node apps/figma-plugin/test/run.mjs",
+    "figma-icons:build": "node apps/figma-icons/build.mjs",
+    "figma-icons:test": "node apps/figma-icons/build.mjs && node apps/figma-icons/test/run.mjs",
+    "wordpress:zip": "node apps/wordpress/scripts/zip.mjs",
+    "wordpress:playground": "npm --prefix apps/wordpress run playground",
+    "sanje": "npm run dev -w @kashi-ui/sanje",
+    "sanje:build": "npm run build -w @kashi-ui/sanje",
+    "acr": "node scripts/acr/refresh.mjs",
+    "acr:pdf": "node scripts/acr/refresh.mjs --pdf"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sepantapouya/Kashi.git"
+  },
+  "author": "Sepanta Pouya (https://sepantapouya.com)",
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@changesets/changelog-git": "^1.0.0",
+    "@changesets/cli": "^3.0.3",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@playwright/test": "^1.64.1",
+    "@typescript-eslint/parser": "^8.74.0",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "astro-eslint-parser": "^3.2.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "spdx-expression-parse": "^3.0.1",
+    "stylelint": "^18.2.0",
+    "svelte-eslint-parser": "^1.13.0",
+    "vue-eslint-parser": "^10.5.1"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "overrides": {
+    "astro": {
+      "svgo": {
+        "css-select": "^7.0.0",
+        "css-what": "^8.1.0"
+      }
+    }
+  }
+}

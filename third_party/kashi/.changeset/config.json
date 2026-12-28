@@ -1,0 +1,33 @@
+{
+  "$schema": "../node_modules/@changesets/config/schema.json",
+  "baseBranch": "main",
+  "access": "public",
+  "changelog": "@changesets/changelog-git",
+  "commit": false,
+  "format": false,
+  "fixed": [
+    [
+      "@kashi-ui/tokens",
+      "@kashi-ui/persian",
+      "@kashi-ui/schemas",
+      "@kashi-ui/bank-logos",
+      "@kashi-ui/icons",
+      "@kashi-ui/css",
+      "@kashi-ui/react",
+      "@kashi-ui/elements",
+      "@kashi-ui/vue",
+      "@kashi-ui/svelte",
+      "@kashi-ui/mcp",
+      "@kashi-ui/codemod",
+      "@kashi-ui/tailwind",
+      "@kashi-ui/miniapp",
+      "@kashi-ui/eslint-plugin",
+      "@kashi-ui/stylelint-plugin"
+    ]
+  ],
+  "ignore": [
+    "@kashi-ui/docs"
+  ],
+  "privatePackages": false,
+  "updateInternalDependencies": "patch"
+}

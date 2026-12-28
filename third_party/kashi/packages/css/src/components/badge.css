@@ -1,0 +1,80 @@
+/* نشان (Badge)
+ * <span class="k-badge k-badge--success"><span class="k-badge__dot" aria-hidden="true"></span>فعال</span>
+ * رنگ‌ها: neutral | brand | error | warning | success | info — اندازه‌ها: sm | md | lg
+ * شکل: پیش‌فرض گرد (pill)؛ k-badge--square برای گوشهٔ کم
+ *
+ * سبک‌ها: پیش‌فرض کم‌رنگ | k-badge--solid | k-badge--outline — حذف‌شدنی: k-badge__remove
+ * متغیرها: --k-badge-radius  --k-badge-font-weight  --k-badge-padding
+ */
+.k-badge {
+  --_bg: var(--k-bg-tertiary);
+  --_fg: var(--k-text-secondary);
+  --_px: var(--k-badge-padding, var(--k-badge-padding-default));
+
+  display: inline-flex;
+  align-items: center;
+  gap: var(--k-space-1);
+  padding-block: 0.125rem;
+  padding-inline: var(--_px);
+  border: 1px solid color-mix(in srgb, var(--_fg) 20%, transparent);
+  border-radius: var(--k-badge-radius, var(--k-radius-full));
+  background: var(--_bg);
+  color: var(--_fg);
+  font-size: var(--k-text-sm);
+  font-weight: var(--k-badge-font-weight, var(--k-weight-medium));
+  line-height: var(--k-leading-snug);
+  white-space: nowrap;
+}
+
+.k-badge--brand { --_bg: var(--k-bg-brand-subtle); --_fg: var(--k-text-brand); }
+.k-badge--error { --_bg: var(--k-bg-error-subtle); --_fg: var(--k-text-error); }
+.k-badge--warning { --_bg: var(--k-bg-warning-subtle); --_fg: var(--k-text-warning); }
+.k-badge--success { --_bg: var(--k-bg-success-subtle); --_fg: var(--k-text-success); }
+.k-badge--info { --_bg: var(--k-bg-info-subtle); --_fg: var(--k-text-info); }
+
+.k-badge--sm { --_px: 0.5rem; font-size: var(--k-text-xs); }
+.k-badge--lg { --_px: 0.75rem; padding-block: 0.25rem; }
+.k-badge--square { border-radius: var(--k-badge-radius, var(--k-radius-sm)); }
+
+/* پررنگ: رنگ متن پس‌زمینه می‌شود؛ کنتراست همان جفت بررسی‌شدهٔ متن/پس‌زمینه است */
+.k-badge.k-badge--solid { background: var(--_fg); color: var(--k-bg-primary); border-color: transparent; }
+.k-badge--outline { background: transparent; border-color: color-mix(in srgb, var(--_fg) 45%, transparent); }
+
+.k-badge__icon { display: inline-flex; }
+.k-badge__icon svg { inline-size: 0.875em; block-size: 0.875em; }
+.k-badge--removable { padding-inline-end: calc(var(--_px) * 0.4); }
+.k-badge__remove {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin-inline-start: 0.125rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--k-radius-full);
+  background: none;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+}
+.k-badge__remove:hover { opacity: 1; background: color-mix(in srgb, currentColor 15%, transparent); }
+.k-badge__remove:focus-visible { outline: 2px solid transparent; opacity: 1; box-shadow: var(--k-ring-brand); }
+.k-badge__remove svg { inline-size: 0.75rem; block-size: 0.75rem; }
+
+.k-badge__dot {
+  inline-size: 0.375rem;
+  block-size: 0.375rem;
+  border-radius: var(--k-radius-full);
+  background: currentColor;
+}
+.k-badge svg { inline-size: 0.875em; block-size: 0.875em; }
+
+@media (forced-colors: active) {
+  .k-badge { border-color: CanvasText; }
+}
+
+/* وضعیت زنده: حلقه‌ای که از نقطه باز می‌شود */
+.k-badge__dot--pulse { position: relative; }
+.k-badge__dot--pulse::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: k-badge-pulse 1.8s var(--k-ease-standard) infinite; }
+@keyframes k-badge-pulse { from { scale: 1; opacity: 0.6; } 70%, to { scale: 2.8; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .k-badge__dot--pulse::after { animation: none; opacity: 0; } }

@@ -1,0 +1,290 @@
+---
+import { twin } from "../../i18n/pages.mjs";
+import Analytics from "../components/Analytics.astro";
+import "../styles/layers.css";
+import "@kashi-ui/css";
+import "../styles/site.css";
+import "../styles/enterprise.css";
+import "../styles/chrome.css";
+import "../styles/tile.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** عنوان کامل برای نتایج جستجو و تب مرورگر؛ اگر نباشد از title ساخته می‌شود */
+  seoTitle?: string;
+  /** تصویر اشتراک‌گذاری (PNG یا JPG، ۱۲۰۰×۶۳۰)؛ پیش‌فرض og.png */
+  ogImage?: string;
+  ogImageAlt?: string;
+  ogType?: "website" | "article";
+  /** داده‌های ساختاریافتهٔ مخصوص صفحه؛ Organization و WebSite همیشه هستند */
+  jsonLd?: Record<string, unknown>[];
+  /** متای مقاله */
+  published?: string;
+  modified?: string;
+  /** زبان صفحه؛ «en» صفحه را چپ‌به‌راست و انگلیسی می‌کند */
+  lang?: "fa" | "en";
+  /** نشانی نسخهٔ زبان دیگر همین صفحه (hreflang) */
+  alternate?: string;
+  /** صفحه‌های خصوصی (مثل دورهٔ رمزدار /learn/): بدون ایندکس و بدون آمار */
+  noindex?: boolean;
+}
+const { title, description = "کاشی، دیزاین سیستم فارسی و متن‌باز: بیش از ۱۰۰ کامپوننت راست‌به‌چپ، ۱۵ هزار آیکون، تقویم شمسی، فیلدهای ایرانی و کیت فیگما؛ رایگان با مجوز MIT.", seoTitle, ogImage = "/og.png", ogImageAlt = "کاشی، دیزاین‌سیستم متن‌باز برای محصولات فارسی", ogType = "website", jsonLd = [], published, modified, lang = "fa", alternate = twin(Astro.url.pathname), noindex = false } = Astro.props;
+const en = lang === "en";
+const canonical = new URL(Astro.url.pathname, Astro.site);
+// عنوان کوتاه در نتایج گوگل چیزی نمی‌گوید و بلند بریده می‌شود؛ هر دو حالت این‌جا متعادل می‌شوند
+const fullTitle = en ? (seoTitle ?? (title ? `${title} · Kashi Design System` : "Kashi — open-source Persian RTL design system")) : seoTitle ?? (!title ? "دیزاین سیستم فارسی کاشی؛ متن‌باز برای React، Vue و HTML"
+  : title.length < 14 ? `${title} · کاشی، دیزاین‌سیستم فارسی`
+  : `${title} · کاشی`.length > 62 ? title : `${title} · کاشی`);
+const ogImageUrl = new URL(ogImage, Astro.site);
+const site = Astro.site!.href.replace(/\/$/, "");
+const graph = [
+  { "@type": "Organization", "@id": `${site}/#org`, name: "کاشی", alternateName: ["Kashi", "دیزاین سیستم کاشی"], url: `${site}/`, logo: `${site}/favicon.svg`, sameAs: ["https://github.com/Sepantapouya/Kashi", "https://www.npmjs.com/org/kashi-ui", "https://t.me/kashidesign"] },
+  { "@type": "WebSite", "@id": `${site}/#website`, name: "کاشی", alternateName: ["Kashi Design System", "دیزاین سیستم کاشی"], url: `${site}/`, inLanguage: "fa-IR", publisher: { "@id": `${site}/#org` } },
+  ...jsonLd,
+];
+const ld = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c");
+---
+<!doctype html>
+<html lang={en ? "en" : "fa"} dir={en ? "ltr" : "rtl"} data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow, noarchive" />}
+    {!noindex && <meta name="robots" content="max-image-preview:large" />}
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content="کاشی" />
+    <meta property="og:locale" content={en ? "en_US" : "fa_IR"} />
+    {alternate && <link rel="alternate" hreflang={en ? "fa" : "en"} href={new URL(alternate, Astro.site)} />}
+    {alternate && <link rel="alternate" hreflang={lang} href={canonical} />}
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={ogImageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    {published && <meta property="article:published_time" content={published} />}
+    {modified && <meta property="article:modified_time" content={modified} />}
+    <link rel="alternate" type="application/rss+xml" title="مقاله‌های کاشی" href="/articles/rss.xml" />
+    <script type="application/ld+json" set:html={ld} />
+    <!-- تم را پیش از نقاشی صفحه اعمال می‌کند تا چشمک نزند. پیش‌فرض: تیره -->
+    {/* early: کلیک روی دکمهٔ جزیره‌ای که هنوز زنده نشده گم می‌شد (دکمهٔ جستجو با اینترنت کند). آخرین کلیک نگه داشته و پس از
+        زنده شدن همان جزیره یک بار تکرار می‌شود؛ هر کلیک بعدی آن را لغو می‌کند. */}
+    <script is:inline>
+      document.documentElement.classList.add("js");
+      try {
+        const t = localStorage.getItem("kashi-theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch {}
+      let early;
+      addEventListener("click", (e) => {
+        if (!e.isTrusted) return;
+        const button = e.target instanceof Element && e.target.closest('button[type="button"]');
+        early = button && button.closest("astro-island[ssr]") ? button : undefined;
+      }, true);
+      addEventListener("astro:hydrate", (e) => {
+        if (!early || early.closest("astro-island") !== e.target) return;
+        const button = early;
+        early = undefined;
+        if (button.isConnected) button.click();
+      }, true);
+    </script>
+    {!noindex && <Analytics />}
+  </head>
+  <body>
+    <a class="k-skip-link" href="#main">{en ? "Skip to content" : "رفتن به محتوای اصلی"}</a>
+    <slot />
+    <div class="k-sr-only" aria-live="polite" id="live-region"></div>
+    <button type="button" class="k-btn k-btn--secondary k-btn--icon k-btn--pill to-top" data-to-top aria-label="بازگشت به بالای صفحه" tabindex="-1"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 15.5v-11M5.5 9 10 4.5 14.5 9" /></svg></button>
+
+    <script>
+      import { glazeWall } from "../scripts/glaze-wall";
+      import { reachScrollers } from "../scripts/reach-scrollers";
+      document.querySelectorAll<HTMLCanvasElement>("canvas[data-wall]").forEach(glazeWall);
+      reachScrollers();
+    </script>
+
+    <script>
+      const root = document.documentElement;
+      const live = document.getElementById("live-region")!;
+      const announce = (msg: string) => {
+        live.textContent = "";
+        setTimeout(() => (live.textContent = msg), 50);
+      };
+
+      // تغییر تم
+      const syncToggle = () => {
+        const dark = root.dataset.theme !== "light";
+        document.querySelectorAll("[data-theme-toggle]").forEach((b) => b.setAttribute("aria-label", dark ? "تم روشن" : "تم تیره"));
+      };
+      syncToggle();
+      document.addEventListener("click", (e) => {
+        const target = e.target as HTMLElement;
+
+        if (target.closest("[data-theme-toggle]")) {
+          const next = root.dataset.theme === "light" ? "dark" : "light";
+          root.dataset.theme = next;
+          try { localStorage.setItem("kashi-theme", next); } catch {}
+          syncToggle();
+          announce(next === "dark" ? "تم تیره فعال شد" : "تم روشن فعال شد");
+        }
+
+        // کپی کد
+        const copy = target.closest<HTMLButtonElement>("[data-copy]");
+        if (copy) {
+          navigator.clipboard?.writeText(copy.dataset.copy ?? "").then(() => {
+            copy.dataset.copied = "";
+            announce("کپی شد");
+            setTimeout(() => delete copy.dataset.copied, 1500);
+          }, () => announce("کپی نشد؛ متن را انتخاب و دستی کپی کنید"));
+        }
+      });
+
+      // تب‌ها (الگوی ARIA: کلیدهای جهت‌دار، Home و End)
+      document.querySelectorAll<HTMLElement>("[data-tabs]").forEach((box) => {
+        const tabs = [...box.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+        const select = (tab: HTMLButtonElement, focus = true) => {
+          for (const t of tabs) {
+            const on = t === tab;
+            t.setAttribute("aria-selected", String(on));
+            t.tabIndex = on ? 0 : -1;
+            document.getElementById(t.getAttribute("aria-controls")!)!.hidden = !on;
+          }
+          if (focus) tab.focus();
+        };
+        tabs.forEach((tab, i) => {
+          tab.addEventListener("click", () => select(tab, false));
+          tab.addEventListener("keydown", (e) => {
+            // در RTL «چپ» یعنی تب بعدی
+            const rtl = getComputedStyle(tab).direction === "rtl";
+            // فهرست عمودی (aria-orientation) با بالا و پایین هم جابه‌جا می‌شود
+            const step = { ArrowLeft: rtl ? 1 : -1, ArrowRight: rtl ? -1 : 1, ArrowUp: -1, ArrowDown: 1 }[e.key];
+            if (step) select(tabs[(i + step + tabs.length) % tabs.length]);
+            else if (e.key === "Home") select(tabs[0]);
+            else if (e.key === "End") select(tabs[tabs.length - 1]);
+            else return;
+            e.preventDefault();
+          });
+        });
+      });
+
+      // هدر پس از اسکرول شیشه‌ای و سایه‌دار می‌شود
+      const header = document.querySelector("[data-hd]");
+      const onScroll = () => header?.toggleAttribute("data-scrolled", scrollY > 8);
+      onScroll();
+      addEventListener("scroll", onScroll, { passive: true });
+
+      // فهرست «در این صفحه»: بخشی که در حال خواندنش هستید روشن می‌شود
+      const tocLinks = [...document.querySelectorAll<HTMLAnchorElement>(".toc a")];
+      if (tocLinks.length) {
+        const targets = tocLinks.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1)))).filter(Boolean) as HTMLElement[];
+        const spy = () => {
+          let current = targets[0];
+          for (const t of targets) if (t.getBoundingClientRect().top < innerHeight * 0.3) current = t;
+          tocLinks.forEach((a) => a.toggleAttribute("data-active", decodeURIComponent(a.hash.slice(1)) === current?.id));
+        };
+        spy();
+        addEventListener("scroll", spy, { passive: true });
+      }
+
+      const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+      // قرص لغزان زیر پیوندهای سربرگ
+      const siteNav = document.querySelector<HTMLElement>("[data-hd-nav]");
+      const pill = siteNav?.querySelector<HTMLElement>(".hd__pill");
+      if (siteNav && pill) {
+        siteNav.addEventListener("pointerover", (e) => {
+          const el = (e.target as HTMLElement).closest<HTMLElement>(".hd__link");
+          if (!el) return;
+          pill.style.left = `${el.offsetLeft}px`;
+          pill.style.width = `${el.offsetWidth}px`;
+          pill.toggleAttribute("data-on", true);
+        });
+        siteNav.addEventListener("pointerleave", () => pill.removeAttribute("data-on"));
+      }
+
+      // نشانگر لغزان «در این صفحه»
+      const tocList = document.querySelector<HTMLElement>(".toc ul");
+      if (tocList) {
+        const rail = document.createElement("span");
+        rail.className = "toc__rail";
+        rail.setAttribute("aria-hidden", "true");
+        tocList.append(rail);
+        const place = () => {
+          const a = tocList.querySelector<HTMLElement>("a[data-active]");
+          rail.style.opacity = a ? "1" : "0";
+          if (a) { rail.style.top = `${a.offsetTop}px`; rail.style.height = `${a.offsetHeight}px`; }
+        };
+        new MutationObserver(place).observe(tocList, { subtree: true, attributes: true, attributeFilter: ["data-active"] });
+        place();
+      }
+
+      // بازگشت به بالا
+      const toTop = document.querySelector<HTMLButtonElement>("[data-to-top]");
+      if (toTop) {
+        const sync = () => {
+          const show = scrollY > innerHeight * 1.2;
+          toTop.toggleAttribute("data-show", show);
+          toTop.tabIndex = show ? 0 : -1;
+        };
+        sync();
+        addEventListener("scroll", sync, { passive: true });
+        toTop.addEventListener("click", () => {
+          scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" });
+          document.getElementById("main")?.focus({ preventScroll: true });
+        });
+      }
+
+      // پیوند کنار عنوان: کپی نشانی همان بخش
+      document.addEventListener("click", (e) => {
+        const a = (e.target as HTMLElement).closest<HTMLAnchorElement>(".h-anchor");
+        if (!a || !navigator.clipboard) return;
+        navigator.clipboard.writeText(a.href).then(() => {
+          a.dataset.copied = "";
+          announce("پیوند بخش کپی شد");
+          setTimeout(() => delete a.dataset.copied, 1400);
+        }, () => announce("کپی نشد؛ پیوند را دستی کپی کنید"));
+      });
+
+      // نشانگر لغزان زبانه‌های کاشی در صفحه‌های ایستا (کامپوننت React خودش این را دارد)
+      document.querySelectorAll<HTMLElement>(".k-tabs__list[role='tablist']").forEach((list) => {
+        if (list.closest("astro-island") || list.querySelector(".k-tabs__indicator")) return;
+        const ind = document.createElement("span");
+        ind.className = "k-tabs__indicator";
+        ind.setAttribute("aria-hidden", "true");
+        const place = () => {
+          const t = list.querySelector<HTMLElement>("[aria-selected='true']");
+          if (!t || !t.offsetWidth) return;
+          list.style.setProperty("--_ix", `${t.offsetLeft}px`);
+          list.style.setProperty("--_iy", `${t.offsetTop}px`);
+          list.style.setProperty("--_iw", `${t.offsetWidth}px`);
+          list.style.setProperty("--_ih", `${t.offsetHeight}px`);
+          if (!ind.isConnected) { list.append(ind); list.setAttribute("data-indicator", ""); }
+        };
+        new MutationObserver(place).observe(list, { subtree: true, attributes: true, attributeFilter: ["aria-selected"] });
+        new ResizeObserver(place).observe(list);
+        place();
+      });
+
+      // چک‌باکس‌های نیمه‌انتخاب رندرشده در سرور
+      document.querySelectorAll<HTMLInputElement>("input[data-indeterminate]").forEach((el) => (el.indeterminate = true));
+
+      // منوی موبایل (dialog بومی: تله‌ی فوکوس و Esc رایگان)
+      const dialog = document.querySelector<HTMLDialogElement>("[data-menu-dialog]");
+      document.querySelector("[data-open-menu]")?.addEventListener("click", () => dialog?.showModal());
+      dialog?.addEventListener("click", (e) => {
+        if (e.target === dialog || (e.target as HTMLElement).closest("[data-close-menu], a")) dialog.close();
+      });
+    </script>
+  </body>
+</html>

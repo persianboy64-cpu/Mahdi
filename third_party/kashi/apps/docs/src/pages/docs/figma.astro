@@ -1,0 +1,546 @@
+---
+import Docs from "../../layouts/Docs.astro";
+import { icons, categories, iconSvg } from "@kashi-ui/icons";
+import { toFaDigits } from "@kashi-ui/persian";
+import { author } from "../../data/author";
+import pkg from "../../../../../packages/react/package.json";
+
+// عددهای کیت؛ تعداد آیکون‌ها، دسته‌ها و نسخه از خود پکیج‌ها می‌آید تا با هر انتشار به‌روز بماند
+const fa = (n: number) => toFaDigits(n.toLocaleString("en-US").replace(/,/g, "٬"));
+const iconCount = Object.keys(icons).length;
+const catCount = Object.keys(categories).length;
+const ic = (name: string, size = 20) => iconSvg(name, { size }) ?? "";
+const icv = (name: string, variant: string, size = 18) => iconSvg(name, { size, variant: variant as never }) ?? "";
+const kitZip = "/downloads/kashi-figma-plugin.zip";
+const iconsZip = "/downloads/kashi-icons-figma-plugin.zip";
+const webExporter = "/icon-exporter.html";
+
+const stats: [string, string][] = [
+  [fa(272), "متغیر"],
+  [fa(78), "کامپوننت"],
+  [fa(748), "حالت (variant)"],
+  [fa(iconCount), "آیکون در ۶ سبک"],
+];
+
+// متن هر کارت کوتاه: یک عنوان و حداکثر دو خط
+const kitFeatures: [string, string, string][] = [
+  ["variable", "همه‌چیز Variable", "رنگ، فاصله، گردی، فونت و سایه؛ یک متغیر را عوض کنید، کل کیت عوض می‌شود."],
+  ["grid", "هر کامپوننت، یک صفحه", "همهٔ حالت‌ها در جدولی مرتب با برچسب ردیف و ستون؛ در پلن رایگان فیگما، همه در دو صفحه."],
+  ["ruler", "پیکسل‌به‌پیکسل با کد", "بیش از ۱۷۰۰ بخش با CSS واقعی کاشی اندازه‌گیری و تست شده‌اند."],
+  ["globe", "فارسی از روز اول", "راست‌به‌چپ، کارت بانکی با ۵۰ لوگو، شبا، پلاک و تقویم شمسی."],
+  ["sparkle", `${fa(iconCount)} آیکون`, `در ${fa(catCount)} دسته و پوشه‌بندی‌شده در پنل Assets، همان شکل کد.`],
+  ["refresh", "به‌روزرسانی درجا", "نسخهٔ تازه را در همان فایل اجرا کنید؛ instance ها وصل می‌مانند."],
+];
+
+const iconFeatures: [string, string, string][] = [
+  ["search", "جست‌وجوی فارسی و انگلیسی", "در نام، عنوان، کلیدواژه و دسته؛ «ویلچر» و wheelchair هر دو پیدا می‌شوند."],
+  ["layers", "شش سبک، هر رنگ و اندازه", "خطی، توپر، حجمی، دورنگ، شکسته و منحنی؛ با ضخامت خط دلخواه."],
+  ["plus", "کشیدن روی بوم", "با دوبار کلیک یا کشیدن، داخل فریم انتخاب‌شده می‌نشیند."],
+  ["component", "کامپوننت با Style و Size", "یک Component set با شش سبک و چهار اندازه؛ رنگ همه با یک متغیر عوض می‌شود."],
+  ["refresh", "تغییر آیکون‌های روی بوم", "آیکون‌های کاشی را انتخاب کنید و با یک کلیک به سبک یا اندازهٔ دیگر ببرید."],
+  ["download", "SVG، PNG و کد", "PNG در ۱، ۲ و ۳ برابر، ZIP چندتایی و کپی کد SVG یا React."],
+];
+
+const pages = ["Colors", "Typography", "Spacing", "Icons", "Bank logos", "Button", "Input", "Date picker", "Card number", "IBAN", "Plate", "Alert", "Dialog", "Table", "Tabs", "…"];
+
+const faq: [string, string][] = [
+  ["دو پلاگین چه فرقی دارند؟", "Kashi UI Kit کل دیزاین‌سیستم را در فایل شما می‌سازد: متغیرها، کامپوننت‌ها و صفحهٔ آیکون‌ها. Kashi Icons برای پیدا کردن و برداشتن آیکون است و در هر فایلی، حتی بدون کیت، کار می‌کند؛ فقط اگر دکمهٔ «کامپوننت» را بزنید، صفحهٔ «Kashi Icons» و یک متغیر رنگ در فایل می‌سازد."],
+  ["در نسخهٔ مرورگر فیگما کار می‌کند؟", "پلاگین‌هایی که از روی کامپیوتر وارد می‌شوند فقط در اپ دسکتاپ فیگما اجرا می‌شوند. فایل ساخته‌شده را بعداً در مرورگر هم باز کنید، مشکلی ندارد. برای آیکون‌ها، نسخهٔ وب پلاگین هم هست."],
+  ["با پلن رایگان فیگما چه فرقی دارد؟", "پلن رایگان برای هر مجموعهٔ متغیر یک mode اجازه می‌دهد. پلاگین اول پلن شما را می‌پرسد و روی پلن رایگان کیت را با یکی از چهار تم می‌سازد: روشن، تیره، روشن با کنتراست بالا یا تیره با کنتراست بالا. همهٔ کامپوننت‌ها ساخته می‌شوند. روی پلن پروفشنال و بالاتر هر چهار تم کنار هم هستند."],
+  ["توکن‌ها را در ابزار دیگری هم می‌شود داشت؟", "بله. @kashi-ui/tokens همه‌چیز را با قالب استاندارد W3C DTCG هم منتشر می‌کند، برای Tokens Studio، Style Dictionary و هر ابزاری که این قالب را بخواند. جزئیات در صفحهٔ تم."],
+  ["فونت پولی خودم را می‌توانم بگذارم؟", "بله. نام فونتی را که روی سیستم نصب است در پنل پلاگین بنویسید، یا متغیر font/family/sans را عوض کنید."],
+  ["برای همهٔ تیم چطور در دسترس بگذارم؟", "فایل کیت را از پنل Assets فیگما Publish کنید. با هر نسخهٔ جدید، پلاگین را در همان فایل اجرا و دوباره Publish کنید."],
+];
+
+const headings = [
+  { depth: 2, slug: "ui-kit", text: "کیت کامپوننت‌ها" },
+  { depth: 2, slug: "icons-plugin", text: "پلاگین آیکون‌ها" },
+  { depth: 2, slug: "install", text: "نصب" },
+  { depth: 2, slug: "plans", text: "عملکرد کاشی در پلن رایگان و پروفشنال فیگما" },
+  { depth: 2, slug: "update", text: "به‌روزرسانی کیت" },
+  { depth: 2, slug: "customize", text: "سفارشی‌سازی" },
+  { depth: 2, slug: "to-code", text: "از فیگما تا کد" },
+  { depth: 2, slug: "faq", text: "پرسش‌های رایج" },
+];
+
+// mode های هر مجموعه روی هر پلن؛ همان kitModes در apps/figma-plugin/src/02-variables.js
+const plans: [string, string, string, string][] = [
+  ["کامپوننت‌ها، آیکون‌ها و لوگوی بانک‌ها", "", "همه", "همه"],
+  ["تم", "Kashi · Theme", "یک حالت، به انتخاب شما", "روشن، تیره و هر دو با کنتراست بالا"],
+  ["گردی", "Kashi · Radius", "Default", "Default، Sharp، Soft و Round"],
+  ["تراکم", "Kashi · Density", "Default", "Default، Compact و Comfortable"],
+  ["اندازهٔ متن", "Kashi · Typography", "Default", "Default، Compact و Large"],
+  ["سقف فیگما برای هر مجموعه", "", "۱ حالت", "۱۰ حالت"],
+];
+
+// نمونهٔ زندهٔ پنل آیکون‌ها با آیکون‌های واقعی کاشی
+const mockIcons = ["home", "search", "bell", "wallet", "calendar", "camera", "chat", "map-pin", "si-o-se-pol", "gereh-chini", "shopping-bag", "rocket", "music", "heart", "lock", "send", "user", "settings"];
+const mockStyles: [string, string][] = [["light", "خطی"], ["bold", "توپر"], ["bulk", "حجمی"], ["two-tone", "دورنگ"]];
+---
+<Docs title="پلاگین‌های فیگما" description="کل دیزاین‌سیستم کاشی یا فقط آیکون‌هایش را در فیگما داشته باشید؛ هر دو رایگان و از همان منبع کد." headings={headings}>
+  <!-- ── دو پلاگین ─────────────────────────────────────────── -->
+  <section class="fg-pick" aria-label="پلاگین‌ها">
+    <article class="fg-card">
+      <div class="fg-card__art fg-kit" aria-hidden="true">
+        <div class="fg-kit__window">
+          <div class="fg-kit__bar"></div>
+          <div class="fg-kit__body">
+            <ul class="fg-kit__pages"><li>🎨 Colors</li><li>🧩 Icons</li><li class="on">🔘 Button</li><li>📝 Input</li><li>🇮🇷 Card</li></ul>
+            <div class="fg-kit__canvas">
+              <div class="fg-kit__set">
+                {["primary", "secondary"].map((v) => (
+                  <div class="fg-kit__row">{["sm", "md"].map((s) => <span class={`k-btn k-btn--${v} k-btn--${s}`}>ثبت</span>)}</div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="fg-card__body">
+        <span class="fg-card__eyebrow">Kashi UI Kit</span>
+        <h2 class="fg-card__title">کل کیت، با یک کلیک</h2>
+        <p class="fg-card__text">متغیرها، {fa(78)} کامپوننت با همهٔ حالت‌ها و صفحهٔ آیکون‌ها را مستقیم از روی کد کاشی در فایل شما می‌سازد.</p>
+        <div class="fg-card__actions">
+          <a class="k-btn k-btn--primary" href={kitZip} download><span set:html={ic("download", 18)} />دانلود کیت</a>
+          <a class="k-btn k-btn--tertiary" href="#ui-kit">بیشتر</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="fg-card fg-card--new">
+      <div class="fg-card__art fg-ip" aria-hidden="true">
+        <div class="fg-ip__panel">
+          <div class="fg-ip__search"><span set:html={ic("search", 14)} />جست‌وجو در آیکون‌ها</div>
+          <div class="fg-ip__styles">{mockStyles.map(([v, l], i) => <span class={i === 2 ? "on" : undefined}><i set:html={icv("heart", v, 13)} />{l}</span>)}</div>
+          <div class="fg-ip__grid">{mockIcons.slice(0, 12).map((n, i) => <i class={i === 8 ? "on" : undefined} set:html={icv(n, "bulk", 18)} />)}</div>
+          <div class="fg-ip__btn"><span set:html={ic("plus", 14)} />افزودن به فیگما</div>
+        </div>
+      </div>
+      <div class="fg-card__body">
+        <span class="fg-card__eyebrow">Kashi Icons <em>تازه</em></span>
+        <h2 class="fg-card__title">فقط آیکون‌ها، سریع</h2>
+        <p class="fg-card__text">{fa(iconCount)} آیکون در شش سبک؛ جست‌وجو کنید، بکشید روی بوم یا SVG و PNG بگیرید. بدون ساختن چیزی در فایل.</p>
+        <div class="fg-card__actions">
+          <a class="k-btn k-btn--primary" href={iconsZip} download><span set:html={ic("download", 18)} />دانلود پلاگین</a>
+          <a class="k-btn k-btn--tertiary" href={webExporter}>نسخهٔ وب</a>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <dl class="fg-stats">
+    {stats.map(([n, l]) => <div><dt>{l}</dt><dd>{n}</dd></div>)}
+  </dl>
+  <p class="fg-meta">رایگان و متن‌باز (MIT) · <bdi dir="ltr">v{pkg.version}</bdi> · برای اپ دسکتاپ فیگما</p>
+
+  <!-- ── کیت ───────────────────────────────────────────────── -->
+  <h2 id="ui-kit">کیت کامپوننت‌ها</h2>
+  <p>پلاگین <strong>Kashi UI Kit</strong> رنگ‌ها، فونت، فاصله‌ها و همهٔ کامپوننت‌ها را از روی کد کاشی می‌سازد؛ آنچه طراح در فیگما می‌بیند همان است که برنامه‌نویس در کد می‌سازد. ساختن کیت حدود یک دقیقه طول می‌کشد.</p>
+  <ul class="fg-features" role="list">
+    {kitFeatures.map(([icon, title, text]) => (
+      <li>
+        <span class="fg-features__icon" set:html={ic(icon, 20)} />
+        <div><strong>{title}</strong><p>{text}</p></div>
+      </li>
+    ))}
+  </ul>
+
+  <!-- ── پلاگین آیکون‌ها ─────────────────────────────────── -->
+  <h2 id="icons-plugin">پلاگین آیکون‌ها</h2>
+  <p>وقتی فقط آیکون لازم دارید، <strong>Kashi Icons</strong> سبک‌تر است و در هر فایلی کار می‌کند، حتی بدون کیت. آیکون را ساده روی بوم بگذارید، یا با دکمهٔ «کامپوننت» به‌شکل Component set با ویژگی‌های Style و Size بسازید تا با Instance swap عوض شود. همان آیکون‌های پکیج <code>@kashi-ui/icons</code>، با همان شکل.</p>
+  <div class="fg-icons">
+    <div class="fg-icons__mock" aria-hidden="true">
+      <div class="fg-ipl">
+        <div class="fg-ipl__top"><span class="fg-ipl__logo" />آیکون‌های کاشی<em>{fa(iconCount)} آیکون</em></div>
+        <div class="fg-ipl__search"><span set:html={ic("search", 15)} />جست‌وجو، فارسی یا انگلیسی<kbd>/</kbd></div>
+        <div class="fg-ipl__styles">{mockStyles.map(([v, l], i) => <span class={i === 3 ? "on" : undefined}>{l}</span>)}</div>
+        <div class="fg-ipl__grid">{mockIcons.map((n, i) => <i class={i === 4 ? "on" : undefined} set:html={icv(n, "two-tone", 20)} />)}</div>
+        <div class="fg-ipl__ins">
+          <span class="fg-ipl__pv" set:html={icv("calendar", "two-tone", 26)} />
+          <div><b>تقویم</b><code>calendar</code></div>
+          <span class="fg-ipl__sw"><i /><i /><i /><i /></span>
+        </div>
+        <div class="fg-ipl__actions"><span class="fg-ipl__primary"><i set:html={ic("plus", 14)} />افزودن به فیگما</span><span>SVG</span><span>PNG</span></div>
+      </div>
+    </div>
+    <ul class="fg-features fg-features--list" role="list">
+      {iconFeatures.map(([icon, title, text]) => (
+        <li>
+          <span class="fg-features__icon" set:html={ic(icon, 20)} />
+          <div><strong>{title}</strong><p>{text}</p></div>
+        </li>
+      ))}
+    </ul>
+  </div>
+  <div class="fg-web">
+    <span class="fg-web__icon" set:html={ic("globe", 20)} />
+    <div>
+      <strong>بیرون از فیگما هم</strong>
+      <p>همین پنل در مرورگر باز می‌شود؛ برای دانلود SVG و PNG یا کپی کد، بدون نصب چیزی.</p>
+    </div>
+    <a class="k-btn k-btn--secondary k-btn--sm" href={webExporter}>باز کردن نسخهٔ وب</a>
+  </div>
+
+  <!-- ── نصب ──────────────────────────────────────────────── -->
+  <h2 id="install">نصب</h2>
+  <p>هر دو پلاگین یک بار و به یک شکل نصب می‌شوند، در <strong>اپ دسکتاپ</strong> فیگما.</p>
+  <ol class="fg-steps" role="list">
+    <li>
+      <span class="fg-steps__n">۱</span>
+      <strong>دانلود</strong>
+      <p>فایل zip را دانلود و از حالت فشرده خارج کنید.</p>
+      <div class="fg-steps__links">
+        <a href={kitZip} download><span set:html={ic("download", 14)} />کیت</a>
+        <a href={iconsZip} download><span set:html={ic("download", 14)} />آیکون‌ها</a>
+      </div>
+    </li>
+    <li>
+      <span class="fg-steps__n">۲</span>
+      <strong>وارد کردن</strong>
+      <p class="fg-path" dir="ltr"><kbd class="k-kbd">Plugins</kbd><span>›</span><kbd class="k-kbd">Development</kbd><span>›</span><kbd class="k-kbd">Import plugin from manifest…</kbd></p>
+      <p>و فایل <code>manifest.json</code> پوشه را انتخاب کنید.</p>
+    </li>
+    <li>
+      <span class="fg-steps__n">۳</span>
+      <strong>اجرا</strong>
+      <p>از <bdi dir="ltr">Plugins › Development</bdi> پلاگین را باز کنید. در کیت پلن فیگما، تم و فونت را انتخاب کنید و «ساخت کیت» را بزنید.</p>
+    </li>
+  </ol>
+  <div class="k-alert k-alert--info k-alert--sm">
+    <span class="k-alert__icon" set:html={ic("info", 16)} />
+    <div class="k-alert__content"><p class="k-alert__description">برای فایل‌های دیگر تیم، فایل کیت را از پنل Assets فیگما <strong>Publish</strong> کنید تا کتابخانهٔ کاشی همه‌جا در دسترس باشد.</p></div>
+  </div>
+
+  <!-- ── پلن‌ها ───────────────────────────────────────────── -->
+  <h2 id="plans">عملکرد کاشی در پلن رایگان و پروفشنال فیگما</h2>
+  <p>کاشی رنگ، فاصله، گردی و فونت را به شکل Variable می‌سازد. هر مجموعهٔ متغیر می‌تواند چند حالت (mode) داشته باشد و تعدادش را <a href="https://help.figma.com/hc/en-us/articles/360040328273-Figma-plans-and-features" target="_blank" rel="noopener">پلن فیگما<span class="k-sr-only"> (در پنجرهٔ جدید)</span></a> تعیین می‌کند. پلاگین پیش از ساختن می‌پرسد روی کدام پلن هستید و کیت را با همان هماهنگ می‌کند.</p>
+  <div class="k-table-wrap">
+    <table class="k-table">
+      <thead><tr><th scope="col">در کیت</th><th scope="col">رایگان</th><th scope="col">پروفشنال</th></tr></thead>
+      <tbody>{plans.map(([part, collection, free, pro]) => <tr><th scope="row">{part}{collection && <small class="fg-plan-col" dir="ltr">{collection}</small>}</th><td>{free}</td><td>{pro}</td></tr>)}</tbody>
+    </table>
+  </div>
+  <p>پلن‌های Education، Organization و Enterprise هم مثل پروفشنال همهٔ حالت‌ها را می‌گیرند. ملاک، پلن همان تیمی است که فایل در آن است، نه حساب شخصی شما.</p>
+  <ul class="fg-checks" role="list">
+    {[
+      "روی پلن رایگان یکی از چهار تم را انتخاب می‌کنید. برای عوض کردنش پلاگین را در همان فایل با تم دیگری اجرا کنید؛ متغیر تکراری ساخته نمی‌شود و instance ها وصل می‌مانند.",
+      "بعد از ارتقا به پروفشنال پلاگین را در همان فایل اجرا کنید؛ حالت‌های دیگر کنار حالت فعلی اضافه می‌شوند.",
+      "اگر پروفشنال را انتخاب کنید و فیگما حالت‌های بیشتر را اجازه ندهد، چیزی ساخته نمی‌شود و پنل از شما می‌خواهد یک حالت را انتخاب کنید.",
+      "انتخابتان در فایل می‌ماند؛ در اجرای بعدی با دکمهٔ «تغییر پلن یا حالت» عوضش کنید.",
+    ].map((t) => <li><span set:html={ic("check", 16)} />{t}</li>)}
+  </ul>
+  <p class="fg-note">فایلی که از قبل چند حالت دارد، با انتخاب پلن رایگان هم حالت‌هایش را از دست نمی‌دهد؛ پلاگین هیچ حالتی را پاک نمی‌کند.</p>
+
+  <!-- ── به‌روزرسانی ──────────────────────────────────────── -->
+  <h2 id="update">به‌روزرسانی کیت</h2>
+  <p>برای نسخهٔ جدید فایل تازه نسازید: پلاگین جدید را در <strong>همان فایل</strong> اجرا کنید. پنل در پایان می‌گوید چند مورد اضافه و چند مورد به‌روز شد.</p>
+  <div class="fg-update">
+    <div class="fg-update__main">
+      <span class="fg-update__label" dir="ltr">❖ Button · main</span>
+      <span class="k-btn k-btn--primary">پرداخت امن</span>
+      <span class="fg-update__tag">به‌روز شد</span>
+    </div>
+    <div class="fg-update__links" aria-hidden="true">{[0, 1, 2].map(() => <i />)}</div>
+    <ul class="fg-update__instances" role="list" aria-label="instance ها در طرح‌های شما">
+      {["سبد خرید", "کیف پول", "اشتراک"].map((p) => (
+        <li><span>صفحهٔ {p}</span><span class="k-btn k-btn--primary k-btn--sm">پرداخت امن</span></li>
+      ))}
+    </ul>
+  </div>
+  <ul class="fg-checks" role="list">
+    {[
+      "کامپوننت‌های تازه صفحهٔ خودشان را می‌گیرند.",
+      "کامپوننت‌های بهترشده درجا عوض می‌شوند و instance ها وصل می‌مانند.",
+      "متن‌هایی که از پنل Properties عوض کرده‌اید حفظ می‌شوند.",
+      "صفحه‌های خودتان دست نمی‌خورند.",
+    ].map((t) => <li><span set:html={ic("check", 16)} />{t}</li>)}
+  </ul>
+  <p class="fg-note">فقط رنگ یا فونت را می‌خواهید به‌روز کنید؟ تیک «صفحه‌های کامپوننت» را بردارید تا فقط متغیرها در چند ثانیه به‌روز شوند.</p>
+
+  <!-- ── سفارشی‌سازی ─────────────────────────────────────── -->
+  <h2 id="customize">سفارشی‌سازی</h2>
+  <div class="fg-custom">
+    <article>
+      <div class="fg-custom__art fg-art-theme" aria-hidden="true"><span /><span /></div>
+      <div><strong>تم تیره و روشن</strong><p>فریم را انتخاب کنید و در Appearance، <code>Kashi · Theme</code> را روی Dark یا Light بگذارید. دو حالت <code>High contrast</code> هم هست، با همان مقادیر <a href="/docs/theming/#کنتراست-بالا">کنتراست بالای</a> کد.</p></div>
+    </article>
+    <article>
+      <div class="fg-custom__art fg-art-brand" aria-hidden="true">{["#0b8077", "#2740ed", "#dd5e02", "#e51d2a"].map((c) => <i style={`background:${c}`} />)}</div>
+      <div><strong>رنگ برند</strong><p><code>color/brand/*</code> را به رنگ دیگری از پالت وصل کنید؛ دکمه‌ها و فیلدها با هم عوض می‌شوند.</p></div>
+    </article>
+    <article>
+      <div class="fg-custom__art fg-art-font" aria-hidden="true"><span>آ</span><span>ب</span><span>پ</span></div>
+      <div><strong>فونت دلخواه، حتی پولی</strong><p>نام فونت نصب‌شده را در پنل بنویسید؛ اگر پیدا نشود، وزیرمتن جایش می‌نشیند.</p></div>
+    </article>
+    <article>
+      <div class="fg-custom__art fg-art-radius" aria-hidden="true"><i style="border-radius:0" /><i style="border-radius:6px" /><i style="border-radius:14px" /></div>
+      <div><strong>گردی، تراکم و اندازهٔ متن</strong><p>هر کدام یک mode در مجموعهٔ خودش؛ همان پیچ‌هایی که در CSS کاشی هست.</p></div>
+    </article>
+  </div>
+
+  <!-- ── از فیگما تا کد ──────────────────────────────────── -->
+  <h2 id="to-code">از فیگما تا کد</h2>
+  <p>نام کامپوننت‌ها و ویژگی‌ها همان prop های React است و هر کامپوننت در فیگما لینک Documentation به صفحهٔ خودش در همین سایت دارد.</p>
+  <div class="k-table-wrap">
+    <table class="k-table">
+      <thead><tr><th>فیگما</th><th>کد</th></tr></thead>
+      <tbody>
+        {[
+          ["Button → Variant=Primary, Size=md", '<Button variant="primary" size="md">'],
+          ["Input → Size=lg, State=Error", '<Input size="lg" error="…">'],
+          [`Icon / ${categories[icons["credit-card"].category as keyof typeof categories]} / credit-card`, '<IconCreditCard />'],
+          ["bg/brand (Variable)", "var(--k-bg-brand)"],
+        ].map(([a, b]) => <tr><td><bdi dir="ltr">{a}</bdi></td><td><code dir="ltr">{b}</code></td></tr>)}
+      </tbody>
+    </table>
+  </div>
+  <p class="fg-pages-title">صفحه‌های فایل کیت</p>
+  <ul class="fg-pages" role="list" dir="ltr">{pages.map((p) => <li>{p}</li>)}</ul>
+
+  <!-- ── پرسش‌ها ─────────────────────────────────────────── -->
+  <h2 id="faq">پرسش‌های رایج</h2>
+  <div class="fg-faq">
+    {faq.map(([q, a], i) => (
+      <details open={i === 0}>
+        <summary>{q}<span set:html={ic("chevron-down", 18)} /></summary>
+        <p>{a}</p>
+      </details>
+    ))}
+  </div>
+
+  <!-- ── دعوت ───────────────────────────────────────────── -->
+  <section class="fg-cta" aria-label="دانلود">
+    <div>
+      <p class="fg-cta__title">هر دو رایگان‌اند</p>
+      <p>کد هر دو پلاگین در GitHub باز است؛ پیشنهاد و گزارش مشکل را همان‌جا بنویسید.</p>
+    </div>
+    <div class="fg-cta__actions">
+      <a class="k-btn k-btn--primary" href={kitZip} download><span set:html={ic("download", 18)} />دانلود کیت</a>
+      <a class="k-btn k-btn--primary" href={iconsZip} download><span set:html={ic("download", 18)} />دانلود آیکون‌ها</a>
+      <a class="k-btn k-btn--secondary" href={`${author.repo}/tree/main/apps`} target="_blank" rel="noopener">کد پلاگین‌ها<span class="k-sr-only"> (در پنجرهٔ جدید)</span></a>
+    </div>
+  </section>
+</Docs>
+
+<style>
+  /* ── دو پلاگین ── */
+  .fg-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k-space-4); margin-block: var(--k-space-2) var(--k-space-4); }
+  .fg-card {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    overflow: hidden;
+    border: 1px solid var(--k-border-secondary);
+    border-radius: var(--k-radius-2xl);
+    background: var(--k-bg-elevated);
+    box-shadow: var(--k-shadow-xs), var(--k-highlight);
+    transition: border-color var(--k-duration-fast), transform var(--k-duration-normal) var(--k-ease-standard), box-shadow var(--k-duration-normal);
+  }
+  .fg-card:hover { border-color: var(--k-border-primary); box-shadow: var(--k-shadow-lg), var(--k-highlight); }
+  .fg-card--new { border-color: var(--k-border-brand); }
+  .fg-card__art {
+    display: grid;
+    place-items: center;
+    block-size: 13.5rem;
+    padding: var(--k-space-5);
+    border-block-end: 1px solid var(--k-border-secondary);
+    background:
+      var(--k-bg-secondary);
+  }
+  .fg-card__body { display: grid; align-content: start; gap: var(--k-space-2); padding: var(--k-space-5) var(--k-space-6) var(--k-space-6); }
+  .fg-card__eyebrow { display: inline-flex; align-items: center; gap: var(--k-space-2); color: var(--k-text-brand); font-size: var(--k-text-xs); font-weight: var(--k-weight-semibold); }
+  .fg-card__eyebrow em { padding: 0 var(--k-space-2); border-radius: var(--k-radius-full); background: var(--k-bg-brand); color: var(--k-text-on-brand); font-style: normal; font-size: 0.7rem; line-height: 1.6; }
+  .fg-card__title { margin: 0; padding: 0; border: 0; color: var(--k-text-primary); font-size: var(--k-text-2xl); font-weight: var(--k-weight-bold); line-height: 1.35; }
+  .fg-card__title::before { display: none; }
+  .fg-card__text { margin: 0; color: var(--k-text-secondary); font-size: var(--k-text-sm); line-height: 1.9; }
+  .fg-card__actions { display: flex; flex-wrap: wrap; gap: var(--k-space-2); margin-block-start: var(--k-space-3); }
+  .fg-card__actions :global(svg), .fg-cta :global(svg) { inline-size: 1.1em; block-size: 1.1em; }
+
+  /* نمونهٔ کیت: پنجرهٔ فیگما (رابط فیگما همیشه تیره است) */
+  .fg-kit__window { inline-size: min(100%, 21rem); overflow: hidden; border: 1px solid #3a3a3a; border-radius: 10px; background: #1a1a1a; box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.7); direction: ltr; }
+  .fg-kit__bar { display: flex; gap: 5px; padding: 7px 9px; background: #2c2c2c; border-block-end: 1px solid #3a3a3a; }
+  .fg-kit__bar i { inline-size: 7px; block-size: 7px; border-radius: 50%; background: #ff5f57; }
+  .fg-kit__bar i:nth-child(2) { background: #febc2e; }
+  .fg-kit__bar i:nth-child(3) { background: #28c840; }
+  .fg-kit__body { display: grid; grid-template-columns: 6.5rem 1fr; min-block-size: 8.5rem; }
+  .fg-kit__pages { margin: 0; padding: 6px 0; list-style: none; border-inline-end: 1px solid #3a3a3a; background: #1e1e1e; color: #d9d9d9; font-size: 10.5px; }
+  .fg-kit__pages li { margin: 0; padding: 3px 9px; white-space: nowrap; }
+  .fg-kit__pages li.on { background: rgb(13 153 255 / 0.22); color: #fff; }
+  .fg-kit__canvas { display: grid; place-items: center; padding: 10px; background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px); background-size: 12px 12px; }
+  .fg-kit__set { display: grid; gap: 7px; padding: 10px; border: 1px dashed #9747ff; border-radius: 7px; direction: rtl; background: var(--k-bg-secondary); zoom: 0.78; }
+  .fg-kit__row { display: flex; gap: 7px; }
+
+  /* نمونهٔ کوچک پنل آیکون‌ها؛ با توکن‌ها تا همراه تم سایت باشد */
+  .fg-ip__panel { display: grid; gap: 8px; inline-size: min(100%, 16.5rem); padding: 10px; border: 1px solid var(--k-border-primary); border-radius: 14px; background: var(--k-bg-primary); box-shadow: var(--k-shadow-lg); }
+  .fg-ip__search { display: flex; align-items: center; gap: 6px; padding: 5px 9px; border: 1px solid var(--k-border-secondary); border-radius: 8px; background: var(--k-bg-secondary); color: var(--k-text-tertiary); font-size: 10.5px; }
+  .fg-ip__styles { display: flex; gap: 4px; }
+  .fg-ip__styles span { display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border: 1px solid var(--k-border-secondary); border-radius: 6px; color: var(--k-text-tertiary); font-size: 9.5px; }
+  .fg-ip__styles span.on { border-color: var(--k-text-primary); background: var(--k-text-primary); color: var(--k-bg-primary); }
+  .fg-ip__styles i, .fg-ip__search span, .fg-ip__btn span { display: inline-grid; }
+  .fg-ip__grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .fg-ip__grid i { display: grid; place-items: center; aspect-ratio: 1; border-radius: 7px; background: var(--k-bg-secondary); color: var(--k-text-primary); }
+  .fg-ip__grid i.on { background: var(--k-bg-brand-subtle); color: var(--k-text-brand); box-shadow: inset 0 0 0 1.5px var(--k-border-brand); }
+  .fg-ip__btn { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 6px; border-radius: 8px; background: var(--k-bg-brand); color: var(--k-text-on-brand); font-size: 10.5px; font-weight: var(--k-weight-semibold); }
+
+  /* ── پلن‌ها ── */
+  .fg-plan-col { display: block; color: var(--k-text-tertiary); font-size: var(--k-text-xs); font-weight: var(--k-weight-regular); text-align: right; white-space: nowrap; }
+
+  /* ── عددها ── */
+  .fg-stats { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; border: 1px solid var(--k-border-secondary); border-radius: var(--k-radius-xl); background: var(--k-bg-elevated); }
+  .fg-stats div { padding: var(--k-space-4) var(--k-space-5); }
+  .fg-stats div + div { border-inline-start: 1px solid var(--k-border-secondary); }
+  .fg-stats dt { color: var(--k-text-tertiary); font-size: var(--k-text-xs); white-space: nowrap; }
+  .fg-stats dd { margin: var(--k-space-1) 0 0; color: var(--k-text-primary); font-size: var(--k-text-2xl); font-weight: var(--k-weight-bold); line-height: 1.2; letter-spacing: -0.02em; }
+  .fg-meta { margin: var(--k-space-3) 0 0; color: var(--k-text-tertiary); font-size: var(--k-text-xs); text-align: center; }
+
+  /* ── ویژگی‌ها ── */
+  .fg-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--k-space-5) var(--k-space-6); margin: var(--k-space-5) 0; padding: 0; list-style: none; }
+  .fg-features li, .fg-steps li, .fg-checks li, .fg-update__instances li, .fg-pages li { margin: 0; }
+  .fg-features li { display: grid; grid-template-columns: auto 1fr; gap: var(--k-space-3); align-items: start; }
+  .fg-features__icon { display: inline-grid; place-items: center; inline-size: 2.25rem; block-size: 2.25rem; border: 1px solid var(--k-border-primary); border-radius: var(--k-radius-lg); background: var(--k-bg-primary); color: var(--k-text-brand); box-shadow: var(--k-shadow-xs), var(--k-shadow-skeuomorphic); }
+  .fg-features strong { display: block; color: var(--k-text-primary); font-size: var(--k-text-sm); }
+  .fg-features p { margin: 2px 0 0; color: var(--k-text-tertiary); font-size: var(--k-text-sm); line-height: 1.75; }
+  .fg-features--list { grid-template-columns: 1fr; gap: var(--k-space-4); margin: 0; }
+
+  /* ── پلاگین آیکون‌ها ── */
+  .fg-icons { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--k-space-6); align-items: center; margin: var(--k-space-5) 0 var(--k-space-4); }
+  .fg-icons__mock {
+    display: grid;
+    place-items: center;
+    padding: var(--k-space-6) var(--k-space-5);
+    border: 1px solid var(--k-border-secondary);
+    border-radius: var(--k-radius-2xl);
+    background:
+      radial-gradient(100% 100% at 0% 0%, color-mix(in srgb, var(--k-brand-500) 14%, transparent), transparent 60%),
+      var(--k-bg-secondary);
+  }
+  .fg-ipl { display: grid; gap: 10px; inline-size: min(100%, 19rem); padding: 12px; border: 1px solid var(--k-border-primary); border-radius: 16px; background: var(--k-bg-primary); box-shadow: var(--k-shadow-xl); font-size: 11px; }
+  .fg-ipl__top { display: flex; align-items: center; gap: 7px; color: var(--k-text-primary); font-weight: var(--k-weight-bold); }
+  .fg-ipl__top em { margin-inline-start: auto; color: var(--k-text-tertiary); font-style: normal; font-weight: var(--k-weight-regular); font-size: 10px; }
+  .fg-ipl__logo { inline-size: 18px; block-size: 18px; border-radius: 6px; background: linear-gradient(135deg, var(--k-brand-500), var(--k-lajvard-600)); }
+  .fg-ipl__search { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--k-border-brand); border-radius: 9px; box-shadow: var(--k-ring-brand); color: var(--k-text-primary); }
+  .fg-ipl__search { color: var(--k-text-tertiary); }
+  .fg-ipl__search span { display: inline-grid; }
+  .fg-ipl__search kbd { margin-inline-start: auto; padding: 0 5px; border: 1px solid var(--k-border-secondary); border-radius: 4px; font: 9.5px/16px var(--k-font-mono); }
+  .fg-ipl__styles { display: flex; gap: 4px; }
+  .fg-ipl__styles span { padding: 2px 8px; border: 1px solid var(--k-border-secondary); border-radius: 7px; color: var(--k-text-tertiary); font-size: 10px; }
+  .fg-ipl__styles span.on { border-color: var(--k-text-primary); background: var(--k-text-primary); color: var(--k-bg-primary); }
+  .fg-ipl__grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+  .fg-ipl__grid i { display: grid; place-items: center; aspect-ratio: 1; border-radius: 8px; background: var(--k-bg-secondary); color: var(--k-text-primary); }
+  .fg-ipl__grid i.on { background: var(--k-bg-brand-subtle); color: var(--k-text-brand); box-shadow: inset 0 0 0 1.5px var(--k-border-brand); }
+  .fg-ipl__ins { display: flex; align-items: center; gap: 9px; padding-block-start: 10px; border-block-start: 1px solid var(--k-border-secondary); }
+  .fg-ipl__pv { display: grid; place-items: center; inline-size: 40px; block-size: 40px; border: 1px solid var(--k-border-secondary); border-radius: 10px; background: var(--k-bg-secondary); color: var(--k-text-brand); }
+  .fg-ipl__ins b { display: block; color: var(--k-text-primary); font-size: 12px; }
+  .fg-ipl__ins code { padding: 0; border: 0; background: none; color: var(--k-text-tertiary); font-size: 10px; }
+  .fg-ipl__sw { display: flex; gap: 3px; margin-inline-start: auto; }
+  .fg-ipl__sw i { inline-size: 13px; block-size: 13px; border-radius: 50%; background: var(--k-brand-600); }
+  .fg-ipl__sw i:nth-child(1) { background: var(--k-text-primary); }
+  .fg-ipl__sw i:nth-child(2) { outline: 1.5px solid var(--k-border-brand); outline-offset: 1px; }
+  .fg-ipl__sw i:nth-child(3) { background: var(--k-lajvard-600); }
+  .fg-ipl__sw i:nth-child(4) { background: var(--k-zafaran-500); }
+  .fg-ipl__actions { display: flex; gap: 5px; }
+  .fg-ipl__actions span { display: grid; place-items: center; padding: 6px 9px; border: 1px solid var(--k-border-secondary); border-radius: 8px; color: var(--k-text-secondary); font-weight: var(--k-weight-semibold); }
+  .fg-ipl__actions .fg-ipl__primary { flex: 1; display: flex; justify-content: center; gap: 5px; border-color: transparent; background: var(--k-bg-brand); color: var(--k-text-on-brand); }
+  .fg-ipl__primary i { display: inline-grid; }
+  @media (prefers-reduced-motion: no-preference) {
+    .fg-ipl__grid i.on, .fg-ip__grid i.on { animation: fg-pick 2.8s var(--k-ease-standard) infinite; }
+  }
+  @keyframes fg-pick { 0%, 100% { transform: none; } 12% { transform: scale(0.92); } 24% { transform: none; } }
+  .fg-web { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-space-3) var(--k-space-4); margin: var(--k-space-4) 0; padding: var(--k-space-4) var(--k-space-5); border: 1px solid var(--k-border-secondary); border-radius: var(--k-radius-xl); background: var(--k-bg-elevated); }
+  .fg-web__icon { display: inline-grid; place-items: center; inline-size: 2.25rem; block-size: 2.25rem; border-radius: var(--k-radius-lg); background: var(--k-bg-brand-subtle); color: var(--k-text-brand); }
+  .fg-web > div { flex: 1; min-inline-size: 12rem; }
+  .fg-web strong { color: var(--k-text-primary); font-size: var(--k-text-sm); }
+  .fg-web p { margin: 0; color: var(--k-text-tertiary); font-size: var(--k-text-sm); }
+
+  /* ── نصب: سه قدم کنار هم ── */
+  .fg-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: var(--k-space-5) 0 var(--k-space-4); padding: 0; list-style: none; border: 1px solid var(--k-border-secondary); border-radius: var(--k-radius-xl); background: var(--k-bg-elevated); }
+  .fg-steps li { display: grid; align-content: start; gap: var(--k-space-1_5); padding: var(--k-space-5); }
+  .fg-steps li + li { border-inline-start: 1px solid var(--k-border-secondary); }
+  .fg-steps__n { display: grid; place-items: center; inline-size: 1.75rem; block-size: 1.75rem; margin-block-end: var(--k-space-1); border-radius: 50%; background: var(--k-bg-brand-subtle); color: var(--k-text-brand); font-size: var(--k-text-sm); font-weight: var(--k-weight-bold); }
+  .fg-steps strong { color: var(--k-text-primary); }
+  .fg-steps p { margin: 0; color: var(--k-text-tertiary); font-size: var(--k-text-sm); line-height: 1.8; }
+  .fg-steps__links { display: flex; gap: var(--k-space-2); margin-block-start: var(--k-space-1); }
+  .fg-steps__links a { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border: 1px solid var(--k-border-primary); border-radius: var(--k-radius-full); color: var(--k-text-primary); font-size: var(--k-text-xs); font-weight: var(--k-weight-semibold); text-decoration: none; transition: background var(--k-duration-fast), border-color var(--k-duration-fast); }
+  .fg-steps__links a:hover { border-color: var(--k-border-brand); background: var(--k-bg-brand-subtle); }
+  .fg-steps__links span { display: inline-grid; color: var(--k-text-brand); }
+  .fg-path { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; justify-content: flex-end; }
+  .fg-path span { color: var(--k-text-tertiary); }
+  .fg-path .k-kbd { font-size: 10.5px; }
+
+  /* ── به‌روزرسانی ── */
+  .fg-update { display: grid; grid-template-columns: auto auto 1fr; gap: var(--k-space-5); align-items: center; margin: var(--k-space-5) 0; padding: var(--k-space-5); border: 1px solid var(--k-border-secondary); border-radius: var(--k-radius-xl); background: var(--k-bg-secondary); }
+  .fg-update__main { position: relative; display: grid; justify-items: center; gap: var(--k-space-2); padding: var(--k-space-4) var(--k-space-5); border: 1.5px dashed #9747ff; border-radius: var(--k-radius-lg); background: var(--k-bg-primary); }
+  /* بنفش فیگما؛ روی زمینهٔ تیره کمی روشن‌تر تا خوانا باشد */
+  .fg-update__label { color: #a868ff; font-size: var(--k-text-xs); }
+  :global([data-theme="light"]) .fg-update__label { color: #9747ff; }
+  .fg-update__tag { position: absolute; inset-block-start: -0.7rem; inset-inline-start: -0.7rem; padding: 1px 8px; border-radius: var(--k-radius-full); background: var(--k-bg-brand); color: var(--k-text-on-brand); font-size: var(--k-text-xs); font-weight: var(--k-weight-semibold); }
+  .fg-update__links { display: flex; gap: 6px; }
+  .fg-update__links i { inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--k-border-brand); opacity: 0.35; }
+  @media (prefers-reduced-motion: no-preference) {
+    .fg-update__links i { animation: fg-flow 1.4s infinite; }
+    .fg-update__links i:nth-child(2) { animation-delay: 0.2s; }
+    .fg-update__links i:nth-child(3) { animation-delay: 0.4s; }
+  }
+  @keyframes fg-flow { 0%, 100% { opacity: 0.3; } 40% { opacity: 1; } }
+  .fg-update__instances { display: grid; gap: var(--k-space-2); margin: 0; padding: 0; list-style: none; }
+  .fg-update__instances li { display: flex; align-items: center; justify-content: space-between; gap: var(--k-space-3); padding: var(--k-space-2) var(--k-space-3); border: 1px solid var(--k-border-secondary); border-radius: var(--k-radius-md); background: var(--k-bg-elevated); color: var(--k-text-secondary); font-size: var(--k-text-sm); }
+  .fg-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k-space-2) var(--k-space-5); margin: var(--k-space-4) 0; padding: 0; list-style: none; }
+  .fg-checks li { display: flex; gap: var(--k-space-2); color: var(--k-text-secondary); font-size: var(--k-text-sm); }
+  .fg-checks li span { flex-shrink: 0; margin-block-start: 0.25em; color: var(--k-text-success); }
+  .fg-note { padding: var(--k-space-3) var(--k-space-4); border-inline-start: 3px solid var(--k-border-brand); border-radius: var(--k-radius-sm); background: var(--k-bg-brand-subtle); color: var(--k-text-secondary); font-size: var(--k-text-sm); }
+
+  /* ── سفارشی‌سازی: چهار ردیف کوتاه ── */
+  .fg-custom { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k-space-3); margin: var(--k-space-5) 0; }
+  .fg-custom article { display: grid; grid-template-columns: 5.5rem 1fr; gap: var(--k-space-4); align-items: center; padding: var(--k-space-4); border: 1px solid var(--k-border-secondary); border-radius: var(--k-radius-xl); background: var(--k-bg-elevated); }
+  .fg-custom strong { display: block; color: var(--k-text-primary); font-size: var(--k-text-sm); }
+  .fg-custom p { margin: 2px 0 0; color: var(--k-text-tertiary); font-size: var(--k-text-sm); line-height: 1.75; }
+  .fg-custom__art { display: flex; align-items: center; justify-content: center; gap: 5px; block-size: 4.5rem; border-radius: var(--k-radius-lg); background: var(--k-bg-secondary); }
+  .fg-art-theme span { inline-size: 1.75rem; block-size: 2.25rem; border: 1px solid var(--k-border-primary); border-radius: var(--k-radius-sm); background: #09090b; }
+  .fg-art-theme span + span { background: #ffffff; }
+  .fg-art-brand i { inline-size: 0.9rem; block-size: 0.9rem; border-radius: 50%; }
+  .fg-art-brand i:first-child { outline: 2px solid var(--k-text-primary); outline-offset: 2px; }
+  .fg-art-font span { color: var(--k-text-primary); font-size: 1.5rem; font-weight: 300; }
+  .fg-art-font span:nth-child(2) { font-weight: 600; }
+  .fg-art-font span:nth-child(3) { font-weight: 900; color: var(--k-text-brand); }
+  .fg-art-radius i { inline-size: 1.25rem; block-size: 1.25rem; border: 2px solid var(--k-border-brand); background: var(--k-bg-brand-subtle); }
+
+  /* ── صفحه‌های فایل ── */
+  .fg-pages-title { margin: var(--k-space-5) 0 var(--k-space-2); color: var(--k-text-tertiary); font-size: var(--k-text-xs); }
+  .fg-pages { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; justify-content: flex-end; }
+  .fg-pages li { padding: 2px 10px; border: 1px solid var(--k-border-secondary); border-radius: var(--k-radius-full); background: var(--k-bg-elevated); color: var(--k-text-secondary); font-size: var(--k-text-xs); }
+
+  /* ── پرسش‌ها ── */
+  .fg-faq { margin: var(--k-space-5) 0; border: 1px solid var(--k-border-secondary); border-radius: var(--k-radius-xl); background: var(--k-bg-elevated); }
+  .fg-faq details + details { border-block-start: 1px solid var(--k-border-secondary); }
+  .fg-faq summary { display: flex; align-items: center; justify-content: space-between; gap: var(--k-space-4); padding: var(--k-space-4) var(--k-space-5); color: var(--k-text-primary); font-weight: var(--k-weight-semibold); cursor: pointer; list-style: none; }
+  .fg-faq summary::-webkit-details-marker { display: none; }
+  .fg-faq summary span { display: inline-grid; color: var(--k-text-tertiary); transition: transform var(--k-duration-fast); }
+  .fg-faq details[open] summary span { transform: rotate(180deg); }
+  .fg-faq summary:focus-visible { outline: 2px solid transparent; border-radius: var(--k-radius-xl); box-shadow: var(--k-ring-brand); }
+  .fg-faq p { margin: 0; padding: 0 var(--k-space-5) var(--k-space-5); color: var(--k-text-tertiary); font-size: var(--k-text-sm); line-height: 1.9; }
+
+  /* ── دعوت ── */
+  .fg-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--k-space-5); margin-block-start: var(--k-space-10); padding: var(--k-space-6); border: 1px solid var(--k-border-brand); border-radius: var(--k-radius-2xl); background: radial-gradient(100% 140% at 100% 0%, color-mix(in srgb, var(--k-brand-500) 18%, transparent), transparent 60%), var(--k-bg-elevated); }
+  .fg-cta__title { margin: 0; color: var(--k-text-primary); font-size: var(--k-text-xl); font-weight: var(--k-weight-bold); }
+  .fg-cta p:not(.fg-cta__title) { margin: var(--k-space-1) 0 0; color: var(--k-text-tertiary); font-size: var(--k-text-sm); }
+  .fg-cta__actions { display: flex; flex-wrap: wrap; gap: var(--k-space-2); }
+
+  @media (max-width: 60rem) {
+    .fg-icons { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 52rem) {
+    .fg-pick { grid-template-columns: 1fr; }
+    .fg-steps { grid-template-columns: 1fr; }
+    .fg-steps li + li { border-inline-start: 0; border-block-start: 1px solid var(--k-border-secondary); }
+    .fg-update { grid-template-columns: 1fr; justify-items: center; }
+    .fg-update__links { transform: rotate(90deg); }
+    .fg-update__instances { inline-size: 100%; }
+    .fg-checks { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 36rem) {
+    .fg-stats { grid-template-columns: repeat(2, 1fr); }
+    .fg-stats div:nth-child(3) { border-inline-start: 0; }
+    .fg-stats div:nth-child(n + 3) { border-block-start: 1px solid var(--k-border-secondary); }
+    .fg-custom { grid-template-columns: 1fr; }
+    .fg-card__body { padding: var(--k-space-5); }
+  }
+</style>

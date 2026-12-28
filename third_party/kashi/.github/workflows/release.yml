@@ -1,0 +1,68 @@
+name: Release
+
+on:
+  push:
+    # release/vN: وصله‌های پشتیبانی بلندمدت نسخهٔ اصلی قبلی، با dist-tag ‏vN-lts (نه latest). RELEASING.md
+    branches: [main, "release/v*"]
+
+concurrency: release-${{ github.ref }}
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write # برای provenance و انتشار مطمئن (Trusted Publishing) در npm
+
+jobs:
+  release:
+    name: Version PR or publish
+    # انتشار تا وقتی متغیر مخزن NPM_PUBLISH برابر true نشود خاموش است (RELEASING.md)
+    if: vars.NPM_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # releases.mjs آیکون‌های تازه را از تگ‌های نسخه‌های قبل حساب می‌کند
+          fetch-depth: 0
+          # push شاخهٔ PR نسخه با همین اعتبار انجام می‌شود (push-with-git-cli). با RELEASE_TOKEN، CI روی PR نسخه
+          # اجرا می‌شود؛ رویدادهایی که GITHUB_TOKEN می‌سازد هیچ workflow دیگری را راه نمی‌اندازند (RELEASING.md)
+          token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      # dist-tag این شاخه: main ← latest، release/vN ← vN-lts. اگر baseBranch در .changeset/config.json با شاخه
+      # نخواند، یا روی release/vN نسخه‌ای غیر از N.x یا changeset از نوع major باشد، همین‌جا متوقف می‌شود
+      - id: channel
+        run: node scripts/release-channel.mjs --branch "$GITHUB_REF_NAME" --github-output
+      # اگر changeset منتشرنشده وجود داشته باشد، PR «نسخهٔ جدید» ساخته می‌شود؛
+      # با ادغام آن PR، پکیج‌ها روی npm منتشر می‌شوند.
+      - id: changesets
+        uses: changesets/action@v2.1.2
+        with:
+          version-script: npm run version-packages
+          # --tag به changeset publish می‌رسد (آخرین فرمان اسکریپت release؛ check-release-safety.mjs آن را می‌سنجد)
+          publish-script: npm run release -- --tag ${{ steps.channel.outputs.tag }}
+          pr-title: "نسخهٔ جدید کاشی"
+          commit-message: "chore: version packages"
+          # نسخهٔ PR شامل خروجی پلاگین فیگما است (code.js و zip، حدود ۲۵ مگابایت). با API گیت‌هاب کل commit در یک
+          # درخواست GraphQL می‌رود که نزدیک سقف اندازه است و بی‌پیام شکست می‌خورد؛ git push چنین سقفی ندارد.
+          push-with-git-cli: true
+          # changesets/action نسخهٔ ۲ توکن را فقط از این ورودی می‌گیرد؛ متغیر GITHUB_TOKEN متفاوت با آن خطا می‌دهد
+          github-token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+        env:
+          # تا پیش از تنظیم Trusted Publishing در npm، از توکن استفاده می‌شود
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: true
+      # SBOMها (CycloneDX و SPDX) را `npm run release` پیش از changeset publish ساخت و داخل هر پکیج npm گذاشت؛
+      # همان فایل‌ها، بایت‌به‌بایت، به GitHub Release همان نسخه پیوست می‌شوند. اگر github-release.yml هنوز Release را
+      # نساخته باشد، اول ساخته می‌شود (اجرای هم‌زمان بی‌خطر است).
+      - name: Attach SBOMs to the GitHub Release
+        if: steps.changesets.outputs.published == 'true'
+        run: |
+          node scripts/github-release.mjs
+          node scripts/sbom.mjs attach
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

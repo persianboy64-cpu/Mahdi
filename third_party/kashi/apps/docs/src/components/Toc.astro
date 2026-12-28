@@ -1,0 +1,17 @@
+---
+interface Props { headings: { depth: number; slug: string; text: string }[]; label?: string }
+// زیرعنوانی که در صفحه تکرار می‌شود («رفتار» زیر هر فیلد ورودی فارسی) در فهرست راهنما نیست، فقط شلوغش می‌کند
+const { headings } = Astro.props;
+const repeated = (text: string) => headings.filter((h) => h.depth === 3 && h.text === text).length > 1;
+const items = headings.filter((h) => h.depth === 2 || (h.depth === 3 && !repeated(h.text)));
+---
+{items.length > 1 && (
+  <nav class="toc" aria-labelledby="toc-title">
+    <p class="toc__title" id="toc-title">{Astro.props.label ?? "در این صفحه"}</p>
+    <ul role="list">
+      {items.map((h) => (
+        <li class={h.depth === 3 ? "toc__sub" : undefined}><a href={`#${h.slug}`}>{h.text}</a></li>
+      ))}
+    </ul>
+  </nav>
+)}

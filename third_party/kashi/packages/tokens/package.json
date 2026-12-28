@@ -1,0 +1,53 @@
+{
+  "name": "@kashi-ui/tokens",
+  "version": "2.44.0",
+  "description": "توکن‌های طراحی کاشی — رنگ، فاصله، فونت",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./tokens.css": "./dist/tokens.css",
+    "./tokens.json": "./dist/tokens.json",
+    "./dtcg/*": "./dist/dtcg/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "sbom.cdx.json",
+    "sbom.spdx.json",
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "scripts": {
+    "build": "node contrast.mjs && node build.mjs && node ../flutter/tool/generate_tokens.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sepantapouya/Kashi.git",
+    "directory": "packages/tokens"
+  },
+  "homepage": "https://kashi.sepantapouya.com",
+  "bugs": "https://github.com/Sepantapouya/Kashi/issues",
+  "author": "Sepanta Pouya (https://sepantapouya.com)",
+  "keywords": [
+    "design-system",
+    "persian",
+    "farsi",
+    "rtl",
+    "accessibility",
+    "ui",
+    "css",
+    "react"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

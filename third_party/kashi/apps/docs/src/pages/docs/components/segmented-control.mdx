@@ -1,0 +1,71 @@
+---
+layout: ../../../layouts/Docs.astro
+title: سگمنت
+description: انتخاب یکی از چند گزینهٔ کوتاه کنار هم، مثل حالت نمایش یا بازهٔ زمانی گزارش.
+---
+import Demo from "../../../components/Demo.astro";
+import Props from "../../../components/Props.astro";
+import { SegmentedVariants } from "../../../components/demos-variants";
+import { SegmentedDemo, SegmentedScrollDemo } from "../../../components/demos";
+
+```tsx
+import { SegmentedControl } from "@kashi-ui/react";
+```
+
+برای دو تا پنج گزینهٔ کوتاه که نتیجه‌شان بلافاصله دیده می‌شود. برای گزینه‌های بیشتر یا فرم‌ها از `RadioGroup` یا `Select` استفاده کنید؛ برای جابه‌جایی بین محتواهای مختلف از `Tabs`.
+
+## نمونه
+
+<Demo html={false} code={`<SegmentedControl aria-label="نمایش" value={view} onChange={setView} options={[
+  { value: "list", label: "فهرست", icon: <ListIcon /> },
+  { value: "grid", label: "کارت", icon: <GridIcon /> },
+]} />
+
+<SegmentedControl aria-label="بازهٔ زمانی" size="sm" defaultValue="30" options={[
+  { value: "1", label: "امروز" }, { value: "7", label: "۷ روز" },
+  { value: "30", label: "۳۰ روز" }, { value: "365", label: "یک سال" },
+]} />`}>
+  <SegmentedDemo client:load />
+</Demo>
+
+<Props rows={[
+  ["options", "{ value, label, icon?, disabled?, aria-label? }[]", "", "گزینه‌ها"],
+  ["value / defaultValue", "string", "اولین گزینهٔ فعال", ""],
+  ["onChange", "(value: string) => void", "", ""],
+  ["aria-label / aria-labelledby", "string", "", "نام گروه (الزامی)"],
+  ["size", '"sm" | "md"', '"md"', "هم‌قد دکمه‌ها: ۳۶ و ۴۰ پیکسل"],
+  ["block", "boolean", "false", "تمام‌عرض با بخش‌های هم‌اندازه"],
+  ["name", "string", "خودکار", "نام رادیوها برای ارسال فرم"],
+]} />
+
+## گزینه‌های زیاد در صفحهٔ باریک
+
+با چهار گزینه یا بیشتر در موبایل، خود کنترل افقی اسکرول می‌خورد (بدون نوار اسکرول پیدا) و صفحه پهن نمی‌شود. با کلیدهای جهت، گزینهٔ انتخاب‌شده خودکار در دید می‌آید. اگر گزینه‌ها بیشتر از پنج تاست، [زبانه‌ها](/docs/components/tabs/) یا [منوی انتخاب](/docs/components/select/) بهترند.
+
+<Demo html={false} code={`<SegmentedControl aria-label="بازهٔ گزارش" value={v} onChange={setV} options={[
+  { value: "day", label: "امروز" }, { value: "week", label: "این هفته" }, { value: "month", label: "این ماه" },
+  { value: "season", label: "این فصل" }, { value: "year", label: "امسال" },
+]} />`}>
+  <SegmentedScrollDemo client:load />
+</Demo>
+
+## حالت‌های بیشتر
+
+گزینهٔ برند، ریل حاشیه‌دار، فقط آیکون و اندازهٔ بزرگ.
+
+<Demo align="stretch" html={false} code={`<SegmentedControl variant="brand" options={options} aria-label="دوره" />
+<SegmentedControl variant="outline" options={options} aria-label="نما" />
+<SegmentedControl iconOnly options={icons} aria-label="ابزار" />
+<SegmentedControl size="lg" options={options} aria-label="اندازه" />`}>
+  <SegmentedVariants client:load />
+</Demo>
+
+<Props caption="ویژگی‌های این حالت‌ها" rows={[
+  ["variant", '"soft" | "brand" | "outline"', '"soft"', "ظاهر"],
+  ["iconOnly", "boolean", "false", "فقط آیکون؛ label برای صفحه‌خوان می‌ماند"],
+  ["size", '"sm" | "md" | "lg"', '"md"', "اندازه"],
+]} />
+
+## دسترس‌پذیری
+
+روی رادیوهای بومی ساخته شده: <kbd>Tab</kbd> وارد گروه می‌شود و <kbd>←</kbd>/<kbd>→</kbd> گزینه را عوض می‌کند. گروه `role="radiogroup"` با نام دارد و گزینهٔ انتخاب‌شده با سطح برجسته و سایه، نه فقط رنگ، مشخص است. اگر گزینه فقط آیکون دارد، `aria-label` بدهید.

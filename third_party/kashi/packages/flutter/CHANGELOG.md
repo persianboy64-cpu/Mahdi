@@ -1,0 +1,40 @@
+## Unreleased
+
+- `KashiBankCard.iban` shows the IBAN (شبا) under the card number.
+- `KashiBankCard.variant`: the twelve designs of the web (`tile`, `aurora`, `holo`, `metal`, `minimal`, `damavand`, `shamsa`, `geometric`, `banknote`, `poster`, `night`, `vertical`), drawn from the same source and tinted with each bank's color. The default is now `tile` in the bank's color, not a turquoise gradient. `logo` places your own bank logo.
+- 49 more components, so 99 of the web's 137 pages now have a Flutter counterpart:
+  - Assistant: `KashiChatMessage`, `KashiTypingIndicator` (star, dots, or an optional glitch), `KashiChatComposer`, `KashiStreamingText` (never breaks a Persian word), `KashiReasoning`, `KashiToolCall`, `KashiApprovalCard`, `KashiSources` / `KashiCitation`, `KashiMessageFeedback`.
+  - Shop and payment: `KashiPrice`, `KashiRating`, `KashiProductCard`, `KashiPricingCard`, `KashiTestimonial`, `KashiStatCard`, `KashiCountdown`, `KashiSwatchGroup`, `KashiBankCard`, `KashiPaymentReceipt`, `KashiInvoice`, `KashiDateTile`.
+  - Choosing and moving: `KashiCombobox` (one or `.multiple`, with the forgiving Persian search), `KashiProvinceField`, `JalaliMonthPicker`, `KashiChipGroup`, `KashiToggleGroup`, `KashiButtonGroup`, `KashiTagInput`, `KashiTreeView`, `KashiBreadcrumb`, `KashiStepper`, `KashiSideNav`, `KashiNavbar`, `KashiContextMenu`.
+  - Showing: `KashiChart` (bar, line, area), `KashiDonutChart`, `KashiActivityHeatmap`, `KashiTimeline`, `KashiMeter`, `KashiPasswordStrength`, `KashiCodeBlock`, `KashiCopyButton`, `KashiCarousel`, `KashiAnnouncementBar`, `KashiResult`, `KashiInlineEdit`, `KashiSignaturePad`, `KashiSortableList`, `KashiInfiniteList`, `KashiNotificationList`.
+- `iranProvinces`: the 31 provinces with capital, area code and cities.
+- Fixed: a `KashiMenu` or popover near the edge of the screen opened partly outside it.
+- Fixed: a long `KashiBadge` overflowed its parent; it now ends with an ellipsis.
+- `iranHoliday` now knows the lunar holidays (Tasua, Ashura, Eid al-Fitr and the rest) of 1403 to 1406 (`iranLunarHolidays`); `lunar: false` turns them off.
+- For phones: `KashiNavigationBar`, `KashiList` / `KashiListItem` (swipe to delete, with a button for those who cannot drag), `KashiFab` / `KashiFabMenu`, `JalaliWheelPicker` / `KashiTimeWheelPicker` / `KashiWheelPicker`.
+- `KashiGauge`, `KashiActivityRings`, `KashiSplitButton`, `KashiToolbar`, `KashiPersona`, `KashiInfoLabel` and `KashiLink`.
+- `KashiBarcode` (EAN-13, EAN-8, Code 128) with `encodeBarcode`, and `KashiOrgChart`: side by side where there is room, a nested list on phones.
+- `KashiMenuItem.children` for a submenu; `KashiTabs.overflow` puts the tabs that do not fit in a "more" menu; `KashiButton.borderRadius` for joined buttons.
+- `formatJalali` returns an empty string for dates outside the calendar's range (`0001-01-01` from some servers) instead of throwing.
+- Fixed: `KashiNumberInput` read "2.5" as 25; decimals («۲٫۵» and "2.5") now work. More than 18 typed digits no longer throw, here or in `KashiPriceRange`, and an empty field no longer asserts when a screen reader is on.
+- Fixed: empty or broken data no longer throws: `KashiTabs` with no tabs or an old index, `KashiDataTable` with no columns or `pageSize: 0`, `KashiRangeSlider` / `KashiPriceRange` with `NaN`, `step: 0` or `min` above `max`.
+- Fixed: a second border inside `KashiNumberInput`, `KashiPriceRange` and `KashiTextarea`.
+- Fixed: a six-digit `KashiOtp` overflowed a 320px wide phone; the slots now shrink together.
+- `isValidIban` accepts an IBAN pasted with invisible direction marks; `iranHoliday` returns null outside the calendar's range.
+
+## 0.2.0
+
+Every component below is measured against the same markup on kashi.sepantapouya.com in the tests (`test/metrics_test.dart`); sizes, spacing, radii, colors, the focus ring and the keyboard match the web. The only difference left is that Flutter rounds each line of text to a whole pixel.
+
+- Forms: `KashiSelect` (listbox, type-ahead), `KashiCheckbox` (indeterminate), `KashiRadioGroup` (stacked, inline, cards), `KashiSwitch`, `KashiTextarea` (counter, auto-resize), `KashiOtp`, `KashiNumberInput`, `KashiRangeSlider`, `KashiPriceRange`, `KashiTimeClock` / `KashiTimeField` / `showKashiTimePicker`, `JalaliDateRangeField` / `showJalaliDateRangePicker` with presets.
+- Overlays: `showKashiDialog`, `KashiDialog`, `showKashiConfirm`, `showKashiDrawer`, `showKashiBottomSheet`, `KashiToaster` / `showKashiToast`, `KashiTooltip`, `KashiPopover`, `KashiMenu`.
+- Display: `KashiTabs` (line, pill, segmented, with the sliding indicator), `KashiSegmentedControl`, `KashiBadge`, `KashiAlert`, `KashiBanner`, `KashiAvatar` / `KashiAvatarGroup`, `KashiDivider`, `KashiSkeleton`, `KashiProgress` / `KashiProgressRing` / `KashiSpinner`, `KashiEmptyState`, `KashiAccordion`.
+- Data: `KashiDataTable` (sorting, row selection, pages, Persian digits) and `KashiPagination`.
+- `KashiStrings` gained the texts of these components (from `@kashi-ui/persian`), in Persian and English.
+- New tokens, also used by the CSS: `KashiColors.backdrop`, `KashiBreakpoint`, `KashiLeading.snug` / `.cozy`, dialog, drawer, menu, empty-state and segmented sizes.
+- `BillIdField` and `PaymentIdField`: Iranian bill and payment IDs with both check digits, the bill type and the amount, like the web.
+- Utilities: `isValidBillId`, `billService`, `parseBill`, `isValidPaymentId`; `jalaliSeason`, `seasonRange`, `fiscalYearRange`, `fiscalYearOf`; Persian search with finglish and Arabic letters (`normalizeForSearch`, `persianMatch`, `persianFilter`).
+
+## 0.1.0
+
+- First release: `KashiTheme.light()` / `.dark()` and `KashiColors` built from Kashi's tokens, the Kashi typeface (9 weights), the Persian utilities (Jalali dates, digits, national ID, card, IBAN, mobile, postal code, number to words), Persian fields and the Jalali date picker.

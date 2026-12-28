@@ -1,0 +1,259 @@
+---
+import Base from "./Base.astro";
+import Header from "../components/Header.astro";
+import Sidebar from "../components/Sidebar.astro";
+import Toc from "../components/Toc.astro";
+import Footer from "../components/Footer.astro";
+import AtomicLevel from "../components/AtomicLevel.astro";
+import DeviceFit from "../components/DeviceFit.astro";
+import PageInstall from "../components/PageInstall.astro";
+import ElementSection from "../components/ElementSection.astro";
+import UsageSection from "../components/UsageSection.astro";
+import SpecSections from "../components/SpecSections.astro";
+import FrameworkSection from "../components/FrameworkSection.astro";
+import { SPECS, specSlug } from "../data/specs";
+
+// تب‌های صفحه‌های کامپوننت (مثل Material): نمای کلی، مشخصات و دسترس‌پذیری (اگر اندازه‌گیری شده)، فریمورک‌ها
+const ALL_TABS = [["overview", "نمای کلی"], ["spec", "مشخصات"], ["a11y", "دسترس‌پذیری"], ["frameworks", "فریمورک‌ها"]] as const;
+// عنوان‌های h2 هر تب؛ بقیه در «نمای کلی»
+const DOC_TAB_IDS: Record<string, string> = {
+  "آناتومی": "spec", "مشخصات": "spec", "حالت‌های-تعامل": "spec", "حرکت-و-تعامل": "spec", "متغیرهای-css": "spec",
+  "مشخصات-دسترس‌پذیری": "a11y", "دسترس‌پذیری": "a11y", "کیبورد": "a11y", "صفحه‌کلید": "a11y",
+  // slugger MDX نیم‌فاصله را از id تک‌کلمه‌ای حذف می‌کند
+  "دسترسپذیری": "a11y", "صفحهکلید": "a11y",
+  "کدام-فریمورک‌ها": "frameworks",
+};
+import { GUIDELINES } from "../data/guidelines";
+import { ELEMENT_DOCS } from "../data/elements";
+import { nav, siblings } from "../data/nav";
+import { author } from "../data/author";
+import { iconSvg } from "@kashi-ui/icons";
+
+interface Props {
+  frontmatter?: { title: string; description?: string; status?: string; seoTitle?: string };
+  title?: string;
+  seoTitle?: string;
+  description?: string;
+  headings?: { depth: number; slug: string; text: string }[];
+}
+const fm = Astro.props.frontmatter ?? { title: Astro.props.title ?? "", description: Astro.props.description, seoTitle: Astro.props.seoTitle };
+const path = Astro.url.pathname.endsWith("/") ? Astro.url.pathname : `${Astro.url.pathname}/`;
+// جدول مشخصات فقط وقتی هست که scripts/spec-media.mjs کامپوننت را اندازه گرفته باشد؛ وگرنه پیوند فهرست به جایی نمی‌رسید
+const measured = Object.keys(import.meta.glob("../data/spec/*.json")).some((f) => f.endsWith(`/${specSlug(path)}.json`));
+const isComponent = /^\/docs\/(components|persian)\/[^/]+\/$/.test(path);
+const DOC_TABS = ALL_TABS.filter(([key]) => key === "overview" || key === "frameworks" || SPECS[path]);
+// بخش «وب کامپوننت» که ElementSection در پایان صفحه می‌سازد در فهرست «در این صفحه» هم بیاید
+const headings = [
+  ...(Astro.props.headings ?? []),
+  ...(SPECS[path] ? [["آناتومی", "آناتومی"], ...(measured ? [["مشخصات", "مشخصات"]] : []), ...(measured && SPECS[path].states.length ? [["حالت‌های-تعامل", "حالت‌های تعامل"]] : []), ...(measured && SPECS[path].motion.length ? [["حرکت-و-تعامل", "حرکت و تعامل"]] : []), ["مشخصات-دسترس‌پذیری", "مشخصات دسترس‌پذیری"]].map(([slug, text]) => ({ depth: 2, slug, text })) : []),
+  ...(GUIDELINES[path] ? [{ depth: 2, slug: "راهنمای-استفاده", text: "راهنمای استفاده" }] : []),
+  ...(ELEMENT_DOCS[path] ? [{ depth: 2, slug: "وب-کامپوننت", text: "وب کامپوننت" }] : []),
+  ...(isComponent ? [{ depth: 2, slug: "کدام-فریمورک‌ها", text: "فریمورک‌ها" }] : []),
+];
+const { prev, next } = siblings(Astro.url.pathname);
+const group = nav.find((g) => g.items.some((i) => i.href === (Astro.url.pathname.endsWith("/") ? Astro.url.pathname : Astro.url.pathname + "/")))?.title;
+// عنوان جستجو: نام کوتاه کامپوننت («دکمه») در گوگل معنایی ندارد؛ نوعش را کنارش می‌گوییم
+const seoTitle = fm.seoTitle ?? (fm.title.length < 20 && path.startsWith("/docs/components/") && path !== "/docs/components/"
+  ? `کامپوننت ${fm.title} در React و HTML · کاشی`
+  : fm.title.length < 20 && path.startsWith("/docs/persian/") && path !== "/docs/persian/"
+  ? `${fm.title} · کامپوننت فارسی React · کاشی`
+  : undefined);
+const site = Astro.site!.href.replace(/\/$/, "");
+const section = path.startsWith("/docs/components/") ? { name: "کامپوننت‌ها", url: "/docs/components/" }
+  : path.startsWith("/docs/persian/") ? { name: "ابزارهای فارسی", url: "/docs/persian/" }
+  : path.startsWith("/docs/icons/") ? { name: "آیکون‌ها", url: "/docs/icons/" }
+  : { name: "مستندات", url: "/docs/" };
+const crumbs = [{ name: "کاشی", url: "/" }, ...(section.url !== path ? [section] : []), { name: fm.title, url: path }];
+// فایل منبع صفحه (برای MDX) تا «ویرایش در GitHub» به همان فایل برود
+const file = (Astro.props as { file?: string }).file;
+const editHref = file?.includes("/apps/docs/") ? `${author.repo}/edit/main/apps/docs/${file.split("/apps/docs/")[1]}` : undefined;
+const issueHref = `${author.repo}/issues/new?title=${encodeURIComponent(`مستندات: ${fm.title}`)}&body=${encodeURIComponent(`صفحه: ${site}${path}\n\n`)}`;
+const breadcrumb = { "@type": "BreadcrumbList", itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: `${site}${c.url}` })) };
+---
+<Base title={fm.title} description={fm.description} seoTitle={seoTitle} jsonLd={[breadcrumb]}>
+  <Header />
+  <div class="read-progress" aria-hidden="true"></div>
+
+  <div class="docs">
+    <aside class="docs__sidebar"><Sidebar /></aside>
+    <main id="main" class="docs__main" tabindex="-1">
+      <article class="prose">
+        <header class="page-head">
+          <canvas class="head-wall" data-wall="head" data-tile="44" aria-hidden="true"></canvas>
+          <div class="page-head__top">
+            <nav class="k-breadcrumb crumbs" aria-label="مسیر صفحه">
+              <ol>
+                {crumbs.slice(0, -1).map((c) => <li><a class="k-breadcrumb__link" href={c.url}>{c.name}</a></li>)}
+                {group && group !== crumbs.at(-2)?.name && <li><span class="k-breadcrumb__text">{group}</span></li>}
+                <li><span class="k-breadcrumb__link" aria-current="page">{fm.title}</span></li>
+              </ol>
+            </nav>
+            <div class="k-btn-group page-actions" role="group" aria-label="کارهای این صفحه">
+              <button type="button" class="k-btn k-btn--secondary k-btn--sm page-action" data-copy-url aria-label="کپی پیوند این صفحه" title="کپی پیوند">
+                <Fragment set:html={iconSvg("link", { size: 16 })} /><Fragment set:html={iconSvg("check", { size: 16, className: "page-action__ok" })} />
+              </button>
+              {editHref && <a class="k-btn k-btn--secondary k-btn--sm page-action" href={editHref} target="_blank" rel="noopener" title="ویرایش در GitHub"><Fragment set:html={iconSvg("edit", { size: 16 })} /><span>ویرایش</span><span class="k-sr-only"> در GitHub (در پنجرهٔ جدید)</span></a>}
+              <a class="k-btn k-btn--secondary k-btn--sm page-action" href={issueHref} target="_blank" rel="noopener" title="گزارش مشکل این صفحه"><Fragment set:html={iconSvg("flag", { size: 16 })} /><span>گزارش</span><span class="k-sr-only"> مشکل این صفحه (در پنجرهٔ جدید)</span></a>
+            </div>
+          </div>
+          <h1>{fm.title}</h1>
+          {fm.description && <p class="page-head__lead">{fm.description}</p>}
+          <AtomicLevel />
+          <PageInstall />
+        </header>
+        {isComponent && (
+          <nav class="k-tabs k-tabs--line doc-tabs" aria-label="بخش‌های صفحه">
+            <div class="k-tabs__list">
+              {DOC_TABS.map(([key, label], i) => (
+                <a class="k-tabs__tab" href={i === 0 ? "?" : `?tab=${key}`} data-doc-tab-link={key} aria-current={i === 0 ? "true" : undefined}>{label}</a>
+              ))}
+            </div>
+          </nav>
+        )}
+        <DeviceFit />
+        <slot />
+        <SpecSections />
+        <UsageSection />
+        <ElementSection />
+        {isComponent && <FrameworkSection />}
+        {isComponent && (
+          // هر فرزند prose به یکی از تب‌ها نسبت داده می‌شود (با h2 خودش یا h2 قبلی)؛ فرزندها مستقیم زیر prose می‌مانند
+          // تا سبک‌های `.prose > h2` و … دست نخورند. بی JavaScript همه‌چیز در یک صفحه دیده می‌شود.
+          <script is:inline define:vars={{ tabIds: DOC_TAB_IDS }}>
+            (() => {
+              const prose = document.currentScript.closest(".prose");
+              let cur = "overview";
+              for (const el of prose.children) {
+                if (el.matches(".page-head, .doc-tabs, script")) continue;
+                const id = el.matches("h2[id]") ? el.id : el.querySelector("h2[id]")?.id;
+                if (id) cur = tabIds[id.toLowerCase()] ?? "overview";
+                el.dataset.docTab = cur;
+              }
+              // بخش‌های «مشخصات» خود صفحه (مثل متغیرهای CSS) بعد از آناتومی و spec اندازه‌گیری‌شده بیایند
+              const anat = document.getElementById("آناتومی");
+              if (anat) {
+                const early = [];
+                for (const el of prose.children) { if (el === anat) break; if (el.dataset.docTab === "spec") early.push(el); }
+                let last = anat;
+                while (last.nextElementSibling?.dataset.docTab === "spec") last = last.nextElementSibling;
+                last.after(...early);
+              }
+              const tabOf = (el) => el?.closest("[data-doc-tab]")?.dataset.docTab;
+              const valid = [...prose.querySelectorAll("[data-doc-tab-link]")].map((a) => a.dataset.docTabLink);
+              const show = (tab, push) => {
+                if (!valid.includes(tab)) tab = "overview";
+                prose.dataset.tab = tab;
+                for (const a of prose.querySelectorAll("[data-doc-tab-link]")) {
+                  if (a.dataset.docTabLink === tab) a.setAttribute("aria-current", "true");
+                  else a.removeAttribute("aria-current");
+                }
+                for (const a of document.querySelectorAll(".toc a[href^='#']")) {
+                  const t = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+                  a.closest("li")?.toggleAttribute("hidden", !!tabOf(t) && tabOf(t) !== tab);
+                }
+                if (push) {
+                  const u = new URL(location.href);
+                  if (tab === "overview") u.searchParams.delete("tab"); else u.searchParams.set("tab", tab);
+                  u.hash = "";
+                  history.replaceState(null, "", u);
+                }
+              };
+              window.__docTab = show;
+              const hashTarget = () => (location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null);
+              show(tabOf(hashTarget()) ?? new URL(location.href).searchParams.get("tab") ?? "overview");
+              prose.addEventListener("click", (e) => {
+                const a = e.target.closest("[data-doc-tab-link]");
+                if (!a) return;
+                e.preventDefault();
+                show(a.dataset.docTabLink, true);
+                // محتوای تب تازه از بالای نوار تب‌ها دیده شود
+                const nav = a.closest(".doc-tabs");
+                if (nav.getBoundingClientRect().top < 0 || scrollY > nav.offsetTop) nav.scrollIntoView({ block: "start" });
+              });
+              // پیوند به عنوانی در تب دیگر (فهرست «در این صفحه»، جستجو) آن تب را باز می‌کند
+              addEventListener("hashchange", () => { const t = hashTarget(); if (tabOf(t)) show(tabOf(t)); t?.scrollIntoView(); });
+              addEventListener("DOMContentLoaded", () => {
+                // ترتیب فهرست «در این صفحه» همان ترتیب تازهٔ عنوان‌ها
+                const ul = document.querySelector(".toc ul");
+                if (ul) {
+                  const at = (li) => { const a = li.querySelector("a"); return a && document.getElementById(decodeURIComponent(a.hash.slice(1))); };
+                  const lis = [...ul.children].filter((li) => at(li));
+                  lis.sort((a, b) => (at(a).compareDocumentPosition(at(b)) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+                  ul.append(...lis);
+                }
+                show(prose.dataset.tab);
+              });
+            })();
+          </script>
+        )}
+      </article>
+      <aside class="feedback" data-feedback aria-labelledby="feedback-q">
+        <p id="feedback-q" class="feedback__q">این صفحه به کارتان آمد؟</p>
+        <div class="feedback__btns" role="group" aria-labelledby="feedback-q">
+          <button type="button" class="k-btn k-btn--secondary k-btn--sm k-btn--pill feedback__btn" data-vote="yes" aria-pressed="false"><Fragment set:html={iconSvg("thumbs-up", { size: 18 })} />بله</button>
+          <button type="button" class="k-btn k-btn--secondary k-btn--sm k-btn--pill feedback__btn" data-vote="no" aria-pressed="false"><Fragment set:html={iconSvg("thumbs-down", { size: 18 })} />نه چندان</button>
+        </div>
+        <p class="feedback__thanks" data-feedback-thanks hidden role="status">ممنون! <a href={issueHref} target="_blank" rel="noopener">بگویید چه چیزی کم بود<span class="k-sr-only"> (در پنجرهٔ جدید)</span></a></p>
+      </aside>
+      <nav class="pager" aria-label="صفحه‌های مجاور">
+        {prev ? <a class="pager__link" href={prev.href} rel="prev"><span>قبلی</span>{prev.title}</a> : <span />}
+        {next && <a class="pager__link pager__link--next" href={next.href} rel="next"><span>بعدی</span>{next.title}</a>}
+      </nav>
+    </main>
+    <aside class="docs__toc">
+      <Toc headings={headings} />
+      <ul class="toc-extra" role="list">
+        {editHref && <li><a href={editHref} target="_blank" rel="noopener"><Fragment set:html={iconSvg("edit", { size: 14 })} />ویرایش این صفحه<span class="k-sr-only"> (در پنجرهٔ جدید)</span></a></li>}
+        <li><a href={issueHref} target="_blank" rel="noopener"><Fragment set:html={iconSvg("bug", { size: 14 })} />گزارش مشکل<span class="k-sr-only"> (در پنجرهٔ جدید)</span></a></li>
+        <li><a href="#main"><Fragment set:html={iconSvg("arrow-up", { size: 14 })} />بالای صفحه</a></li>
+      </ul>
+    </aside>
+  </div>
+  <Footer />
+</Base>
+
+<script>
+  // کپی پیوند صفحه
+  document.querySelector<HTMLButtonElement>("[data-copy-url]")?.addEventListener("click", (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    navigator.clipboard?.writeText(location.href.split("#")[0]).then(() => {
+      b.dataset.copied = "";
+      const live = document.getElementById("live-region");
+      if (live) live.textContent = "پیوند صفحه کپی شد";
+      setTimeout(() => delete b.dataset.copied, 1600);
+    }, () => {}); // مرورگر اجازهٔ کلیپ‌بورد نداده
+  });
+
+  // «این صفحه به کارتان آمد؟»: یک رأی برای هر صفحه، در مرورگر خود کاربر و رویداد آمار
+  const fb = document.querySelector<HTMLElement>("[data-feedback]");
+  if (fb) {
+    const key = `kashi-fb:${location.pathname}`;
+    const btns = [...fb.querySelectorAll<HTMLButtonElement>("[data-vote]")];
+    const thanks = fb.querySelector<HTMLElement>("[data-feedback-thanks]")!;
+    const show = (v: string, fresh: boolean) => {
+      btns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.vote === v)));
+      fb.dataset.voted = v;
+      thanks.hidden = false;
+      if (fresh) fb.dataset.fresh = "";
+    };
+    try { const v = localStorage.getItem(key); if (v) show(v, false); } catch { /* */ }
+    btns.forEach((b) => b.addEventListener("click", () => {
+      const v = b.dataset.vote!;
+      if (fb.dataset.voted === v) return;
+      show(v, true);
+      try { localStorage.setItem(key, v); } catch { /* */ }
+      (window as unknown as { dataLayer?: unknown[] }).dataLayer?.push({ event: "page_feedback", helpful: v, page: location.pathname });
+    }));
+  }
+
+  // نشانهٔ پیوند کنار عنوان بخش‌ها، برای فرستادن لینک همان بخش
+  for (const h of document.querySelectorAll<HTMLElement>(".prose > h2[id], .prose > h3[id]")) {
+    if (h.querySelector(".h-anchor")) continue;
+    const a = document.createElement("a");
+    a.className = "h-anchor";
+    a.href = `#${h.id}`;
+    a.setAttribute("aria-label", `پیوند به بخش ${h.textContent}`);
+    a.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-.8.8M11.5 8.5a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l.8-.8"/></svg>';
+    h.append(a);
+  }
+</script>

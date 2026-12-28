@@ -1,0 +1,68 @@
+{
+  "name": "@kashi-ui/elements",
+  "version": "2.44.0",
+  "description": "وب کامپوننت‌های کاشی: فیلدهای فارسی، تقویم شمسی و کامپوننت‌های تعاملی بدون React؛ برای HTML، Vue، Svelte، Angular و وردپرس",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./cdn": "./dist/cdn/kashi-elements.js",
+    "./manifest.json": "./dist/manifest.json",
+    "./*.js": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "sbom.cdx.json",
+    "sbom.spdx.json",
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": true,
+  "scripts": {
+    "build": "node scripts/sync-map.mjs && tsc -p tsconfig.json && node scripts/bundle.mjs && node scripts/manifest.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@kashi-ui/bank-logos": "^2.44.0",
+    "@kashi-ui/persian": "^2.44.0"
+  },
+  "peerDependencies": {
+    "@kashi-ui/css": "^2.44.0"
+  },
+  "devDependencies": {
+    "happy-dom": "^21.0.4",
+    "rolldown": "^1.2.15",
+    "typescript": "^5.6.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sepantapouya/Kashi.git",
+    "directory": "packages/elements"
+  },
+  "homepage": "https://kashi.sepantapouya.com/docs/web-components/",
+  "bugs": "https://github.com/Sepantapouya/Kashi/issues",
+  "author": "Sepanta Pouya (https://sepantapouya.com)",
+  "keywords": [
+    "web-components",
+    "custom-elements",
+    "design-system",
+    "persian",
+    "farsi",
+    "rtl",
+    "jalali",
+    "vue",
+    "svelte",
+    "angular"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

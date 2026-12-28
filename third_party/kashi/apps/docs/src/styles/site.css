@@ -1,0 +1,489 @@
+/* استایل سایت مستندات — خارج از لایه‌های کاشی، پس روی آن‌ها اولویت دارد */
+
+:root {
+  --header-h: 4rem;
+  --code-bg: var(--k-bg-secondary);
+  --gutter: clamp(1rem, 3vw, 2rem);
+}
+
+html { scroll-padding-top: calc(var(--header-h) + 1rem); }
+body { min-block-size: 100dvh; }
+
+/* رنگ پایهٔ لینک در لایهٔ زیر کاشی (layers.css)؛ لینک‌های داخل کامپوننت‌ها رنگ خودشان را دارند */
+@layer site-base {
+  a { color: var(--k-text-brand); text-underline-offset: 0.3em; }
+}
+
+/* کد همیشه چپ‌به‌راست و جدا از جهت متن فارسی */
+code, pre, kbd {
+  font-family: var(--k-font-mono);
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.brand__name { font-size: var(--k-text-xl); font-weight: var(--k-weight-black); }
+@keyframes nav-in { from { opacity: 0; translate: 0 -4px; } }
+
+/* دکمهٔ جستجو */
+.search-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--k-space-2);
+  inline-size: 15rem;
+  block-size: 2.25rem;
+  margin-inline-end: var(--k-space-2);
+  padding-inline: var(--k-space-3) var(--k-space-1_5);
+  border: 1px solid var(--k-border-secondary);
+  border-radius: var(--k-radius-md);
+  background: var(--k-bg-secondary);
+  color: var(--k-text-tertiary);
+  font: inherit;
+  font-size: var(--k-text-sm);
+  cursor: pointer;
+  box-shadow: var(--k-shadow-xs);
+  transition: border-color var(--k-duration-fast), color var(--k-duration-fast);
+}
+.search-btn:hover { border-color: var(--k-border-primary); color: var(--k-text-secondary); }
+.search-btn:focus-visible { outline: 2px solid transparent; box-shadow: var(--k-ring-brand); }
+.search-btn svg { inline-size: 1.125rem; block-size: 1.125rem; flex-shrink: 0; }
+.search-btn__text { flex: 1; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.search-btn__kbd { padding: 0.0625rem 0.375rem; border: 1px solid var(--k-border-primary); border-radius: var(--k-radius-sm); background: var(--k-bg-primary); color: var(--k-text-tertiary); font-size: 0.7rem; }
+
+/* آیکون تم: در تیره خورشید (برای رفتن به روشن)، در روشن ماه */
+[data-theme="dark"] .icon-moon, [data-theme="light"] .icon-sun { display: none; }
+[data-theme-toggle] svg { transition: rotate 0.5s var(--k-ease-emphasized); }
+[data-theme-toggle]:hover svg { rotate: 30deg; }
+
+/* ───────── چیدمان مستندات ───────── */
+.docs {
+  display: grid;
+  grid-template-columns: 16rem minmax(0, 1fr) 13rem;
+  gap: clamp(1.5rem, 4vw, 4rem);
+  max-inline-size: 90rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.docs__sidebar, .docs__toc {
+  position: sticky;
+  inset-block-start: var(--header-h);
+  align-self: start;
+  max-block-size: calc(100dvh - var(--header-h));
+  overflow-y: auto;
+  padding-block: var(--k-space-8);
+  scrollbar-width: thin;
+  scrollbar-color: var(--k-border-secondary) transparent;
+}
+.docs__sidebar { mask-image: linear-gradient(transparent, #000 1.5rem, #000 calc(100% - 2rem), transparent); }
+.docs__main { min-inline-size: 0; padding-block: var(--k-space-10) var(--k-space-16); outline: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .docs__main .prose { animation: page-in 0.5s var(--k-ease-standard) both; }
+}
+@keyframes page-in { from { opacity: 0; translate: 0 0.5rem; } }
+
+/* سایدبار */
+.sidebar__group + .sidebar__group { margin-block-start: var(--k-space-6); }
+.sidebar__title {
+  margin: 0 0 var(--k-space-2);
+  padding-inline: var(--k-space-3);
+  color: var(--k-text-tertiary);
+  font-size: var(--k-text-xs);
+  font-weight: var(--k-weight-bold);
+}
+.sidebar ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 1px; }
+.sidebar a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--k-space-2);
+  padding: 0.375rem var(--k-space-3);
+  border-radius: var(--k-radius-md);
+  color: var(--k-text-tertiary);
+  font-size: var(--k-text-sm);
+  font-weight: var(--k-weight-medium);
+  text-decoration: none;
+  transition: color var(--k-duration-fast), background-color var(--k-duration-fast), padding var(--k-duration-normal) var(--k-ease-standard);
+}
+.sidebar a:hover { color: var(--k-text-primary); background: var(--k-bg-hover); }
+.sidebar a:focus-visible { outline: 2px solid transparent; box-shadow: var(--k-ring-brand); }
+.sidebar a[aria-current="page"] {
+  color: var(--k-text-primary);
+  background: var(--k-bg-active);
+  font-weight: var(--k-weight-semibold);
+}
+.sidebar a[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -0.25rem;
+  inset-block: 0.45rem;
+  inline-size: 3px;
+  border-radius: 3px;
+  background: var(--k-border-brand);
+}
+
+/* فهرست صفحه */
+.toc__title { margin: 0 0 var(--k-space-3); color: var(--k-text-tertiary); font-size: var(--k-text-xs); font-weight: var(--k-weight-bold); }
+.toc ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--k-space-1); border-inline-start: 1px solid var(--k-border-secondary); }
+.toc a {
+  display: block;
+  margin-inline-start: -1px;
+  padding: 0.125rem 0 0.125rem 0;
+  padding-inline-start: var(--k-space-3);
+  border-inline-start: 2px solid transparent;
+  color: var(--k-text-tertiary);
+  font-size: var(--k-text-sm);
+  line-height: 1.7;
+  text-decoration: none;
+  transition: color var(--k-duration-fast), border-color var(--k-duration-fast);
+}
+.toc a:hover { color: var(--k-text-primary); }
+.toc a[data-active] { border-color: var(--k-border-brand); color: var(--k-text-primary); font-weight: var(--k-weight-medium); }
+.toc__sub a { padding-inline-start: var(--k-space-6); }
+
+/* منوی موبایل */
+.menu-dialog {
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  inset-block: 0;
+  inline-size: min(20rem, 86vw);
+  max-inline-size: none;
+  block-size: 100dvh;
+  max-block-size: none;
+  margin: 0;
+  padding: var(--k-space-4);
+  border: 0;
+  border-inline-end: 1px solid var(--k-border-secondary);
+  background: var(--k-bg-primary);
+  color: var(--k-text-primary);
+  overflow-y: auto;
+}
+.menu-dialog::backdrop { background: rgb(0 0 0 / 0.6); backdrop-filter: blur(2px); }
+.menu-dialog[open] { animation: drawer-in var(--k-duration-normal) var(--k-ease-standard); }
+.menu-dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-end: var(--k-space-6);
+  font-weight: var(--k-weight-bold);
+}
+@keyframes drawer-in { from { translate: 100% 0; } }
+[dir="ltr"] .menu-dialog[open] { animation-name: drawer-in-ltr; }
+@keyframes drawer-in-ltr { from { translate: -100% 0; } }
+
+@media (max-width: 75rem) {
+  .docs { grid-template-columns: 14rem minmax(0, 1fr); }
+  .docs__toc { display: none; }
+}
+@media (max-width: 80rem) {
+  .search-btn { inline-size: 2.25rem; flex-shrink: 0; padding: 0; justify-content: center; margin-inline-end: 0; border-color: transparent; background: none; box-shadow: none; }
+  .search-btn__text, .search-btn__kbd { display: none; }
+}
+@media (max-width: 56rem) {
+  .docs { grid-template-columns: minmax(0, 1fr); }
+  .docs__sidebar { display: none; }
+  .docs__main { padding-block-start: var(--k-space-6); }
+}
+
+/* ───────── متن مستندات ───────── */
+.page-head { margin-block-end: var(--k-space-10); padding-block-end: var(--k-space-8); border-block-end: 1px solid var(--k-border-secondary); }
+.page-head__crumb { margin: 0 0 var(--k-space-3); color: var(--k-text-brand); font-size: var(--k-text-sm); font-weight: var(--k-weight-semibold); }
+.page-head h1 { margin: 0; font-size: clamp(var(--k-text-3xl), 4vw, 2.75rem); font-weight: var(--k-weight-bold); line-height: 1.3; }
+.page-head__lead { margin: var(--k-space-4) 0 0; color: var(--k-text-tertiary); font-size: var(--k-text-lg); line-height: 1.9; text-wrap: pretty; }
+
+.prose { max-inline-size: 50rem; color: var(--k-text-secondary); line-height: 1.9; }
+.prose > :first-child { margin-block-start: 0; }
+.h-anchor { display: inline-flex; vertical-align: middle; margin-inline-start: var(--k-space-2); padding: 0.2rem; border-radius: var(--k-radius-sm); color: var(--k-text-quaternary); opacity: 0; transition: opacity var(--k-duration-fast), color var(--k-duration-fast); }
+.h-anchor svg { inline-size: 1rem; block-size: 1rem; }
+.prose > :is(h2, h3):hover .h-anchor, .h-anchor:focus-visible { opacity: 1; }
+.h-anchor:hover { color: var(--k-text-brand); }
+@media (hover: none) { .h-anchor { display: none; } }
+.prose > h2 {
+  margin-block: var(--k-space-16) var(--k-space-4);
+  color: var(--k-text-primary);
+  font-size: var(--k-text-2xl);
+  font-weight: var(--k-weight-bold);
+  scroll-margin-block-start: calc(var(--header-h) + 1rem);
+}
+.prose > .page-head + h2 { margin-block-start: 0; }
+.kind-anchor { display: block; scroll-margin-block-start: calc(var(--header-h) + 1rem); }
+.prose > :is(h2, h3) > a { color: inherit; text-decoration: none; }
+.prose > h3 { margin-block: var(--k-space-8) var(--k-space-3); color: var(--k-text-primary); font-size: var(--k-text-lg); font-weight: var(--k-weight-semibold); }
+/* عنوان سطح چهار (مثل «بدون React» و «دسترس‌پذیری» زیر هر فیلد): فاصله از بلوک قبلی، نزدیک به محتوای خودش */
+.prose > h4 { margin-block: var(--k-space-8) var(--k-space-3); color: var(--k-text-primary); font-size: var(--k-text-md); font-weight: var(--k-weight-semibold); }
+.prose > p { margin-block: var(--k-space-4); }
+.prose > ul, .prose > ol { padding-inline-start: var(--k-space-6); }
+.prose > :is(ul, ol) > li { margin-block: var(--k-space-2); }
+.prose > :is(ul, ol) > li::marker { color: var(--k-text-quaternary); }
+.prose strong { color: var(--k-text-primary); font-weight: var(--k-weight-semibold); }
+.prose :not(pre) > code {
+  padding: 0.125em 0.375em;
+  border: 1px solid var(--k-border-secondary);
+  border-radius: var(--k-radius-sm);
+  background: var(--k-bg-tertiary);
+  color: var(--k-text-primary);
+  font-size: 0.85em;
+  overflow-wrap: break-word; /* نشانی بلند در گوشی صفحه را افقی اسکرول نکند */
+}
+.prose > blockquote {
+  margin-inline: 0;
+  padding: var(--k-space-3) var(--k-space-4);
+  border-inline-start: 3px solid var(--k-border-brand);
+  border-radius: var(--k-radius-sm);
+  background: var(--k-bg-secondary);
+}
+.prose > blockquote p { margin: 0; }
+.prose > .demo, .prose > .codeblock, .prose > .table-wrap, .prose > .k-alert { margin-block: var(--k-space-6); }
+
+/* ───────── بلوک کد ───────── */
+.codeblock { position: relative; }
+/* کد همیشه چپ‌به‌راست است؛ در صفحهٔ راست‌به‌چپ، متن فارسی داخل کد (مثل JSON) جابه‌جا نمایش داده می‌شد */
+.codeblock pre, .prose > pre {
+  direction: ltr;
+  margin: 0;
+  padding: var(--k-space-4) var(--k-space-5);
+  padding-right: 3rem;
+  max-block-size: 28rem;
+  overflow: auto;
+  background: var(--code-bg) !important;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  text-align: left;
+  tab-size: 2;
+  scrollbar-width: thin;
+}
+.prose > pre, .prose > .codeblock pre {
+  border: 1px solid var(--k-border-secondary);
+  border-radius: var(--k-radius-lg);
+}
+.astro-code span { color: var(--shiki-dark); }
+/* عبارت فارسی داخل کد جدا جهت‌یابی می‌شود (CodeBlock.astro)، تا عددهای کنارش جابه‌جا نشوند */
+.astro-code .k-bidi { unicode-bidi: isolate; }
+[data-theme="light"] .astro-code span { color: var(--shiki-light); }
+/* برچسب (مثل «CDN») سمت چپ، روبه‌روی دکمهٔ کپی؛ کد زیر آن شروع می‌شود */
+.codeblock:has(.codeblock__label) pre { padding-block-start: 2.25rem; }
+.codeblock__label {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: var(--k-space-3);
+  /* stylelint-disable-next-line kashi/use-logical-properties -- کد همیشه چپ‌به‌راست است؛ برچسب سمت چپ کد می‌نشیند */
+  left: var(--k-space-5);
+  color: var(--k-text-tertiary);
+  font-size: var(--k-text-xs);
+}
+/* دکمهٔ کپی در گوشهٔ راست بالا (کد چپ‌به‌راست است) */
+.copy-btn {
+  position: absolute !important;
+  inset-block-start: var(--k-space-2);
+  /* stylelint-disable-next-line kashi/use-logical-properties -- کد همیشه چپ‌به‌راست است؛ دکمهٔ کپی گوشهٔ راست کد */
+  right: var(--k-space-2);
+  opacity: 0.7;
+}
+.codeblock:hover .copy-btn, .copy-btn:focus-visible { opacity: 1; }
+.copy-btn[data-copied] { color: var(--k-text-success); opacity: 1; }
+
+/* ───────── پیش‌نمایش (Demo) ───────── */
+.demo {
+  margin: 0;
+  border: 1px solid var(--k-border-secondary);
+  border-radius: var(--k-radius-xl);
+  box-shadow: var(--k-shadow-xs), var(--k-highlight);
+}
+/* بدون overflow: clip تا فهرست‌ها و پنجره‌های شناور بیرون از پیش‌نمایش بریده نشوند */
+.demo > :first-child { border-start-start-radius: calc(var(--k-radius-xl) - 1px); border-start-end-radius: calc(var(--k-radius-xl) - 1px); }
+.demo > :last-child { border-end-start-radius: calc(var(--k-radius-xl) - 1px); border-end-end-radius: calc(var(--k-radius-xl) - 1px); overflow: clip; }
+.demo__preview {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--k-space-3);
+  min-block-size: 9rem;
+  padding: clamp(1.5rem, 4vw, 3rem) var(--k-space-6);
+  background:
+    radial-gradient(circle at 1px 1px, var(--k-border-secondary) 1px, transparent 0) 0 0 / 1.25rem 1.25rem,
+    var(--k-bg-primary);
+}
+.demo__preview > *, .demo__preview > astro-island > * { max-inline-size: 100%; min-inline-size: 0; }
+/* پنجرهٔ بلندِ باز (مثل اعلان‌ها) روی نمونهٔ بعدی بیفتد، نه زیرش */
+.demo__preview:focus-within { z-index: 3; }
+.demo__preview--start { justify-content: flex-start; }
+@media (max-width: 40rem) { .demo__preview { padding-inline: var(--k-space-4); } }
+.demo__preview--stretch:not(.demo__preview--column) > * { flex: 1 1 18rem; }
+.demo__preview--column { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+.demo__preview--column.demo__preview--center { align-items: center; }
+.demo__code { position: relative; border-block-start: 1px solid var(--k-border-secondary); background: var(--code-bg); }
+/* کد جمع‌شده (هر تب جدا): هشت خط با محو شدن پایین و دکمهٔ «نمایش همهٔ کد» */
+.demo__code [role="tabpanel"] { position: relative; }
+.demo__code [role="tabpanel"][data-collapsed] .codeblock pre { max-block-size: 12.5rem; overflow: hidden; }
+.demo__code [role="tabpanel"][data-collapsed]::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 4.5rem; background: linear-gradient(transparent, var(--code-bg)); pointer-events: none; }
+.demo__more { display: block; margin: 0 auto; padding: var(--k-space-2) var(--k-space-4); border: 0; background: none; color: var(--k-text-brand); font: inherit; font-size: var(--k-text-xs); font-weight: 600; cursor: pointer; }
+[data-collapsed] > .demo__more { position: absolute; z-index: 1; inset-inline: 0; inset-block-end: var(--k-space-3); inline-size: fit-content; padding: 0.3rem var(--k-space-3); border: 1px solid var(--k-border-secondary); border-radius: var(--k-radius-full); background: var(--k-bg-primary); color: var(--k-text-secondary); box-shadow: var(--k-shadow-sm); }
+.demo__more:hover { color: var(--k-text-primary); }
+.demo__more:focus-visible { outline: 2px solid transparent; box-shadow: var(--k-ring-brand); border-radius: var(--k-radius-full); }
+/* دکمهٔ StackBlitz در همان ردیف تب‌ها، سمت مقابل React/HTML (نوار کد چپ‌به‌راست است) */
+/* stylelint-disable-next-line kashi/use-logical-properties -- نوار کد چپ‌به‌راست است؛ دکمه همیشه سمت راست */
+.demo__end { position: absolute; z-index: 1; inset-block-start: 0.3rem; right: var(--k-space-3); display: flex; align-items: center; gap: var(--k-space-2); direction: ltr; }
+.demo__blitz { margin: 0; }
+.demo__tools { display: flex; gap: 2px; padding-inline-end: var(--k-space-2); border-inline-end: 1px solid var(--k-border-secondary); }
+.demo__tool[aria-pressed="true"] { background: var(--k-bg-brand-subtle); color: var(--k-text-brand); }
+.demo__tool svg { transition: rotate var(--k-duration-slow) var(--k-ease-spring); }
+.demo__tool[data-demo-theme][aria-pressed="true"] svg { rotate: 180deg; }
+.demo__tool[data-demo-dir][aria-pressed="true"] svg { scale: -1 1; }
+.demo__blitz-btn { direction: ltr; }
+.demo__blitz-btn svg { inline-size: 0.875rem; block-size: 0.875rem; color: #1389fd; }
+.demo__blitz-btn:hover { border-color: #1389fd; }
+.demo__tabs { padding: var(--k-space-1) var(--k-space-4) 0; direction: ltr; --k-tabs-gap: 0; }
+.demo__tabs .k-tabs__list { border-block-end: 0; }
+.demo__code { --_tabs-line: 1px solid var(--k-border-secondary); }
+.demo__code > .demo__tabs { border-block-end: var(--_tabs-line); }
+
+/* ───────── جدول‌ها ───────── */
+.table-wrap {
+  position: relative; /* متن‌های پنهان داخل قاب بمانند */
+  overflow-x: auto;
+  border: 1px solid var(--k-border-secondary);
+  border-radius: var(--k-radius-lg);
+}
+.ref-table { inline-size: 100%; border-collapse: collapse; font-size: var(--k-text-sm); line-height: var(--k-leading-normal); }
+.ref-table th, .ref-table td {
+  padding: var(--k-space-3) var(--k-space-4);
+  border-block-end: 1px solid var(--k-border-secondary);
+  text-align: start;
+  vertical-align: top;
+}
+.ref-table thead th { background: var(--k-bg-secondary); color: var(--k-text-tertiary); font-weight: var(--k-weight-semibold); white-space: nowrap; }
+.ref-table tbody tr:last-child > * { border-block-end: 0; }
+
+/* جدول ویژگی‌ها و متغیرها: نام در ستون باریک، کنارش توضیح و زیر آن مقدارهای ممکن و پیش‌فرض */
+.props__table th[scope="row"] { inline-size: 12rem; padding-block: var(--k-space-4); }
+.props__table td { padding-block: var(--k-space-4); }
+.props__name { padding: 0; border: 0; background: none; color: var(--k-text-primary); font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
+.props__desc { margin: 0; color: var(--k-text-primary); }
+.props__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-space-1) var(--k-space-3); margin: var(--k-space-2) 0 0; }
+.props__desc:empty + .props__meta, .props__meta:first-child { margin-block-start: 0; }
+.props__types { display: flex; flex-wrap: wrap; gap: var(--k-space-1); }
+.props__types code, .props__def code { font-size: 0.75rem; }
+.props__def { display: inline-flex; align-items: center; gap: var(--k-space-1); color: var(--k-text-tertiary); font-size: var(--k-text-xs); white-space: nowrap; }
+@media (max-width: 40rem) {
+  .props__table, .props__table tbody, .props__table tr, .props__table th[scope="row"], .props__table td { display: block; inline-size: auto; }
+  .props__table th[scope="row"] { padding-block-end: 0; border-block-end: 0; }
+  .props__table td { padding-block-start: var(--k-space-2); }
+}
+
+/* جدول‌های Markdown در MDX؛ همان ظاهر ref-table. روی گوشی block با اسکرول افقی؛
+   روی صفحهٔ بزرگ‌تر جدول عادی و تمام‌عرض، تا ستون‌ها کل کادر را پر کنند */
+.prose > table {
+  display: table;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  margin-block: var(--k-space-6);
+  overflow-x: auto;
+  border: 1px solid var(--k-border-secondary);
+  border-radius: var(--k-radius-lg);
+  /* separate تا گوشه‌های گرد کادر دیده شود؛ با collapse، گردی جدول نادیده گرفته می‌شود */
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--k-text-sm);
+  line-height: var(--k-leading-normal);
+}
+@media (max-width: 40rem) {
+  .prose > table { display: block; }
+}
+/* ستون اول هم می‌شکند تا جدول از ستون متن بیرون نزند و روی فهرست مطالب نیفتد؛ جدول پنج‌ستونه اسکرول افقی دارد */
+@media (min-width: 64.01rem) {
+  .prose > table:has(thead th:nth-child(5)) { display: block; inline-size: fit-content; }
+}
+/* Safari کمینهٔ پهنای ستون را بدون شکستن کدها حساب می‌کند و جدول باز بیرون می‌زند */
+@supports (font: -apple-system-body) {
+  .prose > table code { overflow-wrap: anywhere; }
+}
+/* تبلت: جدول تمام‌عرض می‌ماند و نام‌های بلند کد می‌شکنند */
+@media (min-width: 40.01rem) and (max-width: 64rem) {
+  .prose > table code { overflow-wrap: anywhere; }
+  .prose > table tbody td:first-child { white-space: normal !important; }
+}
+.prose > table th, .prose > table td {
+  padding: var(--k-space-3) var(--k-space-4);
+  border-block-end: 1px solid var(--k-border-secondary);
+  text-align: start;
+  vertical-align: top;
+}
+.prose > table thead th { background: var(--k-bg-secondary); color: var(--k-text-tertiary); font-weight: var(--k-weight-semibold); white-space: nowrap; }
+.prose > table tbody tr:last-child > * { border-block-end: 0; }
+.prose > table tbody td:first-child { color: var(--k-text-primary); font-weight: var(--k-weight-semibold); }
+.ref-table tbody th { font-weight: inherit; white-space: nowrap; }
+.ref-table tbody th code { color: var(--k-text-primary); font-size: 0.8125rem; }
+.ref-table code.type { color: var(--k-text-info); font-size: 0.8125rem; }
+.ref-table .muted { color: var(--k-text-tertiary); }
+
+/* ───────── پیمایش پایین صفحه ───────── */
+.pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--k-space-4);
+  max-inline-size: 50rem;
+  margin-block-start: var(--k-space-16);
+}
+.pager__link {
+  display: grid;
+  gap: var(--k-space-1);
+  padding: var(--k-space-4) var(--k-space-5);
+  border: 1px solid var(--k-border-secondary);
+  border-radius: var(--k-radius-lg);
+  color: var(--k-text-primary);
+  font-weight: var(--k-weight-semibold);
+  text-decoration: none;
+  transition: border-color var(--k-duration-fast);
+}
+.pager__link span { color: var(--k-text-tertiary); font-size: var(--k-text-sm); font-weight: var(--k-weight-regular); }
+.pager__link { transition: border-color var(--k-duration-fast), background-color var(--k-duration-fast), translate var(--k-duration-normal) var(--k-ease-standard); }
+.pager__link:hover { border-color: var(--k-border-brand); background: var(--k-bg-secondary); translate: 0 -2px; }
+.pager__link--next { text-align: end; grid-column: 2; }
+
+/* ───────── دستور نصب ───────── */
+.install {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--k-space-3);
+  padding: var(--k-space-3) var(--k-space-4);
+  padding-inline-end: 3rem;
+  border: 1px solid var(--k-border-primary);
+  border-radius: var(--k-radius-lg);
+  background: var(--k-bg-secondary);
+  direction: ltr;
+  font-size: var(--k-text-sm);
+  box-shadow: var(--k-shadow-xs);
+}
+.install__prompt { color: var(--k-text-brand); font-family: var(--k-font-mono); user-select: none; }
+.install__cmd { color: var(--k-text-primary); white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+.install .copy-btn { inset-block-start: 50%; translate: 0 -50%; }
+
+/* خروجی زندهٔ نمونه‌های تعاملی */
+.demo-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--k-space-4); inline-size: min(100%, 24rem); }
+.demo-stack--center { justify-items: center; inline-size: auto; }
+.demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-space-3); }
+.demo-row .demo-grow { flex: 1 1 14rem; }
+.demo-out {
+  margin: 0;
+  padding: var(--k-space-2) var(--k-space-3);
+  border-radius: var(--k-radius-md);
+  background: var(--k-bg-secondary);
+  color: var(--k-text-tertiary);
+  font-size: var(--k-text-sm);
+}
+.demo-panel { margin: 0; padding: var(--k-space-4); border-radius: var(--k-radius-md); background: var(--k-bg-secondary); color: var(--k-text-secondary); }
+
+/* تب‌های صفحهٔ کامپوننت (نمای کلی، مشخصات، دسترس‌پذیری، فریمورک‌ها) — Docs.astro هر فرزند prose را با data-doc-tab علامت می‌زند */
+.doc-tabs.k-tabs { position: sticky; inset-block-start: var(--header-h, 4rem); z-index: 2; margin-block: var(--k-space-6) var(--k-space-2); background: var(--k-bg-primary); }
+.doc-tabs .k-tabs__tab { color: var(--k-text-tertiary); text-decoration: none; }
+.doc-tabs .k-tabs__tab:hover { color: var(--k-text-primary); }
+.doc-tabs .k-tabs__tab[aria-current="true"] { color: var(--k-text-primary); }
+.doc-tabs .k-tabs__tab[aria-current="true"]::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: -1px; block-size: 2px; border-radius: 2px; background: var(--k-tabs-indicator, var(--k-border-brand)); }
+.prose[data-tab="overview"] > [data-doc-tab]:not([data-doc-tab="overview"]),
+.prose[data-tab="spec"] > [data-doc-tab]:not([data-doc-tab="spec"]),
+.prose[data-tab="a11y"] > [data-doc-tab]:not([data-doc-tab="a11y"]),
+.prose[data-tab="frameworks"] > [data-doc-tab]:not([data-doc-tab="frameworks"]) { display: none; }
+.prose[data-tab]:not([data-tab="overview"]) > .doc-tabs + [data-doc-tab] { margin-block-start: var(--k-space-6); }
+.toc li[hidden] { display: none; }

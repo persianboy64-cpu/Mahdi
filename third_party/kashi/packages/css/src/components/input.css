@@ -1,0 +1,171 @@
+/* ورودی متن
+ * <div class="k-input">
+ *   <span class="k-input__addon">svg یا متن</span>
+ *   <input class="k-input__control" id="email" aria-describedby="email-hint">
+ * </div>
+ * خطا: aria-invalid="true" روی input — اندازه‌ها: k-input--sm | k-input--lg
+ *
+ * متغیرها: --k-input-height-{sm,md,lg}  --k-input-radius  --k-input-bg  --k-input-border
+ * ارتفاع‌ها با دکمه یکی است (۳۶، ۴۰، ۴۴ پیکسل) تا فیلد و دکمه در یک ردیف هم‌قد باشند.
+ */
+.k-input {
+  --_h: var(--k-input-height-md, var(--k-control-height-md));
+  --_border: var(--k-input-border, var(--k-border-control));
+  --_ring: var(--k-ring-brand);
+
+  display: flex;
+  align-items: center;
+  gap: var(--k-space-2);
+  min-block-size: var(--_h);
+  padding-inline: var(--k-control-padding-x-md);
+  border: 1px solid var(--_border);
+  border-radius: var(--k-input-radius, var(--k-radius-control));
+  background: var(--k-input-bg, var(--k-bg-primary));
+  color: var(--k-text-primary);
+  box-shadow: var(--k-shadow-xs);
+  cursor: text;
+  font-size: var(--k-text-md);
+  transition:
+    border-color var(--k-duration-fast) var(--k-ease-standard),
+    box-shadow var(--k-duration-fast) var(--k-ease-standard);
+}
+
+/* پر شدن خودکار مرورگر (نشانی، ایمیل…): مرورگر فقط پشت خود متن رنگ می‌گذارد و فیلد دورنگ می‌شود؛
+ * با سایهٔ داخلی هم‌رنگ فیلد پوشانده می‌شود. دو قاعدهٔ جدا، چون مرورگری که یکی را نشناسد کل قاعده را نادیده می‌گیرد */
+.k-input__control:-webkit-autofill {
+  -webkit-text-fill-color: var(--k-text-primary);
+  caret-color: var(--k-text-primary);
+  box-shadow: 0 0 0 100vmax var(--k-input-bg, var(--k-bg-primary)) inset;
+  transition: background-color 0s 600000s;
+}
+.k-input__control:autofill {
+  -webkit-text-fill-color: var(--k-text-primary);
+  caret-color: var(--k-text-primary);
+  box-shadow: 0 0 0 100vmax var(--k-input-bg, var(--k-bg-primary)) inset;
+  transition: background-color 0s 600000s;
+}
+
+.k-input:hover:not(:focus-within, :has(:disabled, [aria-invalid="true"])) {
+  --_border: var(--k-input-border-hover, var(--k-text-quaternary));
+}
+
+.k-input:focus-within {
+  --_border: var(--k-border-brand);
+  box-shadow: var(--k-shadow-xs), var(--_ring);
+  /* forced-colors */
+  outline: 2px solid transparent;
+}
+
+.k-input:has(.k-input__control[aria-invalid="true"]) {
+  --_border: var(--k-border-error);
+  --_ring: var(--k-ring-error);
+}
+
+.k-input:has(.k-input__control:disabled) {
+  background: var(--k-bg-secondary);
+  border-color: var(--k-border-secondary);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.k-input__control {
+  flex: 1;
+  min-inline-size: 0;
+  align-self: stretch;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--k-text-md);
+}
+/* ارقام هم‌عرض تا عدد هنگام تایپ جابه‌جا نشود */
+.k-input__control:is([inputmode="numeric"], [inputmode="tel"], [inputmode="decimal"]) {
+  letter-spacing: 0.02em;
+}
+
+/* iOS هنگام فوکوس روی فیلدی با متن کوچک‌تر از ۱۶ پیکسل کل صفحه را بزرگ می‌کند */
+@supports (-webkit-touch-callout: none) {
+  .k-input__control { font-size: max(16px, 1em); }
+}
+
+.k-input__control::placeholder { color: var(--k-text-tertiary); opacity: 1; }
+/* فیلد خالی dir="auto" در مرورگر چپ‌به‌راست است؛ تا متنی نیست از جهت صفحه پیروی کند */
+.k-input__control[dir="auto"]:placeholder-shown { direction: inherit; unicode-bidi: normal; }
+.k-input__control:disabled { color: var(--k-text-quaternary); cursor: not-allowed; }
+
+/* ایمیل، آدرس، شماره و رمز همیشه چپ‌به‌راست تایپ می‌شوند */
+.k-input__control:is([type="email"], [type="url"], [type="tel"], [type="number"], [type="password"], [dir="ltr"]) {
+  direction: ltr;
+  text-align: end;
+}
+.k-input__control:is([type="email"], [type="url"], [type="tel"], [type="number"], [type="password"]):placeholder-shown {
+  direction: rtl;
+  text-align: start;
+}
+/* در صفحه یا بخش چپ‌به‌راست (مثلاً رابط انگلیسی) همین فیلدها از چپ شروع می‌شوند؛ :dir جهت خود قاب را می‌سنجد، نه صفحه را. با :where تا وسط‌چین NumberInput و صفحه‌بندی برنده بماند */
+:where(.k-input:dir(ltr)) .k-input__control:is([type="email"], [type="url"], [type="tel"], [type="number"], [type="password"], [dir="ltr"]) {
+  text-align: start;
+}
+:where(.k-input:dir(ltr)) .k-input__control:is([type="email"], [type="url"], [type="tel"], [type="number"], [type="password"]):placeholder-shown {
+  direction: ltr;
+}
+
+/* کد، کلید لایسنس، شناسه: متن تایپ‌شده تک‌فاصله و چپ‌به‌راست، جدا از متن فارسی اطراف؛ placeholder فونت فارسی را نگه می‌دارد
+ * <div class="k-input k-input--code"><input class="k-input__control" placeholder="مثلاً ABCD-1234" spellcheck="false"></div> */
+.k-input--code .k-input__control {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: end;
+  font-family: var(--k-font-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: 0.08em;
+}
+.k-input--code .k-input__control:placeholder-shown { direction: inherit; text-align: start; font-family: var(--k-font-sans); letter-spacing: normal; }
+.k-input--code .k-input__control::placeholder { font-family: var(--k-font-sans); letter-spacing: normal; }
+.k-input--code:dir(ltr) .k-input__control { text-align: start; }
+
+.k-input__addon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--k-text-tertiary);
+  font-size: var(--k-text-md);
+}
+.k-input__addon svg { inline-size: var(--k-control-icon-size); block-size: var(--k-control-icon-size); }
+
+/* چندخطی */
+.k-input--textarea { align-items: stretch; padding-block: calc(0.625rem * var(--k-density)); }
+.k-input--textarea .k-input__control { min-block-size: 5lh; resize: vertical; line-height: var(--k-leading-normal); }
+
+.k-input--sm { --_h: var(--k-input-height-sm, var(--k-control-height-sm)); }
+.k-input--lg { --_h: var(--k-input-height-lg, var(--k-control-height-lg)); }
+
+@media (forced-colors: active) {
+  .k-input { border-color: FieldText; }
+  .k-input:focus-within { outline-color: Highlight; }
+}
+
+/* دکمه‌های داخل فیلد: پاک کردن، نمایش رمز */
+.k-input__action {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  margin-inline: -0.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--k-radius-sm);
+  background: none;
+  color: var(--k-text-tertiary);
+  cursor: pointer;
+}
+.k-input__action:hover { color: var(--k-text-primary); background: var(--k-bg-hover); }
+.k-input__action:focus-visible { outline: 2px solid transparent; box-shadow: var(--k-ring-brand); }
+.k-input__action svg { inline-size: var(--k-control-action-icon-size); block-size: var(--k-control-action-icon-size); }
+.k-input__control::-ms-reveal { display: none; }
+
+/* ارتفاع خودکار textarea */
+.k-input--autoresize .k-input__control { resize: none; overflow-y: auto; min-block-size: 3lh; field-sizing: content; }

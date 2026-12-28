@@ -1,0 +1,128 @@
+/* پنجرهٔ گفتگو — روی <dialog> بومی: تلهٔ فوکوس، Esc و غیرفعال شدن پس‌زمینه رایگان
+ * اندازه‌ها: k-dialog--sm | k-dialog--md (پیش‌فرض) | k-dialog--lg
+ *
+ * جایگاه: k-dialog--start | k-dialog--end (کشو) | k-dialog--bottom (برگه) — اندازه: k-dialog--full
+ * متغیرها: --k-dialog-width  --k-dialog-radius  --k-dialog-padding  --k-drawer-width  --k-dialog-backdrop
+ */
+.k-dialog {
+  --_p: var(--k-dialog-padding, var(--k-space-6));
+
+  inline-size: min(var(--k-dialog-width, var(--k-dialog-width-md)), calc(100vw - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--k-border-secondary);
+  border-radius: var(--k-dialog-radius, var(--k-radius-2xl));
+  background: var(--k-bg-elevated);
+  color: var(--k-text-primary);
+  box-shadow: var(--k-shadow-2xl), var(--k-highlight);
+  overflow: auto;
+}
+.k-dialog--sm { --k-dialog-width: var(--k-dialog-size, var(--k-dialog-size-sm)); }
+.k-dialog--lg { --k-dialog-width: var(--k-dialog-size, var(--k-dialog-size-lg)); }
+
+.k-dialog::backdrop {
+  background: var(--k-dialog-backdrop, var(--k-backdrop));
+  backdrop-filter: blur(4px);
+}
+.k-dialog[open] { animation: k-dialog-in var(--k-duration-normal) var(--k-ease-emphasized); }
+.k-dialog[open]::backdrop { animation: k-fade-in var(--k-duration-normal) var(--k-ease-standard); }
+@keyframes k-dialog-in { from { opacity: 0; scale: 0.96; translate: 0 8px; } }
+/* ریزتعامل: بسته شدن هم نرم است و سریع‌تر از باز شدن (در مرورگرهایی که transition-behavior دارند) */
+@supports (transition-behavior: allow-discrete) {
+  .k-dialog { transition: opacity var(--k-duration-fast) var(--k-ease-exit), scale var(--k-duration-fast) var(--k-ease-exit), display var(--k-duration-fast) allow-discrete, overlay var(--k-duration-fast) allow-discrete; }
+  .k-dialog:not([open]) { opacity: 0; scale: 0.97; }
+  .k-dialog::backdrop { transition: opacity var(--k-duration-fast) var(--k-ease-exit), display var(--k-duration-fast) allow-discrete, overlay var(--k-duration-fast) allow-discrete; }
+  .k-dialog:not([open])::backdrop { opacity: 0; }
+}
+@keyframes k-fade-in { from { opacity: 0; } }
+
+.k-dialog__header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--k-space-4);
+  padding: var(--_p) var(--_p) 0;
+}
+.k-dialog__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  inline-size: var(--k-dialog-icon, var(--k-dialog-icon-default));
+  block-size: var(--k-dialog-icon, var(--k-dialog-icon-default));
+  border-radius: 50%;
+  background: var(--k-bg-brand-subtle);
+  color: var(--k-text-brand);
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--k-bg-brand-subtle) 50%, transparent);
+}
+.k-dialog__icon svg { inline-size: 1.5rem; block-size: 1.5rem; }
+.k-dialog--danger .k-dialog__icon { background: var(--k-bg-error-subtle); color: var(--k-text-error); box-shadow: 0 0 0 8px color-mix(in srgb, var(--k-bg-error-subtle) 50%, transparent); }
+.k-dialog__heading { flex: 1; display: grid; gap: var(--k-space-1); padding-block-start: var(--k-space-1); }
+.k-dialog__title { margin: 0; font-size: var(--k-type-title-size); font-weight: var(--k-type-title-weight); line-height: var(--k-type-title-leading); }
+.k-dialog__description { margin: 0; color: var(--k-text-tertiary); font-size: var(--k-type-body-sm-size); line-height: var(--k-type-body-sm-leading); }
+.k-dialog__close { margin-block: -0.25rem; margin-inline-end: -0.5rem; }
+.k-dialog__body { padding: var(--k-space-5) var(--_p) 0; }
+.k-dialog__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--k-space-3);
+  padding: var(--k-space-6) var(--_p) var(--_p);
+}
+.k-dialog__footer--block > * { flex: 1; }
+
+.k-dialog--full { --k-dialog-width: calc(100vw - 2rem); block-size: calc(100dvh - 2rem); }
+
+/* کشوی کناری و برگهٔ پایین */
+.k-dialog:is(.k-dialog--start, .k-dialog--end) {
+  inline-size: min(var(--k-drawer-width, var(--k-drawer-width-default)), 100vw);
+  max-block-size: none;
+  block-size: 100dvh;
+  margin: 0;
+  margin-inline: auto 0;
+  border-radius: 0;
+  border-block: 0;
+  flex-direction: column;
+}
+/* flex فقط وقتی باز است؛ display روی خود .k-dialog قاعدهٔ مرورگر برای پنهان کردن dialog بسته را از کار می‌انداخت */
+.k-dialog:is(.k-dialog--start, .k-dialog--end)[open] { display: flex; }
+.k-dialog.k-dialog--start { margin-inline: 0 auto; border-inline-start: 0; }
+.k-dialog--end { border-inline-end: 0; }
+.k-dialog:is(.k-dialog--start, .k-dialog--end) .k-dialog__body { flex: 1; overflow-y: auto; padding-block-end: var(--_p); }
+.k-dialog:is(.k-dialog--start, .k-dialog--end) .k-dialog__footer { border-block-start: 1px solid var(--k-border-secondary); padding-block-start: var(--k-space-4); }
+.k-dialog--start[open] { animation: k-drawer-start var(--k-duration-slow) var(--k-ease-standard); }
+.k-dialog--end[open] { animation: k-drawer-end var(--k-duration-slow) var(--k-ease-standard); }
+@keyframes k-drawer-start { from { translate: 100% 0; } }
+@keyframes k-drawer-end { from { translate: -100% 0; } }
+.k-dialog--start[open]:dir(ltr) { animation-name: k-drawer-end; }
+.k-dialog--end[open]:dir(ltr) { animation-name: k-drawer-start; }
+
+.k-dialog--bottom {
+  inline-size: min(var(--k-dialog-width, var(--k-dialog-width-lg)), 100vw);
+  max-block-size: 90dvh;
+  margin-block: auto 0;
+  border-block-end: 0;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+.k-dialog--bottom::before {
+  content: "";
+  display: block;
+  inline-size: 2.5rem;
+  block-size: 4px;
+  margin: var(--k-space-3) auto 0;
+  border-radius: 2px;
+  background: var(--k-border-primary);
+}
+.k-dialog--bottom[open] { animation: k-sheet-in var(--k-duration-slow) var(--k-ease-standard); }
+@keyframes k-sheet-in { from { translate: 0 100%; } }
+
+/* قفل اسکرول صفحه هنگام باز بودن */
+html:has(.k-dialog[open]) { overflow: hidden; }
+
+@media (max-width: 30rem) {
+  .k-dialog__footer { flex-direction: column-reverse; }
+  .k-dialog__footer > * { inline-size: 100%; }
+}
+@media (forced-colors: active) {
+  .k-dialog { border-color: CanvasText; }
+}

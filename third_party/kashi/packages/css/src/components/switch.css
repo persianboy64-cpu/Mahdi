@@ -1,0 +1,82 @@
+/* سوییچ — روی <input type="checkbox" role="switch"> بومی
+ * <label class="k-check">
+ *   <input type="checkbox" role="switch" class="k-switch">
+ *   <span class="k-check__text"><span class="k-check__label">اعلان‌ها</span></span>
+ * </label>
+ * در RTL دکمهٔ سوییچ در حالت روشن به چپ می‌رود (خودکار با Logical Properties)
+ * اندازه‌ها: k-switch--sm | k-switch--lg
+ *
+ * متغیرها: --k-switch-width  --k-switch-height  --k-switch-track-on  --k-switch-track-off  --k-switch-thumb
+ */
+.k-switch {
+  --_w: var(--k-switch-width, var(--k-switch-width-md));
+  --_h: var(--k-switch-height, var(--k-switch-height-md));
+  --_pad: 2px;
+  --_track: var(--k-switch-track-off, var(--k-border-input));
+
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  inline-size: var(--_w);
+  block-size: var(--_h);
+  margin: 0;
+  padding: var(--_pad);
+  border: 0;
+  border-radius: var(--k-radius-full);
+  background: var(--_track);
+  cursor: pointer;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.12);
+  transition:
+    background-color var(--k-duration-normal) var(--k-ease-standard),
+    box-shadow var(--k-duration-fast) var(--k-ease-standard);
+}
+
+.k-switch::before {
+  content: "";
+  inline-size: calc(var(--_h) - var(--_pad) * 2);
+  block-size: calc(var(--_h) - var(--_pad) * 2);
+  border-radius: var(--k-radius-full);
+  background: var(--k-switch-thumb, #fff);
+  box-shadow: 0 1px 3px rgb(10 13 18 / 0.2), 0 1px 2px rgb(10 13 18 / 0.12);
+  transition: margin-inline-start var(--k-duration-normal) var(--k-ease-spring), inline-size var(--k-duration-fast) var(--k-ease-standard);
+}
+/* ریزتعامل: هنگام فشردن، دستگیره به سمت مقصد کش می‌آید */
+.k-switch:active:not(:disabled)::before { inline-size: calc(var(--_h) - var(--_pad) * 2 + 4px); }
+.k-switch:checked:active:not(:disabled)::before { margin-inline-start: calc(var(--_w) - var(--_h) - 4px); }
+
+.k-switch:hover { --_track: color-mix(in srgb, var(--k-switch-track-off, var(--k-border-input)), var(--k-text-primary) 12%); }
+
+.k-switch:checked { --_track: var(--k-switch-track-on, var(--k-bg-brand)); }
+.k-switch:checked:hover { --_track: var(--k-switch-track-on, var(--k-bg-brand-hover)); }
+.k-switch:checked::before { margin-inline-start: calc(var(--_w) - var(--_h)); }
+
+.k-switch:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow: var(--k-ring-brand);
+}
+
+.k-switch:disabled {
+  --_track: var(--k-bg-tertiary);
+  cursor: not-allowed;
+}
+.k-switch:disabled::before { background: var(--k-bg-secondary); box-shadow: none; }
+
+.k-switch--sm { --_w: var(--k-switch-width, var(--k-switch-width-sm)); --_h: var(--k-switch-height, var(--k-switch-height-sm)); }
+.k-switch--lg { --_w: var(--k-switch-width, var(--k-switch-width-lg)); --_h: var(--k-switch-height, var(--k-switch-height-lg)); }
+
+@media (forced-colors: active) {
+  .k-switch { border: 1px solid ButtonText; background: Canvas; }
+  .k-switch::before { background: ButtonText; forced-color-adjust: none; }
+  .k-switch:checked { background: Highlight; }
+  .k-switch:checked::before { background: HighlightText; }
+}
+
+/* تیک و ضربدر داخل ریل */
+.k-switch--icons { position: relative; }
+.k-switch--icons::after { content: ""; position: absolute; inset-block: 0; inset-inline-end: calc((var(--_h) - var(--_h) * 0.6) / 2); inline-size: calc(var(--_h) * 0.6); background: #fff; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 4l6 6M10 4l-6 6'/%3E%3C/svg%3E") center / contain no-repeat; }
+.k-switch--icons:checked::after { inset-inline: calc((var(--_h) - var(--_h) * 0.6) / 2) auto; background: var(--k-text-on-brand); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 7.5 2.5 2.5 4.5-5'/%3E%3C/svg%3E"); }
+/* در حال ذخیره: حلقه داخل دستگیره */
+.k-switch[aria-busy="true"] { cursor: progress; }
+.k-switch[aria-busy="true"]::before { background: radial-gradient(closest-side, var(--k-switch-thumb, #fff) 52%, transparent 56% 74%, var(--k-switch-thumb, #fff) 78%), conic-gradient(var(--k-switch-thumb, #fff), var(--k-bg-brand)); animation: k-spin 0.8s linear infinite; }
+@media (forced-colors: active) { .k-switch--icons::after { background: ButtonText; } }

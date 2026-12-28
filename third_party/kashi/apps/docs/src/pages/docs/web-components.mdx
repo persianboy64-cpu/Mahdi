@@ -1,0 +1,306 @@
+---
+layout: ../../layouts/Docs.astro
+title: وب کامپوننت‌ها
+description: کامپوننت‌های کاشی بدون React؛ با یک خط script در HTML، وردپرس، Vue، Svelte و Angular. فیلدهای فارسی، تقویم شمسی، فرم نشانی، نقشهٔ ایران، جدول داده، منو، پنجره و اعلان.
+---
+import Demo from "../../components/Demo.astro";
+import ElementsScript from "../../components/ElementsScript.astro";
+
+<ElementsScript />
+
+پکیج `@kashi-ui/elements` کامپوننت‌های تعاملی کاشی را به‌شکل **وب کامپوننت** (Custom Elements استاندارد مرورگر) دارد. با هر فریم‌ورکی کار می‌کنند، یا بدون فریم‌ورک:
+
+- **HTML ساده و وردپرس:** یک خط CSS و یک خط script، بدون ابزار ساخت.
+- **Vue، Svelte و Angular:** مثل هر تگ HTML دیگری؛ برای Vue و Svelte پکیج آماده با v-model هم هست.
+- **فرم معمولی HTML:** مقدار هر فیلد با `name` ارسال می‌شود و فرم با مقدار نامعتبر ارسال نمی‌شود.
+
+ظاهر از همان `@kashi-ui/css` می‌آید و عنصرها Shadow DOM ندارند؛ پس تم، رنگ برند، حالت روشن و تیره و CSS خودتان بی‌تغییر روی آن‌ها اعمال می‌شود. در پروژهٔ React همان [`@kashi-ui/react`](/docs/installation/) را به کار ببرید.
+
+این صفحه راه‌اندازی کلی است. نصب، نمونهٔ زنده، ویژگی‌ها و رویدادهای هر کامپوننت در بخش **«وب کامپوننت»** صفحهٔ همان کامپوننت آمده است ([فهرست](#کامپوننتها)).
+
+## نصب
+
+بدون نصب، از CDN، در `<head>` صفحه:
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@kashi-ui/css/dist/kashi.css">
+<script type="module" src="https://cdn.jsdelivr.net/npm/@kashi-ui/elements/dist/cdn/kashi-elements.js"></script>
+```
+
+یا با npm، در پروژه‌ای که ابزار ساخت دارد (Vite، Nuxt، SvelteKit، Angular):
+
+```bash
+npm i @kashi-ui/elements @kashi-ui/css
+```
+
+```js
+import "@kashi-ui/css";
+import "@kashi-ui/elements"; // همه؛ یا فقط یک بخش، مثل "@kashi-ui/elements/inputs.js"
+```
+
+صفحه را راست‌به‌چپ کنید: `<html lang="fa" dir="rtl">`.
+
+## نمونه
+
+یک فرم معمولی HTML با چند کامپوننت کاشی:
+
+<Demo lang="html" column align="start" code={`<form action="/checkout" method="post">
+  <kashi-national-id name="national_id" required></kashi-national-id>
+  <kashi-mobile name="mobile"></kashi-mobile>
+  <kashi-date-picker label="تاریخ تحویل" name="delivery" holidays></kashi-date-picker>
+  <button class="k-btn k-btn--primary">ثبت سفارش</button>
+</form>`}>
+  <kashi-national-id name="national_id" required></kashi-national-id>
+  <kashi-mobile name="mobile"></kashi-mobile>
+  <kashi-date-picker label="تاریخ تحویل" name="delivery" holidays></kashi-date-picker>
+</Demo>
+
+## کامپوننت‌ها
+
+۱۷۳ عنصر؛ روی نام هر کامپوننت بزنید تا نصب، نمونه، ویژگی‌ها و رویدادهایش را ببینید.
+
+| کامپوننت | عنصرها | بخش npm |
+|---|---|---|
+| [فیلدهای فارسی](/docs/persian/input/#وب-کامپوننت) | `<kashi-national-id>`، `<kashi-legal-id>`، `<kashi-mobile>`، `<kashi-landline>`، `<kashi-card-number>`، `<kashi-iban>`، `<kashi-postal-code>`، `<kashi-price>`، `<kashi-sayad>`، `<kashi-economic-code>`، `<kashi-tax-id>`، `<kashi-bill-id>`، `<kashi-payment-id>` | `inputs.js` |
+| [ساعت و پلاک خودرو](/docs/persian/input/#وب-کامپوننت) | `<kashi-time-input>`، `<kashi-plate-input>` | `forms.js` |
+| [ویرایش نگارشی](/docs/persian/text-fix/#وب-کامپوننت) | `<kashi-persian-textarea>`، `<kashi-keyboard-fix>` | `forms.js` |
+| [بازهٔ تاریخ شمسی](/docs/persian/date-range/#وب-کامپوننت) | `<kashi-date-range-picker>` | `pickers.js` |
+| [انتخاب ماه](/docs/persian/month-picker/#وب-کامپوننت) | `<kashi-month-picker>` | `pickers.js` |
+| [انتخاب نوبت](/docs/persian/appointment/#وب-کامپوننت) | `<kashi-appointment-picker>` | `appointment.js` |
+| [هیت‌مپ فعالیت](/docs/persian/activity-heatmap/#وب-کامپوننت) | `<kashi-activity-heatmap>` | `charts.js` |
+| [دیت‌پیکر شمسی](/docs/persian/date-picker/#وب-کامپوننت) | `<kashi-date-picker>`، `<kashi-calendar>` | `calendar.js` |
+| [انتخاب ساعت](/docs/persian/time-picker/#وب-کامپوننت) | `<kashi-time-picker>`، `<kashi-time-clock>` | `time.js` |
+| [کد تأیید](/docs/persian/otp/#وب-کامپوننت) | `<kashi-otp>` | `fields.js` |
+| [انتخاب استان و شهر](/docs/persian/province/#وب-کامپوننت) | `<kashi-province-select>`، `<kashi-city-select>` | `combobox.js` |
+| [نقشهٔ ایران](/docs/persian/iran-map/#وب-کامپوننت) | `<kashi-iran-map>` | `map.js` |
+| [فرم نشانی](/docs/persian/address/#وب-کامپوننت) | `<kashi-address-form>` | `map.js` |
+| [نمایش مبلغ](/docs/persian/money/#وب-کامپوننت) | `<kashi-money>` | `display.js` |
+| [شمارش معکوس](/docs/persian/countdown/#وب-کامپوننت) | `<kashi-countdown>` | `display.js` |
+| [تاریخ و زمان نسبی](/docs/persian/utilities/#وب-کامپوننت) | `<kashi-date>`، `<kashi-relative-time>` | `display.js` |
+| [فیلد متنی](/docs/components/input/#وب-کامپوننت) | `<kashi-input>`، `<kashi-textarea>` | `basic.js` |
+| [بنر](/docs/components/banner/#وب-کامپوننت) | `<kashi-banner>` | `basic.js` |
+| [Combobox](/docs/components/combobox/#وب-کامپوننت) | `<kashi-combobox>` | `combobox.js` |
+| [انتخاب چندتایی](/docs/components/multi-select/#وب-کامپوننت) | `<kashi-multi-select>` | `forms.js` |
+| [اسلایدر](/docs/components/slider/#وب-کامپوننت) | `<kashi-slider>` | `forms.js` |
+| [چیپس](/docs/components/chips/#وب-کامپوننت) | `<kashi-chip-group>` | `forms.js` |
+| [جستجو با پیشنهاد](/docs/components/search-suggest/#وب-کامپوننت) | `<kashi-search-suggest>` | `commerce.js` |
+| [نمونهٔ رنگ](/docs/components/swatch-group/#وب-کامپوننت) | `<kashi-swatch-group>` | `commerce.js` |
+| [بازهٔ قیمت](/docs/persian/price-range/#وب-کامپوننت) | `<kashi-price-range>` | `commerce.js` |
+| [قدرت رمز](/docs/components/password-strength/#وب-کامپوننت) | `<kashi-password-strength>` | `forms.js` |
+| [ویرایش درجا](/docs/components/inline-edit/#وب-کامپوننت) | `<kashi-inline-edit>` | `forms.js` |
+| [بارگذاری فایل](/docs/components/file-upload/#وب-کامپوننت) | `<kashi-file-upload>` | `pickers.js` |
+| [انتخاب رنگ](/docs/components/color-picker/#وب-کامپوننت) | `<kashi-color-picker>` | `pickers.js` |
+| [نمودار](/docs/components/charts/#وب-کامپوننت) | `<kashi-bar-chart>`، `<kashi-line-chart>`، `<kashi-pie-chart>`، `<kashi-bar-list>`، `<kashi-proportion-bar>`، `<kashi-sparkline>` | `charts.js` |
+| [جدول داده](/docs/components/table/#وب-کامپوننت) | `<kashi-data-table>` | `table.js` |
+| [صفحه‌بندی](/docs/components/pagination/#وب-کامپوننت) | `<kashi-pagination>` | `controls.js` |
+| [فیلد برچسب](/docs/components/tag-input/#وب-کامپوننت) | `<kashi-tag-input>` | `controls.js` |
+| [فیلد عدد](/docs/components/number-input/#وب-کامپوننت) | `<kashi-number-input>` | `controls.js` |
+| [امتیاز](/docs/components/rating/#وب-کامپوننت) | `<kashi-rating>` | `controls.js` |
+| [پنجرهٔ گفتگو](/docs/components/dialog/#وب-کامپوننت) | `<kashi-dialog>` | `overlay.js` |
+| [زبانه‌ها](/docs/components/tabs/#وب-کامپوننت) | `<kashi-tabs>` | `overlay.js` |
+| [راهنما](/docs/components/tooltip/#وب-کامپوننت) | `<kashi-tooltip>` | `overlay.js` |
+| [دکمهٔ کپی](/docs/components/copy-button/#وب-کامپوننت) | `<kashi-copy-button>` | `overlay.js` |
+| [منوی کشویی](/docs/components/dropdown-menu/#وب-کامپوننت) | `<kashi-dropdown-menu>` | `menu.js` |
+| [پاپ‌اور](/docs/components/popover/#وب-کامپوننت) | `<kashi-popover>` | `menu.js` |
+| [اعلان](/docs/components/toast/#وب-کامپوننت) | `<kashi-toaster>` و تابع `toast()` | `toast.js` |
+| [پالت فرمان](/docs/components/command-palette/#وب-کامپوننت) | `<kashi-command-palette>` | `nav.js` |
+| [منوی راست‌کلیک](/docs/components/context-menu/#وب-کامپوننت) | `<kashi-context-menu>` | `nav.js` |
+| [کاروسل](/docs/components/carousel/#وب-کامپوننت) | `<kashi-carousel>` | `nav.js` |
+| [نمای درختی](/docs/components/tree-view/#وب-کامپوننت) | `<kashi-tree-view>` | `nav.js` |
+| [فهرست توضیحات](/docs/components/description-list/#وب-کامپوننت) | `<kashi-description-list>` | `description-list.js` |
+| [انتخاب سلسله‌مراتبی](/docs/components/cascader/#وب-کامپوننت) | `<kashi-cascader>` | `cascader.js` |
+| [انتخاب درختی](/docs/components/tree-select/#وب-کامپوننت) | `<kashi-tree-select>` | `tree-select.js` |
+| [فهرست انتقال](/docs/components/transfer-list/#وب-کامپوننت) | `<kashi-transfer-list>` | `transfer.js` |
+| [سازندهٔ فیلتر](/docs/components/filter-builder/#وب-کامپوننت) | `<kashi-filter-builder>` | `filter-builder.js` |
+| [نوار پیمایش پایین](/docs/components/navigation-bar/#وب-کامپوننت) | `<kashi-navigation-bar>` | `navigation.js` |
+| [فهرست](/docs/components/list/#وب-کامپوننت) | `<kashi-list>`، `<kashi-list-item>` | `navigation.js` |
+| [دکمهٔ دوبخشی](/docs/components/split-button/#وب-کامپوننت) | `<kashi-split-button>` | `actions.js` |
+| [دکمهٔ شناور](/docs/components/fab/#وب-کامپوننت) | `<kashi-fab>`، `<kashi-fab-menu>` | `actions.js` |
+| [پیوند](/docs/components/link/#وب-کامپوننت) | `<kashi-link>` | `actions.js` |
+| [برچسب با توضیح](/docs/components/info-label/#وب-کامپوننت) | `<kashi-info-label>` | `actions.js` |
+| [ورود داده از اکسل](/docs/components/data-import/#وب-کامپوننت) | `<kashi-data-import>` | `importer.js` |
+| [جدول محوری](/docs/components/pivot-table/#وب-کامپوننت) | `<kashi-pivot-table>` | `reports.js` |
+| [چارت سازمانی](/docs/components/org-chart/#وب-کامپوننت) | `<kashi-org-chart>` | `reports.js` |
+| [بارکد](/docs/components/barcode/#وب-کامپوننت) | `<kashi-barcode>` | `barcode.js` |
+| [اسکن بارکد](/docs/components/barcode-scanner/#وب-کامپوننت) | `<kashi-barcode-scanner>` | `barcode.js` |
+| [مراحل فکر کردن](/docs/components/reasoning/#وب-کامپوننت) | `<kashi-reasoning>` | `ai.js` |
+| [منابع پاسخ](/docs/components/sources/#وب-کامپوننت) | `<kashi-sources>`، `<kashi-citation>` | `ai.js` |
+| [اجرای ابزار](/docs/components/tool-call/#وب-کامپوننت) | `<kashi-tool-call>` | `ai.js` |
+| [کارت تأیید](/docs/components/approval-card/#وب-کامپوننت) | `<kashi-approval-card>` | `ai.js` |
+| [بازخورد پیام](/docs/components/message-feedback/#وب-کامپوننت) | `<kashi-message-feedback>` | `ai.js` |
+| [کارت محصول](/docs/components/product-card/#وب-کامپوننت) | `<kashi-product-card>` | `shop.js` |
+| [کارت قیمت](/docs/components/pricing-card/#وب-کامپوننت) | `<kashi-pricing-card>` | `shop.js` |
+| [نظر مشتری](/docs/components/testimonial/#وب-کامپوننت) | `<kashi-testimonial>` | `shop.js` |
+| [نوار اعلان](/docs/components/announcement-bar/#وب-کامپوننت) | `<kashi-announcement-bar>` | `shop.js` |
+| [پایین سایت](/docs/components/site-footer/#وب-کامپوننت) | `<kashi-site-footer>` | `shop.js` |
+| [پخش صدا](/docs/components/audio-player/#وب-کامپوننت) | `<kashi-audio-player>` | `audio.js` |
+| [ضبط صدا](/docs/components/audio-recorder/#وب-کامپوننت) | `<kashi-audio-recorder>` | `audio.js` |
+| [گیج عقربه‌ای](/docs/components/gauge/#وب-کامپوننت) | `<kashi-gauge>` | `gauges.js` |
+| [حلقه‌های فعالیت](/docs/components/activity-rings/#وب-کامپوننت) | `<kashi-activity-rings>` | `gauges.js` |
+| [معرفی شخص](/docs/components/persona/#وب-کامپوننت) | `<kashi-persona>` | `gauges.js` |
+| [چرخ انتخاب](/docs/components/wheel-picker/#وب-کامپوننت) | `<kashi-date-wheel-picker>`، `<kashi-time-wheel-picker>`، `<kashi-wheel-picker>` | `wheel.js` |
+| [تور معرفی](/docs/components/tour/#وب-کامپوننت) | `<kashi-tour>` | `nav.js` |
+| [اسپلیتر](/docs/components/splitter/#وب-کامپوننت) | `<kashi-splitter>` | `nav.js` |
+| [منوی کناری](/docs/components/side-nav/#وب-کامپوننت) | `<kashi-side-nav>` | `nav.js` |
+| [بج](/docs/components/badge/#وب-کامپوننت) | `<kashi-badge>` | `content.js` |
+| [آواتار](/docs/components/avatar/#وب-کامپوننت) | `<kashi-avatar>`، `<kashi-avatar-group>` | `content.js` |
+| [جداکننده](/docs/components/divider/#وب-کامپوننت) | `<kashi-divider>` | `content.js` |
+| [اسکلتون](/docs/components/skeleton/#وب-کامپوننت) | `<kashi-skeleton>` | `content.js` |
+| [کارت](/docs/components/card/#وب-کامپوننت) | `<kashi-card>` | `content.js` |
+| [حالت خالی](/docs/components/empty-state/#وب-کامپوننت) | `<kashi-empty-state>` | `content.js` |
+| [کارت آمار](/docs/components/stat-card/#وب-کامپوننت) | `<kashi-stat-card>` | `content.js` |
+| [هشدار](/docs/components/alert/#وب-کامپوننت) | `<kashi-alert>` | `content.js` |
+| [گیج](/docs/components/meter/#وب-کامپوننت) | `<kashi-meter>` | `content.js` |
+| [نوار پیشرفت](/docs/components/progress/#وب-کامپوننت) | `<kashi-progress>` | `content.js` |
+| [تایم‌لاین](/docs/components/timeline/#وب-کامپوننت) | `<kashi-timeline>` | `content.js` |
+| [استپر](/docs/components/stepper/#وب-کامپوننت) | `<kashi-stepper>` | `content.js` |
+| [دکمه](/docs/components/button/#وب-کامپوننت) | `<kashi-button>` | `buttons.js` |
+| [گروه دکمه](/docs/components/button-group/#وب-کامپوننت) | `<kashi-button-group>` | `buttons.js` |
+| [سگمنت](/docs/components/segmented-control/#وب-کامپوننت) | `<kashi-segmented-control>` | `buttons.js` |
+| [بردکرامب](/docs/components/breadcrumb/#وب-کامپوننت) | `<kashi-breadcrumb>` | `buttons.js` |
+| [آکاردئون](/docs/components/accordion/#وب-کامپوننت) | `<kashi-accordion>` | `buttons.js` |
+| [چک‌باکس](/docs/components/checkbox/#وب-کامپوننت) | `<kashi-checkbox>` | `choice.js` |
+| [سوییچ](/docs/components/switch/#وب-کامپوننت) | `<kashi-switch>` | `choice.js` |
+| [رادیو](/docs/components/radio/#وب-کامپوننت) | `<kashi-radio-group>` | `choice.js` |
+| [سلکت](/docs/components/select/#وب-کامپوننت) | `<kashi-select>` | `choice.js` |
+| [کشو](/docs/components/drawer/#وب-کامپوننت) | `<kashi-drawer>` | `sheets.js` |
+| [برگهٔ پایین](/docs/components/bottom-sheet/#وب-کامپوننت) | `<kashi-bottom-sheet>` | `sheets.js` |
+| [نوار ناوبری](/docs/components/navbar/#وب-کامپوننت) | `<kashi-navbar>` | `sheets.js` |
+| [مرکز اعلان‌ها](/docs/components/notifications/#وب-کامپوننت) | `<kashi-notification-center>`، `<kashi-notification-list>` | `sheets.js` |
+| [گفتگو](/docs/components/chat/#وب-کامپوننت) | `<kashi-chat>`، `<kashi-chat-message>`، `<kashi-typing-indicator>` | `chat.js` |
+| [کادر پیام](/docs/components/chat-composer/#وب-کامپوننت) | `<kashi-chat-composer>` | `chat.js` |
+| [متن کلمه‌به‌کلمه](/docs/components/streaming-text/#وب-کامپوننت) | `<kashi-streaming-text>` | `chat.js` |
+| [بلوک کد](/docs/components/code-block/#وب-کامپوننت) | `<kashi-code-block>` | `chat.js` |
+| [فهرست کشیدنی](/docs/components/sortable/#وب-کامپوننت) | `<kashi-sortable>` | `work.js` |
+| [کانبان](/docs/components/kanban/#وب-کامپوننت) | `<kashi-kanban>` | `work.js` |
+| [برنامهٔ زمانی](/docs/components/scheduler/#وب-کامپوننت) | `<kashi-scheduler>` | `work.js` |
+| [نمودار گانت](/docs/components/gantt/#وب-کامپوننت) | `<kashi-gantt>` | `gantt.js` |
+| [امضا](/docs/components/signature-pad/#وب-کامپوننت) | `<kashi-signature-pad>` | `capture.js` |
+| [برش تصویر](/docs/components/image-cropper/#وب-کامپوننت) | `<kashi-image-cropper>` | `capture.js` |
+| [فهرست مجازی](/docs/components/virtual-list/#وب-کامپوننت) | `<kashi-virtual-list>` | `lists.js` |
+| [بارگذاری پیوسته](/docs/components/infinite-scroll/#وب-کامپوننت) | `<kashi-infinite-scroll>` | `lists.js` |
+| [دکمهٔ تغییر وضعیت](/docs/components/toggle-group/#وب-کامپوننت) | `<kashi-toggle-group>` `<kashi-toggle>` | `interaction.js` |
+| [نوار ابزار و نوار منو](/docs/components/toolbar/#وب-کامپوننت) | `<kashi-toolbar>` `<kashi-menubar>` | `interaction.js` |
+| [کارت پیش‌نمایش](/docs/components/hover-card/#وب-کامپوننت) | `<kashi-hover-card>` | `interaction.js` |
+| [صفحهٔ نتیجه](/docs/components/result/#وب-کامپوننت) | `<kashi-result>` | `interaction.js` |
+| [فهرست مطالب](/docs/components/table-of-contents/#وب-کامپوننت) | `<kashi-toc>` | `interaction.js` |
+| [ورودی با اشاره](/docs/components/mention-input/#وب-کامپوننت) | `<kashi-mention-input>` | `compose.js` |
+| [انتخاب اموجی](/docs/components/emoji-picker/#وب-کامپوننت) | `<kashi-emoji-picker>` | `compose.js` |
+| [تاریخ و ساعت](/docs/components/date-time-picker/#وب-کامپوننت) | `<kashi-date-time-picker>` | `compose.js` |
+| [تقویم رویدادها](/docs/components/event-calendar/#وب-کامپوننت) | `<kashi-event-calendar>` | `compose.js` |
+| [نمایش تفاوت](/docs/components/diff-viewer/#وب-کامپوننت) | `<kashi-diff-viewer>` | `compose.js` |
+| [نمایش JSON](/docs/components/json-viewer/#وب-کامپوننت) | `<kashi-json-viewer>` | `compose.js` |
+| [گالری تصاویر](/docs/components/gallery/#وب-کامپوننت) | `<kashi-gallery>` | `media.js` |
+| [کد QR](/docs/components/qr-code/#وب-کامپوننت) | `<kashi-qr-code>` | `media.js` |
+| [ویرایشگر متن](/docs/components/rich-text/#وب-کامپوننت) | `<kashi-rich-text>` | `rich-text.js` |
+| [اعتبارسنجی فرم](/docs/components/form/#وب-کامپوننت) | `<kashi-form>` | `validate.js` |
+| [کارت بانکی](/docs/persian/bank-card/#وب-کامپوننت) | `<kashi-bank-card>` | `cards.js` |
+| [رسید پرداخت](/docs/persian/receipt/#وب-کامپوننت) | `<kashi-receipt>` | `cards.js` |
+| [برگ تقویم](/docs/persian/date-tile/#وب-کامپوننت) | `<kashi-date-tile>` | `cards.js` |
+| [ساعت کاری](/docs/persian/business-hours/#وب-کامپوننت) | `<kashi-business-hours>` | `hours.js` |
+| [فاکتور رسمی و پیش‌فاکتور](/docs/persian/invoice/#وب-کامپوننت) | `<kashi-invoice>` | `invoice.js` |
+
+فیلدها ویژگی‌های مشترک دارند: `label`، `name`، `value`، `hint`، `error` (خطای دلخواه، مثلاً از سرور)، `required`، `disabled` و `aria-label` (به‌جای برچسب دیداری).
+
+## ارسال فرم و اعتبارسنجی
+
+هر فیلد با `name` مقدار **خام** خود را با ارقام انگلیسی ارسال می‌کند: کد ملی `0013542419`، موبایل `09123456789`، شبا `IR…`، مبلغ `2500000` و تاریخ `2026-03-21`. قالب نمایشی (فاصله‌ها و ارقام فارسی) به سرور نمی‌رسد.
+
+مقدار نامعتبر جلوی ارسال فرم را می‌گیرد و مرورگر پیام خطای فارسی همان فیلد را نشان می‌دهد؛ `required` هم مثل input معمولی کار می‌کند.
+
+```html
+<form action="/checkout" method="post">
+  <kashi-national-id name="national_id" required></kashi-national-id>
+  <kashi-postal-code name="postal_code" required></kashi-postal-code>
+  <button class="k-btn k-btn--primary">ثبت سفارش</button>
+</form>
+```
+
+## رویدادها و JavaScript
+
+هر فیلد با هر تغییر رویداد `kashi-change` می‌فرستد. در `detail` مقدار، معتبر بودن و اطلاعات اضافه می‌آید، مثل نام بانک یا اپراتور. ویژگی‌های `value` و `valid` را هم مستقیم می‌شود خواند:
+
+```js
+const card = document.querySelector("kashi-card-number");
+card.addEventListener("kashi-change", (e) => {
+  console.log(e.detail); // { value: "6037…", valid: true, bank: "بانک ملی" }
+});
+
+card.value = "6037991234567893"; // مقدار از بیرون
+card.valid; // true
+```
+
+رویدادها و ویژگی‌های JavaScript هر عنصر در بخش «وب کامپوننت» صفحهٔ همان کامپوننت آمده است.
+
+## زبان انگلیسی
+
+همهٔ متن‌های داخلی عنصرها (دکمه‌ها، متن صفحه‌خوان، پیام‌های خطا، ارقام و نام ماه‌ها) با یک خط انگلیسی می‌شوند؛ پیش از ساخته شدن عنصرها صدا بزنید:
+
+```ts
+import { setLocale } from "@kashi-ui/elements";
+setLocale("en");
+```
+
+جزئیات و عوض کردن متن‌های دلخواه: [دوزبانه، فارسی و انگلیسی](/docs/i18n/)
+
+## Vue، Svelte و Angular
+
+برای Vue و Svelte پکیج آماده هست، با `v-model` و `bind:value` و بدون هیچ تنظیمی: [کاشی در Vue](/docs/vue/) با `@kashi-ui/vue` و [کاشی در Svelte](/docs/svelte/) با `@kashi-ui/svelte`. اگر خود تگ‌ها را مستقیم می‌نویسید:
+
+**Vue:** به Vue بگویید تگ‌های `kashi-` کامپوننت Vue نیستند:
+
+```js
+// vite.config.js
+import vue from "@vitejs/plugin-vue";
+
+export default {
+  plugins: [vue({ template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith("kashi-") } } })],
+};
+```
+
+```html
+<kashi-mobile :value="mobile" @kashi-change="mobile = $event.detail.value"></kashi-mobile>
+```
+
+**Svelte:** تنظیمی لازم ندارد:
+
+```html
+<kashi-mobile value={mobile} on:kashi-change={(e) => (mobile = e.detail.value)}></kashi-mobile>
+```
+
+**Angular:** `CUSTOM_ELEMENTS_SCHEMA` را به کامپوننت اضافه کنید:
+
+```ts
+@Component({
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `<kashi-mobile [value]="mobile" (kashi-change)="mobile = $event.detail.value"></kashi-mobile>`,
+})
+```
+
+**React 19، Solid، Lit و Alpine:** تنظیمی لازم ندارند. برای React پکیج `@kashi-ui/react` را به کار ببرید؛ این عنصرها برای پروژه‌ای‌اند که چند فریم‌ورک دارد.
+
+در همهٔ این‌ها:
+
+- هر ویژگی HTML یک property هم هست: `[label]="title"` در Angular یا `min={0}` در React همان کار `label="…"` و `min="0"` را می‌کند، و `false` ویژگی‌هایی را که پیش‌فرضشان روشن است خاموش می‌کند.
+- فرزندان را با `@for`، `*ngFor`، `map` یا `x-for` بسازید. گزینه، زبانه یا ردیفی که دیرتر برسد، برود یا جابه‌جا شود در عنصر هم دیده می‌شود و مقدار و فوکوس کاربر می‌ماند.
+
+در TypeScript نوع همهٔ عنصرها ثبت شده است؛ `document.querySelector("kashi-iban")` نوع `KashiIban` را برمی‌گرداند.
+
+## بدون JavaScript
+
+همهٔ صفحه‌های کامپوننت کاشی حالا نسخهٔ وب کامپوننت دارند. با این حال کامپوننت‌های ساده (دکمه، کارت، نشان، هشدار، جداکننده، اسکلت و…) بدون JavaScript هم فقط با کلاس‌های `@kashi-ui/css` ساخته می‌شوند؛ کد HTML هر کدام در تب «HTML» صفحهٔ همان کامپوننت آمده است. عنصرهای این کامپوننت‌ها همان کلاس‌ها را می‌سازند و فقط کار نوشتن ساختار و متن‌های صفحه‌خوان را برایتان انجام می‌دهند.
+
+## حجم
+
+فایل CDN حدود ۳ کیلوبایت (gzip) است و هر بخش را فقط وقتی یکی از تگ‌هایش در صفحه پیدا شود دانلود می‌کند؛ صفحه‌ای که فقط فیلد کد ملی دارد، نمودار و نقشه را دانلود نمی‌کند. لوگوی بانک‌ها هم فقط هنگام وارد کردن شمارهٔ کارت یا شبا می‌آید. اگر عنصرها را با JavaScript می‌سازید و می‌خواهید از همان اول آماده باشند، `loadAll()` را صدا بزنید:
+
+```js
+import { loadAll } from "https://cdn.jsdelivr.net/npm/@kashi-ui/elements/dist/cdn/kashi-elements.js";
+await loadAll();
+```
+
+با npm فقط بخشی را که لازم دارید وارد کنید (ستون «بخش npm» جدول بالا)؛ مثلاً فقط فیلدهای فارسی:
+
+```js
+import "@kashi-ui/elements/inputs.js";
+```

@@ -1,0 +1,54 @@
+{
+  "name": "@kashi-ui/css",
+  "version": "2.44.0",
+  "description": "استایل کامپوننت‌های کاشی با CSS خالص — برای هر فریم‌ورکی",
+  "main": "./dist/kashi.css",
+  "style": "./dist/kashi.css",
+  "exports": {
+    ".": "./dist/kashi.css",
+    "./*.css": "./dist/*.css",
+    "./components/*.css": "./dist/components/*.css",
+    "./fonts/*": "./dist/fonts/*"
+  },
+  "files": [
+    "sbom.cdx.json",
+    "sbom.spdx.json",
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@kashi-ui/tokens": "^2.44.0"
+  },
+  "devDependencies": {
+    "vazirmatn": "^33.0.3",
+    "@kashi-ui/font": "*"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sepantapouya/Kashi.git",
+    "directory": "packages/css"
+  },
+  "homepage": "https://kashi.sepantapouya.com",
+  "bugs": "https://github.com/Sepantapouya/Kashi/issues",
+  "author": "Sepanta Pouya (https://sepantapouya.com)",
+  "keywords": [
+    "design-system",
+    "persian",
+    "farsi",
+    "rtl",
+    "accessibility",
+    "ui",
+    "css",
+    "react"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

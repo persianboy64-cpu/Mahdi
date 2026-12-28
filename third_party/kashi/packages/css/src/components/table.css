@@ -1,0 +1,129 @@
+/* جدول داده
+ * متغیرها: --k-table-radius  --k-table-cell-px  --k-table-cell-py  --k-table-header-bg  --k-table-stripe  --k-table-row-hover  --k-table-group-bg
+ */
+.k-table-wrap { /* متن‌های پنهان صفحه‌خوان داخل همین قاب بمانند تا صفحه در گوشی افقی اسکرول نشود */ position: relative;
+  overflow-x: auto;
+  border: 1px solid var(--k-border-secondary);
+  border-radius: var(--k-table-radius, var(--k-radius-surface));
+  background: var(--k-bg-elevated);
+  box-shadow: var(--k-shadow-xs), var(--k-highlight);
+}
+.k-table-wrap--sticky { overflow-y: auto; }
+.k-table-wrap--sticky thead th { position: sticky; inset-block-start: 0; z-index: var(--k-z-raised); box-shadow: 0 1px 0 var(--k-border-secondary); }
+.k-table-wrap:focus-visible { outline: 2px solid var(--k-border-brand); outline-offset: 2px; }
+.k-table { inline-size: 100%; border-collapse: collapse; font-size: var(--k-text-sm); }
+.k-table caption { padding: var(--k-space-5) var(--k-space-6) var(--k-space-4); text-align: start; caption-side: top; }
+.k-table__caption-title { display: block; color: var(--k-text-primary); font-size: var(--k-text-lg); font-weight: var(--k-weight-semibold); }
+.k-table__caption-desc { display: block; margin-block-start: var(--k-space-1); color: var(--k-text-tertiary); font-size: var(--k-text-sm); font-weight: var(--k-weight-regular); }
+.k-table th, .k-table td { padding: var(--k-table-cell-py, var(--k-space-3)) var(--k-table-cell-px, var(--k-space-6)); text-align: start; vertical-align: middle; border-block-end: 1px solid var(--k-border-secondary); }
+.k-table thead th {
+  padding-block: var(--k-space-3);
+  background: var(--k-table-header-bg, var(--k-bg-muted));
+  color: var(--k-text-tertiary);
+  font-size: var(--k-text-sm);
+  font-weight: var(--k-weight-medium);
+  white-space: nowrap;
+}
+.k-table tbody tr { transition: background-color var(--k-duration-fast); }
+.k-table tbody tr:hover { background: var(--k-table-row-hover, var(--k-bg-hover)); }
+.k-table--striped tbody tr:nth-child(even) { background: var(--k-table-stripe, var(--k-bg-secondary)); }
+.k-table--clickable tbody tr:not([aria-hidden]) { cursor: pointer; }
+.k-table .k-table__align-center { text-align: center; }
+.k-table .k-table__align-end { text-align: end; }
+.k-table__footer { padding: var(--k-space-3) var(--k-table-cell-px, var(--k-space-6)); border-block-start: 1px solid var(--k-border-secondary); }
+@media (max-width: 40rem) { .k-table .k-table__hide-sm { display: none; } }
+@media (max-width: 56rem) { .k-table .k-table__hide-md { display: none; } }
+.k-table tbody tr[aria-selected="true"] { background: var(--k-bg-brand-subtle); }
+.k-table tbody tr:last-child > * { border-block-end: 0; }
+.k-table td { color: var(--k-text-tertiary); }
+.k-table td:first-child, .k-table__primary { color: var(--k-text-primary); font-weight: var(--k-weight-medium); }
+.k-table .k-table__num { text-align: end; }
+.k-table .k-table__check { inline-size: 1px; padding-inline-end: 0; }
+.k-table--compact th, .k-table--compact td { padding-block: var(--k-space-2); }
+
+/* سرستون قابل‌مرتب‌سازی */
+.k-table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--k-space-1);
+  margin: calc(var(--k-space-1) * -1);
+  padding: var(--k-space-1);
+  border: 0;
+  border-radius: var(--k-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.k-table__sort:hover { color: var(--k-text-primary); }
+.k-table__sort:focus-visible { outline: 2px solid transparent; box-shadow: var(--k-ring-brand); }
+.k-table__sort::after {
+  content: "";
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  background: currentColor;
+  opacity: 0.35;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 8 4-4 4 4M6 12l4 4 4-4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+[aria-sort="ascending"] .k-table__sort::after, [aria-sort="descending"] .k-table__sort::after {
+  opacity: 1;
+  color: var(--k-text-brand);
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 15V5m-4 4 4-4 4 4'/%3E%3C/svg%3E");
+}
+[aria-sort="descending"] .k-table__sort::after { rotate: 180deg; }
+[aria-sort] .k-table__sort { color: var(--k-text-primary); }
+.k-table__empty td { padding: 0; }
+@media (forced-colors: active) { .k-table-wrap { border-color: CanvasText; } .k-table tbody tr[aria-selected="true"] { outline: 2px solid Highlight; } }
+
+/* اسکرول مجازی: ردیف‌های فاصله‌انداز و راه‌راه بر اساس شمارهٔ واقعی ردیف */
+.k-table-wrap--virtual { overflow-anchor: none; }
+.k-table-wrap--virtual .k-table--striped tbody tr:nth-child(even) { background: none; }
+.k-table-wrap--virtual .k-table--striped tbody tr.k-table__row--odd { background: var(--k-table-stripe, var(--k-bg-secondary)); }
+.k-table__spacer, .k-table__spacer:hover { background: none !important; }
+.k-table__spacer td { border: 0; }
+
+/* ستون ثابت، ویرایش داخل خانه و خروجی اکسل */
+.k-table caption:has(.k-table__export) { display: table-caption; }
+.k-table__export { float: inline-end; gap: var(--k-space-1_5); margin-block-start: calc(var(--k-space-1) * -1); margin-inline-start: var(--k-space-3); }
+.k-table--pinned { border-collapse: separate; border-spacing: 0; }
+.k-table .k-table__pin { position: sticky; z-index: 1; background: var(--k-bg-elevated); }
+.k-table thead .k-table__pin { z-index: calc(var(--k-z-raised) + 1); background: var(--k-table-header-bg, var(--k-bg-muted)); }
+.k-table tbody tr:hover .k-table__pin { background: color-mix(in srgb, var(--k-bg-elevated), var(--k-text-primary) 4%); }
+.k-table tbody tr[aria-selected="true"] .k-table__pin { background: var(--k-bg-brand-subtle); }
+.k-table .k-table__pin--edge-start { box-shadow: inset -1px 0 0 var(--k-border-secondary); }
+.k-table .k-table__pin--edge-start:dir(rtl) { box-shadow: inset 1px 0 0 var(--k-border-secondary); }
+.k-table .k-table__pin--edge-end { box-shadow: inset 1px 0 0 var(--k-border-secondary); }
+.k-table .k-table__pin--edge-end:dir(rtl) { box-shadow: inset -1px 0 0 var(--k-border-secondary); }
+.k-table td.k-table__cell--editable { padding-block: var(--k-space-1); }
+.k-table__editable { margin-inline: calc(var(--k-space-2) * -1); padding: var(--k-space-2); border-radius: var(--k-radius-md); cursor: text; transition: background-color var(--k-duration-fast), box-shadow var(--k-duration-fast); }
+.k-table__editable:hover { background: var(--k-bg-hover); box-shadow: inset 0 0 0 1px var(--k-border-secondary); }
+.k-table__editable:focus-visible { outline: 2px solid transparent; box-shadow: var(--k-ring-brand); }
+.k-table__editor { block-size: 2.25rem; margin-inline: calc(var(--k-space-2) * -1); inline-size: calc(100% + var(--k-space-2) * 2); min-inline-size: 6rem; animation: k-table-edit var(--k-duration-fast) var(--k-ease-emphasized); }
+@keyframes k-table-edit { from { opacity: 0.4; scale: 0.98; } }
+@media (prefers-reduced-motion: reduce) { .k-table__editor { animation: none; } }
+@media print { .k-table__export { display: none; } }
+
+/* گروه‌بندی ردیف‌ها (groupBy) و دکمهٔ باز و بسته کردن گروه، مشترک با جدول محوری */
+.k-group-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--k-space-1_5);
+  margin: 0;
+  padding: var(--k-space-1) 0;
+  border: 0;
+  border-radius: var(--k-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.k-group-toggle:focus-visible { outline: 2px solid var(--k-border-brand); outline-offset: 2px; }
+.k-group-toggle__icon { flex: none; color: var(--k-text-tertiary); transition: rotate var(--k-duration-fast) var(--k-ease-standard); }
+.k-group-toggle__icon:dir(rtl) { scale: -1 1; }
+.k-group-toggle[aria-expanded="true"] .k-group-toggle__icon { rotate: 90deg; }
+.k-group-toggle[aria-expanded="true"] .k-group-toggle__icon:dir(rtl) { rotate: -90deg; }
+.k-table tbody .k-table__group > * { background: var(--k-table-group-bg, var(--k-bg-muted)); color: var(--k-text-primary); font-weight: var(--k-weight-semibold); }
+.k-table__group-name { white-space: nowrap; }
+.k-table__group-count { color: var(--k-text-tertiary); font-size: var(--k-text-xs); font-weight: var(--k-weight-regular); }
+@media (prefers-reduced-motion: reduce) { .k-group-toggle__icon { transition: none; } }

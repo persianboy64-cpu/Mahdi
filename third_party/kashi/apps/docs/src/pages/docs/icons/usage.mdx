@@ -1,0 +1,192 @@
+---
+layout: ../../../layouts/Docs.astro
+title: راهنمای آیکون‌ها
+description: ۱۵٬۰۰۰ آیکون نرم در شش سبک با گوشه‌های پیوسته، هم‌خانواده با کامپوننت‌های کاشی؛ برای React، HTML، هر فریم‌ورک دیگر و فیگما.
+---
+import Install from "../../../components/Install.astro";
+import { IconPrinciples, IconSpecs } from "../../../components/IconBrowser";
+
+<IconSpecs />
+
+آیکون‌های کاشی برای خود کاشی طراحی شده‌اند؛ همان سبکی که داخل دکمه‌ها، فیلدها و هشدارها می‌بینید. همه با `currentColor` رنگ می‌گیرند، پس رنگ متن اطراف را به ارث می‌برند و در تم تیره و روشن درست دیده می‌شوند. مجوز MIT است و در هر پروژه‌ای، حتی تجاری، آزادانه قابل استفاده‌اند.
+
+<Install command="npm i @kashi-ui/icons" />
+
+همهٔ آیکون‌ها را دسته به دسته در [فهرست آیکون‌ها](/docs/icons/) ببینید.
+
+## آیکون‌های پرکاربرد
+
+از ۱۵٬۰۰۰ آیکون، حدود ۲٬۶۰۰ تا **پرکاربرد**ند: آیکون‌هایی که بیشتر محصول‌ها لازم دارند (رابط کاربری، فایل، پیام، پول، زمان و مکان) به‌علاوهٔ برندهای ایرانی و برندهای پرتکرار جهانی. این فهرست از آمار واقعی ساخته شده است: محبوبیت آیکون‌ها در Material Symbols، این‌که چند مجموعهٔ رایج دیگر (Lucide، Tabler، Phosphor، Heroicons، Iconoir، Font Awesome) همان مفهوم را دارند، و استفادهٔ خود کاشی.
+
+همه‌جا پرکاربردها جلوترند: سایت و پلاگین‌های فیگما به‌طور پیش‌فرض فقط آن‌ها را نشان می‌دهند (با یک کلیک «همه» بقیه هم می‌آیند)، جستجو پرکاربردها را اول می‌آورد و در نمای «همه» کنار هر پرکاربرد یک نقطه هست. بقیهٔ آیکون‌ها حذف نشده‌اند و همان‌طور در بسته هستند.
+
+در کد، اگر فقط پرکاربردها را لازم دارید، از `core` استفاده کنید؛ `<Icon name>` آن حدود سه برابر سبک‌تر است و تایپ `name` هم فقط نام‌های پرکاربرد را پیشنهاد می‌دهد:
+
+```tsx
+import { Icon } from "@kashi-ui/icons/core/react"; // یا core/vue
+<Icon name="search" />
+```
+
+```js
+import { coreIcons, isCoreIcon } from "@kashi-ui/icons";
+isCoreIcon("trash"); // true
+// اسپرایت سبک‌تر: @kashi-ui/icons/sprite-core.svg (و sprite-core-bold.svg و …)
+```
+
+## شش سبک
+
+هر آیکون در شش سبک هست و همه از یک طرح خطی ساخته می‌شوند: `light` (خطی، پیش‌فرض)، `bold` (توپر)، `bulk` (حجمی)، `two-tone` (دورنگ)، `broken` (شکسته) و `curved` (منحنی).
+
+```tsx
+<IconWallet variant="bold" />
+<Icon name="calendar" variant="bulk" />
+```
+
+```js
+iconSvg("heart", { variant: "two-tone" });
+```
+
+هر سبک اسپرایت جدای خودش را دارد (`@kashi-ui/icons/sprite-bold.svg` با شناسهٔ `#k-home--bold`) و فایل‌های جدا در `@kashi-ui/icons/svg/<variant>/<name>.svg` هستند. سبک `bold` جزئیات را با ماسک SVG از دل شکل سوراخ می‌کند؛ هر نمونه شناسهٔ ماسک یکتای خودش را می‌گیرد.
+
+## اصول طراحی
+
+همهٔ آیکون‌ها از چند قاعدهٔ ساده پیروی می‌کنند تا کنار هم یکدست دیده شوند:
+
+<IconPrinciples />
+
+[اسکیل طراحی آیکون‌های کاشی](https://github.com/Sepantapouya/Kashi/blob/main/packages/icons/DESIGN.md) اندازهٔ بصری، فضای منفی، نشان وضعیت و مراحل بازبینی طرح را توضیح می‌دهد.
+
+## React
+
+هر آیکون یک کامپوننت جداست و فقط طرح خودش را دارد؛ فقط آیکون‌هایی که import می‌کنید در باندل می‌آیند (سه آیکون حدود ۴ کیلوبایت gzip، همراه کد سبک‌ها).
+
+```tsx
+import { IconSearch, IconTrash } from "@kashi-ui/icons/react";
+
+<IconSearch />
+<IconTrash size={24} strokeWidth={2} className="danger" />
+```
+
+وقتی نام آیکون از داده می‌آید، از `Icon` استفاده کنید:
+
+```tsx
+import { Icon } from "@kashi-ui/icons/react";
+
+<Icon name={item.icon} />
+```
+
+`Icon` چون هر نامی را می‌پذیرد، **همهٔ** آیکون‌ها را به باندل می‌آورد (چند صد کیلوبایت). اگر نام‌ها پرکاربردند، `Icon` از `@kashi-ui/icons/core/react` حدود سه برابر سبک‌تر است؛ اگر نام‌ها از پیش معلوم‌اند، یک نقشهٔ کوچک بسازید تا فقط همان‌ها بیایند:
+
+```tsx
+import { IconHome, IconSearch, IconUser } from "@kashi-ui/icons/react";
+
+const icons = { home: IconHome, search: IconSearch, user: IconUser };
+const C = icons[item.icon];
+<C />
+```
+
+| ویژگی | نوع | پیش‌فرض | توضیح |
+|---|---|---|---|
+| `size` | `number \| string` | `20` | عرض و ارتفاع؛ عدد یعنی پیکسل، یا هر واحد CSS مثل `"1.25em"` |
+| `strokeWidth` | `number` | `1.5` | ضخامت خط |
+| `title` | `string` | — | متن برای صفحه‌خوان؛ بدون آن آیکون تزئینی و پنهان است |
+| `mirror` | `boolean` | `false` | قرینهٔ افقی؛ برای فلش‌ها در طرح‌های دوجهته |
+| `name` | `IconName` | — | فقط در `Icon`؛ نام آیکون |
+
+بقیهٔ ویژگی‌های `<svg>` (مثل `className`، `style` و `onClick`) هم پذیرفته می‌شوند و `ref` به خود `<svg>` می‌رسد.
+
+## Vue
+
+همان کامپوننت‌ها و همان propها برای Vue 3. هر آیکون جدا import می‌شود و فقط همان در باندل می‌ماند:
+
+```vue
+<script setup>
+import { IconSearch, IconWallet, Icon } from "@kashi-ui/icons/vue";
+</script>
+<template>
+  <IconSearch :size="20" />
+  <IconWallet variant="bold" class="text-brand" />
+  <Icon name="trash" title="حذف" />
+</template>
+```
+
+`class`، `style` و رویدادها مثل `@click` مستقیم روی `<svg>` می‌نشینند.
+
+## Svelte
+
+یک کامپوننت `Icon` و دادهٔ هر آیکون جدا (`iconSearch`، `iconWallet` …)؛ فقط آیکون‌هایی که import می‌کنید در باندل می‌مانند. با Svelte 4 و 5 کار می‌کند:
+
+```svelte
+<script>
+  import { Icon, iconSearch, iconWallet } from "@kashi-ui/icons/svelte";
+</script>
+
+<Icon icon={iconSearch} size={20} />
+<Icon icon={iconWallet} variant="bold" title="کیف پول" />
+```
+
+نام دادهٔ هر آیکون همان نام کامپوننت React است با `icon` کوچک: `IconArrowLeft` در React، `iconArrowLeft` در Svelte.
+
+## HTML و فریم‌ورک‌های دیگر
+
+برای Angular یا HTML ساده سه راه دارید.
+
+**۱. کد SVG با جاوااسکریپت.** `iconSvg` رشتهٔ SVG برمی‌گرداند:
+
+```js
+import { iconSvg } from "@kashi-ui/icons";
+
+button.innerHTML = iconSvg("trash", { size: 16 }) + " حذف";
+```
+
+**۲. اسپرایت.** فایل `@kashi-ui/icons/sprite.svg` را یک بار در صفحه بگذارید یا کنار سایتتان منتشر کنید و هر جا لازم شد صدا بزنید:
+
+```html
+<svg width="20" height="20" aria-hidden="true">
+  <use href="/sprite.svg#k-search" />
+</svg>
+```
+
+**۳. فایل SVG جدا.** هر آیکون در `@kashi-ui/icons/svg/<name>.svg` هم هست؛ برای `<img>` یا ابزارهای ساخت که SVG را import می‌کنند.
+
+## داخل کامپوننت‌های کاشی
+
+آیکون‌ها برای کار کنار کامپوننت‌ها ساخته شده‌اند و اندازه‌شان با دکمه و فیلد هماهنگ است:
+
+```tsx
+import { Button, Input } from "@kashi-ui/react";
+import { IconPlus, IconSearch } from "@kashi-ui/icons/react";
+
+<Button variant="primary" iconStart={<IconPlus />}>پروژهٔ جدید</Button>
+<Input addonStart={<IconSearch />} placeholder="جستجو" />
+```
+
+## دسترس‌پذیری
+
+- آیکون بدون `title` با `aria-hidden` از صفحه‌خوان پنهان می‌شود؛ برای آیکون‌هایی که کنار متن می‌آیند همین درست است.
+- آیکونی که تنها می‌آید و معنا دارد (مثل دکمهٔ فقط‌آیکون) باید نام داشته باشد: یا `title` بدهید، یا بهتر، `aria-label` را روی خود دکمه بگذارید.
+- آیکون‌ها `focusable="false"` دارند تا در اینترنت اکسپلورر و نسخه‌های قدیمی Edge در ترتیب Tab نیایند.
+
+## راست‌به‌چپ
+
+آیکون‌ها به‌طور پیش‌فرض قرینه نمی‌شوند؛ `arrow-left` همیشه به چپ اشاره می‌کند. در رابط فارسی، «بعدی» و «ادامه» یعنی فلش چپ و «بازگشت» یعنی فلش راست. شش آیکون جهت‌دار (فلش‌ها، شورون‌های چپ و راست، ارسال و خروج) در صفحهٔ هر آیکون با نشان «جهت‌دار» مشخص‌اند. اگر طرح شما هم راست‌به‌چپ و هم چپ‌به‌راست است، با `mirror` قرینه‌شان کنید.
+
+## فیگما
+
+آیکون‌ها در صفحهٔ «🧩 Icons» [پلاگین فیگمای کاشی](/docs/figma/) هم هستند؛ به‌طور پیش‌فرض فقط پرکاربردها تا فایل سبک بماند، و با گزینهٔ «همهٔ آیکون‌ها» هر ۱۵٬۰۰۰ تا، دسته‌به‌دسته، هر کدام به شکل کامپوننت با نام `Icon / <دسته> / <name>` تا در پنل Assets هم پوشه‌بندی شوند؛ با Instance swap داخل دکمه‌ها و فیلدها عوض می‌شوند. فیگما و کد از یک منبع ساخته می‌شوند، پس شکل آیکون‌ها در هر دو یکی است.
+
+### پلاگین آیکون‌های کاشی
+
+برای وقتی که فقط آیکون لازم دارید، پلاگین جدای «Kashi Icons» آیکون‌ها را با جست‌وجوی فارسی و انگلیسی (پیش‌فرض پرکاربردها، با دکمهٔ «همه» بقیه)، دسته‌بندی و هر شش سبک نشان می‌دهد. رنگ، اندازه و ضخامت را انتخاب کنید و آیکون را با دوبار کلیک یا کشیدن روی بوم به فیگما ببرید؛ آیکون داخل فریم انتخاب‌شده می‌نشیند. دکمهٔ «کامپوننت» برای هر آیکون یک Component set با ویژگی‌های Style (شش سبک) و Size (۱۶ تا ۳۲) در صفحهٔ «Kashi Icons» می‌سازد که رنگش به متغیر «Kashi Icons / icon» وصل است. اگر آیکون‌های کاشی را روی بوم انتخاب کنید، پنل پیشنهاد می‌دهد همه را با یک کلیک به سبک و اندازهٔ فعلی ببرد. همان‌جا SVG یا PNG (۱، ۲ یا ۳ برابر) دانلود می‌شود، چند آیکون با هم در یک فایل ZIP، و کد SVG یا React کپی می‌شود.
+
+- [دانلود پلاگین](/downloads/kashi-icons-figma-plugin.zip): فایل را باز کنید و در فیگما از Plugins ← Development ← Import plugin from manifest، فایل `manifest.json` را انتخاب کنید.
+- [نسخهٔ وب، بیرون از فیگما](/icon-exporter.html): همان پنل در مرورگر، برای دانلود و کپی بدون فیگما.
+- [صفحهٔ پلاگین‌های فیگما](/docs/figma/#icons-plugin): مقایسهٔ این پلاگین با کیت کامل و راهنمای نصب.
+
+## درخواست آیکون تازه
+
+آیکونی کم دارید؟ [فرم درخواست آیکون](https://github.com/Sepantapouya/Kashi/issues/new?template=icon_request.yml) را پر کنید. درخواست‌ها هر دو هفته بررسی می‌شوند و آیکون‌های پذیرفته‌شده، با همین شبکه و ضخامت، در نسخهٔ بعدی منتشر می‌شوند. [مقایسهٔ آیکون‌های کاشی با Iconly و Lucide و Phosphor](/docs/icons/compare/) را هم ببینید.
+
+## لوگوی اپ‌ها و رمزارزها
+
+دسته‌های اپ‌ها، برندها و رمزارزها از همان جست‌وجو، کامپوننت React، فایل SVG و پلاگین‌های فیگما در دسترس‌اند. هندسهٔ رسمی نشان‌ها با تغییر سبک یا ضخامت خط ثابت می‌ماند؛ بیشتر نشان‌ها رنگ متن را می‌گیرند و نشان‌های رنگی پالت اصلی خود را حفظ می‌کنند.

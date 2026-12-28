@@ -1,0 +1,116 @@
+---
+layout: ../../../layouts/Docs.astro
+title: ورودی
+description: فیلد متن تک‌خطی و چندخطی، با برچسب، متن راهنما، پیام خطا و افزونه.
+---
+import Demo from "../../../components/Demo.astro";
+import Props from "../../../components/Props.astro";
+import Vars from "../../../components/Vars.astro";
+import { Input, Textarea } from "@kashi-ui/react";
+import { InputAddons, InputCodeDemo, InputExtrasDemo } from "../../../components/demos";
+
+```tsx
+import { Input, Textarea } from "@kashi-ui/react";
+```
+
+## پایه
+
+برچسب، متن راهنما و فیلد به‌صورت خودکار با `id` و `aria-describedby` به هم وصل می‌شوند.
+
+<Demo align="stretch" code={`<Input label="نام و نام خانوادگی" placeholder="مثلاً عطیه عبائیان" hint="همان‌طور که در کارت ملی آمده است." required />`}>
+  <Input label="نام و نام خانوادگی" placeholder="مثلاً عطیه عبائیان" hint="همان‌طور که در کارت ملی آمده است." required />
+</Demo>
+
+## خطا
+
+با دادن `error`، فیلد `aria-invalid` می‌شود و پیام خطا پیش از متن راهنما خوانده می‌شود.
+
+<Demo align="stretch" code={`<Input label="ایمیل" type="email" defaultValue="sara@example" error="آدرس ایمیل معتبر نیست." />`}>
+  <Input label="ایمیل" type="email" defaultValue="sara@example" error="آدرس ایمیل معتبر نیست." />
+</Demo>
+
+## افزونه‌ها
+
+ایمیل، تلفن، آدرس اینترنتی، عدد و رمز عبور به‌صورت خودکار چپ‌به‌راست تایپ می‌شوند، ولی متن راهنمای داخل فیلد راست‌چین می‌ماند.
+
+<Demo example="InputAddons" align="stretch" code={`<Input label="ایمیل" type="email" placeholder="you@example.com" addonStart={<MailIcon />} />
+<Input label="مبلغ" inputMode="numeric" placeholder="۰" addonEnd="تومان" />
+<Input aria-label="جستجو" placeholder="جستجو…" addonStart={<SearchIcon />} size="sm" />`}>
+  <InputAddons />
+</Demo>
+
+## چندخطی
+
+<Demo align="stretch" code={`<Textarea label="توضیحات" placeholder="چند خط بنویسید…" hint="حداکثر ۵۰۰ نویسه." />`}>
+  <Textarea label="توضیحات" placeholder="چند خط بنویسید…" hint="حداکثر ۵۰۰ نویسه." />
+</Demo>
+
+## غیرفعال
+
+<Demo align="stretch" code={`<Input label="کد ملی" defaultValue="۰۰۱۲۳۴۵۶۷۸" disabled />`}>
+  <Input label="کد ملی" defaultValue="۰۰۱۲۳۴۵۶۷۸" disabled />
+</Demo>
+
+## رمز، پاک کردن، شمارنده و بیشتر
+
+<Demo html={false} code={`<Input label="رمز عبور" type="password" labelEnd={<a href="/forgot">فراموشی رمز؟</a>} />
+<Input aria-label="جستجو" addonStart={<SearchIcon />} clearable />
+<Input label="نام کاربری" loading hint="در حال بررسی…" />
+<Input label="نام شرکت" optional />
+<Textarea label="دربارهٔ شما" autoResize showCount maxLength={280} />`}>
+  <InputExtrasDemo client:load />
+</Demo>
+
+<Props caption="ویژگی‌های جدید" rows={[
+  ["type=\"password\"", "", "", "دکمهٔ نمایش/پنهان کردن رمز خودکار اضافه می‌شود؛ با revealable={false} خاموش"],
+  ["clearable / onClear", "boolean / () => void", "", "دکمهٔ پاک کردن وقتی فیلد مقدار دارد"],
+  ["loading", "boolean", "false", "اسپینر در انتهای فیلد"],
+  ["showCount", "boolean", "false", "شمارندهٔ نویسه؛ با maxLength به شکل «۱۲ / ۲۸۰»"],
+  ["optional", "boolean | string", "", "نشان «(اختیاری)» کنار برچسب"],
+  ["labelEnd", "ReactNode", "", "محتوای انتهای ردیف برچسب"],
+  ["autoResize / maxRows", "boolean / number", "", "ارتفاع خودکار Textarea"],
+  ["classNames", "{ root, label, box, control, addon, hint, error }", "", "کلاس دلخواه برای هر بخش داخلی"],
+  ["labels", "{ clear, show, hide, loading }", "فارسی", "متن‌های صفحه‌خوان"],
+]} />
+
+## کد و کلید
+
+برای کد تخفیف، کلید لایسنس، شناسهٔ سفارش و مقدارهای شبیه شبا: `variant="code"` متن تایپ‌شده را تک‌فاصله، چپ‌به‌راست و جدا از متن فارسی اطراف (`unicode-bidi: isolate`) با فاصلهٔ حروف بیشتر نشان می‌دهد، ولی متن placeholder با همان فونت فارسی می‌ماند. غلط‌گیر، حروف بزرگ خودکار و تکمیل خودکار خاموش می‌شوند.
+
+<Demo align="stretch" code={`<Input label="کد تخفیف" variant="code" placeholder="مثلاً NOWRUZ-1405" />`}>
+  <InputCodeDemo client:visible />
+</Demo>
+
+## ویژگی‌ها
+
+<Props rows={[
+  ["label", "ReactNode", "", "برچسب بالای فیلد؛ اگر نمی‌دهید aria-label بدهید"],
+  ["variant", '"default" | "code"', '"default"', "«code» برای کد، کلید و شناسه: تک‌فاصله و چپ‌به‌راست، placeholder فارسی (فقط Input)"],
+  ["hint", "ReactNode", "", "متن راهنمای زیر فیلد"],
+  ["error", "ReactNode", "", "پیام خطا؛ فیلد را aria-invalid می‌کند"],
+  ["size", '"sm" | "md" | "lg"', '"md"', "ارتفاع‌ها ۴۰، ۴۴ و ۴۸ پیکسل (فقط Input)"],
+  ["addonStart", "ReactNode", "", "آیکون یا متن ابتدای فیلد (فقط Input)"],
+  ["addonEnd", "ReactNode", "", "آیکون یا متن انتهای فیلد (فقط Input)"],
+  ["fieldClassName", "string", "", "کلاس ظرف بیرونی k-field"],
+  ["required", "boolean", "false", "ستاره کنار برچسب و ویژگی required"],
+  ["autoComplete", "string", "از type", "برای type ایمیل، تلفن و نشانی وب خودش email، tel و url می‌گذارد؛ هر مقداری بدهید، حتی off، همان می‌ماند"],
+]} />
+
+سایر ویژگی‌های `<input>` و `<textarea>` به خود فیلد منتقل می‌شوند. `ref` به عنصر فیلد اشاره می‌کند.
+
+## متغیرهای CSS
+
+<Vars rows={[
+  ["--k-input-height-{sm,md,lg}", "2.25rem تا 2.75rem × density", "ارتفاع؛ هم‌قد دکمه‌های sm، md و lg"],
+  ["--k-input-radius", "var(--k-radius-md)", "گردی گوشه‌ها"],
+  ["--k-input-bg", "var(--k-bg-primary)", "پس‌زمینه"],
+  ["--k-input-border", "var(--k-border-input)", "رنگ حاشیه در حالت عادی"],
+  ["--k-field-gap", "var(--k-space-1_5)", "فاصلهٔ برچسب، فیلد و راهنما"],
+]} />
+
+## دسترس‌پذیری
+
+- حاشیهٔ فیلد کنتراست حداقل ۳ به ۱ دارد تا مرز آن برای کاربران کم‌بینا مشخص باشد.
+- متن راهنمای داخل فیلد (placeholder) جایگزین برچسب نیست؛ با تایپ کاربر ناپدید می‌شود.
+- پیام خطا باید بگوید چه اشتباهی رخ داده و چطور درست شود، نه فقط «نامعتبر».
+- با `type="email"`، `"tel"` یا `"url"`، فیلد خودش `autocomplete` می‌گیرد تا مرورگر بتواند آن را پر کند (WCAG 1.3.5). برای ایمیل یا تلفن کس دیگری `autoComplete="off"` بدهید. برای فیلدهای دیگر اطلاعات کاربر، مثل نام، مقدارش را خودتان بگذارید، مثلاً `autoComplete="name"`.

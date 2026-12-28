@@ -1,0 +1,29 @@
+/* اسکلت بارگذاری — تزئینی است؛ روی ظرف والد aria-busy="true" بگذارید */
+.k-skeleton {
+  display: block;
+  inline-size: var(--k-skeleton-width, 100%);
+  block-size: var(--k-skeleton-height, 1em);
+  border-radius: var(--k-skeleton-radius, var(--k-radius-sm));
+  background:
+    linear-gradient(90deg, transparent, color-mix(in srgb, var(--k-text-primary) 6%, transparent), transparent) 0 0 / 200% 100% no-repeat,
+    var(--k-bg-tertiary);
+  animation: k-shimmer 1.6s linear infinite;
+}
+.k-skeleton--text { block-size: 0.8em; margin-block: 0.35em; }
+.k-skeleton--text:last-child:not(:only-child) { inline-size: 70%; }
+.k-skeleton--circle { border-radius: 50%; }
+.k-skeleton-group { display: grid; gap: var(--k-space-1); }
+@keyframes k-shimmer { from { background-position: 150% 0, 0 0; } to { background-position: -50% 0, 0 0; } }
+/* در فارسی درخشش از راست به چپ می‌رود؛ در انگلیسی برعکس */
+.k-skeleton:dir(ltr) { animation-direction: reverse; }
+@media (prefers-reduced-motion: reduce) { .k-skeleton { animation: none; } }
+/* حالت رنگ اجباری (High Contrast ویندوز): زمینه و سایه حذف می‌شوند؛ حالت با رنگ‌های سیستمی نشان داده می‌شود */
+@media (forced-colors: active) {
+  .k-skeleton { border: 1px dashed GrayText; }
+}
+
+/* کم و زیاد شدن آرام، یا کاملاً ثابت */
+.k-skeleton--pulse { background: var(--k-bg-tertiary); animation: k-skeleton-pulse 1.8s var(--k-ease-standard) infinite; }
+.k-skeleton--none { background: var(--k-bg-tertiary); animation: none; }
+@keyframes k-skeleton-pulse { 50% { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { .k-skeleton--pulse { animation: none; } }

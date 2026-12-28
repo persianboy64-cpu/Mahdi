@@ -1,0 +1,49 @@
+/* فیلد: برچسب + کنترل + راهنما/خطا — مشترک بین Input، Checkbox و Switch
+ * <div class="k-field">
+ *   <label class="k-label" for="email">ایمیل <span class="k-label__required" aria-hidden="true">*</span></label>
+ *   ...کنترل...
+ *   <p class="k-hint" id="email-hint">راهنما</p>
+ *   <p class="k-hint k-hint--error" id="email-error">خطا</p>
+ * </div>
+ */
+.k-field {
+  display: grid;
+  /* ستون تنها با عرض فیلد کوچک می‌شود؛ وگرنه input در ستون باریک (مثل «پلاک») از فیلد بیرون می‌زند */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--k-field-gap, var(--k-control-field-gap));
+  /* فیلدهای کنار هم در یک ردیف (grid یا flex) هم‌قد کشیده می‌شوند؛ وقتی یکی خطا یا راهنما دارد،
+     جای اضافه نباید بین برچسب و کادر پخش شود، تا کادرهای ردیف از بالا هم‌تراز بمانند */
+  align-content: start;
+  min-inline-size: 0;
+}
+
+.k-label {
+  color: var(--k-text-secondary);
+  font-size: var(--k-type-label-size);
+  font-weight: var(--k-type-label-weight);
+  line-height: var(--k-type-label-leading);
+}
+.k-label__required { color: var(--k-text-error); margin-inline-start: 0.125em; }
+
+.k-hint {
+  margin: 0;
+  color: var(--k-text-tertiary);
+  font-size: var(--k-type-hint-size);
+  line-height: var(--k-type-hint-leading);
+}
+.k-hint--error { color: var(--k-text-error); animation: k-hint-in var(--k-duration-normal) var(--k-ease-standard); }
+/* ریزتعامل: پیام خطا نرم از بالا می‌آید و خود فیلد یک بار کوتاه می‌لرزد */
+@keyframes k-hint-in { from { opacity: 0; translate: 0 -4px; } }
+.k-field[data-invalid] :is(.k-input, .k-select, .k-tag-input, .k-otp, .k-textarea) { animation: k-shake 320ms var(--k-ease-standard); }
+@keyframes k-shake { 20% { translate: 3px 0; } 40% { translate: -3px 0; } 60% { translate: 2px 0; } 80% { translate: -1px 0; } }
+
+.k-field__label-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--k-space-3); }
+.k-field__label-end { color: var(--k-text-tertiary); font-size: var(--k-text-sm); }
+.k-label__optional { margin-inline-start: var(--k-space-1_5); color: var(--k-text-tertiary); font-weight: var(--k-weight-regular); }
+.k-label__optional::before { content: "("; }
+.k-label__optional::after { content: ")"; }
+.k-field__hint-row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--k-space-3); }
+.k-field__hints { display: grid; gap: var(--k-space-1); min-inline-size: 0; }
+/* شمارندهٔ نویسه */
+.k-counter { flex-shrink: 0; color: var(--k-text-tertiary); font-size: var(--k-text-sm); }
+.k-counter[data-over] { color: var(--k-text-error); font-weight: var(--k-weight-semibold); }

@@ -1,0 +1,95 @@
+/* راهنمای کوتاه (Tooltip) — با hover و فوکوس، بسته شدن با Esc (WCAG 1.4.13)
+ * فقط برای توضیح تکمیلی؛ اطلاعات ضروری را در tooltip پنهان نکنید.
+ * جایگاه: پیش‌فرض بالا | k-tooltip--bottom | k-tooltip--start | k-tooltip--end
+ * راهنمای غنی: k-tooltip--rich با .k-tooltip__title و .k-tooltip__body — میان‌بر: <kbd class="k-tooltip__kbd">
+ * متغیرها: --k-tooltip-bg  --k-tooltip-fg  --k-tooltip-max-width  --k-tooltip-radius
+ */
+.k-tooltip-anchor { position: relative; display: inline-flex; }
+
+.k-tooltip {
+  position: absolute;
+  inset-block-end: calc(100% + 8px);
+  inset-inline-start: 50%;
+  z-index: var(--k-z-dropdown);
+  inline-size: max-content;
+  max-inline-size: 16rem;
+  padding: var(--k-space-1_5) var(--k-space-3);
+  border-radius: var(--k-radius-md);
+  background: var(--k-tooltip-bg, var(--k-text-primary));
+  color: var(--k-tooltip-fg, var(--k-bg-primary));
+  box-shadow: var(--k-shadow-lg);
+  font-size: var(--k-text-xs);
+  font-weight: var(--k-weight-medium);
+  line-height: var(--k-leading-cozy);
+  text-align: center;
+  translate: 50% 0;
+  pointer-events: auto;
+  animation: k-tip-in var(--k-duration-fast) var(--k-ease-standard);
+}
+.k-tooltip:dir(ltr) { translate: -50% 0; }
+.k-tooltip[hidden] { display: none; }
+.k-tooltip--bottom { inset-block: calc(100% + 8px) auto; }
+
+/* پیکان */
+.k-tooltip::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 50%;
+  translate: 50% 0;
+  border: 5px solid transparent;
+  border-block-start-color: var(--k-tooltip-bg, var(--k-text-primary));
+}
+.k-tooltip:dir(ltr)::after { translate: -50% 0; }
+.k-tooltip--bottom::after { inset-block: auto 100%; border-block-start-color: transparent; border-block-end-color: var(--k-tooltip-bg, var(--k-text-primary)); }
+@keyframes k-tip-in { from { opacity: 0; translate: 50% 3px; } }
+.k-tooltip:dir(ltr) { animation-name: k-tip-in-ltr; }
+@keyframes k-tip-in-ltr { from { opacity: 0; translate: -50% 3px; } }
+
+/* کنار عنصر */
+.k-tooltip:is(.k-tooltip--start, .k-tooltip--end) { inset-block: 50% auto; translate: 0 -50%; animation-name: k-tip-side; }
+.k-tooltip--start { inset-inline: auto calc(100% + 8px); }
+.k-tooltip--end { inset-inline: calc(100% + 8px) auto; }
+.k-tooltip:is(.k-tooltip--start, .k-tooltip--end)::after { inset-block: 50% auto; translate: 0 -50%; border-color: transparent; }
+.k-tooltip--start::after { inset-inline: 100% auto; border-inline-start-color: var(--k-tooltip-bg, var(--k-text-primary)); }
+.k-tooltip--end::after { inset-inline: auto 100%; border-inline-end-color: var(--k-tooltip-bg, var(--k-text-primary)); }
+@keyframes k-tip-side { from { opacity: 0; } }
+.k-tooltip { max-inline-size: var(--k-tooltip-max-width, var(--k-tooltip-max-width-default)); border-radius: var(--k-tooltip-radius, var(--k-radius-md)); }
+
+/* میان‌بر کیبورد کنار متن. فاصله با gap، نه margin: kbd خودش dir="ltr" است و margin-inline-start آن
+ * در RTL به سمت اشتباه می‌رفت */
+.k-tooltip:has(> .k-tooltip__kbd):not(.k-tooltip--rich, [hidden]) { display: flex; align-items: center; gap: var(--k-space-2); }
+.k-tooltip__kbd {
+  display: inline-block;
+  padding: 0 var(--k-space-1);
+  border-radius: var(--k-radius-sm);
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  font-family: var(--k-font-mono);
+  font-size: var(--k-text-xs);
+  unicode-bidi: isolate;
+}
+
+/* راهنمای غنی: عنوان و یک یا دو جمله، تراز ابتدای خط */
+.k-tooltip--rich {
+  display: grid;
+  gap: var(--k-space-0_5);
+  padding: var(--k-space-2) var(--k-space-3);
+  text-align: start;
+}
+.k-tooltip__title { font-weight: var(--k-weight-semibold); }
+.k-tooltip__body { font-weight: var(--k-weight-regular); opacity: 0.85; }
+.k-tooltip--rich .k-tooltip__kbd { justify-self: start; }
+
+@media (forced-colors: active) {
+  .k-tooltip { border: 1px solid CanvasText; }
+}
+
+/* جای‌گذاری با JavaScript در لایهٔ بالایی (Popover API): overflow: hidden والدها راهنما را نمی‌برد.
+ * data-side سمت واقعی پس از برگشتن (flip) است؛ --_x/--_y جای راهنما و --_ax/--_ay جای پیکان. */
+.k-tooltip[popover] { margin: 0; padding: var(--k-space-1_5) var(--k-space-3); border: 0; overflow: visible; }
+.k-tooltip[data-placed] { position: fixed; inset: auto; left: var(--_x); top: var(--_y); translate: none; z-index: var(--k-z-toast); animation-name: k-tip-side; }
+.k-tooltip[data-placed]::after { inset: auto; translate: none; border-color: transparent; }
+.k-tooltip[data-side="top"]::after { top: 100%; left: var(--_ax); translate: -50% 0; border-top-color: var(--k-tooltip-bg, var(--k-text-primary)); }
+.k-tooltip[data-side="bottom"]::after { bottom: 100%; left: var(--_ax); translate: -50% 0; border-bottom-color: var(--k-tooltip-bg, var(--k-text-primary)); }
+.k-tooltip[data-side="left"]::after { left: 100%; top: var(--_ay); translate: 0 -50%; border-left-color: var(--k-tooltip-bg, var(--k-text-primary)); }
+.k-tooltip[data-side="right"]::after { right: 100%; top: var(--_ay); translate: 0 -50%; border-right-color: var(--k-tooltip-bg, var(--k-text-primary)); }

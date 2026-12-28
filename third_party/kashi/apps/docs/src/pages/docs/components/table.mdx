@@ -1,0 +1,185 @@
+---
+layout: ../../../layouts/Docs.astro
+title: جدول داده
+description: جدول با مرتب‌سازی، انتخاب ردیف‌ها، ستون ثابت، ویرایش داخل خانه، خروجی اکسل با تاریخ شمسی و اسکرول مجازی.
+---
+import Demo from "../../../components/Demo.astro";
+import Props from "../../../components/Props.astro";
+import { TableDemo, TableExtrasDemo, VirtualTableDemo } from "../../../components/demos";
+import { DataTableProDemo } from "../../../components/demos-pro";
+import { GroupedTableDemo } from "../../../components/demos-records";
+
+```tsx
+import { DataTable } from "@kashi-ui/react";
+```
+
+## نمونه
+
+روی سرستون «مشتری» یا «مبلغ» بزنید تا مرتب شود. نام‌ها به ترتیب الفبای فارسی مرتب می‌شوند.
+
+<Demo html={false} code={`<DataTable
+  caption="تراکنش‌های اخیر"
+  description="آخرین پرداخت‌های مشتریان در این ماه"
+  rows={transactions}
+  getRowId={(r) => r.id}
+  selectable
+  selected={selected}
+  onSelectedChange={setSelected}
+  defaultSort={{ key: "amount", direction: "descending" }}
+  columns={[
+    { key: "customer", header: "مشتری", sortable: true },
+    { key: "date", header: "تاریخ" },
+    { key: "status", header: "وضعیت", render: (r) => <Badge tone="success" dot>…</Badge> },
+    { key: "amount", header: "مبلغ (تومان)", sortable: true, numeric: true,
+      render: (r) => formatNumber(r.amount) },
+  ]}
+/>`}>
+  <TableDemo client:load />
+</Demo>
+
+## بارگذاری، راه‌راه، سرستون ثابت و صفحه‌بندی
+
+روی «بارگذاری دوباره» بزنید تا ردیف‌های اسکلت را ببینید؛ روی هر ردیف بزنید تا رویداد کلیک را ببینید. جدول را اسکرول کنید: سرستون ثابت می‌ماند.
+
+<Demo html={false} code={`<DataTable
+  …
+  striped
+  stickyHeader
+  maxHeight="16rem"
+  loading={isLoading ? 4 : false}
+  onRowClick={(row) => open(row)}
+  columns={[
+    { key: "date", header: "تاریخ", hideBelow: "sm" },
+    { key: "status", header: "وضعیت", align: "center" },
+    …
+  ]}
+  footer={<Pagination page={page} total={8} onChange={setPage} />}
+/>`}>
+  <TableExtrasDemo client:load />
+</Demo>
+
+<Props caption="ویژگی‌های جدید" rows={[
+  ["striped", "boolean", "false", "ردیف‌های راه‌راه"],
+  ["stickyHeader / maxHeight", "boolean / string", "", "سرستون ثابت هنگام اسکرول"],
+  ["loading", "boolean | number", "false", "ردیف‌های اسکلت؛ عدد = تعداد ردیف"],
+  ["onRowClick", "(row) => void", "", "کلیک روی ردیف (کلیک روی دکمه و لینک داخل ردیف را نمی‌گیرد)"],
+  ["footer", "ReactNode", "", "محتوای پایین جدول"],
+  ["align / hideBelow / className (ستون)", "", "", "چینش، پنهان شدن در موبایل، کلاس خانه‌ها"],
+  ["classNames", "{ root, table, row, cell, header, footer }", "", "کلاس دلخواه برای هر بخش"],
+]} />
+
+متغیرهای CSS: `--k-table-radius`، `--k-table-cell-px`، `--k-table-cell-py`، `--k-table-header-bg`، `--k-table-stripe`، `--k-table-row-hover`.
+
+<span id="export"></span>
+
+## ستون ثابت، ویرایش داخل خانه و خروجی اکسل
+
+برای جدول‌های پهن پنل مدیریت، سه کار رایج آماده است:
+
+- **ستون ثابت**: با `pin: "start"` (یا `"end"`) ستون هنگام اسکرول افقی سر جایش می‌ماند. چند ستون ثابت پشت‌سرهم می‌چسبند و ستون انتخاب هم با آن‌ها ثابت می‌شود.
+- **ویرایش داخل خانه**: با `editable: true` روی ستون و `onCellEdit` روی جدول، خانه با دوبار کلیک یا <kbd>Enter</kbd> (یا <kbd>F2</kbd>) ویرایش می‌شود. <kbd>Enter</kbd> ثبت می‌کند و <kbd>Esc</kbd> لغو. برای ستون عددی ارقام فارسی و جداکنندهٔ هزارگان هم پذیرفته می‌شوند و عدد برمی‌گردد.
+- **خروجی اکسل**: `exportable` دکمهٔ «خروجی اکسل» را کنار عنوان می‌گذارد. فایل `xlsx` واقعی بدون هیچ کتابخانه‌ای ساخته می‌شود: برگهٔ راست‌به‌چپ، سرستون پررنگ و ثابت، ردیف‌ها به ترتیب مرتب‌سازی فعلی، عددها عدد و `Date` به تاریخ شمسی (`exportValue` مقدار هر ستون را عوض می‌کند).
+
+<Demo html={false} code={`<DataTable
+  caption="سفارش‌های آذر"
+  rows={rows}
+  getRowId={(r) => r.id}
+  exportable={{ fileName: "سفارش‌های-آذر" }}
+  onCellEdit={(row, key, value) => save(row.id, key, value)}
+  columns={[
+    { key: "id", header: "شماره", pin: "start", width: "6rem" },
+    { key: "customer", header: "مشتری", pin: "start", editable: true },
+    { key: "date", header: "تاریخ", render: (r) => formatJalali(r.date), exportValue: (r) => r.date },
+    { key: "total", header: "مبلغ (تومان)", numeric: true, editable: true },
+    …
+  ]}
+/>`}>
+  <DataTableProDemo client:load />
+</Demo>
+
+<span id="group"></span>
+
+## گروه‌بندی ردیف‌ها
+
+با `groupBy` ردیف‌ها زیر گروه‌های بازشدنی می‌روند و ستون‌هایی که `aggregate` دارند جمع هر گروه را نشان می‌دهند. چک‌باکس هر گروه همهٔ ردیف‌هایش را انتخاب می‌کند، حتی وقتی بسته است؛ مرتب‌سازی، ویرایش و اسکرول مجازی هم مثل قبل کار می‌کنند.
+
+<Demo html={false} code={`<DataTable
+  caption="فروش بهار"
+  rows={sales}
+  getRowId={(r) => r.id}
+  selectable
+  groupBy="city"
+  defaultGroupsOpen={false}
+  columns={[
+    { key: "product", header: "کالا", sortable: true },
+    { key: "month", header: "ماه" },
+    { key: "qty", header: "تعداد", numeric: true, aggregate: "sum" },
+    { key: "amount", header: "مبلغ", numeric: true, aggregate: "sum" },
+  ]}
+/>`}>
+  <GroupedTableDemo client:load />
+</Demo>
+
+<Props caption="گروه‌بندی" rows={[
+  ["groupBy", "string | { key, value?, order? } | null", "", "کلید ستون؛ با value گروه دلخواه، مثل ماه شمسی تاریخ"],
+  ["defaultGroupsOpen", "boolean", "true", "گروه‌ها از اول باز باشند"],
+  ["renderGroup", "(value, rows) => ReactNode", "", "نوشتهٔ دلخواه برای هر گروه"],
+  ["aggregate (ستون)", '"sum" | "avg" | "count" | "min" | "max" | "distinct" | (rows) => ReactNode', "", "مقدار این ستون در ردیف گروه"],
+]} />
+
+اگر فقط جمع‌ها مهم‌اند و کاربر باید خودش سطر و ستون را عوض کند، [جدول محوری](/docs/components/pivot-table/) لازم دارید.
+
+## ده‌ها هزار ردیف با اسکرول مجازی
+
+با `virtual` فقط ردیف‌هایی ساخته می‌شوند که دیده می‌شوند، به‌اضافهٔ چند ردیف بالا و پایین؛ ده هزار یا صد هزار ردیف همان‌قدر روان است که بیست ردیف. مرتب‌سازی، انتخاب و سرستون ثابت مثل قبل کار می‌کنند و صفحه‌خوان با `aria-rowcount` و `aria-rowindex` تعداد کل و جای هر ردیف را می‌خواند.
+
+<Demo html={false} code={`<DataTable
+  caption="۱۰٬۰۰۰ سفارش"
+  rows={orders}
+  getRowId={(r) => r.id}
+  columns={columns}
+  virtual
+  maxHeight="22rem"
+/>`}>
+  <VirtualTableDemo client:load />
+</Demo>
+
+- ارتفاع جدول از `maxHeight` می‌آید (پیش‌فرض ۲۸rem).
+- ردیف‌ها باید هم‌قد باشند. ارتفاع واقعی ردیف خودکار اندازه‌گیری می‌شود؛ اگر ردیف‌ها ارتفاع ثابت دارند، با `virtual={{ rowHeight: 48 }}` آن را بدهید.
+- برای جست‌وجو در مرورگر (Ctrl+F) ردیف‌های ساخته‌نشده پیدا نمی‌شوند؛ اگر کاربر باید در همهٔ ردیف‌ها جست‌وجو کند، یک فیلد جست‌وجو بالای جدول بگذارید.
+- برای داده‌ای که از سرور صفحه‌به‌صفحه می‌آید، [صفحه‌بندی](/docs/components/pagination/) معمولاً ساده‌تر است.
+
+## ویژگی‌ها
+
+<Props rows={[
+  ["virtual", "boolean | { rowHeight?: number; overscan?: number }", "false", "اسکرول مجازی برای هزاران ردیف؛ overscan تعداد ردیف اضافهٔ بالا و پایین (پیش‌فرض ۶)"],
+  ["columns", "Column[]", "", "ستون‌ها: key، header، render، sortable، sortValue، numeric، width"],
+  ["rows", "T[]", "", "ردیف‌ها"],
+  ["getRowId", "(row) => string", "", "شناسهٔ یکتای هر ردیف"],
+  ["caption", "ReactNode", "", "عنوان جدول — الزامی، برای صفحه‌خوان"],
+  ["description / hideCaption", "ReactNode / boolean", "", "توضیح زیر عنوان / پنهان کردن عنوان از دید"],
+  ["selectable", "boolean", "false", "ستون انتخاب با «انتخاب همه»"],
+  ["selected / onSelectedChange", "string[]", "", "ردیف‌های انتخاب‌شده"],
+  ["sort / defaultSort / onSortChange", "{ key, direction } | null", "", "مرتب‌سازی؛ کنترل‌شده برای مرتب‌سازی سمت سرور"],
+  ["empty", "ReactNode", "", "محتوای جدول خالی، مثلاً یک EmptyState"],
+  ["compact", "boolean", "false", "ردیف‌های فشرده"],
+  ["onCellEdit", "(row, key, value: string | number) => void", "", "ثبت ویرایش یک خانه؛ ستون با editable"],
+  ["exportable", "boolean | { fileName?, sheetName? }", "false", "دکمهٔ خروجی اکسل (xlsx)"],
+]} />
+
+ویژگی‌های تازهٔ ستون:
+
+<Props rows={[
+  ["pin", '"start" | "end"', "", "ستون ثابت هنگام اسکرول افقی"],
+  ["editable", "boolean | (row) => boolean", "false", "ویرایش داخل خانه"],
+  ["editType", '"text" | "number"', 'numeric ← "number"', "نوع ویرایشگر"],
+  ["exportValue / exportHeader", "(row) => XlsxCell / string", "row[key] / header", "مقدار و سرستون در اکسل"],
+]} />
+
+## دسترس‌پذیری
+
+- جدول واقعی HTML با `<caption>` و سرستون‌های `scope="col"`؛ صفحه‌خوان‌ها می‌توانند بین خانه‌ها پیمایش کنند.
+- سرستون مرتب‌شده `aria-sort` دارد و مرتب‌سازی با یک دکمهٔ واقعی انجام می‌شود.
+- چک‌باکس هر ردیف نام اختصاصی می‌گیرد (`labels.selectRow`)، مثل «انتخاب تراکنش عطیه عبائیان».
+- ظرف جدول در صفحه‌های باریک اسکرول افقی دارد و با کیبورد (Tab) قابل‌اسکرول است.
+- خانهٔ قابل ویرایش یک `role="button"` در ترتیب Tab است و راهنمای «برای ویرایش Enter یا دوبار کلیک کنید» را با `aria-describedby` دارد. ویرایشگر نام «ویرایش ستون در ردیف» می‌گیرد، بعد از ثبت فوکوس به همان خانه برمی‌گردد و «ذخیره شد» اعلام می‌شود.

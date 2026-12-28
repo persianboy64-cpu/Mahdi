@@ -1,0 +1,116 @@
+/* کارت
+ * <article class="k-card">
+ *   <header class="k-card__header">
+ *     <h3 class="k-card__title">عنوان</h3>
+ *     <p class="k-card__description">توضیح</p>
+ *   </header>
+ *   <div class="k-card__body">...</div>
+ *   <footer class="k-card__footer">...دکمه‌ها</footer>
+ * </article>
+ * گونه‌ها: k-card--flat (بدون سایه) | k-card--interactive (برای کارت قابل‌کلیک، همراه با <a> یا <button>)
+ *
+ * متغیرها: --k-card-padding  --k-card-radius  --k-card-bg  --k-card-border  --k-card-shadow
+ */
+.k-card {
+  --_p: var(--k-card-padding, var(--k-control-surface-padding-md));
+
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--k-card-border, var(--k-border-secondary));
+  border-radius: var(--k-card-radius, var(--k-radius-xl));
+  background: var(--k-card-bg, var(--k-bg-elevated));
+  color: var(--k-text-primary);
+  box-shadow: var(--k-card-shadow, var(--k-shadow-xs)), var(--k-highlight);
+  overflow: clip;
+}
+
+.k-card__header,
+.k-card__body,
+.k-card__footer { padding: var(--_p); }
+
+.k-card__header + .k-card__body { padding-block-start: 0; }
+
+.k-card__header { display: grid; gap: var(--k-space-1); }
+
+.k-card__title {
+  margin: 0;
+  font-size: var(--k-type-title-size);
+  font-weight: var(--k-type-title-weight);
+  line-height: var(--k-type-title-leading);
+}
+
+.k-card__description {
+  margin: 0;
+  color: var(--k-text-tertiary);
+  font-size: var(--k-text-sm);
+}
+
+.k-card__footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--k-space-3);
+  justify-content: flex-end;
+  padding-block: calc(var(--_p) * 0.66);
+  border-block-start: 1px solid var(--k-border-secondary);
+  margin-block-start: auto;
+}
+
+.k-card__media { display: block; inline-size: 100%; object-fit: cover; background: var(--k-bg-tertiary); }
+/* منو، پاپ‌اور یا تقویمِ باز داخل کارت نباید با لبهٔ کارت بریده شود؛ گوشه‌های تصویر را در این حالت خودش گرد می‌کند */
+.k-card:has(:is(.k-menu, .k-popover, .k-datepicker__popover):not([hidden])) { overflow: visible; }
+.k-card__media:first-child { border-start-start-radius: calc(var(--k-card-radius, var(--k-radius-xl)) - 1px); border-start-end-radius: calc(var(--k-card-radius, var(--k-radius-xl)) - 1px); }
+.k-card__media:last-child { border-end-start-radius: calc(var(--k-card-radius, var(--k-radius-xl)) - 1px); border-end-end-radius: calc(var(--k-card-radius, var(--k-radius-xl)) - 1px); }
+
+.k-card--flat { box-shadow: var(--k-highlight); }
+.k-card--elevated { border-color: transparent; box-shadow: var(--k-card-shadow, var(--k-shadow-lg)), 0 0 0 1px var(--k-border-secondary), var(--k-highlight); }
+.k-card--filled { border-color: transparent; background: var(--k-card-bg, var(--k-bg-secondary)); box-shadow: none; }
+.k-card--pad-none { --_p: 0; }
+.k-card--pad-sm { --_p: var(--k-card-padding, var(--k-control-surface-padding-sm)); }
+.k-card--pad-lg { --_p: var(--k-card-padding, var(--k-control-surface-padding-lg)); }
+.k-card__header--actions { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--k-space-4); }
+.k-card__heading { display: grid; gap: var(--k-space-1); min-inline-size: 0; }
+.k-card__actions { display: flex; flex-shrink: 0; gap: var(--k-space-2); margin-block: calc(var(--k-space-1) * -1); }
+
+.k-card--interactive {
+  position: relative;
+  transition:
+    border-color var(--k-duration-fast) var(--k-ease-standard),
+    box-shadow var(--k-duration-normal) var(--k-ease-standard);
+}
+.k-card--interactive:hover { border-color: var(--k-border-primary); box-shadow: var(--k-shadow-md), var(--k-highlight); }
+.k-card--interactive:has(:focus-visible) { box-shadow: var(--k-shadow-md), var(--k-ring-brand); }
+/* لینک اصلی کل کارت را قابل‌کلیک می‌کند ولی فقط یک توقف Tab دارد */
+.k-card--interactive :is(a, button).k-card__link::after { content: ""; position: absolute; inset: 0; }
+.k-card--interactive .k-card__link:focus-visible { outline: none; }
+
+@media (forced-colors: active) {
+  .k-card { border-color: CanvasText; }
+  .k-card--interactive:has(:focus-visible) { outline: 2px solid Highlight; }
+}
+
+/* انتخاب‌شده: قاب برند و تیک در گوشه */
+.k-card[data-selected] { position: relative; border-color: var(--k-border-brand); box-shadow: 0 0 0 1px var(--k-border-brand), var(--k-highlight); }
+.k-card[data-selected]::after {
+  content: "";
+  position: absolute;
+  inset-block-start: var(--k-space-3);
+  inset-inline-end: var(--k-space-3);
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  border-radius: 50%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5.5 10.5 3 3 6-6.5'/%3E%3C/svg%3E") center / contain var(--k-bg-brand);
+  pointer-events: none;
+  animation: k-check-pop var(--k-duration-normal) var(--k-ease-spring);
+}
+.k-card[data-selected]:has(> .k-card__header--actions)::after { content: none; }
+/* تصویر کنار محتوا؛ در ظرف باریک زیر هم */
+.k-card--horizontal { display: grid; grid-template-columns: minmax(8rem, 2fr) minmax(0, 3fr); grid-auto-rows: auto; }
+.k-card--horizontal > * { grid-column: 2; }
+.k-card--horizontal > .k-card__media:first-child { grid-column: 1; grid-row: 1 / span 4; block-size: 100%; min-block-size: 100%; border-radius: 0; border-start-start-radius: calc(var(--k-card-radius, var(--k-radius-xl)) - 1px); border-end-start-radius: calc(var(--k-card-radius, var(--k-radius-xl)) - 1px); }
+@media (max-width: 30rem) { .k-card--horizontal { display: flex; } .k-card--horizontal > .k-card__media:first-child { block-size: auto; min-block-size: 0; } }
+/* داده در راه است */
+.k-card[aria-busy="true"] { position: relative; }
+.k-card[aria-busy="true"]::before { content: ""; position: absolute; inset-block-start: 0; inset-inline: 0; z-index: var(--k-z-raised); block-size: 2px; background: linear-gradient(90deg, transparent, var(--k-bg-brand), transparent) 0 0 / 40% 100% no-repeat; animation: k-card-load 1.4s var(--k-ease-standard) infinite alternate; }
+@keyframes k-card-load { from { background-position: 0 0; } to { background-position: 100% 0; } }
+@media (prefers-reduced-motion: reduce) { .k-card[aria-busy="true"]::before { background-position: 50% 0; animation: none; } }
+@media (forced-colors: active) { .k-card[data-selected] { outline: 2px solid Highlight; } }

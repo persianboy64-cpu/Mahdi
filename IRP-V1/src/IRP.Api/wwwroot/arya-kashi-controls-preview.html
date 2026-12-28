@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نمونه آزمایشی کنترل‌های آریا بر پایه کاشی</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@kashi-ui/css@2.43.0/dist/kashi.css">
+<style>
+/* وضعیت: نمونه مستقل آزمایشی برای تطبیق Kashi با الگوی تأییدشده کنترل‌های آریا.
+   این فایل به صفحه اصلی متصل نیست؛ تغییر بعدی پس از بررسی نمونه و تأیید مالک انجام می‌شود. */
+:root{color-scheme:light;--arya-ink:#344054;--arya-line:#d0d5dd;--arya-hover:#f2f4f7}
+*{box-sizing:border-box}
+body{margin:0;padding:28px;background:#f6f7f9;color:#344054;font-family:Tahoma,Arial,sans-serif}
+main{max-width:980px;margin:auto}
+h1{font-size:21px;margin:0 0 8px}
+.intro{color:#667085;font-size:13px;line-height:2;margin:0 0 24px}
+.group{background:#fff;border:1px solid #e4e7ec;border-radius:14px;padding:20px;margin:14px 0}
+.group h2{font-size:15px;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.field{min-width:0}
+.field>label{display:block;font-size:12px;margin:0 0 7px;color:#475467}
+.arya-field-shell,.arya-combo-shell{position:relative;min-width:0;width:100%}
+.arya-field-shell kashi-input,.arya-field-shell kashi-textarea,.arya-combo-shell kashi-combobox{display:block;width:100%}
+/* جهت قاب مستقل از جهت متن: Clear در چپ و Action در راست */
+.arya-field-shell .k-input{direction:rtl;padding-inline:38px 8px}
+.arya-field-shell .k-input__control{direction:inherit;text-align:start}
+.arya-field-shell .k-input__end{direction:rtl}
+.arya-action,.arya-combo-clear{position:absolute;z-index:3;top:50%;transform:translateY(-50%);width:28px;height:28px;display:grid;place-items:center;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--arya-ink);cursor:pointer}
+.arya-action{right:5px}
+.arya-combo-clear{left:5px}
+.arya-action:hover,.arya-combo-clear:hover{border-color:#c5cbd3;background:var(--arya-hover)}
+.arya-action:focus-visible,.arya-combo-clear:focus-visible{outline:2px solid #98a2b3;outline-offset:1px}
+.arya-action svg,.arya-combo-clear svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.arya-field-shell:has(.k-input--textarea){height:auto}
+.arya-field-shell:has(.k-input--textarea) .arya-action{top:12px;transform:none}
+.arya-combo-shell .k-input{direction:rtl;padding-inline:38px}
+.arya-combo-shell .k-combobox__toggle{display:none!important}
+.arya-combo-shell .k-input__control{direction:inherit;text-align:start}
+.arya-combo-shell .arya-action{right:5px}
+.arya-combo-shell .arya-combo-clear{left:5px}
+.arya-combo-shell .k-combobox{position:relative}
+.note{font-size:11px;color:#667085;line-height:1.9;margin-top:8px}
+.preview-status{display:inline-flex;align-items:center;gap:6px;border:1px solid #e4e7ec;border-radius:20px;padding:5px 10px;font-size:11px;color:#475467;background:#fff}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button.demo{border:1px solid #d0d5dd;border-radius:8px;padding:8px 13px;background:#fff;color:#344054;cursor:pointer}
+button.demo:hover{background:#f2f4f7}
+@media(max-width:680px){body{padding:14px}.grid{grid-template-columns:1fr}.group{padding:15px}}
+</style>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@kashi-ui/elements@2.43.0/dist/cdn/kashi-elements.js"></script>
+</head>
+<body>
+<main>
+<h1>نمونه کنترل‌های آریا با هسته Kashi</h1>
+<p class="intro">این صفحه یک نمونه مستقل برای ارزیابی اتصال کامپوننت‌های واقعی Kashi به لایه شخصی‌سازی آریاست. قاعده قطعی در تمام نمونه‌ها: دکمه Clear سمت چپ و دکمه Action سمت راست؛ بدون پس‌زمینه رنگی و با قاب ظریف هنگام Hover.</p>
+<div class="row"><span class="preview-status">نسخه Kashi: ۲٫۴۳٫۰</span><span class="preview-status">نمونه آزمایشی؛ بدون تغییر در فرم‌های اصلی آریا</span></div>
+
+<section class="group">
+<h2>۱. فیلد متنی با Clear چپ و Action راست</h2>
+<div class="grid">
+<div class="field">
+<label>نام دستگاه</label>
+<div class="arya-field-shell" id="deviceTextShell">
+<kashi-input id="deviceText" name="deviceName" placeholder="نام دستگاه را وارد کنید" clearable value="لودر کوماتسو"></kashi-input>
+<button class="arya-action" type="button" aria-label="جستجوی دستگاه" title="جستجوی دستگاه"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg></button>
+</div>
+<p class="note">Clear داخلی Kashi در سمت چپ ثابت شده؛ Action اختصاصی آریا در سمت راست قرار دارد.</p>
+</div>
+<div class="field">
+<label>شماره تماس</label>
+<div class="arya-field-shell">
+<kashi-input id="phoneText" name="phone" type="tel" placeholder="شماره تماس" clearable></kashi-input>
+<button class="arya-action" type="button" aria-label="افزودن مخاطب" title="افزودن مخاطب"><svg viewBox="0 0 20 20"><path d="M10 3v14M3 10h14"/></svg></button>
+</div>
+</div>
+<div class="field">
+<label>توضیحات</label>
+<div class="arya-field-shell">
+<kashi-textarea id="descriptionText" name="description" rows="3" placeholder="توضیحات..." clearable></kashi-textarea>
+<button class="arya-action" type="button" aria-label="افزودن توضیح آماده" title="افزودن توضیح آماده"><svg viewBox="0 0 20 20"><path d="M10 3v14M3 10h14"/></svg></button>
+</div>
+</div>
+<div class="field">
+<label>مبلغ (ریال)</label>
+<div class="arya-field-shell">
+<kashi-input id="moneyText" name="amount" inputmode="numeric" placeholder="مبلغ را وارد کنید" clearable></kashi-input>
+<button class="arya-action" type="button" aria-label="ماشین حساب" title="ماشین حساب"><svg viewBox="0 0 20 20"><rect x="4" y="2.5" width="12" height="15" rx="2"/><path d="M7 6h6M7 10h1m4 0h1M7 13h1m4 0h1"/></svg></button>
+</div>
+</div>
+</div>
+</section>
+
+<section class="group">
+<h2>۲. ComboBox با Clear چپ و دکمه افزودن راست</h2>
+<div class="grid">
+<div class="field">
+<label>کد دستگاه</label>
+<div class="arya-combo-shell" id="deviceComboShell">
+<kashi-combobox id="deviceCombo" name="deviceCode" placeholder="جستجو یا انتخاب دستگاه"></kashi-combobox>
+<button class="arya-combo-clear" id="deviceComboClear" type="button" aria-label="پاک کردن انتخاب" title="پاک کردن"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+<button class="arya-action" id="deviceComboAdd" type="button" aria-label="افزودن دستگاه" title="افزودن دستگاه"><svg viewBox="0 0 20 20"><path d="M10 3v14M3 10h14"/></svg></button>
+</div>
+<p class="note">فهرست گزینه‌ها با جستجوی فارسی Kashi مدیریت می‌شود؛ دکمه افزودن صرفاً رویداد اختصاصی آریا را شبیه‌سازی می‌کند.</p>
+</div>
+<div class="field">
+<label>پله</label>
+<div class="arya-combo-shell" id="pellaComboShell">
+<kashi-combobox id="pellaCombo" name="pella" placeholder="انتخاب پله"></kashi-combobox>
+<button class="arya-combo-clear" id="pellaComboClear" type="button" aria-label="پاک کردن انتخاب"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+<button class="arya-action" id="pellaComboAdd" type="button" aria-label="افزودن پله"><svg viewBox="0 0 20 20"><path d="M10 3v14M3 10h14"/></svg></button>
+</div>
+</div>
+</div>
+</section>
+
+<section class="group">
+<h2>۳. سایر کامپوننت‌های آماده Kashi</h2>
+<div class="grid">
+<div class="field"><label>تاریخ عملیات</label><kashi-date-picker label="تاریخ شمسی" name="operationDate"></kashi-date-picker></div>
+<div class="field"><label>انتخاب چند دستگاه</label><kashi-multi-select id="multiDevices" label="دستگاه‌ها" name="devices"></kashi-multi-select></div>
+<div class="field"><label>عدد / مقدار</label><kashi-number-input label="تعداد یا مقدار" name="quantity" min="0"></kashi-number-input></div>
+<div class="field"><label>وضعیت فعال</label><kashi-switch label="فعال بودن گزینه" checked></kashi-switch></div>
+</div>
+<p class="note">این گروه برای بررسی سازگاری و ظاهر پایه کامپوننت‌هاست؛ اتصال داده و رویدادهای تجاری آریا در مرحله بعد انجام می‌شود.</p>
+</section>
+
+<section class="group">
+<h2>۴. آزمون تعاملی</h2>
+<div class="row">
+<button class="demo" id="readValues" type="button">نمایش مقادیر انتخاب‌شده</button>
+<button class="demo" id="resetSamples" type="button">بازنشانی نمونه‌ها</button>
+</div>
+<pre id="result" style="white-space:pre-wrap;direction:rtl;text-align:right;background:#f8fafc;border:1px solid #e4e7ec;border-radius:8px;padding:12px;font:12px/2 Tahoma,Arial,sans-serif">برای مشاهده مقادیر، دکمه «نمایش مقادیر انتخاب‌شده» را بزنید.</pre>
+</section>
+</main>
+<script>
+/* وضعیت: منطق نمایشی نمونه کنترل‌ها؛ فقط داده آزمایشی، بدون اتصال به API یا پایگاه داده آریا. */
+const byId=id=>document.getElementById(id);
+function configureCombo(id,options){
+ const el=byId(id);
+ el.options=options.map(([value,label])=>({value,label}));
+}
+function clearCombo(id){
+ const el=byId(id);el.value="";el.querySelector("input.k-input__control")?.dispatchEvent(new Event("input",{bubbles:true}));
+}
+function openCombo(id){byId(id).querySelector(".k-combobox__toggle")?.click();}
+function notify(message){byId("result").textContent=message;}
+customElements.whenDefined("kashi-combobox").then(()=>{
+ configureCombo("deviceCombo",[["D-101","لودر ۱۰۱"],["D-102","کامیون ۱۰۲"],["D-103","بیل مکانیکی ۱۰۳"]]);
+ configureCombo("pellaCombo",[["P-1","پله اول"],["P-2","پله دوم"],["P-3","پله سوم"]]);
+});
+byId("deviceComboClear").addEventListener("click",()=>clearCombo("deviceCombo"));
+byId("pellaComboClear").addEventListener("click",()=>clearCombo("pellaCombo"));
+byId("deviceComboAdd").addEventListener("click",()=>notify("رویداد آزمایشی: افزودن دستگاه؛ در اتصال واقعی، پنجره افزودن آریا باز می‌شود."));
+byId("pellaComboAdd").addEventListener("click",()=>notify("رویداد آزمایشی: افزودن پله؛ در اتصال واقعی، پنجره افزودن آریا باز می‌شود."));
+document.querySelectorAll(".arya-field-shell .arya-action").forEach(button=>button.addEventListener("click",()=>notify("رویداد آزمایشی Action: "+button.title)));
+byId("readValues").addEventListener("click",()=>{
+ const value=id=>byId(id)?.value??"";
+ notify(JSON.stringify({deviceName:value("deviceText"),phone:value("phoneText"),description:value("descriptionText"),amount:value("moneyText"),deviceCode:value("deviceCombo"),pella:value("pellaCombo")},null,2));
+});
+byId("resetSamples").addEventListener("click",()=>{
+ ["deviceText","phoneText","descriptionText","moneyText"].forEach(id=>{const el=byId(id);el.value="";});
+ ["deviceCombo","pellaCombo"].forEach(clearCombo);
+ notify("نمونه‌ها بازنشانی شدند.");
+});
+</script>
+</body>
+</html>

@@ -59,11 +59,14 @@ writeFileSync("dist/styles.css", css);
 // صفحهٔ مستقل موبایل: CSS، JS و فونت‌ها داخل یک HTML قرار می‌گیرند تا file:// به ماژول‌های خارجی وابسته نباشد.
 const html = readFileSync("test.html", "utf8");
 let standaloneCss = css;
-for (const file of ["Kashi.woff2", "Vazirmatn.woff2"]) {
-  const data = readFileSync(`dist/fonts/${file}`).toString("base64");
-  const uri = `data:font/woff2;base64,${data}`;
-  standaloneCss = standaloneCss.replace(new RegExp(`url\\([^)]*${file.replace(".", "\\\\.")}[^)]*\\)`, "g"), `url("${uri}")`);
-}
+standaloneCss = standaloneCss.replace(
+  /url\\(([^)]*(?:Kashi|Vazirmatn)\\.woff2[^)]*)\\)/g,
+  (_match, assetPath) => {
+    const file = assetPath.includes("Kashi.woff2") ? "Kashi.woff2" : "Vazirmatn.woff2";
+    const data = readFileSync(`dist/fonts/${file}`).toString("base64");
+    return `url("data:font/woff2;base64,${data}")`;
+  },
+);
 const js = readFileSync("dist/index.js", "utf8");
 const standalone = html
   .replace('<link rel="stylesheet" href="./dist/styles.css">', `<style>\\n${standaloneCss}\\n</style>`)

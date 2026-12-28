@@ -1,4 +1,9 @@
 
+# یادداشت اصلاحی:
+# اصلاح ارجاع به نسخه دریافت‌شده از مخزن Kashi.
+# شناسه دقیق FETCH_HEAD ذخیره و در Git Subtree استفاده می‌شود.
+# سایر تنظیمات و مراحل Workflow بدون تغییر باقی می‌مانند.
+
 name: Import Kashi Source
 
 on:
@@ -56,6 +61,8 @@ jobs:
         run: |
           git remote add kashi https://github.com/Sepantapouya/Kashi.git
           git fetch --no-tags kashi "$SOURCE_REF"
+          KASHI_COMMIT="$(git rev-parse FETCH_HEAD)"
+          echo "KASHI_COMMIT=$KASHI_COMMIT" >> "$GITHUB_ENV"
 
       - name: Create import branch
         env:
@@ -66,12 +73,10 @@ jobs:
           echo "IMPORT_BRANCH=$IMPORT_BRANCH" >> "$GITHUB_ENV"
 
       - name: Import complete Kashi repository
-        env:
-          SOURCE_REF: ${{ inputs.source_ref }}
         run: |
           git subtree add \
             --prefix=ThirdParty/Kashi \
-            "kashi/$SOURCE_REF" \
+            "$KASHI_COMMIT" \
             --squash
 
       - name: Push signed import branch

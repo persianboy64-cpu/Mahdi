@@ -1,5 +1,5 @@
 /* وضعیت: کش پوسته آریا نسخه ۱۰۳؛ APP_SHELL از asset-versions.json همگام می‌شود و منابع Manifest و فونت‌ها هنگام نصب پیش‌کش می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
-const CACHE_NAME = 'arya-shell-v123';
+const CACHE_NAME = 'arya-shell-v124';
 const API_CACHE = 'arya-api-v11';
 const DB_NAME = 'arya-offline-queue';
 const DB_VERSION = 2;

@@ -1,0 +1,12 @@
+/* مرجع واحد اندازه و جای دکمه‌های داخل کادر؛ فقط همین سه متغیر را تغییر دهید */
+:root{--arya-field-height:40px;--arya-btn-size:30px;--arya-btn-gap:4px}
+html body :not(#_):is(.date-control,.arya-modern-field,.mc-modern-field,.mc-control-entry,.arya-control-entry){position:relative!important;box-sizing:border-box!important;min-height:var(--arya-field-height)!important;height:var(--arya-field-height)!important}
+html body :not(#_):is(.date-control,.arya-modern-field,.mc-modern-field,.mc-control-entry,.arya-control-entry) :is(.date-open-btn,.arya-date-trigger,.mc-time-trigger,.arya-time-trigger,.mc-control-add,.arya-control-add,.arya-text-add,.mc-clear,.arya-clear):not([class*=popup] *){position:absolute!important;top:var(--arya-btn-gap)!important;bottom:auto!important;box-sizing:border-box!important;width:var(--arya-btn-size)!important;height:var(--arya-btn-size)!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;transform:none!important}
+/* دکمهٔ اصلی سمت راست */
+html body :not(#_) :is(.date-open-btn,.arya-date-trigger,.mc-time-trigger,.arya-time-trigger,.mc-control-add,.arya-control-add,.arya-text-add):not([class*=popup] *){right:var(--arya-btn-gap)!important;left:auto!important}
+/* دکمهٔ پاک کردن سمت چپ */
+html body :not(#_) :is(.mc-clear,.arya-clear):not([class*=popup] *){left:var(--arya-btn-gap)!important;right:auto!important}
+html body :not(#_):is(.date-control,.arya-modern-field,.mc-modern-field,.mc-control-entry,.arya-control-entry):has(.mc-clear,.arya-clear) input:not([type=hidden]){padding-left:calc(var(--arya-btn-size) + 2 * var(--arya-btn-gap))!important}
+html body :not(#_):is(.date-control,.arya-modern-field,.mc-modern-field,.mc-control-entry,.arya-control-entry):has(.date-open-btn,.arya-date-trigger,.mc-time-trigger,.arya-time-trigger,.mc-control-add,.arya-control-add,.arya-text-add) input:not([type=hidden]){padding-right:calc(var(--arya-btn-size) + 2 * var(--arya-btn-gap))!important}
+/* ظاهر یکسان دکمهٔ پاک کردن در همهٔ کنترل‌ها */
+html body :not(#_) :is(.mc-clear,.arya-clear):not([class*=popup] *){appearance:none!important;border:0!important;box-shadow:none!important;background:transparent!important;border-radius:8px!important;color:var(--arya-control-ink,#344054)!important;font:400 18px/1 Tahoma,Arial,sans-serif!important;cursor:pointer}

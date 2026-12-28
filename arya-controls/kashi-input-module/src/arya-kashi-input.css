@@ -1,0 +1,5 @@
+/* Arya KashiInput Module — Kashi 2.44.0 styles are loaded from the local Kashi CSS package. */
+.k-input__start,
+.k-input__end { display: contents; }
+/* درخواست تأییدشدهٔ آریا: هر دو دکمهٔ Clear و Action دقیقاً یک قاعدهٔ فاصله دارند. */
+.k-input__action { margin-inline: -2px; }

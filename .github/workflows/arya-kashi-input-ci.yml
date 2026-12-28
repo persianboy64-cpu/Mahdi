@@ -1,0 +1,146 @@
+# یادداشت نسخه: CI مستقل برای ساخت و آزمون ماژول Arya KashiInput.
+# فقط مسیر ماژول و وابستگی‌های build-time محلی Kashi را می‌سازد؛ هیچ سورس مرجعی را تغییر نمی‌دهد.
+# هر تغییر در این Workflow نیازمند تأیید جداگانه است.
+
+name: Arya KashiInput Module CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/arya-kashi-input-module
+    paths:
+      - "arya-controls/kashi-input-module/**"
+      - "third_party/kashi/packages/tokens/**"
+      - "third_party/kashi/packages/persian/**"
+      - "third_party/kashi/packages/css/**"
+      - "third_party/kashi/packages/font/**"
+      - ".github/workflows/arya-kashi-input-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arya-kashi-input-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-browser-smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.4"
+
+      - name: Install Kashi workspace dependencies
+        working-directory: third_party/kashi
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Build local Kashi prerequisites
+        working-directory: third_party/kashi
+        run: |
+          npm run build --workspace=@kashi-ui/tokens
+          npm run build --workspace=@kashi-ui/persian
+          npm run build --workspace=@kashi-ui/css
+
+      - name: Install Arya module dependencies
+        working-directory: arya-controls/kashi-input-module
+        run: npm install --no-audit --no-fund
+
+      - name: Build Arya KashiInput module
+        working-directory: arya-controls/kashi-input-module
+        run: npm run build
+
+      - name: Install browser test runner
+        working-directory: arya-controls/kashi-input-module
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.58.2
+          npx playwright install --with-deps chromium
+
+      - name: Run real-browser smoke test
+        working-directory: arya-controls/kashi-input-module
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/arya-kashi-http.log 2>&1 &
+          echo $! > /tmp/arya-kashi-http.pid
+          node --input-type=module <<'NODE'
+          import { chromium } from "playwright";
+          import { setTimeout as delay } from "node:timers/promises";
+
+          const browser = await chromium.launch({ headless: true });
+          try {
+            const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
+            const pageErrors = [];
+            page.on("pageerror", error => pageErrors.push(error.message));
+
+            let response;
+            for (let attempt = 0; attempt < 30; attempt++) {
+              try {
+                response = await page.goto("http://127.0.0.1:4173/test.html", { waitUntil: "networkidle" });
+                break;
+              } catch {
+                await delay(1000);
+              }
+            }
+            if (!response?.ok()) throw new Error("test.html did not load from the local server.");
+
+            await page.waitForFunction(() => customElements.get("arya-kashi-input") !== undefined);
+            await page.waitForFunction(() => {
+              const controls = [...document.querySelectorAll("arya-kashi-input")];
+              return controls.length > 0 && controls.every(control => control.querySelector(".k-input"));
+            });
+
+            const result = await page.evaluate(() => {
+              const controls = [...document.querySelectorAll("arya-kashi-input")];
+              const first = controls[0];
+              const clear = first.querySelector('[data-act="clear"]');
+              const input = first.querySelector("input");
+              const action = first.querySelector('[data-act="action"]');
+              const order = [clear, input, action].map(node =>
+                node ? [...first.querySelectorAll("*")].indexOf(node) : -1
+              );
+              const styles = getComputedStyle(first.querySelector(".k-input"));
+              return {
+                controls: controls.length,
+                renderedControls: controls.filter(control => control.querySelector(".k-input")).length,
+                actionableButtons: controls.filter(control => control.querySelector('[data-act="action"]')).length,
+                clearButtons: controls.filter(control => control.querySelector('[data-act="clear"]')).length,
+                inputTypes: [...new Set(controls.map(control => control.getAttribute("type") || "text"))],
+                firstControlOrder: order,
+                display: styles.display,
+                direction: getComputedStyle(document.documentElement).direction
+              };
+            });
+
+            if (result.controls < 20) throw new Error("Expected at least 20 real Kashi controls; got " + result.controls);
+            if (result.renderedControls !== result.controls) throw new Error("Some custom elements did not render their Kashi control.");
+            if (result.actionableButtons < 10) throw new Error("Arya Action (+) buttons are missing.");
+            if (result.clearButtons < 10) throw new Error("Kashi Clear buttons are missing.");
+            if (result.display !== "flex") throw new Error("Kashi input layout CSS did not load.");
+            if (pageErrors.length) throw new Error("Browser errors: " + pageErrors.join(" | "));
+
+            await page.screenshot({ path: "kashi-input-test.png", fullPage: true });
+            console.log("BROWSER_SMOKE_TEST_OK " + JSON.stringify(result));
+          } finally {
+            await browser.close();
+          }
+          NODE
+        env:
+          CI: "true"
+
+      - name: Upload build and browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arya-kashi-input-test-${{ github.run_number }}
+          path: |
+            arya-controls/kashi-input-module/dist/
+            arya-controls/kashi-input-module/test.html
+            arya-controls/kashi-input-module/kashi-input-test.png
+            /tmp/arya-kashi-http.log
+          if-no-files-found: warn
+          retention-days: 14

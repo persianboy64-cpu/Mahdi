@@ -1,0 +1,92 @@
+# یادداشت: این نسخه برای واردکردن سورس کامل Kashi به‌صورت مستقل و با امضای معتبر طراحی شده است.
+# تغییر سایر بخش‌های این فایل بدون تأیید قبلی مجاز نیست.
+
+name: Import Kashi Source
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: "Kashi source branch or tag"
+        required: true
+        default: "main"
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: kashi-source-import
+  cancel-in-progress: false
+
+jobs:
+  import-kashi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout Arya base
+        uses: actions/checkout@v4
+        with:
+          ref: feat/kashi-base
+          fetch-depth: 0
+          token: ${{ secrets.KASHI_IMPORT_TOKEN }}
+
+      - name: Install Git Subtree
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git
+
+      - name: Import GPG signing key
+        uses: crazy-max/ghaction-import-gpg@v6
+        with:
+          gpg_private_key: ${{ secrets.IMPORT_GPG_PRIVATE_KEY }}
+          passphrase: ${{ secrets.IMPORT_GPG_PASSPHRASE }}
+          git_user_signingkey: true
+          git_commit_gpgsign: true
+
+      - name: Configure Git identity
+        run: |
+          git config user.name "Arya Kashi Import"
+          git config user.email "arya-kashi-import@users.noreply.github.com"
+          git config commit.gpgsign true
+
+      - name: Fetch Kashi source
+        env:
+          SOURCE_REF: ${{ inputs.source_ref }}
+        run: |
+          git remote add kashi https://github.com/Sepantapouya/Kashi.git
+          git fetch --no-tags kashi "$SOURCE_REF"
+          KASHI_COMMIT="$(git rev-parse FETCH_HEAD)"
+          echo "KASHI_COMMIT=$KASHI_COMMIT" >> "$GITHUB_ENV"
+
+      - name: Create import branch
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          IMPORT_BRANCH="feat/kashi-source-import-${RUN_ID}"
+          git switch -c "$IMPORT_BRANCH"
+          echo "IMPORT_BRANCH=$IMPORT_BRANCH" >> "$GITHUB_ENV"
+
+      - name: Import complete Kashi repository
+        run: |
+          git subtree add \
+            --prefix=ThirdParty/Kashi \
+            "$KASHI_COMMIT" \
+            --squash
+
+      - name: Push signed import branch
+        run: |
+          git push origin "$IMPORT_BRANCH"
+
+      - name: Create pull request
+        env:
+          GH_TOKEN: ${{ secrets.KASHI_IMPORT_TOKEN }}
+        run: |
+          gh pr create \
+            --repo "${GITHUB_REPOSITORY}" \
+            --head "$IMPORT_BRANCH" \
+            --base "feat/kashi-base" \
+            --title "Import complete Kashi source" \
+            --body "Imports the Kashi repository into ThirdParty/Kashi using Git subtree. No existing Arya files are intentionally modified."

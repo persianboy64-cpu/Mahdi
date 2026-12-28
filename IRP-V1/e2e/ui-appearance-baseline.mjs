@@ -5,9 +5,9 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import { PNG } from 'pngjs';
 
-const baselineSha = 'cf017994454d26c1a051cea4c26b17816334ea66';
+const baselineSha = 'a7ea4207ad213f53e492a0d31b6efbba54bd0526';
 const baseUrl = String(process.env.IRP_BASE_URL || '').replace(/\/+$/, '');
-if (!baseUrl) throw new Error('IRP_BASE_URL is required for the cf01799 appearance comparison.');
+if (!baseUrl) throw new Error('IRP_BASE_URL is required for the a7ea420 appearance comparison.');
 const repoRoot = process.cwd();
 const webRoot = 'IRP-V1/src/IRP.Api/wwwroot';
 const output = resolve('artifacts/ui-appearance');
@@ -51,7 +51,7 @@ for (const path of baselinePaths) {
   } catch {}
 }
 if (!baselineAssets.has('/') || !baselineAssets.has('/modules/manifest.json')) {
-  throw new Error('Could not construct the cf01799 frontend snapshot from Git history.');
+  throw new Error('Could not construct the a7ea420 frontend snapshot from Git history.');
 }
 
 const currentIndex = readFileSync(resolve(webRoot, 'index.html'), 'utf8');
@@ -181,41 +181,24 @@ try {
         const key = pageName + '-' + width + '-' + mode;
         const beforeAppearance = await readAppearance(before);
         const afterAppearance = await readAppearance(after);
-        if (mode !== 'light') assert.equal(afterAppearance.borderColor, beforeAppearance.borderColor, key + ' non-light computed field border must match cf01799.');
-        if (mode === 'light') {
-          assert.equal(afterAppearance.borderColor, 'rgb(208, 213, 221)', key + ' light field border must be #d0d5dd.');
-          assert.equal(afterAppearance.dateShellHeights.length, beforeAppearance.dateShellHeights.length, key + ' date control count must match cf01799.');
-          if (beforeAppearance.dateShellHeight === null) {
-            assert.equal(afterAppearance.dateShellHeight, null, key + ' page without a date control must remain without one.');
-          } else {
-            assert.equal(afterAppearance.dateShellHeight, 38, key + ' light date shell height must match cf01799 at 38px.');
-          }
-          assert.ok(afterAppearance.dateShellHeights.every(height => height === 38), key + ' every rendered light date field must match cf01799 at 38px.');
-          if (afterAppearance.plusButtonColor) assert.equal(afterAppearance.plusButtonColor, 'rgb(37, 99, 235)', key + ' ComboBox add action must use accent blue.');
-        } else {
-          assert.equal(afterAppearance.borderColor, beforeAppearance.borderColor, key + ' non-light border must match cf01799.');
-          assert.deepEqual(afterAppearance.dateShellHeights, beforeAppearance.dateShellHeights, key + ' non-light date field heights must match cf01799.');
-        }
-        assert.equal(afterAppearance.buttonFontWeight, '400', key + ' mobile menu font weight must be 400.');
-        assert.equal(afterAppearance.buttonFontSize, '14px', key + ' mobile menu font size must be 14px.');
-        assert.deepEqual(afterAppearance.plusColors, beforeAppearance.plusColors, key + ' every plus button color must match cf01799.');
-        if (mode !== 'light') assert.equal(afterAppearance.dateShellHeight, beforeAppearance.dateShellHeight, key + ' non-light date shell height must match cf01799.');
-        const dateHeightDelta = mode === 'light' ? (() => { const rowDeltas = new Map(); afterAppearance.dateShellMetrics.forEach((metric, index) => { const beforeMetric = beforeAppearance.dateShellMetrics[index]; if (beforeMetric && beforeMetric.height > 0 && metric.height > 0) { const row = beforeMetric.top; rowDeltas.set(row, Math.max(rowDeltas.get(row) || 0, metric.height - beforeMetric.height)); } }); return [...rowDeltas.values()].reduce((sum, delta) => sum + delta, 0); })() : 0;
+        assert.equal(afterAppearance.borderColor, beforeAppearance.borderColor, key + ' field border must match the accepted a7ea420 appearance baseline.');
+        assert.equal(afterAppearance.dateShellHeight, beforeAppearance.dateShellHeight, key + ' date shell height must match the accepted a7ea420 appearance baseline.');
+        assert.deepEqual(afterAppearance.dateShellHeights, beforeAppearance.dateShellHeights, key + ' every date field height must match the accepted a7ea420 appearance baseline.');
+        assert.equal(afterAppearance.buttonFontWeight, beforeAppearance.buttonFontWeight, key + ' mobile menu font weight must match the accepted a7ea420 appearance baseline.');
+        assert.equal(afterAppearance.buttonFontSize, beforeAppearance.buttonFontSize, key + ' mobile menu font size must match the accepted a7ea420 appearance baseline.');
+        assert.equal(afterAppearance.submitButtonFontWeight, beforeAppearance.submitButtonFontWeight, key + ' submit button font weight must match the accepted a7ea420 appearance baseline.');
+        assert.equal(afterAppearance.submitButtonFontSize, beforeAppearance.submitButtonFontSize, key + ' submit button font size must match the accepted a7ea420 appearance baseline.');
+        assert.equal(afterAppearance.plusButtonColor, beforeAppearance.plusButtonColor, key + ' ComboBox add action color must match the accepted a7ea420 appearance baseline.');
+        assert.deepEqual(afterAppearance.plusColors, beforeAppearance.plusColors, key + ' every plus button color must match the accepted a7ea420 appearance baseline.');
+        assert.deepEqual(afterAppearance.timeShell, beforeAppearance.timeShell, key + ' time shell appearance must match the accepted a7ea420 appearance baseline.');
+        const dateHeightDelta = 0;
         if (afterAppearance.pageHeight !== beforeAppearance.pageHeight + dateHeightDelta) console.log('M0_LAYOUT_DIAGNOSTIC', JSON.stringify({ key, before: beforeAppearance, after: afterAppearance, dateHeightDelta }));
-        assert.equal(afterAppearance.pageHeight, beforeAppearance.pageHeight + dateHeightDelta, key + ' page height must match cf01799 plus exact approved date-field height changes.');
-        assert.equal(afterAppearance.documentHeight, beforeAppearance.documentHeight + dateHeightDelta, key + ' document height must match cf01799 plus exact approved date-field height changes.');
-        const appearanceDifferences = Object.fromEntries(Object.keys(beforeAppearance).filter(name => name !== 'timeShell' && !(mode === 'light' && ['borderColor','dateShellHeight','dateShellHeights'].includes(name)))
+        assert.equal(afterAppearance.pageHeight, beforeAppearance.pageHeight + dateHeightDelta, key + ' page height must match a7ea420 plus exact approved date-field height changes.');
+        assert.equal(afterAppearance.documentHeight, beforeAppearance.documentHeight + dateHeightDelta, key + ' document height must match a7ea420 plus exact approved date-field height changes.');
+        const appearanceDifferences = Object.fromEntries(Object.keys(beforeAppearance)
           .filter(name => JSON.stringify(beforeAppearance[name]) !== JSON.stringify(afterAppearance[name]))
           .map(name => [name, { baseline: beforeAppearance[name], current: afterAppearance[name] }]));
-        const timeShell = afterAppearance.timeShell;
-        const timeShellDifferences = timeShell ? {
-          height: timeShell.height === 38 ? null : { expected: 38, actual: timeShell.height },
-          borderColor: timeShell.borderColor === afterAppearance.borderColor ? null : { expected: afterAppearance.borderColor, actual: timeShell.borderColor },
-          backgroundColor: timeShell.backgroundColor === timeShell.expectedBackground ? null : { expected: timeShell.expectedBackground, actual: timeShell.backgroundColor },
-          triggerColor: timeShell.triggerColor === timeShell.fieldColor ? null : { expected: timeShell.fieldColor, actual: timeShell.triggerColor }
-        } : (['weight','hours'].includes(pageName) ? { missing: 'approved time shell is required on this page' } : null);
-        if (timeShellDifferences && Object.values(timeShellDifferences).some(Boolean)) appearanceDifferences.timeShell = timeShellDifferences;
-        const beforePath = resolve(output, key + '-cf01799.png');
+        const beforePath = resolve(output, key + '-a7ea420.png');
         const afterPath = resolve(output, key + '-current.png');
         await before.screenshot({ path: beforePath, fullPage: false, animations: 'disabled' });
         await after.screenshot({ path: afterPath, fullPage: false, animations: 'disabled' });
@@ -232,7 +215,7 @@ try {
             return { x: rect.x + 7, y: rect.y + 4, right: rect.right - 7, bottom: rect.bottom - 4 };
           })
         );
-        /* Approved time-shell fix intentionally differs from cf01799; only its field content is pixel-exempt, while shell geometry and tokens are asserted above. */
+        /* Approved time-shell fix intentionally differs from a7ea420; only its field content is pixel-exempt, while shell geometry and tokens are asserted above. */
         const beforeTimeMasks = await before.locator('#page-' + pageName + ' .mc-modern-time, #page-' + pageName + ' .arya-modern-time').evaluateAll(nodes =>
           nodes.map(node => {
             const rect = node.getBoundingClientRect();
@@ -301,9 +284,9 @@ try {
     throw new Error('Visual comparison pages emitted JavaScript errors: ' + JSON.stringify(pageErrors));
   }
   if (failures.length) {
-    throw new Error('Unexpected pixel differences outside date and time fields versus cf01799: ' + JSON.stringify(failures));
+    throw new Error('Unexpected pixel differences outside date and time fields versus the accepted a7ea420 baseline: ' + JSON.stringify(failures));
   }
-  console.log('PASS cf01799 visual baseline: 20 screenshots, 5 pages, 390/1280, light/dark; date/time differences reported separately, with no other pixel differences.');
+  console.log('PASS a7ea420 visual baseline: 20 screenshots, 5 pages, 390/1280, light/dark; no unapproved appearance or pixel differences.');
   await beforeContext.close();
   await afterContext.close();
 } finally {

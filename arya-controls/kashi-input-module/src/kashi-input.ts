@@ -127,6 +127,8 @@ export class KashiInput extends HTMLBase {
     end.style.display = end.innerHTML ? "contents" : "none";
     const field = this.querySelector<HTMLElement>(":scope > .k-field")!;
     const countId = `${this.key}-count`;
+    // شمارندهٔ قبلی پیش از هر paint حذف می‌شود تا با تایپ/تغییر ویژگی‌ها تکثیر نشود.
+    field.querySelector(":scope > .k-field__hint-row .k-counter")?.remove();
     setMessages(field, el, this.key, this.getAttribute("error"), this.getAttribute("hint"), bool(this, "show-count") ? countId : null);
     if (bool(this, "show-count")) {
       const max = numAttr(this, "maxlength", 0);
@@ -137,7 +139,12 @@ export class KashiInput extends HTMLBase {
         row.innerHTML = '<div class="k-field__hints"></div>';
         field.append(row);
       }
-      row.insertAdjacentHTML("beforeend", `<span class="k-counter" id="${countId}"${max && len > max ? ' data-over=""' : ""}>${max ? `${num(this, len)} / ${num(this, max)}` : num(this, len)}</span>`);
+      const counter = document.createElement("span");
+      counter.className = "k-counter";
+      counter.id = countId;
+      if (max && len > max) counter.setAttribute("data-over", "");
+      counter.textContent = max ? `${num(this, len)} / ${num(this, max)}` : num(this, len);
+      row.append(counter);
     }
   }
 }

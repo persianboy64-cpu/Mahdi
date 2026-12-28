@@ -22,12 +22,15 @@
 
 1. در `third_party/kashi` وابستگی‌های workspace را نصب و build کنید تا بسته‌های محلی Kashi آماده شوند.
 2. در این پوشه `npm install` و سپس `npm run build` را اجرا کنید.
-3. فایل `test.html` را از طریق یک وب‌سرور محلی باز کنید؛ صفحه از `dist/index.js` و `dist/styles.css` استفاده می‌کند.
+3. برای آزمایش در رایانه، `test.html` را از طریق وب‌سرور محلی باز کنید؛ این صفحه از خروجی `dist` استفاده می‌کند.
+4. برای آزمایش روی گوشی، فایل مستقل `Arya-KashiInput-Standalone.html` را مستقیماً در مرورگر باز کنید. CSS، JavaScript و فونت‌ها داخل همان فایل قرار دارند و به CDN، اینترنت یا پوشهٔ جانبی نیاز ندارد.
 
 ## خروجی مستقل
 
 - `dist/index.js`: کامپوننت و وابستگی runtime فارسی bundle شده.
 - `dist/styles.css`: فقط CSSهای موردنیاز TextBox و overrideهای تأییدشدهٔ آریا.
 - `dist/fonts/`: فونت‌ها و لایسنس‌های اصلی Kashi.
+- `Arya-KashiInput-Standalone.html`: نسخهٔ تک‌فایلی قابل اجرای محلی برای گوشی.
+- `arya-kashi-input-test.zip`: بستهٔ کامل آزمایش شامل HTML مستقل، خروجی‌های dist و README؛ در CI ساخته می‌شود.
 
 هیچ فایل یا کدی در `third_party/kashi/` توسط این ماژول تغییر داده نمی‌شود.

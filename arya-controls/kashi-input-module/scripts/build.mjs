@@ -60,7 +60,7 @@ writeFileSync("dist/styles.css", css);
 const html = readFileSync("test.html", "utf8");
 let standaloneCss = css;
 standaloneCss = standaloneCss.replace(
-  /url\\(([^)]*(?:Kashi|Vazirmatn)\\.woff2[^)]*)\\)/g,
+  /url\(([^)]*(?:Kashi|Vazirmatn)\.woff2[^)]*)\)/g,
   (_match, assetPath) => {
     const file = assetPath.includes("Kashi.woff2") ? "Kashi.woff2" : "Vazirmatn.woff2";
     const data = readFileSync(`dist/fonts/${file}`).toString("base64");
@@ -69,8 +69,8 @@ standaloneCss = standaloneCss.replace(
 );
 const js = readFileSync("dist/index.js", "utf8");
 const standalone = html
-  .replace('<link rel="stylesheet" href="./dist/styles.css">', `<style>\\n${standaloneCss}\\n</style>`)
-  .replace('<script type="module" src="./dist/index.js"></script>', `<script type="module">\\n${js}\\n</script>`);
+  .replace('<link rel="stylesheet" href="./dist/styles.css">', `<style>\n${standaloneCss}\n</style>`)
+  .replace('<script type="module" src="./dist/index.js"></script>', `<script type="module">\n${js}\n</script>`);
 if (standalone.includes("./dist/") || standalone.includes("./src/")) {
   throw new Error("Standalone HTML still contains external local asset references.");
 }

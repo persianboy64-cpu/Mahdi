@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   build-and-browser-smoke-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -62,6 +62,10 @@ jobs:
           npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.58.2
           npx playwright install --with-deps chromium
 
+      - name: Prepare standalone mobile test page
+        working-directory: arya-controls/kashi-input-module
+        run: node scripts/build.mjs --standalone-only
+
       - name: Run real-browser smoke test
         working-directory: arya-controls/kashi-input-module
         run: |
@@ -94,25 +98,47 @@ jobs:
               return controls.length > 0 && controls.every(control => control.querySelector(".k-input"));
             });
 
-            const result = await page.evaluate(() => {
+            const result = await page.evaluate(async () => {
               const controls = [...document.querySelectorAll("arya-kashi-input")];
               const first = controls[0];
-              const clear = first.querySelector('[data-act="clear"]');
               const input = first.querySelector("input");
+              const clear = first.querySelector('[data-act="clear"]');
               const action = first.querySelector('[data-act="action"]');
-              const order = [clear, input, action].map(node =>
-                node ? [...first.querySelectorAll("*")].indexOf(node) : -1
-              );
+              const order = [clear, input, action].map(node => node ? [...first.querySelectorAll("*")].indexOf(node) : -1);
               const styles = getComputedStyle(first.querySelector(".k-input"));
+              const interactive = document.querySelector("#interactive");
+              const interactiveInput = interactive.querySelector("input");
+              interactiveInput.value = "123";
+              interactiveInput.dispatchEvent(new Event("input", { bubbles: true }));
+              const counterBefore = interactive.querySelectorAll(".k-counter").length;
+              interactiveInput.value = "1234";
+              interactiveInput.dispatchEvent(new Event("input", { bubbles: true }));
+              const counterAfter = interactive.querySelectorAll(".k-counter").length;
+              const clearTarget = first.querySelector("input");
+              clearTarget.value = "clear-me";
+              clearTarget.dispatchEvent(new Event("input", { bubbles: true }));
+              first.querySelector('[data-act="clear"]')?.click();
+              const cleared = clearTarget.value === "";
+              const password = controls.find(control => control.getAttribute("type") === "password");
+              const revealBefore = password?.querySelector("input")?.type;
+              password?.querySelector('[data-act="reveal"]')?.click();
+              const revealAfter = password?.querySelector("input")?.type;
+              document.documentElement.dir = "ltr";
+              const ltr = getComputedStyle(first.querySelector(".k-input")).direction;
+              document.documentElement.dir = "rtl";
               return {
                 controls: controls.length,
                 renderedControls: controls.filter(control => control.querySelector(".k-input")).length,
                 actionableButtons: controls.filter(control => control.querySelector('[data-act="action"]')).length,
                 clearButtons: controls.filter(control => control.querySelector('[data-act="clear"]')).length,
-                inputTypes: [...new Set(controls.map(control => control.getAttribute("type") || "text"))],
                 firstControlOrder: order,
                 display: styles.display,
-                direction: getComputedStyle(document.documentElement).direction
+                counterBefore,
+                counterAfter,
+                cleared,
+                revealBefore,
+                revealAfter,
+                ltr
               };
             });
 
@@ -121,6 +147,10 @@ jobs:
             if (result.actionableButtons < 10) throw new Error("Arya Action (+) buttons are missing.");
             if (result.clearButtons < 10) throw new Error("Kashi Clear buttons are missing.");
             if (result.display !== "flex") throw new Error("Kashi input layout CSS did not load.");
+            if (result.counterAfter !== 1) throw new Error("show-count generated duplicate counters.");
+            if (!result.cleared) throw new Error("Clear button did not clear the input.");
+            if (result.revealBefore !== "password" || result.revealAfter !== "text") throw new Error("Password reveal did not work.");
+            if (result.ltr !== "flex") throw new Error("LTR layout check failed.");
             if (pageErrors.length) throw new Error("Browser errors: " + pageErrors.join(" | "));
 
             await page.screenshot({ path: "kashi-input-test.png", fullPage: true });
@@ -140,7 +170,24 @@ jobs:
           path: |
             arya-controls/kashi-input-module/dist/
             arya-controls/kashi-input-module/test.html
+            arya-controls/kashi-input-module/Arya-KashiInput-Standalone.html
+            arya-controls/kashi-input-module/arya-kashi-input-test.zip
             arya-controls/kashi-input-module/kashi-input-test.png
             /tmp/arya-kashi-http.log
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Package complete mobile test bundle
+        if: success()
+        working-directory: arya-controls/kashi-input-module
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile, ZIP_DEFLATED
+          from pathlib import Path
+          with ZipFile("arya-kashi-input-test.zip", "w", ZIP_DEFLATED) as z:
+              z.write("Arya-KashiInput-Standalone.html", "Arya-KashiInput-Standalone.html")
+              for p in Path("dist").rglob("*"):
+                  if p.is_file():
+                      z.write(p, str(Path("dist") / p.relative_to("dist")))
+              z.write("README.md", "README.txt")
+          PY

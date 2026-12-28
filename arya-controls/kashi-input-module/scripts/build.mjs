@@ -1,9 +1,9 @@
 /*
- * Arya KashiInput Module build — bundles the local KashiInput source and its local Persian runtime dependency.
+ * Arya KashiInput Module build — bundles local KashiInput + Persian runtime and extracts only required Kashi CSS.
  * Do not change build behavior without approval.
  */
 import { build } from "rolldown";
-import { mkdirSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 mkdirSync("dist", { recursive: true });
 await build({
@@ -17,3 +17,41 @@ await build({
     chunkFileNames: "chunks/[name]-[hash].js",
   },
 });
+
+// تنها CSSهای لازم برای TextBox از build محلی Kashi کپی می‌شوند؛ در زمان اجرا به بسته یا CDN وابستگی وجود ندارد.
+const cssRoot = "node_modules/@kashi-ui/css/dist";
+const cssFiles = [
+  "tokens.css",
+  "font.css",
+  "base.css",
+  "components/field.css",
+  "components/input.css",
+];
+for (const file of cssFiles) {
+  const target = `dist/kashi/${file}`;
+  const { dirname } = await import("node:path");
+  mkdirSync(dirname(target), { recursive: true });
+  copyFileSync(`${cssRoot}/${file}`, target);
+}
+mkdirSync("dist/fonts", { recursive: true });
+for (const file of ["Kashi.woff2", "Vazirmatn.woff2", "Kashi-OFL.txt", "Vazirmatn-OFL.txt"]) {
+  copyFileSync(`${cssRoot}/fonts/${file}`, `dist/fonts/${file}`);
+}
+const read = (file) => readFileSync(`dist/kashi/${file}`, "utf8");
+const tokens = read("tokens.css");
+const font = read("font.css");
+const base = read("base.css");
+const field = read("components/field.css");
+const input = read("components/input.css");
+const layer = (name, css) => `@layer kashi.${name} {\\n${css}\\n}\\n`;
+const css = [
+  "@layer kashi.elements, kashi.tokens, kashi.base, kashi.components;\\n",
+  font,
+  layer("tokens", tokens),
+  layer("base", base),
+  layer("components", `${field}\\n${input}`),
+  "/* Arya-only layout: Clear → Input → Action; both buttons use the same Kashi action class. */\\n",
+  ".k-input__start, .k-input__end { display: contents; }\\n",
+  ".k-input__action { margin-inline: -2px; }\\n",
+].join("\\n");
+writeFileSync("dist/styles.css", css);

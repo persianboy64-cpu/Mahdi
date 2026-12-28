@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>آزمایش ماژول مستقل KashiInput آریا</title>
+  <link rel="stylesheet" href="../../third_party/kashi/packages/css/dist/kashi.css">
+  <link rel="stylesheet" href="./src/arya-kashi-input.css">
+  <style>
+    :root { color-scheme: light dark; }
+    body { min-height: 100vh; padding: 32px; }
+    .demo { width: min(560px, 100%); margin: 0 auto; display: grid; gap: 20px; }
+    .toolbar { display:flex; flex-wrap:wrap; gap:8px; }
+    .toolbar button { padding:8px 12px; border:1px solid var(--k-border-control); border-radius:var(--k-radius-control); background:var(--k-bg-secondary); color:var(--k-text-primary); }
+  </style>
+</head>
+<body class="k-root">
+  <main class="demo">
+    <h2>تست TextBox کاشی در ماژول آریا</h2>
+    <div class="toolbar">
+      <button type="button" id="toggle-dir">تغییر RTL / LTR</button>
+      <button type="button" id="toggle-action">فعال / غیرفعال Action</button>
+    </div>
+    <arya-kashi-input id="sample" label="TextBox معمولی" placeholder="متن را وارد کنید" clearable actionable></arya-kashi-input>
+    <arya-kashi-input label="رمز عبور" type="password" placeholder="رمز عبور" clearable actionable></arya-kashi-input>
+    <p>دکمه + فعلاً عمداً عملکردی ندارد. Clear و نمایش رمز از منطق اصلی Kashi استفاده می‌کنند.</p>
+  </main>
+  <script type="module" src="./dist/index.js"></script>
+  <script>
+    document.getElementById("toggle-dir").addEventListener("click", () => {
+      document.documentElement.dir = document.documentElement.dir === "rtl" ? "ltr" : "rtl";
+    });
+    document.getElementById("toggle-action").addEventListener("click", () => {
+      const input = document.getElementById("sample");
+      input.actionable = !input.actionable;
+    });
+  </script>
+</body>
+</html>

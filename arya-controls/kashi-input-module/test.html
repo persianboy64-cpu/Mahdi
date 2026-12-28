@@ -138,7 +138,7 @@
       log("نمونه‌ها مقداردهی شدند");
     });
     $("#clear-all").addEventListener("click", () => {
-      $$("arya-kashi-input").forEach(el => { if (el.type !== "file") el.value = ""; });
+      $$("arya-kashi-input").forEach(el => { if ((el.getAttribute("type") || "text") !== "file") el.value = ""; });
       log("مقادیر پاک شدند");
     });
     $$("[data-attr]").forEach(input => input.addEventListener("change", () => {

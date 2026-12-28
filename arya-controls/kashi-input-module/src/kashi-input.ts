@@ -6,8 +6,7 @@
  * فایل‌های مرجع third_party/kashi دست‌نخورده می‌مانند.
  */
 import { numAttr } from "./parts.js";
-import { toFaDigits } from "@kashi-ui/persian";
-import { afterParse, bool, define, emit, esc, fieldHTML, HTMLBase, ICONS, msg, num, setMessages, uid } from "./base.js";
+import { bool, emit, esc, fieldHTML, HTMLBase, msg, num, setMessages, uid } from "./base.js";
 
 const EYE = (off: boolean) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.8 10S4.8 4.5 10 4.5 18.2 10 18.2 10 15.2 15.5 10 15.5 1.8 10 1.8 10Z"/><circle cx="10" cy="10" r="2.5"/>${off ? '<path d="m3 3 14 14"/>' : ""}</svg>`;
 const X = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 8 8M14 6l-8 8"/></svg>';
@@ -17,13 +16,12 @@ const X = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-wid
 const INFER: Partial<Record<string, string>> = { email: "email", tel: "tel", url: "url" };
 const PASS = ["name", "placeholder", "autocomplete", "inputmode", "maxlength", "minlength", "pattern", "min", "max", "step", "dir", "spellcheck"];
 
+const PLUS = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>';
+
 /**
  * فیلد متنی کاشی با برچسب، راهنما و خطا؛ با clearable دکمهٔ پاک کردن، با type="password" دکمهٔ نمایش رمز،
  * با show-count شمارندهٔ نویسه («۱۲ / ۱۰۰» با maxlength) و با loading اسپینر. input واقعی داخل عنصر است و با name مستقیم در فرم ارسال می‌شود.
  */
-
-const PLUS = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>';
-
 export class KashiInput extends HTMLBase {
   static observedAttributes = ["label", "hint", "error", "type", "required", "disabled", "readonly", "clearable", "actionable", "revealable", "show-count", "loading", "size", "optional", "aria-label", "value", "variant", ...PASS];
   protected multiline = false;

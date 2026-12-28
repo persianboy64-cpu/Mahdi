@@ -7,12 +7,23 @@
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@kashi-ui/persian": "file:../../third_party/kashi/packages/persian"
+    "@kashi-ui/persian": "file:../../third_party/kashi/packages/persian",
+    "@kashi-ui/css": "file:../../third_party/kashi/packages/css",
+    "@kashi-ui/tokens": "file:../../third_party/kashi/packages/tokens"
   },
   "peerDependencies": {
     "@kashi-ui/css": "^2.44.0"
   },
   "devDependencies": {
     "typescript": "^5.6.0"
+  },
+  "style": "./src/styles.css",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./styles.css": "./src/styles.css",
+    "./arya-kashi-input.css": "./src/arya-kashi-input.css"
   }
 }

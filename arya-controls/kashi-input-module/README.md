@@ -1,6 +1,6 @@
 # Arya KashiInput Module
 
-> یادداشت نسخه: این ماژول از سورس Kashi 2.44.0 استخراج شده است. سورس مرجع در `third_party/kashi/` دست‌نخورده است. هر تغییر بعدی در این ماژول نیازمند تأیید جداگانه است.
+> یادداشت نسخه: این ماژول از سورس Kashi 2.44.0 استخراج شده است. سورس مرجع در `third_party/kashi/` دست‌نخورده است. قرارداد Action این نسخه: `actionable=false` همهٔ دکمه‌های جایگاه Action از جمله Reveal را مخفی می‌کند. هر تغییر بعدی نیازمند تأیید جداگانه است.
 
 ## محدوده و وابستگی‌ها
 
@@ -10,13 +10,35 @@
 - وابستگی‌های فارسی و CSS فقط هنگام ساخت از بسته‌های محلی `third_party/kashi/packages` خوانده می‌شوند؛ خروجی نهایی JS و CSS آن‌ها را در خود دارد و در زمان اجرا به CDN یا بستهٔ خارجی نیاز ندارد.
 - فقط CSSهای لازم برای TextBox شامل tokens، base، field و input به‌همراه فونت‌های اصلی Kashi در خروجی کپی می‌شوند.
 
-## تغییرات مجاز آریا
+## قرارداد Action
 
-- ترتیب DOM/Flex: Clear، Input، Action.
-- ویژگی بولی `actionable` برای نمایش/مخفی‌سازی دکمهٔ + و Property متناظر JavaScript.
-- دکمهٔ + از همان کلاس `k-input__action`، SVG با همان viewBox/stroke و اندازهٔ آیکون Kashi استفاده می‌کند؛ عملکرد آن عمداً خالی است.
-- همهٔ دکمه‌های دیگر از جمله Reveal در جایگاه Action قرار می‌گیرند و منطق اصلی آن‌ها حفظ می‌شود.
-- حاشیهٔ افقی هر دو دکمه طبق درخواست، `-2px` است.
+- هیچ دکمهٔ عمومی ثابتی مثل `+` وجود ندارد.
+- `actionable` یک ویژگی بولی و Property مشترک است. وقتی false باشد، تمام دکمه‌های جایگاه Action مخفی می‌شوند؛ از جمله چشم داخلی Password.
+- وقتی true باشد، اگر کنترل دکمهٔ داخلی Kashi داشته باشد، همان دکمه در جایگاه Action نمایش داده می‌شود و عملکرد اصلی‌اش حفظ می‌شود.
+- اگر کنترل دکمهٔ داخلی نداشته باشد، `action-label` یک Action سفارشی اختیاری تعریف می‌کند. این دکمه رویداد `arya-action` را با `detail.value` ارسال می‌کند.
+- دکمهٔ داخلی و سفارشی هرگز هم‌زمان نمایش داده نمی‌شوند؛ دکمهٔ داخلی اولویت دارد.
+- هنگام غیرفعال‌شدن Action در Password، رمز نیز دوباره پنهان می‌شود.
+- `disabled` و `readonly` دکمه‌های Action و Clear را مخفی می‌کنند؛ منطق Clear تغییر نکرده است.
+- Clear و Action از کلاس اصلی `k-input__action` و ظاهر Kashi استفاده می‌کنند؛ فقط فاصلهٔ افقی تأییدشدهٔ `-2px` اعمال شده است.
+- ترتیب DOM در wrapper: Clear، Input، Action.
+
+نمونه:
+
+```html
+<!-- Password: دکمهٔ چشم داخلی Kashi، بدون دکمهٔ تکراری -->
+<arya-kashi-input type="password" actionable label="گذرواژه"></arya-kashi-input>
+
+<!-- Text: Action سفارشی فقط در صورت تعریف action-label -->
+<arya-kashi-input actionable action-label="اجرا" label="عبارت"></arya-kashi-input>
+```
+
+```js
+const field = document.querySelector("arya-kashi-input");
+field.addEventListener("arya-action", (event) => {
+  // event.detail.value contains the current input value.
+});
+field.actionable = false; // تمام دکمه‌های Action، از جمله چشم Password، مخفی می‌شوند.
+```
 
 ## ساخت و آزمایش
 

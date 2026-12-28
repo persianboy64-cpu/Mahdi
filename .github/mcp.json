@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "kashi": {
+      "type": "local",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@kashi-ui/mcp"
+      ],
+      "tools": [
+        "*"
+      ]
+    }
+  }
+}

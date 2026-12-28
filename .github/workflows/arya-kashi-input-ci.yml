@@ -97,6 +97,7 @@ jobs:
             const result = await page.evaluate(async () => {
               const controls = [...document.querySelectorAll("arya-kashi-input")];
               const first = controls[0];
+              first.value = "order-check";
               const input = first.querySelector("input");
               const clear = first.querySelector('[data-act="clear"]');
               const action = first.querySelector('[data-act="action"]');

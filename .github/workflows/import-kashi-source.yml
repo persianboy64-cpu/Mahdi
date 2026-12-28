@@ -37,7 +37,7 @@ jobs:
         with:
           ref: feat/kashi-base
           fetch-depth: 0
-          token: ${{ secrets.KASHI_IMPORT_TOKEN }}
+          token: ${{ github.token }}
 
       - name: Install Git Subtree
         run: |
@@ -90,7 +90,7 @@ jobs:
 
       - name: Create pull request
         env:
-          GH_TOKEN: ${{ secrets.KASHI_IMPORT_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh pr create \
             --repo "${GITHUB_REPOSITORY}" \

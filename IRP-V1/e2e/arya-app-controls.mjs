@@ -166,7 +166,8 @@ try {
     if (dateComponents.length !== 19 ||
         !dateComponents.every(control => typeof control.open === "function" &&
           typeof control.render === "function" && typeof control.commit === "function" &&
-          typeof control.refresh === "function" && control.input?.classList.contains("date-display")) ||
+          typeof control.refresh === "function" && control.input?.classList.contains("date-display") &&
+          control.input?.hasAttribute("data-arya-internal")) ||
         /window\.AryaDateAdapter\s*=|datePickerPopup|renderDatePicker|openDatePicker|closeDatePicker/.test(appCoreSource) ||
         !datePickerSource.includes("window.AryaDateAdapter=") ||
         !datePickerSource.includes("class AryaCalendarPicker") ||
@@ -360,6 +361,7 @@ try {
           width: innerWidth,
           theme: selectedTheme,
           visible: !!popup && !popup.classList.contains("hidden"),
+          internalControlsSafe: !!popup && [...popup.querySelectorAll("button,select")].every(item => item.hasAttribute("data-arya-internal")),
           insideViewport: !!rect && rect.left >= 0 && rect.top >= 0 &&
             rect.right <= innerWidth + 1 && rect.bottom <= innerHeight + 1,
           background: style?.backgroundColor || null,
@@ -374,7 +376,7 @@ try {
   const lightBackground = dateLayoutChecks.find(item => item.width === 390 && item.theme === "light")?.background;
   const darkBackground = dateLayoutChecks.find(item => item.width === 390 && item.theme === "dark")?.background;
   if (dateLayoutChecks.length !== 4 ||
-      dateLayoutChecks.some(item => !item.visible || !item.insideViewport || !item.background ||
+      dateLayoutChecks.some(item => !item.visible || !item.internalControlsSafe || !item.insideViewport || !item.background ||
         item.background === "rgba(0, 0, 0, 0)") ||
       lightBackground === darkBackground) {
     throw new Error("Date picker responsive/theme checks failed: " + JSON.stringify(dateLayoutChecks));

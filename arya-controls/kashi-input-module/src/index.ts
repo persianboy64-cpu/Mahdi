@@ -1,5 +1,5 @@
 /*
- * یادداشت معماری: ورودی متن Kashi و Wrapperهای Composition برای تقویم و ساعت آریا.
+ * یادداشت معماری: ورودی متن Kashi و Wrapperهای Composition برای تقویم، ساعت و نمودارهای آریا.
  * کنترل‌های داخلی kashi-* دست‌نخورده می‌مانند؛ API عمومی Wrapperها فقط arya-* است.
  * Wrapperها با Composition ساخته شده‌اند و از کلاس‌های کنترل Kashi ارث‌بری نمی‌کنند.
  * تغییر قرارداد یا وابستگی‌های این ماژول نیازمند تأیید جداگانه است.
@@ -7,6 +7,7 @@
 import { KashiInput } from "./kashi-input.js";
 import "./calendar.js";
 import "./time.js";
+import "./charts.js";
 import type { KashiCalendar, KashiDatePicker } from "./calendar.js";
 import type { KashiTimeClock, KashiTimePicker } from "./time.js";
 

@@ -1,0 +1,136 @@
+<!doctype html>
+<!-- یادداشت نسخه: صفحهٔ تست مستقل فقط برای DatePicker و TimePicker آریا؛ تغییرات بعدی نیازمند تأیید مالک پروژه است. -->
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>تست DatePicker و TimePicker کاشی آریا</title>
+<link rel="stylesheet" href="./dist/styles.css">
+<style>
+*{box-sizing:border-box}
+html{color-scheme:light}
+html[data-theme="dark"]{color-scheme:dark}
+body{margin:0;padding:20px 12px 40px;background:var(--k-bg-primary);color:var(--k-text-primary);font-family:var(--k-font-sans)}
+main{max-width:900px;margin-inline:auto;display:grid;gap:14px}
+header,.test-card,.report{padding:16px;border:1px solid var(--k-border-primary);border-radius:var(--k-radius-lg);background:var(--k-bg-elevated)}
+h1{font-size:1.25rem;margin:0 0 8px}
+h2{font-size:1rem;margin:0 0 12px}
+p{font-size:.875rem;line-height:1.9;color:var(--k-text-secondary);margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.test-card{display:grid;gap:12px;align-content:start;min-width:0}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button.tool{font:inherit;padding:8px 12px;border:1px solid var(--k-border-control);border-radius:var(--k-radius-md);background:var(--k-bg-secondary);color:var(--k-text-primary);cursor:pointer}
+.field{display:grid;gap:7px}
+.field input{font:inherit;min-height:38px;padding:7px 10px;border:1px solid var(--k-border-control);border-radius:var(--k-radius-md);background:var(--k-bg-primary);color:var(--k-text-primary);direction:ltr;text-align:left}
+.tag{font: .75rem ui-monospace,monospace;direction:ltr;text-align:left;color:var(--k-text-tertiary)}
+.result{padding:8px 10px;margin-top:6px;border-radius:var(--k-radius-md);background:var(--k-bg-secondary);font-size:.82rem}
+.result.pass{color:var(--k-text-success)}
+.result.fail{color:var(--k-text-error)}
+#events{direction:ltr;text-align:left;white-space:pre-wrap;max-height:180px;overflow:auto;padding:10px;border-radius:var(--k-radius-md);background:var(--k-bg-secondary);font: .75rem ui-monospace,monospace}
+@media(max-width:480px){body{padding:10px 8px 24px}.test-card,header,.report{padding:12px}}
+</style>
+</head>
+<body class="k-root">
+<main>
+<header>
+<h1>آزمایش DatePicker و TimePicker</h1>
+<p>این صفحه فقط دو کنترل انتخاب تاریخ و ساعت را بررسی می‌کند. فایل مستقل خروجی، CSS و JavaScript و فونت‌های Kashi را داخل خودش دارد و به CDN یا اینترنت وابسته نیست.</p>
+<div class="toolbar">
+<button class="tool" id="toggle-dir" type="button">تغییر RTL / LTR</button>
+<button class="tool" id="toggle-theme" type="button">روشن / تاریک</button>
+<button class="tool" id="run-checks" type="button">اجرای بررسی‌ها</button>
+</div>
+</header>
+<section class="grid">
+<article class="test-card">
+<h2>DatePicker شمسی</h2>
+<span class="tag">arya-kashi-date-picker</span>
+<arya-kashi-date-picker id="date-picker" label="تاریخ" value="2026-12-29" holidays></arya-kashi-date-picker>
+<label class="field">ورود سریع تاریخ
+<input id="date-quick" type="text" inputmode="numeric" placeholder="۱ یا ۱/۱ یا ۱/۱/۰۵" value="۱/۱/۰۵">
+</label>
+<p>پس از تایپ، Enter یا خروج از فیلد را بزنید. قالب‌های ۱، ۱/۱ و ۱/۱/۰۵ به تاریخ شمسی تبدیل می‌شوند.</p>
+<button class="tool" id="apply-date" type="button">اعمال ورود سریع</button>
+</article>
+<article class="test-card">
+<h2>TimePicker</h2>
+<span class="tag">arya-kashi-time-picker</span>
+<arya-kashi-time-picker id="time-picker" label="زمان" value="09:30:15" min="00:00" max="23:59" step="1"></arya-kashi-time-picker>
+<label class="field">ورود سریع ساعت
+<input id="time-quick" type="text" inputmode="numeric" placeholder="۰۹۳۰ یا ۰۹۳۰۱۵" value="093015">
+</label>
+<p>قالب‌های HHMM و HHMMSS و ارقام فارسی/لاتین پشتیبانی می‌شوند. انتخاب پنل سه‌ستونه پس از تأیید ثبت می‌شود.</p>
+<button class="tool" id="apply-time" type="button">اعمال ورود سریع</button>
+</article>
+</section>
+<section class="report">
+<h2>بررسی خودکار ساختار و رفتار</h2>
+<div id="checks" aria-live="polite"></div>
+</section>
+<section class="report">
+<h2>رویدادهای کنترل‌ها</h2>
+<pre id="events">در انتظار تعامل…</pre>
+</section>
+</main>
+<script type="module" src="./dist/index.js"></script>
+<script>
+(() => {
+  const datePicker = document.querySelector("#date-picker");
+  const timePicker = document.querySelector("#time-picker");
+  const dateQuick = document.querySelector("#date-quick");
+  const timeQuick = document.querySelector("#time-quick");
+  const checks = document.querySelector("#checks");
+  const events = document.querySelector("#events");
+  document.querySelector("#toggle-dir").addEventListener("click", () => {
+    document.documentElement.dir = document.documentElement.dir === "rtl" ? "ltr" : "rtl";
+  });
+  document.querySelector("#toggle-theme").addEventListener("click", () => {
+    document.documentElement.dataset.theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  });
+  document.querySelector("#apply-date").addEventListener("click", () => {
+    const input = datePicker.querySelector("kashi-date-picker input.k-input__control");
+    input.value = dateQuick.value;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    input.blur();
+  });
+  document.querySelector("#apply-time").addEventListener("click", () => {
+    const input = timePicker.querySelector("kashi-time-picker input.k-input__control");
+    input.value = timeQuick.value;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    input.blur();
+  });
+  document.addEventListener("arya-change", event => {
+    events.textContent = "arya-change " + JSON.stringify(event.detail) + "\n" + events.textContent;
+  });
+  const check = (label, passed, detail = "") => {
+    const row = document.createElement("div");
+    row.className = "result " + (passed ? "pass" : "fail");
+    row.textContent = (passed ? "✓ " : "✕ ") + label + (detail ? " — " + detail : "");
+    checks.append(row);
+  };
+  document.querySelector("#run-checks").addEventListener("click", () => {
+    checks.replaceChildren();
+    datePicker.open();
+    timePicker.open();
+    const calendar = datePicker.querySelector(".k-datepicker__popover .k-calendar");
+    const timePopup = timePicker.querySelector(".k-timepicker__popover");
+    check("DatePicker راه‌اندازی شده", !!calendar);
+    check("انتخابگر ماه مستقل وجود دارد", !!calendar?.querySelector('.k-calendar__select[data-part="month"]'));
+    check("انتخابگر سال مستقل وجود دارد", !!calendar?.querySelector('.k-calendar__select[data-part="year"]'));
+    check("دکمه Clear تاریخ داخل قاب وجود دارد", !!datePicker.querySelector("kashi-date-picker .k-input__action[data-act='clear']"));
+    check("TimePicker راه‌اندازی شده", !!timePopup);
+    check("پنل ساعت سه ستون مستقل دارد", timePopup?.querySelectorAll(".k-timepicker__column").length === 3);
+    check("دکمه Clear ساعت داخل قاب وجود دارد", !!timePicker.querySelector("kashi-time-picker .k-input__action[data-act='clear']"));
+    check("مقدار عمومی ساعت ثانیه را نگه می‌دارد", timePicker.value.split(":").length === 3, timePicker.value);
+    const popup = datePicker.querySelector(".k-datepicker__popover");
+    check("تقویم فشرده است", !!popup && popup.getBoundingClientRect().width < 380, popup ? Math.round(popup.getBoundingClientRect().width) + "px" : "");
+    datePicker.close(false);
+    timePicker.close(false);
+  });
+})();
+</script>
+</body>
+</html>

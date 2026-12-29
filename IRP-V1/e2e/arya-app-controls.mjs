@@ -167,7 +167,8 @@ try {
         !dateComponents.every(control => typeof control.open === "function" &&
           typeof control.render === "function" && typeof control.commit === "function" &&
           typeof control.refresh === "function" && control.input?.classList.contains("date-display")) ||
-        /datePickerPopup|renderDatePicker|openDatePicker|closeDatePicker/.test(appCoreSource) ||
+        /window\.AryaDateAdapter\s*=|datePickerPopup|renderDatePicker|openDatePicker|closeDatePicker/.test(appCoreSource) ||
+        !datePickerSource.includes("window.AryaDateAdapter=") ||
         !datePickerSource.includes("class AryaCalendarPicker") ||
         !datePickerSource.includes('previousMonth.dataset.dateNav = "-1"') ||
         !datePickerSource.includes('nextMonth.dataset.dateNav = "1"') ||

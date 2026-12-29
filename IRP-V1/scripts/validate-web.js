@@ -109,7 +109,7 @@ assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.2') && listManagerCode.i
 assert.doesNotMatch(html, /modern-controls-v2\.(?:js|css)\?v=/, 'The application must not hardcode legacy control asset versions.');
 assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.2'), 'List manager must load as an independent Arya module.');
 assert.equal(moduleManifest.version, '1.0.52', 'Module manifest cache version must match the Kashi controls build.');
-assert.equal(assetVersions.shellCacheVersion, 135, 'Service-worker shell cache must match the independent controls build.');
+assert.equal(assetVersions.shellCacheVersion, 136, 'Service-worker shell cache must match the independent controls build.');
 assert.equal(assetVersions.assets['/js/arya-module-loader.js'], '1.0.28', 'Module loader asset version must match index and service worker.');
 const aryaControls = moduleManifest.modules.aryaControls;
 assert.ok(aryaControls?.enabled && aryaControls.version === '1.0.0' && aryaControls.script === '/arya/arya-controls.js' && aryaControls.stylesheet === '/vendor/kashi/kashi.nofont.css', 'The independent Arya controls package must be enabled in the packaged application.');

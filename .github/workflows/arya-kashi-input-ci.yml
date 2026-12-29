@@ -74,6 +74,8 @@ jobs:
           echo $! > /tmp/arya-kashi-http.pid
           node --input-type=module <<'NODE'
           import { chromium } from "playwright";
+          import { resolve } from "node:path";
+          import { pathToFileURL } from "node:url";
           import { setTimeout as delay } from "node:timers/promises";
 
           const browser = await chromium.launch({ headless: true });
@@ -391,7 +393,15 @@ jobs:
             await page.evaluate(() => { document.documentElement.dir = "ltr"; document.documentElement.dataset.theme = "dark"; });
             await page.screenshot({ path: "date-time-test.png", fullPage: true });
             if (errors.length) throw new Error("Browser errors: " + errors.join(" | "));
-            console.log("DATE_TIME_BROWSER_TEST_OK " + JSON.stringify(result));
+            await page.goto(pathToFileURL(resolve("Arya-KashiDateTime-Standalone.html")).href, { waitUntil: "load" });
+            await page.waitForFunction(() => customElements.get("arya-kashi-date-time-picker") && document.querySelector("arya-kashi-date-time-picker")?.firstElementChild);
+            const standalone = await page.evaluate(() => ({
+              controls: document.querySelectorAll("[class*=k-]").length,
+              externalAssets: [...document.querySelectorAll("script[src],link[rel=stylesheet][href]")].length
+            }));
+            if (standalone.externalAssets !== 0) throw new Error("Standalone HTML still references external scripts or stylesheets.");
+            if (errors.length) throw new Error("Standalone browser errors: " + errors.join(" | "));
+            console.log("DATE_TIME_BROWSER_TEST_OK " + JSON.stringify({ ...result, standalone }));
           } finally { await browser.close(); }
           NODE
 

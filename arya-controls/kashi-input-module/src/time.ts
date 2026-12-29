@@ -65,7 +65,7 @@ export class KashiTimeClock extends HTMLBase {
     this.render();
   }
 
-  /** ساعت به شکل HH:MM، یا رشتهٔ خالی */
+  /** ساعت به شکل HH:MM:SS، یا رشتهٔ خالی */
   get value() {
     return this.current === null ? "" : fmt(this.current);
   }
@@ -379,9 +379,10 @@ export class KashiTimePicker extends HTMLBase {
     this.paint(false);
   }
 
-  private commit(m: number | null) {
-    const changed = m !== this.current;
+  private commit(m: number | null, seconds = 0) {
+    const changed = m !== this.current || (m !== null && seconds !== this.seconds);
     this.current = m;
+    this.seconds = m === null ? 0 : seconds;
     this.invalid = false;
     this.paint();
     if (changed) emit(this, "kashi-change", { value: this.value });

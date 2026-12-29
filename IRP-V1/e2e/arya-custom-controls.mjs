@@ -191,6 +191,14 @@ try {
             padding: computed.padding,
             border: computed.borderWidth,
             transform: computed.transform,
+            scale: computed.scale,
+            rotate: computed.rotate,
+            translate: computed.translate,
+            animationName: computed.animationName,
+            animationDuration: computed.animationDuration,
+            animationPlayState: computed.animationPlayState,
+            transitionProperty: computed.transitionProperty,
+            transitionDuration: computed.transitionDuration,
             zoom: computed.zoom,
             writingMode: computed.writingMode
           });
@@ -198,7 +206,7 @@ try {
         return {
           index,
           host: button.closest("arya-combobox")?.outerHTML.slice(0, 1800) ?? null,
-          button: { rect: { width: Number(rect.width.toFixed(2)), height: Number(rect.height.toFixed(2)) }, offsetWidth: button.offsetWidth, offsetHeight: button.offsetHeight, computedWidth: style.width, computedHeight: style.height, minWidth: style.minWidth, maxWidth: style.maxWidth, minHeight: style.minHeight, maxHeight: style.maxHeight, boxSizing: style.boxSizing, flex: style.flex, alignSelf: style.alignSelf, lineHeight: style.lineHeight, padding: style.padding, border: style.borderWidth, transform: style.transform, zoom: style.zoom, marginInlineStart: style.marginInlineStart, marginInlineEnd: style.marginInlineEnd },
+          button: { rect: { width: Number(rect.width.toFixed(2)), height: Number(rect.height.toFixed(2)) }, offsetWidth: button.offsetWidth, offsetHeight: button.offsetHeight, computedWidth: style.width, computedHeight: style.height, minWidth: style.minWidth, maxWidth: style.maxWidth, minHeight: style.minHeight, maxHeight: style.maxHeight, boxSizing: style.boxSizing, flex: style.flex, alignSelf: style.alignSelf, lineHeight: style.lineHeight, padding: style.padding, border: style.borderWidth, transform: style.transform, scale: style.scale, rotate: style.rotate, translate: style.translate, animationName: style.animationName, animationDuration: style.animationDuration, animationPlayState: style.animationPlayState, transitionProperty: style.transitionProperty, transitionDuration: style.transitionDuration, zoom: style.zoom, matchesActive: button.matches(":active"), matchesHover: button.matches(":hover"), animations: button.getAnimations().map(animation => ({ playState: animation.playState, currentTime: animation.currentTime, effect: animation.effect?.getComputedTiming?.() })), marginInlineStart: style.marginInlineStart, marginInlineEnd: style.marginInlineEnd },
           ancestors
         };
       }));

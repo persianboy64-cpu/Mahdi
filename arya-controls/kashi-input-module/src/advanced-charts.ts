@@ -58,7 +58,8 @@ abstract class AryaAdvancedChart extends HTMLBase {
   }
   set labels(value: string[]) { this.write("labels", value); }
   get series(): AryaSeries[] {
-    const source = this.read<unknown>("series", []);\n    return (Array.isArray(source) ? source : []).slice(0, 8).map((item) => ({
+    const source = this.read<unknown>("series", []);
+    return (Array.isArray(source) ? source : []).slice(0, 8).map((item) => ({
       name: String(item?.name ?? ""),
       values: Array.isArray(item?.values) ? item.values.map(finite) : [],
     }));
@@ -67,7 +68,8 @@ abstract class AryaAdvancedChart extends HTMLBase {
   get values(): number[] { const value = this.read<unknown>("values", []); return (Array.isArray(value) ? value : []).slice(0, 6).map(finite); }
   set values(value: number[]) { this.write("values", value); }
   get points(): ScatterPoint[] {
-    const value = this.read<unknown>("points", []);\n    return (Array.isArray(value) ? value : []).slice(0, 500).map((point) => ({
+    const value = this.read<unknown>("points", []);
+    return (Array.isArray(value) ? value : []).slice(0, 500).map((point) => ({
       x: finite(point?.x), y: finite(point?.y), label: point?.label === undefined ? undefined : String(point.label),
     }));
   }
@@ -145,7 +147,8 @@ export class AryaKashiScatterChart extends AryaAdvancedChart {
     const maxY = Math.max(1, ...points.map((p) => finite(p.y)));
     const left = 64, right = 620, top = 18, bottom = this.height - 34;
     const { svg: grid, y } = this.axis(minY, maxY, left, right, top, bottom);
-    const rtl = getComputedStyle(this).direction === "rtl";\n    const x = (v: number) => rtl ? right - ((v-minX)/(maxX-minX || 1))*(right-left) : left + ((v-minX)/(maxX-minX || 1))*(right-left);
+    const rtl = getComputedStyle(this).direction === "rtl";
+    const x = (v: number) => rtl ? right - ((v-minX)/(maxX-minX || 1))*(right-left) : left + ((v-minX)/(maxX-minX || 1))*(right-left);
     let svg = grid;
     points.forEach((point) => {
       const cx = x(finite(point.x)), cy = y(finite(point.y)), color = palette(point.group);

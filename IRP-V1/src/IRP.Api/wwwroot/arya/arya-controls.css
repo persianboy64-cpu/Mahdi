@@ -1,4 +1,4 @@
-/* وضعیت: توکن‌های معنایی پوستهٔ کنترل‌های جدید آریا؛ وابستگی به Modern Controls وجود ندارد. */
+/* وضعیت: توکن‌های معنایی پوستهٔ کنترل‌های جدید آریا؛ Arya Select در فرم‌ها تمام‌عرض است و وابستگی به Modern Controls ندارد. */
 :root {
   --k-font-sans: var(--arya-font-family, Tahoma, Arial, sans-serif);
   --k-type-body-family: var(--arya-font-family, Tahoma, Arial, sans-serif);
@@ -29,3 +29,6 @@
 }
 .arya-kashi-scope { direction: inherit; text-align: start; min-width: 0; color: var(--ink); font-family: var(--arya-font-family, Tahoma, Arial, sans-serif); }
 .arya-kashi-scope > * { max-width: 100%; }
+
+arya-select.arya-kashi-scope { display: block; min-width: 0; width: 100%; }
+arya-select.arya-kashi-scope > kashi-select { display: block; min-width: 0; width: 100%; }

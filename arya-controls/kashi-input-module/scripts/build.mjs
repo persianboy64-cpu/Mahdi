@@ -73,6 +73,72 @@ const wheelPicker = read("components/wheel-picker.css");
 const chart = read("components/chart.css");
 const heatmap = read("components/heatmap.css");
 const advancedCharts = readFileSync("src/advanced-charts.css", "utf8");
+const dateTimePickerControls = `
+/* DatePicker compact layout and the three-column TimePicker; Kashi semantic tokens only. */
+.k-datepicker:not(.k-timepicker) .k-datepicker__popover {
+  padding: var(--k-datepicker-compact-padding, var(--k-space-2));
+}
+.k-datepicker:not(.k-timepicker) .k-calendar {
+  --k-calendar-day-size: var(--k-datepicker-compact-day-size, 1.9rem);
+  gap: var(--k-datepicker-compact-gap, var(--k-space-1));
+}
+.k-datepicker:not(.k-timepicker) .k-calendar__header { gap: var(--k-datepicker-compact-header-gap, var(--k-space-1)); }
+.k-datepicker:not(.k-timepicker) .k-calendar__selects { gap: var(--k-datepicker-compact-select-gap, var(--k-space-px)); }
+.k-datepicker:not(.k-timepicker) .k-calendar__select {
+  min-block-size: var(--k-datepicker-compact-select-height, 1.8rem);
+  padding-inline: var(--k-space-2) var(--k-space-5);
+  font-size: var(--k-text-sm);
+}
+.k-datepicker:not(.k-timepicker) .k-calendar__grid th { block-size: var(--k-datepicker-compact-weekday-height, 1.5rem); }
+.k-datepicker:not(.k-timepicker) .k-calendar__grid td { padding: var(--k-datepicker-compact-cell-gap, 1px); }
+.k-datepicker:not(.k-timepicker) .k-calendar__footer { padding-block-start: var(--k-space-1); }
+.k-timepicker__columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, var(--k-timepicker-column-width, 5rem)));
+  justify-content: center;
+  gap: var(--k-timepicker-column-gap, var(--k-space-2));
+  direction: ltr;
+}
+.k-timepicker__column {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--k-timepicker-row-gap, var(--k-space-1));
+  min-inline-size: 0;
+  color: var(--k-text-primary);
+}
+.k-timepicker__label {
+  color: var(--k-text-secondary);
+  font-size: var(--k-text-sm);
+  font-weight: var(--k-weight-medium);
+}
+.k-timepicker__step {
+  inline-size: var(--k-timepicker-step-size, 1.8rem);
+  block-size: var(--k-timepicker-step-size, 1.8rem);
+}
+.k-timepicker__value {
+  min-inline-size: var(--k-timepicker-value-width, 2.5rem);
+  padding: var(--k-timepicker-value-padding, var(--k-space-2));
+  border-radius: var(--k-radius-md);
+  background: var(--k-bg-secondary);
+  color: var(--k-text-primary);
+  font-size: var(--k-text-lg);
+  font-weight: var(--k-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.k-timepicker__popover { gap: var(--k-timepicker-popup-gap, var(--k-space-3)); }
+@media (max-width: 22rem) {
+  .k-timepicker__columns { gap: var(--k-space-1); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .k-timepicker__value { min-inline-size: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-timepicker__step { transition: none; }
+}
+@media (forced-colors: active) {
+  .k-timepicker__value { border: 1px solid CanvasText; }
+}
+`;
 const layer = (name, css) => `@layer kashi.${name} {\n${css}\n}\n`;
 const css = [
   "@layer kashi.elements, kashi.tokens, kashi.base, kashi.components;\n",
@@ -136,6 +202,17 @@ const dateTimeStandalone = dateTimeHtml
   .replace('<script type="module" src="./dist/index.js"></script>', () => `<script>\n${js}\n</script>`);
 if (dateTimeStandalone.includes('<link rel="stylesheet" href="./dist/styles.css">') || dateTimeStandalone.includes('<script type="module" src="./dist/index.js"></script>')) throw new Error("Standalone date/time HTML still has external assets.");
 writeFileSync("Arya-KashiDateTime-Standalone.html", dateTimeStandalone);
+
+// صفحهٔ مستقل DatePicker و TimePicker: فقط دو کنترل هدف، با CSS، JS و فونت‌های داخلی.
+const dateTimePickerHtml = readFileSync("date-time-picker-test.html", "utf8");
+const dateTimePickerStandalone = dateTimePickerHtml
+  .replace('<link rel="stylesheet" href="./dist/styles.css">', () => `<style>\\n${standaloneCss}\\n</style>`)
+  .replace('<script type="module" src="./dist/index.js"></script>', () => `<script>\\n${js}\\n</script>`);
+if (dateTimePickerStandalone.includes('<link rel="stylesheet" href="./dist/styles.css">') ||
+    dateTimePickerStandalone.includes('<script type="module" src="./dist/index.js"></script>')) {
+  throw new Error("Standalone DatePicker/TimePicker HTML still has external assets.");
+}
+writeFileSync("Arya-KashiDateTimePicker-Standalone.html", dateTimePickerStandalone);
 
 // صفحهٔ مستقل کمبوباکس: CSS، JavaScript و فونت‌ها داخل یک HTML قرار می‌گیرند.
 const comboboxHtml = readFileSync("combobox-test.html", "utf8");

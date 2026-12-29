@@ -1,5 +1,5 @@
 /**
- * یادداشت نسخه: ویرایش خوش‌بینانهٔ گزینه؛ متن فهرست بلافاصله به‌روز می‌شود و ذخیره‌سازی provider در پس‌زمینه با بازگردانی مقدار قبلی در خطا انجام می‌گیرد.
+ * یادداشت نسخه: چیدمان اکشن‌های ردیف با الگوی Flex خود Kashi انجام می‌شود؛ اکشن آغازین، بدنهٔ منعطف و اکشن انتهایی با جهت طبیعی RTL/LTR آینه می‌شوند. ویرایش و حذف ابتدا در UI اعمال و سپس در پس‌زمینه در provider ذخیره می‌شوند.
  * تغییرات بعدی این ماژول فقط با تأیید صریح مالک پروژه مجاز است.
  */
 import { normalizePersian, persianMatch, matchRange } from "@kashi-ui/persian";
@@ -361,19 +361,25 @@ export class AryaKashiCombobox extends HTMLBase {
       const confirmingDelete = this.deleteConfirmValue === o.value;
       const canEdit = o.editable === true && typeof this.provider?.update === "function";
       const canDelete = o.deletable === true && typeof this.provider?.remove === "function";
-      const actions = editing
-        ? `<button type="button" class="k-input__action" data-act="save-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.save)}">${icon("check")}</button><button type="button" class="k-input__action" data-act="cancel-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.cancel)}">${icon("close")}</button>`
+      const leadingAction = editing
+        ? `<button type="button" class="k-input__action" data-act="save-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.save)}">${icon("check")}</button>`
         : confirmingDelete
-          ? `<button type="button" class="k-input__action" data-act="confirm-delete" data-value="${esc(o.value)}" aria-label="${esc(msg().common.removeShort)}">${icon("check")}</button><button type="button" class="k-input__action" data-act="cancel-delete" data-value="${esc(o.value)}" aria-label="${esc(msg().common.cancel)}">${icon("close")}</button>`
-          : [
-              canEdit ? `<button type="button" class="k-input__action" data-act="edit-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.edit)}">${icon("edit")}</button>` : "",
-              canDelete ? `<button type="button" class="k-input__action" data-act="delete-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.removeShort)}">${icon("trash")}</button>` : "",
-            ].join("");
+          ? `<button type="button" class="k-input__action" data-act="confirm-delete" data-value="${esc(o.value)}" aria-label="${esc(msg().common.removeShort)}">${icon("check")}</button>`
+          : canEdit
+            ? `<button type="button" class="k-input__action" data-act="edit-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.edit)}">${icon("edit")}</button>`
+            : "";
+      const trailingAction = editing
+        ? `<button type="button" class="k-input__action" data-act="cancel-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.cancel)}">${icon("close")}</button>`
+        : confirmingDelete
+          ? `<button type="button" class="k-input__action" data-act="cancel-delete" data-value="${esc(o.value)}" aria-label="${esc(msg().common.cancel)}">${icon("close")}</button>`
+          : canDelete
+            ? `<button type="button" class="k-input__action" data-act="delete-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.removeShort)}">${icon("trash")}</button>`
+            : "";
       const body = editing
         ? `<span class="k-option__body"><input class="k-input__control k-combobox__edit-input" data-value="${esc(o.value)}" aria-label="${esc(msg().common.edit)}" value="${esc(o.label)}"></span>`
         : `<span class="k-option__body"><span>${mark(o.label)}</span>${o.description ? `<span class="k-option__desc">${esc(o.description)}</span>` : ""}</span>`;
-      const showSelectionCheck = on && !actions;
-      return `${header}<li id="${listId}-${i}" data-i="${i}" role="option" aria-selected="${on}"${o.disabled ? ' aria-disabled="true"' : ""}${i === this.active ? " data-active" : ""} class="k-option">${body}${showSelectionCheck ? `<span class="k-option__check">${CHECK}</span>` : ""}<span class="k-option__actions">${actions}</span></li>`;
+      const showSelectionCheck = on && !leadingAction && !trailingAction;
+      return `${header}<li id="${listId}-${i}" data-i="${i}" role="option" aria-selected="${on}"${o.disabled ? ' aria-disabled="true"' : ""}${i === this.active ? " data-active" : ""} class="k-option">${leadingAction}${body}${showSelectionCheck ? `<span class="k-option__check">${CHECK}</span>` : ""}${trailingAction}</li>`;
     });
     if (!this.filtered.length) items.push(`<li class="k-listbox__empty" role="option" aria-disabled="true" aria-selected="false">${esc(this.getAttribute("empty-message") ?? msg().common.noResults)}</li>`);
     if (this.filtered.length > MAX_RENDER) items.push(`<li class="k-listbox__empty" role="presentation">${esc(msg().combobox.more(num(this, this.filtered.length - MAX_RENDER)))}</li>`);
@@ -524,10 +530,12 @@ export class AryaKashiCombobox extends HTMLBase {
       this.query = label;
       this.input.value = label;
     }
+    this.filter();
     this.sync();
 
     try {
       const updated = await provider.update(value, { label });
+      if (this.options.find((item) => item.value === value) !== optimistic) return;
       const result = updated && typeof updated === "object" ? updated : optimistic;
       this.list = this.options.map((item) => item.value === value ? result : item);
       if (this.selected?.value === value) {
@@ -535,6 +543,7 @@ export class AryaKashiCombobox extends HTMLBase {
         this.query = result.label;
         this.input.value = result.label;
       }
+      this.filter();
       emit(this, "arya-option-update", { value, option: result });
       this.sync();
     } catch (error) {
@@ -546,6 +555,7 @@ export class AryaKashiCombobox extends HTMLBase {
           this.query = option.label;
           this.input.value = option.label;
         }
+        this.filter();
         this.sync();
       }
       emit(this, "arya-option-update-error", { value, option, error });
@@ -554,15 +564,44 @@ export class AryaKashiCombobox extends HTMLBase {
 
   private async deleteOption(value: string) {
     const provider = this.provider;
-    const option = this.options.find((item) => item.value === value);
+    const before = this.options;
+    const index = before.findIndex((item) => item.value === value);
+    const option = index >= 0 ? before[index] : null;
     if (!provider || typeof provider.remove !== "function" || !option || option.deletable !== true) return;
-    await provider.remove(value);
-    this.list = this.options.filter((item) => item.value !== value);
+
+    const selectedBefore = this.selected?.value === value ? this.selected : null;
+    this.list = before.filter((item) => item.value !== value);
     this.editingValue = null;
     this.deleteConfirmValue = null;
-    emit(this, "arya-option-remove", { value, option });
-    if (this.selected?.value === value) this.commit(null);
-    else this.sync();
+    if (selectedBefore) {
+      this.selected = null;
+      this.query = "";
+      this.typing = false;
+      this.input.value = "";
+    }
+    this.filter();
+    if (this.active >= this.filtered.length) this.active = this.filtered.length - 1;
+    this.sync();
+
+    try {
+      await provider.remove(value);
+      emit(this, "arya-option-remove", { value, option });
+    } catch (error) {
+      // در صورت شکست، فقط وقتی مقدار دیگری با همین کلید وارد فهرست نشده باشد، ردیف برمی‌گردد.
+      if (!this.options.some((item) => item.value === value)) {
+        const restored = [...this.options];
+        restored.splice(Math.min(index, restored.length), 0, option);
+        this.list = restored;
+        if (selectedBefore && !this.selected) {
+          this.selected = selectedBefore;
+          this.query = selectedBefore.label;
+          this.input.value = selectedBefore.label;
+        }
+        this.filter();
+        this.sync();
+      }
+      emit(this, "arya-option-remove-error", { value, option, error });
+    }
   }
 }
 

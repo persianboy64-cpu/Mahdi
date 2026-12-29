@@ -322,6 +322,11 @@ function ensureDatePopup(){if(!datePopup.isConnected)(document.body||document.do
 let activeDateInput=null,activeDateMonth=null,activeDateFocus=null;
 function calendarDateToIso(year,month,day,calendar=calendarName()){
  if(![year,month,day].every(Number.isInteger)||year<1||month<1||month>12||day<1||day>31)return null;
+ if(calendar==='persian'){
+  if(!isValidJalaliDate(year,month,day))return null;
+  const {gy,gm,gd}=jalaliD2g(jalaliJ2d(year,month,day));
+  return toIsoDate(createUtcDate(gy,gm-1,gd));
+ }
  if(calendar==='gregory'){
   const direct=createUtcDate(year,month-1,day);
   return direct.getUTCFullYear()===year&&direct.getUTCMonth()===month-1&&direct.getUTCDate()===day?toIsoDate(direct):null;
@@ -349,6 +354,7 @@ function calendarMonthStart(year,month,calendar=calendarName()){
  return iso?fromIsoDate(iso):null;
 }
 function calendarMonthLength(year,month,calendar=calendarName()){
+ if(calendar==='persian')return isValidJalaliDate(year,month,1)?jalaliMonthLength(year,month):0;
  const bounds=monthBounds(calendarMonthStart(year,month,calendar),calendar);
  return bounds.first&&bounds.last?Math.round((bounds.last-bounds.first)/86400000)+1:0;
 }
@@ -450,6 +456,7 @@ window.AryaDateAdapter={parse:parseConfiguredCalendarDate,
  }
 };
 function calendarMonthLabel(year,month,calendar=calendarName()){
+ if(calendar==='persian')return JALALI_MONTHS[month-1]||String(month);
  const iso=calendarDateToIso(year,month,1,calendar),date=fromIsoDate(iso);
  return date?new Intl.DateTimeFormat(dateLocale(),{calendar,month:'long',timeZone:'UTC'}).format(date):String(month);
 }
@@ -476,7 +483,7 @@ function renderDatePicker(){
  }
  const current=getCalendarParts(activeDateMonth,calendar),years=Array.from({length:31},(_,index)=>current.year+15-index);
  const months=Array.from({length:12},(_,index)=>'<option value="'+(index+1)+'" '+(index+1===current.month?'selected':'')+'>'+calendarMonthLabel(current.year,index+1,calendar)+'</option>').join('');
- const title=new Intl.DateTimeFormat(dateLocale(),{calendar,month:'long',year:'numeric',timeZone:'UTC'}).format(activeDateMonth);
+ const title=calendar==='persian'?calendarMonthLabel(current.year,current.month,calendar)+' '+current.year:new Intl.DateTimeFormat(dateLocale(),{calendar,month:'long',year:'numeric',timeZone:'UTC'}).format(activeDateMonth);
  datePopup.innerHTML='<div class="date-picker-head" aria-label="'+title+'"><button type="button" data-date-nav="-1" aria-label="ماه قبل">‹</button><select class="date-picker-month" aria-label="انتخاب ماه">'+months+'</select><select class="date-picker-year" aria-label="انتخاب سال">'+years.map(year=>'<option value="'+year+'" '+(year===current.year?'selected':'')+'>'+new Intl.NumberFormat(dateLocale(),{useGrouping:false}).format(year)+'</option>').join('')+'</select><button type="button" data-date-nav="1" aria-label="ماه بعد">›</button></div><div class="date-picker-grid" role="grid" aria-label="'+title+'">'+week.map(label=>'<span class="date-picker-weekday" role="columnheader">'+label+'</span>').join('')+cells+'</div><div class="date-picker-foot"><button type="button" data-date-today>امروز</button><button type="button" data-date-clear>پاک کردن</button></div>';
  datePopup.querySelectorAll('[data-date-nav]').forEach(button=>button.addEventListener('click',()=>{
   activeDateMonth=addCalendarMonths(activeDateMonth,Number(button.dataset.dateNav),calendar);

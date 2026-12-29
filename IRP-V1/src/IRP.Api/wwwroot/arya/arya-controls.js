@@ -1,5 +1,5 @@
 /* وضعیت: کتابخانهٔ مستقل کنترل‌های سفارشی آریا؛ تمام کنترل‌ها با قرارداد arya-* و ترکیب کنترل‌های Kashi پیاده‌سازی می‌شوند. تغییر این قرارداد نیازمند تأیید مالک پروژه است. */
-import "/vendor/kashi/elements/kashi-elements.js";
+import "../vendor/kashi/elements/kashi-elements.js";
 
 const definitions = Object.freeze({
   "arya-combobox": "kashi-combobox",

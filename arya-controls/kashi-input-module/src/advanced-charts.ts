@@ -28,7 +28,7 @@ const svgText = (x: number, y: number, value: string, anchor = "middle") =>
 abstract class AryaAdvancedChart extends HTMLBase {
   protected props: Record<string, unknown> = {};
   protected readonly gradientKey = uid("arya-chart-gradient");
-  static observedAttributes = ["label", "unit", "height", "labels", "series", "values", "points", "min", "max", "low", "mid", "gradient"];
+  static observedAttributes = ["label", "unit", "height", "labels", "series", "values", "points", "min", "max", "low", "mid", "gradient", "total-consumption", "active-days", "display-mode"];
   protected abstract readonly kind: "area" | "scatter" | "radar" | "fuel";
   protected abstract draw(): void;
 
@@ -50,9 +50,9 @@ abstract class AryaAdvancedChart extends HTMLBase {
     if (!this.gradient) return "";
     const defs = Array.from({ length: count }, (_, index) => {
       const color = palette(index);
-      if (this.kind === "radar") return `<radialGradient id="${this.gradientKey}-${index}" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="color-mix(in srgb, ${color} 0%, var(--k-bg-elevated))"/><stop offset="100%" stop-color="${color}"/></radialGradient>`;
+      if (this.kind === "radar") return `<radialGradient id="${this.gradientKey}-${index}" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="color-mix(in srgb, ${color} 40%, var(--k-bg-elevated))"/><stop offset="100%" stop-color="${color}"/></radialGradient>`;
       const horizontal = this.kind === "scatter";
-      return `<linearGradient id="${this.gradientKey}-${index}" x1="0" y1="${horizontal ? "0" : "1"}" x2="${horizontal ? "1" : "0"}" y2="0"><stop offset="0%" stop-color="color-mix(in srgb, ${color} 0%, var(--k-bg-elevated))"/><stop offset="100%" stop-color="${color}"/></linearGradient>`;
+      return `<linearGradient id="${this.gradientKey}-${index}" x1="0" y1="${horizontal ? "0" : "1"}" x2="${horizontal ? "1" : "0"}" y2="0"><stop offset="0%" stop-color="color-mix(in srgb, ${color} 40%, var(--k-bg-elevated))"/><stop offset="100%" stop-color="${color}"/></linearGradient>`;
     }).join("");
     return `<defs>${defs}</defs>`;
   }
@@ -81,6 +81,16 @@ abstract class AryaAdvancedChart extends HTMLBase {
   set series(value: AryaSeries[]) { this.write("series", value); }
   get values(): number[] { const value = this.read<unknown>("values", []); return (Array.isArray(value) ? value : []).slice(0, 6).map(finite); }
   set values(value: number[]) { this.write("values", value); }
+  get totalConsumption(): number | number[] {
+    const value = this.read<unknown>("total-consumption", null);
+    return Array.isArray(value) ? value.slice(0, 6).map(finite) : value === null ? 0 : finite(value);
+  }
+  set totalConsumption(value: number | number[]) { this.write("total-consumption", value); }
+  get activeDays(): number | number[] {
+    const value = this.read<unknown>("active-days", null);
+    return Array.isArray(value) ? value.slice(0, 6).map(finite) : value === null ? 0 : finite(value);
+  }
+  set activeDays(value: number | number[]) { this.write("active-days", value); }
   get points(): ScatterPoint[] {
     const value = this.read<unknown>("points", []);
     return (Array.isArray(value) ? value : []).slice(0, 500).map((point) => ({
@@ -220,59 +230,103 @@ export class AryaKashiRadarChart extends AryaAdvancedChart {
 
 export class AryaKashiFuelGauge extends AryaAdvancedChart {
   protected readonly kind = "fuel" as const;
+  private displayMode: "total" | "daily-average" = "total";
+  private modeTouched = false;
+
   protected draw() {
-    const values = this.values, labels = this.labels;
-    if (!values.length) return this.empty();
+    if (!this.modeTouched) {
+      this.displayMode = this.getAttribute("display-mode") === "daily-average" ? "daily-average" : "total";
+    }
+    const rawTotal = this.read<unknown>("total-consumption", null);
+    const rawDays = this.read<unknown>("active-days", null);
+    const hasNewInputs = rawTotal !== null;
+    const totals = hasNewInputs
+      ? (Array.isArray(rawTotal) ? rawTotal.slice(0, 6).map(finite) : [finite(rawTotal)])
+      : this.values;
+    if (!totals.length) return this.empty();
+
+    const days = Array.isArray(rawDays) ? rawDays.slice(0, 6).map(finite) : totals.map(() => finite(rawDays));
+    const legacy = !hasNewInputs;
     const min = this.bounds.min ?? 0, max = this.bounds.max ?? 100;
     const safeMax = max > min ? max : min + 1;
     const low = Math.max(0, Math.min(100, finite(this.getAttribute("low") ?? 25))) / 100;
     const mid = Math.max(low, Math.min(100, finite(this.getAttribute("mid") ?? 60))) / 100;
-    const count = Math.min(6, values.length), cols = count > 4 || count === 3 ? 3 : count === 1 ? 1 : 2;
+    const count = Math.min(6, totals.length), cols = count > 4 || count === 3 ? 3 : count === 1 ? 1 : 2;
     const rows = Math.ceil(count / cols), cellW = 640 / cols, cellH = this.height / rows;
     let svg = "";
     for (let i = 0; i < count; i++) {
+      const total = totals[i];
+      const activeDays = days[i] ?? days[0] ?? 0;
+      const average = activeDays > 0 ? total / activeDays : null;
+      const value = this.displayMode === "daily-average" && !legacy ? (average ?? 0) : total;
+      const ratio = Math.max(0, Math.min(1, (value-min)/(safeMax-min)));
       const cx = cellW*(i%cols+.5), cy = cellH*Math.floor(i/cols)+cellH*.58;
       const radius = Math.max(24, Math.min(cellW*.36, cellH*.42));
-      const value = values[i], ratio = Math.max(0, Math.min(1, (value-min)/(safeMax-min)));
       const pt = (t: number, r: number) => {
         const angle = (-120+t*240)*Math.PI/180;
         return [cx+Math.sin(angle)*r, cy-Math.cos(angle)*r] as const;
       };
-      const arc = (a: number, b: number, color: string) => {
+      const arc = (from: number, to: number, color: string) => {
         const width = Math.max(5, radius * .13);
         if (!this.gradient) {
-          const [x1,y1]=pt(a,radius), [x2,y2]=pt(b,radius);
-          return `<path d="M${x1},${y1} A${radius},${radius} 0 ${b-a>.5?1:0} 1 ${x2},${y2}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`;
+          const [x1,y1]=pt(from,radius), [x2,y2]=pt(to,radius);
+          return `<path d="M${x1},${y1} A${radius},${radius} 0 ${to-from>.5?1:0} 1 ${x2},${y2}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`;
         }
-        const count = Math.max(1, Math.ceil((b-a)*72));
-        return Array.from({ length: count }, (_, segment) => {
-          const start = a + (b-a)*segment/count, end = a + (b-a)*Math.min(1,(segment+1.12)/count);
-          const t = (start+end)/2;
-          const base = t <= low ? "var(--k-chart-div-1)" : t <= mid ? "var(--k-chart-div-4)" : "var(--k-chart-3)";
-          const intensity = Math.max(0, Math.min(100, t * 100));
+        const segments = Math.max(1, Math.ceil((to-from)*72));
+        return Array.from({ length: segments }, (_, segment) => {
+          const a = from + (to-from)*segment/segments, b = from + (to-from)*Math.min(1,(segment+1.12)/segments);
+          const t = (a+b)/2;
+          const base = t <= low ? "var(--k-text-success)" : t <= mid ? "var(--k-text-warning)" : "var(--k-text-error)";
+          const intensity = Math.max(58, Math.min(100, 58 + t * 42));
           const tone = `color-mix(in srgb, ${base} ${intensity}%, var(--k-bg-elevated))`;
-          const [x1,y1]=pt(start,radius), [x2,y2]=pt(end,radius);
-          return `<path d="M${x1},${y1} A${radius},${radius} 0 ${(end-start)>.5?1:0} 1 ${x2},${y2}" fill="none" stroke="${tone}" stroke-width="${width}" stroke-linecap="round"/>`;
+          const [x1,y1]=pt(a,radius), [x2,y2]=pt(b,radius);
+          return `<path d="M${x1},${y1} A${radius},${radius} 0 ${(b-a)>.5?1:0} 1 ${x2},${y2}" fill="none" stroke="${tone}" stroke-width="${width}" stroke-linecap="round"/>`;
         }).join("");
       };
-      svg += arc(0,low,"var(--k-chart-div-1)") + arc(low,mid,"var(--k-chart-div-4)") + arc(mid,1,"var(--k-chart-3)");
+      svg += arc(0,low,"var(--k-text-success)") + arc(low,mid,"var(--k-text-warning)") + arc(mid,1,"var(--k-text-error)");
       for (let tick=0;tick<=8;tick++) {
         const [x1,y1]=pt(tick/8,radius*.82), [x2,y2]=pt(tick/8,radius*.72);
         svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--k-text-tertiary)" stroke-width="1.5"/>`;
       }
       const [nx,ny]=pt(ratio,radius*.67);
       svg += `<path d="M${cx},${cy} L${nx},${ny}" stroke="var(--k-text-primary)" stroke-width="2.5" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="4" fill="var(--k-text-primary)"/>`;
-      const label = labels[i] ?? numberText(i+1);
+      const label = this.labels[i] ?? numberText(i+1);
       svg += svgText(cx-radius*.76,cy-radius*.16,"E") + svgText(cx+radius*.76,cy-radius*.16,"F");
       svg += svgText(cx,cy+radius*.48,label);
-      svg += `<text class="k-chart__end" x="${cx}" y="${cy+radius*.78}" text-anchor="middle">${esc(numberText(value,this.unit))} · ${numberText(Math.round(ratio*100))}٪</text>`;
-      // نشانگر پمپ، با stroke توکنی و بدون asset یا وابستگی خارجی
+      const shown = this.displayMode === "daily-average" && !legacy ? average : total;
+      const shownText = shown === null ? "—" : numberText(shown,this.unit);
+      svg += `<text class="k-chart__end" x="${cx}" y="${cy+radius*.78}" text-anchor="middle">${esc(shownText)} · ${numberText(Math.round(ratio*100))}٪</text>`;
       svg += `<g transform="translate(${cx-7} ${cy-radius*.43})" fill="none" stroke="var(--k-text-secondary)" stroke-width="1.5" stroke-linejoin="round"><path d="M0 0h11v18H0zM2 3h7v5H2zM11 4h3l3 4v8h-3v-6h-3"/></g>`;
     }
     this.frame(svg, this.heading);
+    if (!legacy) {
+      const select = document.createElement("select");
+      select.className = "k-chart__fuel-mode";
+      select.setAttribute("aria-label", msg().chart.value);
+      const totalOption = document.createElement("option");
+      totalOption.value = "total";
+      totalOption.textContent = msg().common.total;
+      const averageOption = document.createElement("option");
+      averageOption.value = "daily-average";
+      averageOption.textContent = msg().pivot.aggregates.avg;
+      select.append(totalOption, averageOption);
+      select.value = this.displayMode;
+      select.addEventListener("change", () => {
+        this.displayMode = select.value === "daily-average" ? "daily-average" : "total";
+        this.modeTouched = true;
+        this.draw();
+      });
+      this.querySelector(".k-chart")?.append(select);
+    }
+  }
+
+  get displayModeValue(): "total" | "daily-average" { return this.displayMode; }
+  set displayModeValue(value: "total" | "daily-average") {
+    this.displayMode = value === "daily-average" ? "daily-average" : "total";
+    this.modeTouched = false;
+    this.setAttribute("display-mode", this.displayMode);
   }
 }
-
 export const registerAryaKashiAdvancedCharts = () => {
   if (typeof customElements === "undefined") return;
   const definitions: [string, CustomElementConstructor][] = [

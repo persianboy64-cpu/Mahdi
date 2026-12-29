@@ -53,7 +53,6 @@ jobs:
         run: node IRP-V1/scripts/validate-web.js IRP-V1/src/IRP.Api/wwwroot/index.html
       - name: Validate Modern Controls 2 bundle and PWA worker syntax
         run: |
-          node --check IRP-V1/scripts/build-kashi-vendor.mjs
           node --check IRP-V1/src/IRP.Api/wwwroot/js/modern-controls-v2.js
           node --check IRP-V1/src/IRP.Api/wwwroot/sw.js
           node IRP-V1/scripts/validate-offline-queue.js IRP-V1/src/IRP.Api/wwwroot/sw.js

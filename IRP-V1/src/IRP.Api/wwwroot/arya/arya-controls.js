@@ -36,6 +36,7 @@ const definitions = Object.freeze({
 });
 const eventNames = ["change","input","invalid","submit","open","close","select","remove","add","update","delete","page-change","sort-change","filter-change","upload","success","error"];
 const pendingValues = new WeakMap();
+let configuredListProvider = null;
 
 class AryaKashiElement extends HTMLElement {
   static get observedAttributes() {
@@ -45,7 +46,7 @@ class AryaKashiElement extends HTMLElement {
       "multiple","accept","min","max","step","rows","cols","size","autocomplete","inputmode","pattern",
       "checked","indeterminate","variant","digits","hint","error","description","label-position","native","empty-message",
       "loading","loading-label","type","href","block","icon-only","target","rel","download","form",
-      "max-size","max-files","preview","max-dimension","quality","min-length","max-length"
+      "max-size","max-files","preview","max-dimension","quality","min-length","max-length","data-arya-list"
     ];
   }
 
@@ -65,13 +66,20 @@ class AryaKashiElement extends HTMLElement {
     }
     this.wireControlEvents(control);
     this.classList.add("arya-kashi-scope");
-    if (this.localName === "arya-select" && this.id) {
+    if (["arya-select", "arya-combobox"].includes(this.localName) && this.id) {
       const label = [...document.querySelectorAll("label[for]")].find(item => item.htmlFor === this.id);
       if (label) {
         if (!control.hasAttribute("aria-label") && !control.hasAttribute("label")) control.setAttribute("aria-label", label.textContent.trim());
         this._associatedLabel = label;
         this._focusFromLabel = () => this.focus();
         label.addEventListener("click", this._focusFromLabel);
+      }
+    }
+    if (this.localName === "arya-combobox") {
+      const placeholder = this.querySelector(":scope > option[value='']");
+      if (placeholder) {
+        if (!this.hasAttribute("placeholder")) this.setAttribute("placeholder", placeholder.textContent.trim());
+        placeholder.remove();
       }
     }
     const contentNodes = document.createDocumentFragment();
@@ -92,7 +100,7 @@ class AryaKashiElement extends HTMLElement {
       for (const [name, value] of Object.entries(values)) control[name] = value;
       pendingValues.delete(this);
       if (this.hasAttribute("value") && "value" in control) control.value = this.getAttribute("value");
-      if (this.localName === "arya-select") {
+      if (["arya-select", "arya-combobox"].includes(this.localName)) {
         this._selectInitialValue = control.value;
         this._selectForm = this.closest("form");
         if (this._selectForm) {
@@ -107,6 +115,9 @@ class AryaKashiElement extends HTMLElement {
         }
       }
       this.dispatchEvent(new CustomEvent("arya-ready", { bubbles: true, detail: { tag: this.localName } }));
+      if (this.localName === "arya-combobox" && this.hasAttribute("data-arya-list")) {
+        setTimeout(() => this.configureManagedCombobox(control), 0);
+      }
     });
   }
 

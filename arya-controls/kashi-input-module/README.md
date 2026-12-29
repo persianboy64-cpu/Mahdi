@@ -58,7 +58,7 @@ document.querySelector("#share").data = [
 | تگ | داده و ویژگی‌ها |
 | --- | --- |
 | `arya-kashi-area-chart` | `labels` و `series`؛ هر سری دارای `name` و `values` است. |
-| `arya-kashi-scatter-chart` | `points` با نقاط `{ x, y, label? }`؛ یا `series` شامل `{ name, points }`. |
+| `arya-kashi-scatter-chart` | `points` با نقاط `{ x, y, label? }`؛ یا Property جاوااسکریپت `scatterSeries` شامل `{ name, points }`. |
 | `arya-kashi-radar-chart` | `labels` و `series`؛ حداقل سه محور لازم است. |
 | `arya-kashi-fuel-gauge` | `labels` و `values`؛ حداکثر شش گیج، با `min`، `max`، `low` و `mid`. |
 
@@ -124,7 +124,7 @@ field.actionable = false; // تمام دکمه‌های Action، از جمله �
 - `dist/index.js`: کامپوننت و وابستگی runtime فارسی bundle شده.
 - `dist/styles.css`: CSSهای TextBox، تقویم، ساعت، نمودارها و overrideهای تأییدشدهٔ آریا.
 - `dist/fonts/`: فونت‌ها و لایسنس‌های اصلی Kashi.
-- `Arya-KashiInput-Standalone.html`: نسخهٔ تک‌فایلی قابل اجرای محلی برای گوشی.
+- `Arya-KashiInput-Standalone.html`: نسخهٔ تک‌فایلی کنترل‌های ورودی، قابل اجرای محلی برای گوشی.\n- `dist/Arya-KashiCharts-Standalone.html`: نسخهٔ تک‌فایلی آزمایش هر یازده نمودار، همراه CSS، JavaScript و فونت‌ها؛ بدون نیاز به پوشهٔ جانبی یا اینترنت.
 - `arya-kashi-input-test.zip`: بستهٔ کامل آزمایش شامل HTML مستقل، خروجی‌های dist و README؛ در CI ساخته می‌شود.
 
 هیچ فایل یا کدی در `third_party/kashi/` توسط این ماژول تغییر داده نمی‌شود.

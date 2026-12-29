@@ -48,7 +48,13 @@ abstract class AryaAdvancedChart extends HTMLBase {
   protected paint(index: number) { return this.gradient ? `url(#${this.gradientKey}-${index})` : palette(index); }
   protected gradientDefs(count: number) {
     if (!this.gradient) return "";
-    return `<defs>${Array.from({ length: count }, (_, index) => `<linearGradient id="${this.gradientKey}-${index}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="color-mix(in srgb, ${palette(index)} 55%, var(--k-bg-elevated))"/><stop offset="100%" stop-color="${palette(index)}"/></linearGradient>`).join("")}</defs>`;
+    const defs = Array.from({ length: count }, (_, index) => {
+      const color = palette(index);
+      if (this.kind === "radar") return `<radialGradient id="${this.gradientKey}-${index}" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="color-mix(in srgb, ${color} 0%, var(--k-bg-elevated))"/><stop offset="100%" stop-color="${color}"/></radialGradient>`;
+      const horizontal = this.kind === "scatter";
+      return `<linearGradient id="${this.gradientKey}-${index}" x1="0" y1="${horizontal ? "0" : "1"}" x2="${horizontal ? "1" : "0"}" y2="0"><stop offset="0%" stop-color="color-mix(in srgb, ${color} 0%, var(--k-bg-elevated))"/><stop offset="100%" stop-color="${color}"/></linearGradient>`;
+    }).join("");
+    return `<defs>${defs}</defs>`;
   }
   protected get unit() { return this.getAttribute("unit") ?? ""; }
   protected get height() {
@@ -242,9 +248,9 @@ export class AryaKashiFuelGauge extends AryaAdvancedChart {
         return Array.from({ length: count }, (_, segment) => {
           const start = a + (b-a)*segment/count, end = a + (b-a)*Math.min(1,(segment+1.12)/count);
           const t = (start+end)/2;
-          const tone = t <= .5
-            ? `color-mix(in srgb, var(--k-chart-div-1) ${(1-t*2)*100}%, var(--k-chart-div-4))`
-            : `color-mix(in srgb, var(--k-chart-div-4) ${(2-t*2)*100}%, var(--k-chart-3))`;
+          const base = t <= low ? "var(--k-chart-div-1)" : t <= mid ? "var(--k-chart-div-4)" : "var(--k-chart-3)";
+          const intensity = Math.max(0, Math.min(100, t * 100));
+          const tone = `color-mix(in srgb, ${base} ${intensity}%, var(--k-bg-elevated))`;
           const [x1,y1]=pt(start,radius), [x2,y2]=pt(end,radius);
           return `<path d="M${x1},${y1} A${radius},${radius} 0 ${(end-start)>.5?1:0} 1 ${x2},${y2}" fill="none" stroke="${tone}" stroke-width="${width}" stroke-linecap="round"/>`;
         }).join("");

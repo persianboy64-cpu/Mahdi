@@ -1,0 +1,246 @@
+/*
+ * یادداشت معماری: چهار نمودار تکمیلی آریا بر پایهٔ قرارداد داده و زبان بصری Kashi.
+ * چون Kashi برای Area مستقل، Scatter، Radar و Fuel Gauge عنصر هم‌ارز ندارد،
+ * این ماژول فقط primitiveهای SVG لازم را با توکن‌ها و الگوی دسترس‌پذیری Kashi پیاده می‌کند؛
+ * هیچ کد یا وابستگی runtime از ModernControls وارد نمی‌شود.
+ * API عمومی: labels/series برای Area و Radar، points یا series برای Scatter،
+ * و labels/values برای Fuel Gauge؛ attributeهای JSON و propertyهای JS هر دو پشتیبانی می‌شوند.
+ * تغییرات بعدی این قرارداد نیازمند تأیید جداگانه است.
+ */
+import { formatNumber as fmtNumber } from "@kashi-ui/persian";
+import { HTMLBase, esc, localeDigits, msg } from "./base.js";
+
+type AryaSeries = { name: string; values: number[] };
+type ScatterPoint = { x: number; y: number; label?: string };
+type ScatterSeries = { name: string; points: ScatterPoint[] };
+
+const numberText = (value: number, unit = "") =>
+  `${fmtNumber(Number.isFinite(value) ? value : 0, { digits: localeDigits() })}${unit ? ` ${unit}` : ""}`;
+const finite = (value: unknown) => Number.isFinite(Number(value)) ? Number(value) : 0;
+const json = <T,>(value: string | null, fallback: T): T => {
+  if (!value) return fallback;
+  try { return JSON.parse(value) as T; } catch { return fallback; }
+};
+const palette = (index: number) => `var(--k-chart-${(index % 8) + 1})`;
+const svgText = (x: number, y: number, value: string, anchor = "middle") =>
+  `<text class="k-chart__tick" x="${x}" y="${y}" text-anchor="${anchor}">${esc(value)}</text>`;
+
+abstract class AryaAdvancedChart extends HTMLBase {
+  protected props: Record<string, unknown> = {};
+  static observedAttributes = ["label", "unit", "height", "labels", "series", "values", "points", "min", "max", "low", "mid"];
+  protected abstract readonly kind: "area" | "scatter" | "radar" | "fuel";
+  protected abstract draw(): void;
+
+  connectedCallback() { this.draw(); }
+  attributeChangedCallback() { if (this.isConnected) this.draw(); }
+
+  protected read<T>(name: string, fallback: T): T {
+    return (this.props[name] !== undefined ? this.props[name] : json(this.getAttribute(name), fallback)) as T;
+  }
+  protected write(name: string, value: unknown) {
+    this.props[name] = value;
+    if (this.isConnected) this.draw();
+  }
+  protected get heading() { return this.getAttribute("label") ?? ""; }
+  protected get unit() { return this.getAttribute("unit") ?? ""; }
+  protected get height() {
+    const value = Number.parseFloat(this.getAttribute("height") ?? "");
+    return Number.isFinite(value) && value >= 120 ? Math.min(value, 900) : 280;
+  }
+  protected get bounds() {
+    const minAttr = this.getAttribute("min");
+    const maxAttr = this.getAttribute("max");
+    return { min: minAttr === null ? null : finite(minAttr), max: maxAttr === null ? null : finite(maxAttr) };
+  }
+  protected get labels(): string[] { return this.read<string[]>("labels", []).map(String); }
+  set labels(value: string[]) { this.write("labels", value); }
+  get series(): AryaSeries[] {
+    return this.read<AryaSeries[]>("series", []).slice(0, 8).map((item) => ({
+      name: String(item?.name ?? ""),
+      values: Array.isArray(item?.values) ? item.values.map(finite) : [],
+    }));
+  }
+  set series(value: AryaSeries[]) { this.write("series", value); }
+  get values(): number[] { return this.read<number[]>("values", []).slice(0, 6).map(finite); }
+  set values(value: number[]) { this.write("values", value); }
+  get points(): ScatterPoint[] {
+    return this.read<ScatterPoint[]>("points", []).slice(0, 500).map((point) => ({
+      x: finite(point?.x), y: finite(point?.y), label: point?.label === undefined ? undefined : String(point.label),
+    }));
+  }
+  set points(value: ScatterPoint[]) { this.write("points", value); }
+
+  protected empty() {
+    this.innerHTML = `<figure class="k-chart k-chart--advanced" style="margin:0">${this.heading ? `<figcaption class="k-chart__head"><p class="k-chart__title">${esc(this.heading)}</p></figcaption>` : ""}<div class="k-chart__empty" role="status">${esc(msg().common.noData)}</div></figure>`;
+  }
+  protected frame(svg: string, description: string) {
+    this.innerHTML = `<figure class="k-chart k-chart--advanced" style="margin:0">${this.heading ? `<figcaption class="k-chart__head"><p class="k-chart__title">${esc(this.heading)}</p></figcaption>` : ""}<div class="k-chart__plot" style="block-size:${this.height}px"><svg class="k-chart__svg" viewBox="0 0 640 ${this.height}" role="img" aria-label="${esc(description)}" xmlns="http://www.w3.org/2000/svg"><title>${esc(description)}</title>${svg}</svg></div></figure>`;
+  }
+  protected axis(min: number, max: number, left: number, right: number, top: number, bottom: number) {
+    const span = max - min || 1;
+    const y = (v: number) => bottom - ((v - min) / span) * (bottom - top);
+    let svg = "";
+    for (let i = 0; i <= 4; i++) {
+      const value = min + span * i / 4;
+      const py = y(value);
+      svg += `<line class="k-chart__grid-line" x1="${left}" y1="${py}" x2="${right}" y2="${py}"/>`;
+      svg += svgText(left - 8, py + 4, numberText(value, this.unit), "end");
+    }
+    return { svg, y };
+  }
+}
+
+export class AryaKashiAreaChart extends AryaAdvancedChart {
+  protected readonly kind = "area" as const;
+  protected draw() {
+    const labels = this.labels, series = this.series.filter((s) => s.values.length);
+    if (!labels.length || !series.length) return this.empty();
+    const all = series.flatMap((s) => s.values.slice(0, labels.length));
+    const bounds = this.bounds;
+    const min = bounds.min ?? Math.min(0, ...all), max = bounds.max ?? Math.max(1, ...all);
+    const left = 64, right = 620, top = 18, bottom = this.height - 34;
+    const { svg: grid, y } = this.axis(min, max, left, right, top, bottom);
+    const x = (i: number) => left + (labels.length < 2 ? (right-left)/2 : i*(right-left)/(labels.length-1));
+    let svg = grid;
+    series.forEach((item, index) => {
+      const values = labels.map((_, i) => item.values[i] ?? 0);
+      const points = values.map((value, i) => [x(i), y(value)] as const);
+      const path = points.map(([px, py], i) => `${i ? "L" : "M"}${px},${py}`).join(" ");
+      const baseline = y(Math.max(min, Math.min(max, 0)));
+      const area = `${path} L${points.at(-1)?.[0] ?? right},${baseline} L${points[0]?.[0] ?? left},${baseline} Z`;
+      svg += `<path class="k-chart__area" fill="${palette(index)}" fill-opacity=".18" d="${area}"/><path class="k-chart__line" stroke="${palette(index)}" d="${path}"/>`;
+      points.forEach(([px, py], i) => { svg += `<circle class="k-chart__dot" cx="${px}" cy="${py}" r="3" fill="${palette(index)}"><title>${esc(item.name)} · ${esc(labels[i])}: ${numberText(values[i], this.unit)}</title></circle>`; });
+    });
+    labels.forEach((label, i) => { if (labels.length <= 8 || i % Math.ceil(labels.length/8) === 0) svg += svgText(x(i), bottom + 22, label); });
+    this.frame(svg, this.heading || "Area chart");
+  }
+}
+
+export class AryaKashiScatterChart extends AryaAdvancedChart {
+  protected readonly kind = "scatter" as const;
+  protected draw() {
+    const series = this.read<ScatterSeries[]>("series", []);
+    const source = series.length ? series.slice(0, 8).flatMap((s, i) =>
+      (Array.isArray(s.points) ? s.points : []).slice(0, 500).map((p) => ({ ...p, group: i, name: String(s.name ?? "") })))
+      : this.points.map((p) => ({ ...p, group: 0, name: "" }));
+    const points = source.filter((p) => Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y)));
+    if (!points.length) return this.empty();
+    const bounds = this.bounds;
+    const minX = bounds.min ?? Math.min(0, ...points.map((p) => finite(p.x)));
+    const maxX = bounds.max ?? Math.max(1, ...points.map((p) => finite(p.x)));
+    const minY = Math.min(0, ...points.map((p) => finite(p.y)));
+    const maxY = Math.max(1, ...points.map((p) => finite(p.y)));
+    const left = 64, right = 620, top = 18, bottom = this.height - 34;
+    const { svg: grid, y } = this.axis(minY, maxY, left, right, top, bottom);
+    const x = (v: number) => left + ((v-minX)/(maxX-minX || 1))*(right-left);
+    let svg = grid;
+    points.forEach((point) => {
+      const cx = x(finite(point.x)), cy = y(finite(point.y)), color = palette(point.group);
+      svg += `<circle class="k-chart__dot" cx="${cx}" cy="${cy}" r="4" fill="${color}"><title>${esc(point.label ?? point.name ?? "")}: (${numberText(finite(point.x))}, ${numberText(finite(point.y), this.unit)})</title></circle>`;
+    });
+    this.frame(svg, this.heading || "Scatter chart");
+  }
+}
+
+export class AryaKashiRadarChart extends AryaAdvancedChart {
+  protected readonly kind = "radar" as const;
+  protected draw() {
+    const labels = this.labels, series = this.series.filter((s) => s.values.length);
+    if (labels.length < 3 || !series.length) return this.empty();
+    const all = series.flatMap((s) => s.values.slice(0, labels.length));
+    const bounds = this.bounds;
+    const min = bounds.min ?? 0, max = bounds.max ?? Math.max(1, ...all);
+    const cx = 320, cy = (this.height - 12) / 2, radius = Math.max(30, Math.min(210, this.height * .36));
+    const point = (index: number, value: number) => {
+      const angle = -Math.PI/2 + index/labels.length*Math.PI*2;
+      const ratio = Math.max(0, Math.min(1, (value-min)/(max-min || 1)));
+      return [cx + Math.cos(angle)*radius*ratio, cy + Math.sin(angle)*radius*ratio] as const;
+    };
+    let svg = "";
+    for (let ring = 1; ring <= 4; ring++) {
+      const coords = labels.map((_, i) => point(i, min+(max-min)*ring/4).join(",")).join(" ");
+      svg += `<polygon points="${coords}" fill="none" stroke="var(--k-border-secondary)" stroke-width="1"/>`;
+    }
+    labels.forEach((label, i) => {
+      const [px, py] = point(i, max);
+      const angle = -Math.PI/2 + i/labels.length*Math.PI*2;
+      const lx = cx + Math.cos(angle)*(radius+18), ly = cy + Math.sin(angle)*(radius+18);
+      svg += `<line x1="${cx}" y1="${cy}" x2="${px}" y2="${py}" stroke="var(--k-border-secondary)"/>`;
+      svg += svgText(lx, ly+4, label);
+    });
+    series.forEach((item, index) => {
+      const coords = labels.map((_, i) => point(i, item.values[i] ?? 0).join(",")).join(" ");
+      svg += `<polygon points="${coords}" fill="${palette(index)}" fill-opacity=".16" stroke="${palette(index)}" stroke-width="2"/>`;
+      labels.forEach((label, i) => {
+        const [px, py] = point(i, item.values[i] ?? 0);
+        svg += `<circle class="k-chart__dot" cx="${px}" cy="${py}" r="3" fill="${palette(index)}"><title>${esc(item.name)} · ${esc(label)}: ${numberText(item.values[i] ?? 0, this.unit)}</title></circle>`;
+      });
+    });
+    this.frame(svg, this.heading || "Radar chart");
+  }
+}
+
+export class AryaKashiFuelGauge extends AryaAdvancedChart {
+  protected readonly kind = "fuel" as const;
+  protected draw() {
+    const values = this.values, labels = this.labels;
+    if (!values.length) return this.empty();
+    const min = this.bounds.min ?? 0, max = this.bounds.max ?? 100;
+    const safeMax = max > min ? max : min + 1;
+    const low = Math.max(0, Math.min(100, finite(this.getAttribute("low") ?? 25))) / 100;
+    const mid = Math.max(low, Math.min(100, finite(this.getAttribute("mid") ?? 60))) / 100;
+    const count = Math.min(6, values.length), cols = count > 4 || count === 3 ? 3 : count === 1 ? 1 : 2;
+    const rows = Math.ceil(count / cols), cellW = 640 / cols, cellH = this.height / rows;
+    let svg = "";
+    for (let i = 0; i < count; i++) {
+      const cx = cellW*(i%cols+.5), cy = cellH*Math.floor(i/cols)+cellH*.58;
+      const radius = Math.max(24, Math.min(cellW*.36, cellH*.42));
+      const value = values[i], ratio = Math.max(0, Math.min(1, (value-min)/(safeMax-min)));
+      const pt = (t: number, r: number) => {
+        const angle = (-120+t*240)*Math.PI/180;
+        return [cx+Math.sin(angle)*r, cy-Math.cos(angle)*r] as const;
+      };
+      const arc = (a: number, b: number, color: string) => {
+        const [x1,y1]=pt(a,radius), [x2,y2]=pt(b,radius);
+        return `<path d="M${x1},${y1} A${radius},${radius} 0 ${b-a>.5?1:0} 1 ${x2},${y2}" fill="none" stroke="${color}" stroke-width="${Math.max(5,radius*.13)}" stroke-linecap="round"/>`;
+      };
+      svg += arc(0,low,"var(--k-chart-div-1)") + arc(low,mid,"var(--k-chart-div-4)") + arc(mid,1,"var(--k-chart-3)");
+      for (let tick=0;tick<=8;tick++) {
+        const [x1,y1]=pt(tick/8,radius*.82), [x2,y2]=pt(tick/8,radius*.72);
+        svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--k-text-tertiary)" stroke-width="1.5"/>`;
+      }
+      const [nx,ny]=pt(ratio,radius*.67);
+      svg += `<path d="M${cx},${cy} L${nx},${ny}" stroke="var(--k-text-primary)" stroke-width="2.5" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="4" fill="var(--k-text-primary)"/>`;
+      const label = labels[i] ?? `#${i+1}`;
+      svg += svgText(cx-radius*.76,cy-radius*.16,"E") + svgText(cx+radius*.76,cy-radius*.16,"F");
+      svg += svgText(cx,cy+radius*.48,label);
+      svg += `<text class="k-chart__end" x="${cx}" y="${cy+radius*.78}" text-anchor="middle">${esc(numberText(value,this.unit))} · ${Math.round(ratio*100)}٪</text>`;
+      // نشانگر پمپ، با stroke توکنی و بدون asset یا وابستگی خارجی
+      svg += `<g transform="translate(${cx-7} ${cy-radius*.43})" fill="none" stroke="var(--k-text-secondary)" stroke-width="1.5" stroke-linejoin="round"><path d="M0 0h11v18H0zM2 3h7v5H2zM11 4h3l3 4v8h-3v-6h-3"/></g>`;
+    }
+    this.frame(svg, this.heading || "Fuel gauge");
+  }
+}
+
+export const registerAryaKashiAdvancedCharts = () => {
+  if (typeof customElements === "undefined") return;
+  const definitions: [string, CustomElementConstructor][] = [
+    ["arya-kashi-area-chart", AryaKashiAreaChart],
+    ["arya-kashi-scatter-chart", AryaKashiScatterChart],
+    ["arya-kashi-radar-chart", AryaKashiRadarChart],
+    ["arya-kashi-fuel-gauge", AryaKashiFuelGauge],
+  ];
+  for (const [name, constructor] of definitions) {
+    if (!customElements.get(name)) customElements.define(name, constructor);
+  }
+};
+registerAryaKashiAdvancedCharts();
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "arya-kashi-area-chart": AryaKashiAreaChart;
+    "arya-kashi-scatter-chart": AryaKashiScatterChart;
+    "arya-kashi-radar-chart": AryaKashiRadarChart;
+    "arya-kashi-fuel-gauge": AryaKashiFuelGauge;
+  }
+}

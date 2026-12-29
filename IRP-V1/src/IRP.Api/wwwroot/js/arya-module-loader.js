@@ -1,2 +1,25 @@
-/* وضعیت: بارگذار مرکزی کنترل‌های سفارشی آریا و بستهٔ آفلاین کاشی را بارگذاری می‌کند؛ Kashi فقط از مسیر آداپتور و توکن‌های عمومی شخصی‌سازی می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
-(function(){"use strict";var x=new XMLHttpRequest();x.open("GET","/modules/manifest.json?v=1.0.47",false);x.send(null);if(x.status<200||x.status>=300)throw new Error("بارگذاری فهرست ماژول‌های آریا ناموفق بود.");var m=JSON.parse(x.responseText),c=m&&m.modules&&m.modules.modernControls;function ok(v){return typeof v==="string"&&v.charAt(0)==="/"&&!/[<>"']/.test(v)}if(!c||![c.textStylesheet,c.stylesheet,c.themeStylesheet,c.script,c.compatScript,c.textScript].every(ok)||!c.kashi)throw new Error("تعریف کتابخانه مستقل کنترل‌ها معتبر نیست.");if(c.kashi.enabled&&![c.kashi.script,c.kashi.stylesheet,c.kashi.themeStylesheet].every(ok))throw new Error("تعریف بستهٔ آفلاین Kashi معتبر نیست.");document.write('<link rel="stylesheet" href="'+c.textStylesheet+'">');document.write('<link rel="stylesheet" href="'+c.stylesheet+'">');document.write('<link rel="stylesheet" href="'+c.themeStylesheet+'">');if(c.kashi.enabled){document.write('<link rel="stylesheet" href="'+c.kashi.stylesheet+'">');document.write('<link rel="stylesheet" href="'+c.kashi.themeStylesheet+'">');}document.write('<script src="'+c.script+'" defer><'+'/script>');document.write('<script src="'+c.compatScript+'" defer><'+'/script>');document.write('<script src="'+c.textScript+'" defer><'+'/script>');if(c.kashi.enabled)document.write('<script type="module" src="'+c.kashi.script+'"><'+'/script>')})();
+/* وضعیت: بارگذار کتابخانهٔ مستقل کنترل‌های arya-* و بارگذار موقت کنترل‌های قدیمی؛ هیچ وابستگی متقابلی میان آن‌ها وجود ندارد. */
+(function(){ "use strict";
+  var request = new XMLHttpRequest();
+  request.open("GET", "/modules/manifest.json?v=1.0.48", false);
+  request.send(null);
+  if (request.status < 200 || request.status >= 300) throw new Error("بارگذاری فهرست ماژول‌های آریا ناموفق بود.");
+  var manifest = JSON.parse(request.responseText);
+  var modules = manifest && manifest.modules || {};
+  var legacy = modules.modernControls;
+  var custom = modules.aryaControls;
+  function valid(path) { return typeof path === "string" && path.charAt(0) === "/" && !/[<>"']/.test(path); }
+  if (!legacy || ![legacy.textStylesheet,legacy.stylesheet,legacy.themeStylesheet,legacy.script,legacy.compatScript,legacy.textScript].every(valid)) throw new Error("تعریف کنترل‌های قدیمی آریا معتبر نیست.");
+  if (custom && custom.enabled && ![custom.script,custom.stylesheet,custom.themeStylesheet].every(valid)) throw new Error("تعریف کتابخانهٔ مستقل کنترل‌های آریا معتبر نیست.");
+  document.write('<link rel="stylesheet" href="'+legacy.textStylesheet+'">');
+  document.write('<link rel="stylesheet" href="'+legacy.stylesheet+'">');
+  document.write('<link rel="stylesheet" href="'+legacy.themeStylesheet+'">');
+  document.write('<script src="'+legacy.script+'" defer><'+'/script>');
+  document.write('<script src="'+legacy.compatScript+'" defer><'+'/script>');
+  document.write('<script src="'+legacy.textScript+'" defer><'+'/script>');
+  if (custom && custom.enabled) {
+    document.write('<link rel="stylesheet" href="'+custom.stylesheet+'">');
+    document.write('<link rel="stylesheet" href="'+custom.themeStylesheet+'">');
+    document.write('<script type="module" src="'+custom.script+'"><'+'/script>');
+  }
+})();

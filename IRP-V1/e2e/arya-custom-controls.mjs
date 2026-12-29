@@ -54,6 +54,7 @@ try {
     const fileUploadControl = instances.find(control => control.localName === "arya-file-upload");
     switchControl.tabIndex = 0;
     switchControl.focus();
+    const keyboardFocusable = document.activeElement === switchControl;
     checkboxControl.checked = false;
     let checkboxChangeForwarded = false;
     checkboxControl.addEventListener("change", () => { checkboxChangeForwarded = true; });
@@ -119,7 +120,7 @@ try {
       allArya: tags.every(tag => tag.startsWith("arya-")),
       allComposed: instances.filter(control => control.localName !== "arya-textbox").every(control => control.firstElementChild?.localName === control.localName.replace("arya-", "kashi-")),
       coreControlsPresent: ["arya-combobox","arya-select","arya-date-picker","arya-time-picker","arya-button","arya-checkbox","arya-radio-group","arya-textbox"].every(tag => tags.includes(tag)),
-      keyboardFocusable: document.activeElement === switchControl,
+      keyboardFocusable,
       ariaLabelForwarded: switchControl.firstElementChild?.getAttribute("aria-label") === "کنترل آزمایشی",
       checkedPropertyForwarded: checkboxControl.checked === true && checkboxControl.firstElementChild?.checked === true,
       checkboxChangeForwarded,

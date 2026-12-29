@@ -27,7 +27,7 @@ assert.ok(aryaControlsSource.includes('get selectedIndex()') && aryaControlsSour
 assert.ok(legacyControlsSource.includes('!element.closest?.(".arya-kashi-scope")'), 'Legacy enhancers must skip all Kashi-owned internal controls.');
 const appCoreSource = fs.readFileSync(path.join(path.dirname(htmlPath), 'js/arya-app-core.js'), 'utf8');
 assert.doesNotMatch(appCoreSource, /ModernControlsDateParser|AryaModernControls|AryaControlsCore/, 'Arya date parsing and theme behavior must not depend on either legacy controls family.');
-assert.ok(appCoreSource.includes('window.AryaControlsDateParser=Object.freeze({parse:parseConfiguredCalendarDate})'), 'Arya must expose its own standalone calendar parser.');
+assert.ok(appCoreSource.includes('window.AryaDateAdapter={parse:parseConfiguredCalendarDate'), 'Arya must expose its own standalone calendar parser.');
 assert.ok(legacyControlsSource.includes('!element.matches?.(".date-display")') && legacyControlsSource.includes('!element.hasAttribute?.("data-mc-internal")'), 'Legacy enhancers must skip Arya-owned date inputs and internal popup controls.');
 const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 assert.ok(scripts.length > 0, 'No script elements found in index.html.');
@@ -167,7 +167,7 @@ assert.ok(standaloneTextCode.includes('const TYPES=Object.freeze({') && ['text',
 assert.ok(standaloneTextCode.includes('get required()') && standaloneTextCode.includes('get disabled()') && standaloneTextCode.includes('get readOnly()') && standaloneTextCode.includes('update(props={})'), 'Standalone TextBox runtime instance contract is incomplete.');
 assert.ok(standaloneTextCss.includes('.arya-modern-field{') && standaloneTextCss.includes('.arya-clear{') && standaloneTextCss.includes('.arya-field-message'), 'Standalone TextBox styling and validation messages are missing.');
 assert.ok(aryaControlsCss.includes('.arya-combobox-actions') && aryaControlsCss.includes('arya-time-picker') && aryaControlsCss.includes('--arya-control-bg'), 'Independent Kashi controls theme and managed-list styles are missing.');
-assert.ok(appCoreSource.includes('window.AryaControlsDateParser=Object.freeze({parse:parseConfiguredCalendarDate})'), 'Arya date parser must be independent of legacy controls.');
+assert.ok(appCoreSource.includes('window.AryaDateAdapter={parse:parseConfiguredCalendarDate'), 'Arya date parser must be independent of legacy controls.');
 assert.ok(chartEngineSource.includes('<arya-select data-chart-setting=') && chartEngineSource.includes('window.AryaControls?.scan?.(dialog)'), 'Dynamic chart settings must use Arya Select and the independent controls scanner.');
 assert.ok(gallerySource.includes('<arya-textbox') && gallerySource.includes('<arya-combobox') && gallerySource.includes('<arya-date-picker') && gallerySource.includes('<arya-time-picker') && gallerySource.includes('<arya-file-upload'), 'Controls gallery must demonstrate the independent Arya controls.');
 assert.ok(gallerySource.includes('window.AryaControls.configureLists') && !/ModernControls|data-mc-/.test(gallerySource), 'Controls gallery must not depend on legacy controls.');

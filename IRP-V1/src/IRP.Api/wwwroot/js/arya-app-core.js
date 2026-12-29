@@ -216,6 +216,7 @@ const weightUnit=()=>companySettings?.weightUnit==='kg'?'کیلوگرم':'تن';
 const moneyUnit=()=>String(companySettings?.currencyUnit||'rial').toLowerCase()==='toman'?'تومان':'ریال';
 /* وضعیت: موتور تاریخ آریا سه تقویم شمسی، میلادی و قمری ام‌القری را با مقدار داخلی ISO مدیریت می‌کند؛ قرارداد ورودی‌ها و hidden fieldها حفظ شده است. تغییر بعدی این بخش نیازمند تأیید مالک پروژه است. */
 const calendarName=(type=companySettings?.calendarType)=>type==='gregorian'?'gregory':type==='hijri'?'islamic-umalqura':'persian';
+const dateFmt=(iso,options={})=>{if(!iso)return '';const date=String(iso).length===10?fromIsoDate(iso):new Date(iso);return date?new Intl.DateTimeFormat('fa-IR-u-nu-arabext',{calendar:calendarName(),...options}).format(date):''};
 const dateLocale=()=>'fa-IR-u-nu-arabext';
 const calendarFormatter=(calendar=calendarName())=>new Intl.DateTimeFormat('en-US-u-ca-'+calendar+'-nu-latn',{year:'numeric',month:'numeric',day:'numeric'});
 const getCalendarParts=(date,calendar=calendarName())=>{

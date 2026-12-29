@@ -1,4 +1,4 @@
-/* وضعیت: آزمون یکپارچه کنترل‌های مستقل در DOM واقعی index.html؛ بدون وابستگی به Modern Controls و بدون تغییر داده‌های برنامه. */
+/* وضعیت: آزمون یکپارچه DOM واقعی؛ فونت‌های فارسی پیش از اجرا آماده و health probe در سرور آزمایشی پاسخ‌دهی می‌شود. بدون تغییر داده‌های برنامه. */
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
@@ -24,6 +24,10 @@ const server = createServer(async (req, res) => {
   try {
     const requestPath = (req.url || "/").split("?")[0];
     if (requestPath.startsWith("/api/")) apiRequests.push(requestPath);
+    if (requestPath === "/health/ready") {
+      json(res, { status: "ok" });
+      return;
+    }
     if (requestPath === "/api/auth/preview-status") {
       json(res, { enabled: false });
       return;

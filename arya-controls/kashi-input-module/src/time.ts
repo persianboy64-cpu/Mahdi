@@ -1,3 +1,4 @@
+/* یادداشت نسخه: TimePicker آریا با ورود سریع HHMM/HHMMSS، انتخاب سه‌ستونهٔ ساعت/دقیقه/ثانیه و Clear درون قاب؛ قرارداد Kashi حفظ شده است. تغییر بعدی این بخش نیازمند تأیید مالک پروژه است. */
 // صفحهٔ ساعت و انتخاب ساعت؛ همتای TimeClock و TimePicker در @kashi-ui/react با همان کلاس‌های k-clock و k-timepicker.
 import { formatTime, parseTime, toFaDigits } from "@kashi-ui/persian";
 import { define, digitsOf, emit, esc, fieldHTML, HTMLBase, msg, setMessages, syncHidden, uid, keepInView, focusLeft } from "./base.js";
@@ -10,6 +11,27 @@ const toMin = (s: string | null | undefined) => {
   return t ? t.hours * 60 + t.minutes : null;
 };
 const fmt = (m: number) => formatTime({ hours: Math.floor(m / 60), minutes: m % 60 });
+type ParsedTime = { minutes: number; seconds: number };
+function parseTimeParts(value: string): ParsedTime | null {
+  const raw = String(value ?? "").replace(/[۰-۹٠-٩]/g, (digit) => {
+    const code = digit.charCodeAt(0);
+    return String(code >= 0x660 && code <= 0x669 ? code - 0x660 : code - 0x6f0);
+  }).trim();
+  if (!raw) return null;
+  let parts: number[];
+  if (raw.includes(":")) {
+    if (!/^\\d{1,2}:\\d{1,2}(?::\\d{1,2})?$/.test(raw)) return null;
+    parts = raw.split(":").map(Number);
+  } else {
+    if (!/^\\d{1,6}$/.test(raw)) return null;
+    if (raw.length <= 2) parts = [Number(raw), 0, 0];
+    else if (raw.length <= 4) parts = [Number(raw.slice(0, -2)), Number(raw.slice(-2)), 0];
+    else parts = [Number(raw.slice(0, -4)), Number(raw.slice(-4, -2)), Number(raw.slice(-2))];
+  }
+  const [hour, minute, second = 0] = parts;
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59) return null;
+  return { minutes: hour * 60 + minute, seconds: second };
+}
 // شعاع حلقه‌ها به درصدِ پهنای صفحه؛ ۱ تا ۱۲ داخل، ۰۰ و ۱۳ تا ۲۳ بیرون
 const OUTER = 40;
 const INNER = 26;
@@ -239,6 +261,7 @@ export class KashiTimeClock extends HTMLBase {
 export class KashiTimePicker extends HTMLBase {
   static observedAttributes = ["label", "hint", "error", "value", "min", "max", "step", "digits", "required", "disabled", "name", "placeholder", "open-label", "no-now", "aria-label"];
   private current: number | null = null;
+  private seconds = 0;
   private invalid: false | "format" | "range" = false;
   private valueSet = false;
   private rendered = false;
@@ -248,7 +271,7 @@ export class KashiTimePicker extends HTMLBase {
   private pop: HTMLElement | null = null;
 
   connectedCallback() {
-    if (!this.rendered && !this.valueSet) this.current = toMin(this.getAttribute("value"));
+    if (!this.rendered && !this.valueSet) {\n      const parsed = parseTimeParts(this.getAttribute("value") ?? "");\n      this.current = parsed?.minutes ?? null;\n      this.seconds = parsed?.seconds ?? 0;\n    }
     this.render();
   }
   disconnectedCallback() {
@@ -284,7 +307,7 @@ export class KashiTimePicker extends HTMLBase {
     return toMin(this.getAttribute("max")) ?? DAY - 1;
   }
   private show(m: number | null) {
-    return m === null ? "" : digitsOf(this) === "latin" ? fmt(m) : toFaDigits(fmt(m));
+    return m === null ? "" : digitsOf(this) === "latin" ? `${fmt(m)}:${pad(this.seconds)}` : toFaDigits(`${fmt(m)}:${pad(this.seconds)}`);
   }
   private get openLabel() {
     return this.getAttribute("open-label") ?? msg().timePicker.open;
@@ -299,10 +322,15 @@ export class KashiTimePicker extends HTMLBase {
     const fa = digitsOf(this) === "fa";
     this.close(false);
     this.querySelector(":scope > .k-timepicker")?.remove();
-    const control = `<div class="k-input"${disabled ? ' data-state="disabled"' : ""}><input id="${id}" class="k-input__control" type="text" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="${esc(this.getAttribute("placeholder") ?? (fa ? "۰۹:۳۰" : "09:30"))}"${required ? " required" : ""}${disabled ? " disabled" : ""}${!label && ariaLabel ? ` aria-label="${esc(ariaLabel)}"` : ""}><span class="k-input__addon"><button type="button" class="k-btn k-btn--tertiary k-btn--icon k-btn--sm k-datepicker__toggle" aria-haspopup="dialog" aria-expanded="false"${disabled ? " disabled" : ""}>${CLOCK}</button></span></div>`;
+    const control = `<div class="k-input"${disabled ? ' data-state="disabled"' : ""}><input id="${id}" class="k-input__control" type="text" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="${esc(this.getAttribute("placeholder") ?? (fa ? "۰۹:۳۰" : "09:30"))}"${required ? " required" : ""}${disabled ? " disabled" : ""}${!label && ariaLabel ? ` aria-label="${esc(ariaLabel)}"` : ""}><span class="k-input__addon"><button type="button" class="k-btn k-btn--tertiary k-btn--icon k-btn--sm k-datepicker__toggle" aria-haspopup="dialog" aria-expanded="false"${disabled ? " disabled" : ""}>${CLOCK}</button></span><button type="button" class="k-input__action" data-act="clear" aria-label="${esc(msg().input.clear)}" hidden${disabled ? " disabled" : ""}>${'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 8 8M14 6l-8 8"/></svg>'}</button></div>`;
     this.insertAdjacentHTML("afterbegin", `<div class="k-datepicker k-timepicker">${fieldHTML({ id, label, required, control })}</div>`);
     this.input = this.querySelector("input.k-input__control")!;
     this.toggle = this.querySelector(".k-datepicker__toggle")!;
+    this.querySelector<HTMLButtonElement>("[data-act='clear']")!.addEventListener("click", () => {
+      this.commit(null);
+      this.input.focus();
+      emit(this, "kashi-clear", {});
+    });
     this.input.addEventListener("blur", () => this.commitText());
     this.input.addEventListener("keydown", (e) => {
       if (e.key === "Enter") this.commitText();
@@ -325,6 +353,11 @@ export class KashiTimePicker extends HTMLBase {
       : this.invalid ? msg().invalid.time : null;
     this.input.setCustomValidity(text ?? "");
     this.toggle.setAttribute("aria-label", this.current === null ? this.openLabel : `${this.openLabel}${msg().common.list}${this.show(this.current)}`);
+    const clear = this.querySelector<HTMLButtonElement>("[data-act='clear']");
+    if (clear) {
+      clear.hidden = this.current === null;
+      clear.disabled = this.hasAttribute("disabled") || this.hasAttribute("readonly");
+    }
     setMessages(this.querySelector(".k-field")!, this.input, this.key, this.getAttribute("error") || text, this.getAttribute("hint"));
     syncHidden(this, this.getAttribute("name"), this.value);
   }
@@ -332,10 +365,11 @@ export class KashiTimePicker extends HTMLBase {
   private commitText() {
     const t = this.input.value.trim();
     if (!t) return this.commit(null);
-    const m = toMin(t);
+    const parsed = parseTimeParts(t);
+    const m = parsed?.minutes ?? null;
     if (m === null) this.invalid = "format";
     else if (m < this.lo || m > this.hi) this.invalid = "range";
-    else return this.commit(m);
+    else return this.commit(m, parsed!.seconds);
     this.paint(false);
   }
 
@@ -347,7 +381,7 @@ export class KashiTimePicker extends HTMLBase {
     if (changed) emit(this, "kashi-change", { value: this.value });
   }
 
-  /** باز کردن صفحهٔ ساعت */
+  /** باز کردن انتخاب‌گر سه‌ستونهٔ ساعت، دقیقه و ثانیه؛ تغییرها تا «تأیید» پیش‌نویس‌اند. */
   open() {
     if (this.pop || this.hasAttribute("disabled")) return;
     const wrap = this.querySelector(".k-timepicker")!;
@@ -358,39 +392,77 @@ export class KashiTimePicker extends HTMLBase {
     pop.setAttribute("role", "dialog");
     pop.setAttribute("aria-label", this.openLabel);
     pop.style.insetBlockStart = `${box.offsetTop + box.offsetHeight + 6}px`;
-    const clock = document.createElement("kashi-time-clock") as KashiTimeClock;
-    for (const a of ["min", "max", "step", "digits"]) {
-      const v = this.getAttribute(a);
-      if (v !== null) clock.setAttribute(a, v);
-    }
-    if (this.current !== null) clock.value = fmt(this.current);
+
+    const now = new Date();
+    const draft = this.current === null
+      ? [now.getHours(), now.getMinutes(), now.getSeconds()]
+      : [Math.floor(this.current / 60), this.current % 60, this.seconds];
+    const labels = [msg().timePicker.hour, msg().timePicker.minute, msg().countdown.seconds];
+    const limits = [24, 60, 60];
+    const columns = document.createElement("div");
+    columns.className = "k-timepicker__columns";
+    const outputs: HTMLOutputElement[] = [];
+
+    const paintDraft = () => draft.forEach((value, index) => {
+      outputs[index].textContent = digitsOf(this) === "latin" ? pad(value) : toFaDigits(pad(value));
+    });
+    labels.forEach((label, index) => {
+      const column = document.createElement("div");
+      column.className = "k-timepicker__column";
+      const heading = document.createElement("span");
+      heading.className = "k-timepicker__label";
+      heading.textContent = label;
+      const makeStep = (delta: number) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "k-btn k-btn--tertiary k-btn--icon k-btn--sm k-timepicker__step";
+        button.textContent = delta > 0 ? "▲" : "▼";
+        button.setAttribute("aria-label", `${label} ${delta > 0 ? msg().numberInput.increment : msg().numberInput.decrement}`);
+        button.addEventListener("click", () => {
+          draft[index] = (draft[index] + delta + limits[index]) % limits[index];
+          paintDraft();
+          confirm.disabled = false;
+        });
+        return button;
+      };
+      const output = document.createElement("output");
+      output.className = "k-timepicker__value";
+      output.setAttribute("aria-live", "polite");
+      outputs.push(output);
+      column.append(heading, makeStep(1), output, makeStep(-1));
+      columns.append(column);
+    });
+
     const footer = document.createElement("div");
     footer.className = "k-timepicker__footer";
-    footer.innerHTML = (this.hasAttribute("no-now") ? "<span></span>" : `<button type="button" class="k-btn k-btn--link" data-now>${esc(msg().timePicker.now)}</button>`)
-      + `<button type="button" class="k-btn k-btn--primary k-btn--sm" data-confirm${this.current === null ? " disabled" : ""}>${esc(msg().common.confirm)}</button>`;
-    const confirm = footer.querySelector<HTMLButtonElement>("[data-confirm]")!;
-    // تغییرهای روی ساعت پیش‌نویس‌اند؛ فقط «تأیید» آن‌ها را ثبت می‌کند
-    clock.addEventListener("kashi-change", (e) => {
-      e.stopPropagation();
-      confirm.disabled = false;
-    });
-    clock.addEventListener("kashi-complete", (e) => {
-      e.stopPropagation();
-      confirm.focus();
-    });
-    footer.querySelector("[data-now]")?.addEventListener("click", () => {
-      const d = new Date();
-      const s = this.step;
-      const mins = (Math.round((d.getHours() * 60 + d.getMinutes()) / s) * s) % DAY;
-      clock.value = fmt(Math.min(this.hi, Math.max(this.lo, mins)));
-      clock.view = "minute";
-      confirm.disabled = false;
-      confirm.focus();
-    });
+    if (!this.hasAttribute("no-now")) {
+      const nowButton = document.createElement("button");
+      nowButton.type = "button";
+      nowButton.className = "k-btn k-btn--link";
+      nowButton.textContent = msg().timePicker.now;
+      nowButton.addEventListener("click", () => {
+        const current = new Date();
+        draft[0] = current.getHours();
+        draft[1] = current.getMinutes();
+        draft[2] = current.getSeconds();
+        paintDraft();
+        confirm.disabled = false;
+      });
+      footer.append(nowButton);
+    } else {
+      footer.append(document.createElement("span"));
+    }
+    const confirm = document.createElement("button");
+    confirm.type = "button";
+    confirm.className = "k-btn k-btn--primary k-btn--sm";
+    confirm.textContent = msg().common.confirm;
     confirm.addEventListener("click", () => {
-      this.commit(toMin(clock.value));
+      this.commit(draft[0] * 60 + draft[1], draft[2]);
       this.close();
     });
+    footer.append(confirm);
+    paintDraft();
+    pop.append(columns, footer);
     pop.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         e.stopPropagation();
@@ -398,18 +470,16 @@ export class KashiTimePicker extends HTMLBase {
       }
     });
     pop.addEventListener("focusout", (e) => {
-      // رویداد دیررسِ پنجرهٔ قبلی (پس از Esc و باز کردن دوباره) نباید پنجرهٔ تازه را ببندد
       if (this.pop !== pop) return;
       if (focusLeft(this, (e as FocusEvent).relatedTarget)) this.close(false);
     });
-    pop.append(clock, footer);
     wrap.append(pop);
     this.pop = pop;
     this.toggle.setAttribute("aria-expanded", "true");
     this.toggle.setAttribute("aria-controls", pop.id);
     document.addEventListener("pointerdown", this.onOutside);
     keepInView(pop);
-    clock.focus();
+    pop.querySelector<HTMLButtonElement>(".k-timepicker__step")?.focus();
   }
 
   /** بستن صفحهٔ ساعت بدون ثبت؛ فوکوس به دکمهٔ ساعت برمی‌گردد */

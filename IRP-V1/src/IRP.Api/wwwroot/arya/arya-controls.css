@@ -1,4 +1,4 @@
-/* وضعیت: توکن‌های معنایی پوستهٔ کنترل‌های جدید آریا؛ Arya Select و File Upload در فرم‌ها تمام‌عرض هستند و وابستگی به Modern Controls ندارد. */
+/* وضعیت: توکن‌های معنایی پوستهٔ کنترل‌های جدید آریا؛ Arya Select، Combobox و File Upload در فرم‌ها تمام‌عرض هستند و وابستگی به Modern Controls ندارد. */
 :root {
   --k-font-sans: var(--arya-font-family, Tahoma, Arial, sans-serif);
   --k-type-body-family: var(--arya-font-family, Tahoma, Arial, sans-serif);
@@ -34,3 +34,11 @@ arya-select.arya-kashi-scope { display: block; min-width: 0; width: 100%; }
 arya-select.arya-kashi-scope > kashi-select { display: block; min-width: 0; width: 100%; }
 arya-file-upload.arya-kashi-scope { display: block; min-width: 0; width: 100%; }
 arya-file-upload.arya-kashi-scope > kashi-file-upload { display: block; min-width: 0; width: 100%; }
+
+arya-combobox.arya-kashi-scope { display: block; min-width: 0; width: 100%; }
+arya-combobox.arya-kashi-scope > kashi-combobox { display: block; min-width: 0; width: 100%; }
+.arya-combobox-actions { display: flex; align-items: center; gap: 4px; width: max-content; max-width: 100%; margin-block-start: 4px; }
+.arya-combobox-actions[hidden], .arya-combobox-actions button[hidden] { display: none !important; }
+.arya-combobox-actions button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 30px; min-width: 30px; height: 30px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: var(--surface-soft); color: var(--ink); font: inherit; cursor: pointer; }
+.arya-combobox-actions button:hover, .arya-combobox-actions button:focus-visible { border-color: var(--line); outline: 0; }
+.arya-combobox-actions button:disabled { opacity: .45; cursor: default; }

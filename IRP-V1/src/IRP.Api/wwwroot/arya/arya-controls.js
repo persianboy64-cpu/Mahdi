@@ -86,7 +86,7 @@ class AryaKashiElement extends HTMLElement {
     while (this.firstChild) contentNodes.append(this.firstChild);
     control.append(contentNodes);
     this.append(control);
-    if (["arya-select", "arya-combobox"].includes(this.localName)) {
+    if (["arya-select", "arya-combobox", "arya-time-picker"].includes(this.localName)) {
       this.addEventListener("change", event => {
         if (event.target !== this || !this._control) return;
         const native = this._control.querySelector("select.k-select__native, select.k-select__control, input[type=hidden]");
@@ -100,7 +100,7 @@ class AryaKashiElement extends HTMLElement {
       for (const [name, value] of Object.entries(values)) control[name] = value;
       pendingValues.delete(this);
       if (this.hasAttribute("value") && "value" in control) control.value = this.getAttribute("value");
-      if (["arya-select", "arya-combobox"].includes(this.localName)) {
+      if (["arya-select", "arya-combobox", "arya-time-picker"].includes(this.localName)) {
         this._selectInitialValue = control.value;
         this._selectForm = this.closest("form");
         if (this._selectForm) {
@@ -126,7 +126,7 @@ class AryaKashiElement extends HTMLElement {
       control.addEventListener("kashi-" + name, event => {
         const detail = event.detail && typeof event.detail === "object" ? event.detail : { value: this.value };
         this.dispatchEvent(new CustomEvent("arya-" + name, { bubbles: true, composed: true, detail }));
-        if (["arya-select", "arya-combobox", "arya-checkbox", "arya-file-upload"].includes(this.localName) && name === "change") {
+        if (["arya-select", "arya-combobox", "arya-time-picker", "arya-checkbox", "arya-file-upload"].includes(this.localName) && name === "change") {
           this.dispatchEvent(new Event("input", { bubbles: true }));
           this.dispatchEvent(new Event("change", { bubbles: true }));
         } else if (this.localName === "arya-combobox" && name === "input") {

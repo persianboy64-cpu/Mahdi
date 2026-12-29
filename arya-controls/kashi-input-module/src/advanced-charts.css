@@ -1,0 +1,22 @@
+/*
+ * یادداشت معماری: استایل نمودارهای تکمیلی آریا فقط با توکن‌های رسمی Kashi.
+ * هیچ رنگ، فونت یا فاصلهٔ ثابت خارج از توکن‌های Kashi تعریف نمی‌شود.
+ * تغییرات بعدی این استایل نیازمند تأیید جداگانه است.
+ */
+.k-chart--advanced { min-inline-size: 0; color: var(--k-text-primary); }
+.k-chart--advanced .k-chart__plot { position: relative; inline-size: 100%; }
+.k-chart--advanced .k-chart__svg { display: block; overflow: visible; }
+.k-chart--advanced .k-chart__grid-line { stroke: var(--k-border-secondary); stroke-width: 1; }
+.k-chart--advanced .k-chart__tick { fill: var(--k-text-tertiary); font: var(--k-type-caption-weight) var(--k-type-caption-size) var(--k-type-caption-family); }
+.k-chart--advanced .k-chart__line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.k-chart--advanced .k-chart__area { stroke: none; }
+.k-chart--advanced .k-chart__dot { stroke: var(--k-bg-elevated); stroke-width: 2; }
+.k-chart--advanced .k-chart__end { fill: var(--k-text-secondary); font-size: var(--k-text-xs); font-weight: var(--k-weight-medium); }
+@media (prefers-reduced-motion: no-preference) {
+  .k-chart--advanced .k-chart__area { animation: k-fade 0.6s var(--k-ease-standard) both; }
+}
+@media (forced-colors: active) {
+  .k-chart--advanced .k-chart__line,
+  .k-chart--advanced .k-chart__grid-line,
+  .k-chart--advanced .k-chart__dot { stroke: CanvasText; }
+}

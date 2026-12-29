@@ -72,6 +72,16 @@ abstract class AryaAdvancedChart extends HTMLBase {
     }));
   }
   set points(value: ScatterPoint[]) { this.write("points", value); }
+  get scatterSeries(): ScatterSeries[] {
+    const value = this.read<unknown>("series", []);
+    return (Array.isArray(value) ? value : []).slice(0, 8).map((item) => ({
+      name: String(item?.name ?? ""),
+      points: Array.isArray(item?.points) ? item.points.slice(0, 500).map((point: ScatterPoint) => ({
+        x: finite(point?.x), y: finite(point?.y), label: point?.label === undefined ? undefined : String(point.label),
+      })) : [],
+    }));
+  }
+  set scatterSeries(value: ScatterSeries[]) { this.write("series", value); }
 
   protected empty() {
     this.innerHTML = `<figure class="k-chart k-chart--advanced" style="margin:0">${this.heading ? `<figcaption class="k-chart__head"><p class="k-chart__title">${esc(this.heading)}</p></figcaption>` : ""}<div class="k-chart__empty" role="status">${esc(msg().common.noData)}</div></figure>`;
@@ -122,7 +132,7 @@ export class AryaKashiAreaChart extends AryaAdvancedChart {
 export class AryaKashiScatterChart extends AryaAdvancedChart {
   protected readonly kind = "scatter" as const;
   protected draw() {
-    const rawSeries = this.read<unknown>("series", []);\n    const series = Array.isArray(rawSeries) ? rawSeries as ScatterSeries[] : [];
+    const series = this.scatterSeries;
     const source = series.length ? series.slice(0, 8).flatMap((s, i) =>
       (Array.isArray(s.points) ? s.points : []).slice(0, 500).map((p) => ({ ...p, group: i, name: String(s.name ?? "") })))
       : this.points.map((p) => ({ ...p, group: 0, name: "" }));

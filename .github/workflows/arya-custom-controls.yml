@@ -59,6 +59,12 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
           node IRP-V1/e2e/arya-custom-controls.mjs
+      - name: Setup Python for local font assets
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Bundle Persian fonts for application browser test
+        run: python IRP-V1/scripts/download-fonts.py IRP-V1/src/IRP.Api/wwwroot/fonts
       - name: Browser-test real application Kashi integration
         run: node IRP-V1/e2e/arya-app-controls.mjs
       - name: Validate independent public contract

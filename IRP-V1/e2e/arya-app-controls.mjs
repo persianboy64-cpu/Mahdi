@@ -162,6 +162,7 @@ try {
   });
 
   result.apiRequests = apiRequests;
+  result.browserErrors = errors;
   for (const [tag, count] of Object.entries(result.expectedCounts)) {
     if (result.counts[tag] !== count) throw new Error(`Unexpected ${tag} count: ${result.counts[tag]} (expected ${count}).`);
   }

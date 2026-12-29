@@ -408,6 +408,7 @@ export class KashiTimePicker extends HTMLBase {
     const limits = [24, 60, 60];
     const columns = document.createElement("div");
     columns.className = "k-timepicker__columns";
+    columns.dir = "ltr";
     const outputs: HTMLOutputElement[] = [];
     let confirm: HTMLButtonElement;
 

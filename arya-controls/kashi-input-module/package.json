@@ -11,6 +11,7 @@
     "typescript": "^5.6.0",
     "rolldown": "^1.2.15",
     "@kashi-ui/persian": "file:../../third_party/kashi/packages/persian",
+    "@kashi-ui/elements": "file:../../third_party/kashi/packages/elements",
     "@kashi-ui/css": "file:../../third_party/kashi/packages/css",
     "@kashi-ui/tokens": "file:../../third_party/kashi/packages/tokens",
     "@kashi-ui/icons": "file:../../third_party/kashi/packages/icons"

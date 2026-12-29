@@ -108,14 +108,12 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme]){--arya-control-border:#344256}}
 @media(prefers-contrast:more){:root:not([data-theme="dark"]),:root[data-theme="dark"]{--arya-control-border:var(--arya-control-ink)}}
 html body button:not([class*="arya-"]):not([class]){font:inherit}
-.date-control>.arya-modern-field.arya-date-host{height:38px;min-height:38px}
 #datePickerPopup{background:var(--arya-control-bg);color:var(--arya-control-ink);border-color:var(--arya-control-border)}
 
 /* وضعیت: M0 ـ تطبیق دقیق ظاهر با مرجع cf01799؛ هر تغییر بعدی در این قواعد نیازمند تأیید مالک پروژه است. */
 :root:not([data-theme="dark"]){--arya-control-border:#d0d5dd}
 html body button.mobile-menu{font:inherit}
 .arya-modern-field .arya-text-add{color:var(--blue,#4778f5)}
-.date-control>.arya-modern-field.arya-date-host{height:38px!important;min-height:38px!important}
 
 
 /* وضعیت: M0 ـ بازگردانی مقادیر ظاهری دقیق مرجع cf01799؛ تغییرات بعدی فقط با تأیید مالک پروژه. */
@@ -126,14 +124,5 @@ html body button.mobile-menu{font:inherit}
 /* وضعیت: M0 ـ حفظ کنتراست دسترس‌پذیری؛ در حالت prefers-contrast: more مرز کنترل با رنگ متن پرکنتراست هماهنگ می‌شود. تغییر بعدی فقط با تأیید مالک پروژه. */
 /* وضعیت: M0 ـ حالت کنتراست بالا باید توکن هر دو هسته قدیمی و مستقل را تقویت کند؛ تغییر بعدی فقط با تأیید مالک پروژه. */
 @media(prefers-contrast:more){:root:not([data-theme="dark"]),:root[data-theme="dark"]{--arya-control-border:var(--arya-control-ink);--mc-control-border:var(--mc-control-ink)}}
-
-
-/* وضعیت: M0 ـ اصلاح ظاهر DateControl و دکمه افزودن در کنترل‌های واقعی mc-*؛ فقط تم روشن تغییر می‌کند و تم‌های دیگر مطابق cf01799 می‌مانند. تغییر بعدی فقط با تأیید مالک پروژه. */
-:root[data-theme="light"] .date-control,
-:root[data-theme="light"] .date-control.irp-date-control{height:40px!important;min-height:40px!important;border-color:#d0d5dd!important}
-:root[data-theme="light"] .date-control>.mc-modern-field,
-:root[data-theme="light"] .date-control.irp-date-control>.mc-modern-field{height:40px!important;min-height:40px!important;border-color:#d0d5dd!important}
 /* وضعیت: M0 ـ اصلاح رنگ دکمه افزودن Combo در پیاده‌سازی واقعی mc-*؛ تغییر بعدی فقط با تأیید مالک پروژه. */
 .mc-control-add.mc-v2-combo-action{color:rgb(37,99,235)!important}
-/* وضعیت: N1-N3 ـ پوسته بیرونی DateControl در صفحات آریا هم‌ارتفاع مرجع ۳۸px است؛ کنترل مستقل و رنگ مرز تم روشن دست‌نخورده می‌ماند. تغییر بعدی فقط با تأیید مالک پروژه. */
-:root .page .date-control,:root .page .date-control.irp-date-control{height:38px!important;min-height:38px!important}

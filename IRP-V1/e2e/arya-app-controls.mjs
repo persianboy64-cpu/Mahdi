@@ -169,6 +169,8 @@ try {
           typeof control.refresh === "function" && control.input?.classList.contains("date-display")) ||
         /datePickerPopup|renderDatePicker|openDatePicker|closeDatePicker/.test(appCoreSource) ||
         !datePickerSource.includes("class AryaCalendarPicker") ||
+        !datePickerSource.includes('previousMonth.dataset.dateNav = "-1"') ||
+        !datePickerSource.includes('nextMonth.dataset.dateNav = "1"') ||
         !datePickerSource.includes("render()") || !datePickerSource.includes("open()")) {
       throw new Error("Date picker behavior must be owned by the independent Arya calendar component.");
     }

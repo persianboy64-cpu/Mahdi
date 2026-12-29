@@ -1,7 +1,7 @@
 /* وضعیت: بارگذار مستقل کتابخانهٔ arya-*؛ Modern Controls فقط در صورت وجود و مستقل از کتابخانهٔ جدید بارگذاری می‌شود. */
 (function(){ "use strict";
   var request = new XMLHttpRequest();
-  request.open("GET", "/modules/manifest.json?v=1.0.49", false);
+  request.open("GET", "/modules/manifest.json?v=1.0.50", false);
   request.send(null);
   if (request.status < 200 || request.status >= 300) throw new Error("بارگذاری فهرست ماژول‌های آریا ناموفق بود.");
   var manifest = JSON.parse(request.responseText);

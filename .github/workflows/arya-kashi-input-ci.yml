@@ -47,6 +47,7 @@ jobs:
         run: |
           npm run build --workspace=@kashi-ui/tokens
           npm run build --workspace=@kashi-ui/persian
+          npm run build --workspace=@kashi-ui/icons
           npm run build --workspace=@kashi-ui/css
           npm run build --workspace=@kashi-ui/icons
 

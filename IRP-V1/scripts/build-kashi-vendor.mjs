@@ -1,4 +1,4 @@
-/* وضعیت: سازندهٔ بستهٔ آفلاین Kashi برای آریا؛ سورس third_party فقط خوانده می‌شود و خروجی نسخه‌دار در wwwroot/vendor/kashi قرار می‌گیرد. */
+/* وضعیت: سازندهٔ بستهٔ آفلاین کتابخانهٔ مستقل کنترل‌های آریا؛ third_party فقط خوانده می‌شود و خروجی نسخه‌دار در wwwroot/vendor/kashi قرار می‌گیرد. */
 import { cp, copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -39,24 +39,33 @@ await copyFile(cssSource, join(vendorRoot, "kashi.nofont.css"));
 await copyFile(licenseSource, join(vendorRoot, "LICENSE"));
 
 const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-manifest.version = "1.0.47";
+manifest.version = "1.0.48";
 manifest.modules ??= {};
-manifest.modules.modernControls ??= {};
-manifest.modules.modernControls.kashi = {
+manifest.modules.aryaControls = {
   enabled: true,
-  version,
-  script: "/arya/kashi-controls.js",
+  version: "1.0.0",
+  engineVersion: version,
+  script: "/arya/arya-controls.js",
   stylesheet: "/vendor/kashi/kashi.nofont.css",
-  themeStylesheet: "/arya/kashi-arya.css"
+  themeStylesheet: "/arya/arya-controls.css"
 };
+if (manifest.modules.modernControls) delete manifest.modules.modernControls.kashi;
 const runtimeAssets = [
-  "/arya/kashi-controls.js",
-  "/arya/kashi-arya.css",
+  "/arya/arya-controls.js",
+  "/arya/arya-controls.css",
   "/vendor/kashi/kashi.nofont.css",
   ...(await walk(vendorElements))
-    .filter((path) => path.endsWith(".js"))
-    .map((path) => "/vendor/kashi/elements/" + relative(vendorElements, path).split(sep).join("/"))
+    .filter(path => path.endsWith(".js"))
+    .map(path => "/vendor/kashi/elements/" + relative(vendorElements, path).split(sep).join("/"))
 ];
-manifest.precache = [...new Set([...(manifest.precache ?? []), ...runtimeAssets])];
+manifest.precache = [
+  ...(manifest.precache ?? []).filter(asset =>
+    !["/arya/kashi-controls.js", "/arya/kashi-arya.css"].includes(asset) &&
+    !asset.startsWith("/vendor/kashi/") &&
+    !asset.startsWith("/arya/arya-controls")
+  ),
+  ...runtimeAssets
+];
+manifest.precache = [...new Set(manifest.precache)];
 await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\n", "utf8");
-console.log("Kashi " + version + ": " + runtimeAssets.length + " offline assets registered.");
+console.log("Arya Custom Controls 1.0.0 / Kashi " + version + ": " + runtimeAssets.length + " offline assets registered.");

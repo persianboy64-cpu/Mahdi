@@ -1,4 +1,4 @@
-/* وضعیت: نسخه مستقل Base TextBox آریا؛ بدون نیاز به ModernControlsCore، ModernControls یا آداپتور سازگاری. تغییر قرارداد عمومی فقط با تأیید مالک پروژه مجاز است. */
+/* وضعیت: نسخه مستقل Base TextBox آریا؛ بدون وابستگی به کنترل‌های قدیمی یا آداپتور سازگاری. تغییر قرارداد عمومی فقط با تأیید مالک پروژه مجاز است. */
 /* قاعده معماری لازم‌الاجرا: تمام ورودی‌های متنی باید از Base TextBox مشترک ارث‌بری/قرارداد واحد بگیرند؛ نوع و رفتار با Property تعیین شود؛ ظاهر، قاب و جایگاه دکمه‌ها فقط متعلق به پایه باشد. در RTL، Action اختصاصی داخل قاب سمت چپ و Clear داخل همان قاب سمت راست است. Picker باید زیرساخت مشترک با محتوای قابل‌تعویض (تقویم، ساعت، فهرست و...) باشد. جزئیات: DESIGN-RULES.md. این یادداشت به‌تنهایی مجوز تغییر رفتار فعلی نیست؛ تغییر ماژول نهایی فقط با تأیید صریح مالک پروژه. */
 /* وضعیت: T1 و T2 نهایی؛ T3 مهاجرت ورودی‌های ساده آریا؛ کنترل‌های مرکب تاریخ/ساعت مستثنا هستند. تغییر بعدی فقط با تأیید صریح مالک پروژه مجاز است. */
 (function(){
@@ -55,14 +55,14 @@ function node(tag,className){const n=document.createElement(tag);n.className=cla
 function init(el,options={}){
  if(!el||!el.matches?.("input,textarea"))throw new TypeError("TextBox فقط روی input یا textarea نصب می‌شود.");
  if(instances.has(el))return instances.get(el);
- if(el.hidden||el.type==="time"||el.type==="date"||el.hasAttribute("data-arya-internal")||el.hasAttribute("data-mc-internal")||el.hasAttribute("data-mc-modern")||el.hasAttribute(mark)||el.type==="hidden"||el.type==="file"||el.type==="checkbox"||el.type==="radio"||el.type==="submit"||el.type==="button"||el.type==="range"||el.type==="color")return null;
+ if(el.hidden||el.type==="time"||el.type==="date"||el.hasAttribute("data-arya-internal")||el.hasAttribute(mark)||el.type==="hidden"||el.type==="file"||el.type==="checkbox"||el.type==="radio"||el.type==="submit"||el.type==="button"||el.type==="range"||el.type==="color")return null;
  const attrs=[...el.attributes].map(a=>[a.name,a.value]),parent=el.parentNode,next=el.nextSibling,originalType=el.type,originalMaxLength=el.maxLength;
  const host=node("span","arya-modern-field");host.dataset.aryaTextbox="1";
  const start=node("span","arya-textbox-adornment arya-textbox-adornment-start");start.dataset.aryaSlot="start";start.hidden=true;
  const end=node("span","arya-textbox-adornment arya-textbox-adornment-end");end.dataset.aryaSlot="end";end.hidden=true;
  const clear=createClearButton(options.clearLabel||"پاک کردن");
  clear.classList.add("arya-clear");clear.dataset.aryaTextboxClear="1";
- const add=el.hasAttribute("data-arya-add")?node("button","arya-text-add"):null;if(add){add.type="button";add.textContent="+";add.title=options.addLabel||el.dataset.aryaAddLabel||"افزودن";add.setAttribute("aria-label",options.addLabel||el.dataset.aryaAddLabel||"افزودن");add.setAttribute("data-arya-internal","true");add.setAttribute("data-mc-internal","true");}
+ const add=el.hasAttribute("data-arya-add")?node("button","arya-text-add"):null;if(add){add.type="button";add.textContent="+";add.title=options.addLabel||el.dataset.aryaAddLabel||"افزودن";add.setAttribute("aria-label",options.addLabel||el.dataset.aryaAddLabel||"افزودن");add.setAttribute("data-arya-internal","true");}
  const popup=node("div","arya-textbox-popup-host");popup.dataset.aryaPopupHost="1";popup.hidden=true;popup.setAttribute("aria-live","off");
  parent.insertBefore(host,el);host.append(start,el,end,clear);if(add)host.append(add);host.append(popup);
  const message=attachMessage(host);
@@ -156,7 +156,12 @@ function init(el,options={}){
  el.removeEventListener("blur",onBlur);el.addEventListener("blur",blurWithHook);
  instances.set(el,api);return api;
 }
-function scan(root=document){const selector='input:not([data-arya-internal]):not([data-mc-internal]):not([data-mc-modern]):not([data-arya-modern]):not([type=hidden]):not([type=file]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=range]):not([type=color]):not([type=time]):not([type=date]):not(.date-display),textarea:not([hidden]):not([data-arya-internal]):not([data-mc-internal]):not([data-mc-modern]):not([data-arya-modern])';if(root.matches?.(selector)&&!destroyed.has(root))init(root,{type:root.dataset.aryaType||root.dataset.aryaMode});root.querySelectorAll?.(selector).forEach(el=>{if(!destroyed.has(el))init(el,{type:el.dataset.aryaType||el.dataset.aryaMode})})}
+function scan(root=document){
+ const selector='input:not([data-arya-internal]):not([data-arya-modern]):not([type=hidden]):not([type=file]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=range]):not([type=color]):not([type=time]):not([type=date]):not(.date-display),textarea:not([hidden]):not([data-arya-internal]):not([data-arya-modern])';
+ const outsideKashi=element=>!element.closest?.(".arya-kashi-scope");
+ if(root.matches?.(selector)&&!destroyed.has(root)&&outsideKashi(root))init(root,{type:root.dataset.aryaType||root.dataset.aryaMode});
+ root.querySelectorAll?.(selector).forEach(element=>{if(!destroyed.has(element)&&outsideKashi(element))init(element,{type:element.dataset.aryaType||element.dataset.aryaMode})});
+}
 const textboxApi=Object.freeze({init,get(el){return instances.get(el)?.get()??el?.value},set(el,value){const x=instances.get(el);if(x)return x.set(value);if(el)el.value=String(value??"");return el?.value},destroy(el){instances.get(el)?.destroy()},types:TYPES,scan});
 
 class AryaTextBoxElement extends HTMLElement {

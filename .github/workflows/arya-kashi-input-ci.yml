@@ -367,6 +367,34 @@ jobs:
           }
           NODE
 
+      - name: Run date and time browser smoke test
+        if: success()
+        working-directory: arya-controls/kashi-input-module
+        run: |
+          python3 -m http.server 4175 --bind 127.0.0.1 > /tmp/arya-kashi-date-time-http.log 2>&1 &
+          node --input-type=module <<'NODE'
+          import { chromium } from "playwright";
+          const browser = await chromium.launch({ headless: true });
+          try {
+            const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+            const errors = [];
+            page.on("pageerror", e => errors.push(e.message));
+            const response = await page.goto("http://127.0.0.1:4175/date-time-test.html", { waitUntil: "networkidle" });
+            if (!response?.ok()) throw new Error("date-time-test.html failed to load");
+            await page.waitForFunction(() => customElements.get("arya-kashi-date-range-picker") && customElements.get("arya-kashi-time-wheel-picker"));
+            const result = await page.evaluate(() => {
+              const tags = ["arya-kashi-calendar","arya-kashi-date-picker","arya-kashi-date-range-picker","arya-kashi-month-picker","arya-kashi-date-wheel-picker","arya-kashi-date-tile","arya-kashi-time-input","arya-kashi-time-clock","arya-kashi-time-picker","arya-kashi-time-wheel-picker","arya-kashi-date-time-picker","arya-kashi-wheel-picker","arya-kashi-event-calendar","arya-kashi-appointment-picker","arya-kashi-business-hours","arya-kashi-date","arya-kashi-relative-time","arya-kashi-countdown"];
+              return { total: tags.length, registered: tags.filter(t => customElements.get(t)).length, rendered: tags.filter(t => document.querySelector(t)?.firstElementChild).length };
+            });
+            if (result.registered !== result.total || result.rendered < 10) throw new Error("Date/time controls did not register/render: " + JSON.stringify(result));
+            await page.screenshot({ path: "date-time-test.png", fullPage: true });
+            document.documentElement.dir = "ltr";
+            document.documentElement.dataset.theme = "dark";
+            if (errors.length) throw new Error("Browser errors: " + errors.join(" | "));
+            console.log("DATE_TIME_BROWSER_TEST_OK " + JSON.stringify(result));
+          } finally { await browser.close(); }
+          NODE
+
       - name: Package complete mobile test bundle
         if: success()
         working-directory: arya-controls/kashi-input-module
@@ -396,6 +424,9 @@ jobs:
             arya-controls/kashi-input-module/test.html
             arya-controls/kashi-input-module/Arya-KashiInput-Standalone.html
             arya-controls/kashi-input-module/Arya-KashiCombobox-Standalone.html
+            arya-controls/kashi-input-module/Arya-KashiDateTime-Standalone.html
+            arya-controls/kashi-input-module/date-time-test.html
+            arya-controls/kashi-input-module/date-time-test.png
             arya-controls/kashi-input-module/Arya-KashiDateTime-Standalone.html
             arya-controls/kashi-input-module/date-time-test.html
             arya-controls/kashi-input-module/date-time-test.png

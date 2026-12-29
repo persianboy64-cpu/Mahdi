@@ -219,14 +219,19 @@ try {
       fileUploadCleared,
       dateDisplayCount: dateDisplays.length,
       dateHiddenFieldCount: dateHiddenFields.length,
+      calendarPickerElementCount: document.querySelectorAll("arya-calendar-picker").length,
       dateFieldsEnhanced: dateDisplays.every(input =>
+        input.parentElement?.localName === "arya-calendar-picker" &&
         input.getAttribute("aria-haspopup") === "dialog" &&
         input.getAttribute("aria-controls") === "datePickerPopup" &&
         !!input.parentElement?.querySelector(".date-open-btn")
       ),
       dateCalendarChecks,
       datePickerConnected,
-      datePickerSelectionSynced
+      datePickerSelectionSynced,
+      dateFormValue: dateInput?.closest("form") && dateInput.parentElement?.querySelector('input[type="hidden"]')?.name
+        ? new FormData(dateInput.closest("form")).get(dateInput.parentElement.querySelector('input[type="hidden"]').name)
+        : null
     };
   });
 
@@ -241,13 +246,13 @@ try {
       !result.providerReady || !result.managedOptionsLoaded || result.timeFormValue !== "13:45" ||
       result.timeResetValue !== "" || !result.checkboxChangeWorks || !result.fileUploadRead ||
       !result.fileUploadCleared || result.dateDisplayCount !== 19 ||
-      result.dateHiddenFieldCount !== 22 || !result.dateFieldsEnhanced ||
+      result.dateHiddenFieldCount !== 22 || result.calendarPickerElementCount !== 19 || !result.dateFieldsEnhanced ||
       result.dateCalendarChecks.length !== 3 ||
       result.dateCalendarChecks.some(check =>
         check.parsedIso !== "2026-03-21" ||
         check.roundTripIso !== "2026-03-21" ||
         check.monthLength < 29 || check.monthLength > 31
-      ) || !result.datePickerConnected || !result.datePickerSelectionSynced) {
+      ) || !result.datePickerConnected || !result.datePickerSelectionSynced || result.dateFormValue !== "2026-03-21") {
     throw new Error("Application Kashi integration failed: " + JSON.stringify(result));
   }
   if (errors.length) throw new Error("Application browser errors: " + errors.join(" | "));

@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="./dist/styles.css">
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; padding: 28px 16px 56px; background: var(--k-bg-primary); color: var(--k-text-primary); font-family: inherit; color-scheme: light; }
+    body { margin: 0; min-height: 100vh; padding: 28px 16px 56px; background: var(--k-bg-primary); color: var(--k-text-primary); font-family: inherit; color-scheme: inherit; }
     .page { width: min(1050px, 100%); margin: auto; display: grid; gap: 20px; }
     .intro, .panel, .case { border: 1px solid var(--k-border-subtle, #ddd); border-radius: 12px; background: var(--k-bg-surface, #fff); padding: 18px; }
     .intro h1 { margin: 0 0 8px; font-size: 1.35rem; }
@@ -56,10 +56,10 @@
         <article class="case"><h3>تلفن</h3><span class="tag">type="tel"</span><arya-kashi-input type="tel" label="شماره تلفن" placeholder="02112345678" inputmode="tel" clearable actionable></arya-kashi-input></article>
         <article class="case"><h3>گذرواژه</h3><span class="tag">type="password"</span><arya-kashi-input type="password" label="گذرواژه" placeholder="گذرواژه" clearable actionable minlength="8" hint="نمایش یا پنهان‌کردن رمز فقط وقتی actionable فعال است"></arya-kashi-input></article>
         <article class="case"><h3>عدد</h3><span class="tag">type="number"</span><arya-kashi-input type="number" label="تعداد" min="0" max="1000" step="1" placeholder="0" clearable actionable></arya-kashi-input></article>
-        <article class="case"><h3>تاریخ</h3><span class="tag">type="date"</span><arya-kashi-input type="date" label="تاریخ" clearable actionable></arya-kashi-input></article>
+        <article class="case"><h3>تاریخ شمسی Kashi</h3><span class="tag">arya-kashi-date-picker</span><arya-kashi-date-picker label="تاریخ شمسی" name="jalaliDate" holidays hint="تاریخ را تایپ کنید یا تقویم را باز کنید"></arya-kashi-date-picker></article>
         <article class="case"><h3>ماه</h3><span class="tag">type="month"</span><arya-kashi-input type="month" label="ماه" clearable actionable></arya-kashi-input></article>
         <article class="case"><h3>هفته</h3><span class="tag">type="week"</span><arya-kashi-input type="week" label="هفته" clearable actionable></arya-kashi-input></article>
-        <article class="case"><h3>ساعت</h3><span class="tag">type="time"</span><arya-kashi-input type="time" label="ساعت" clearable actionable></arya-kashi-input></article>
+        <article class="case"><h3>ساعت Kashi</h3><span class="tag">arya-kashi-time-picker</span><arya-kashi-time-picker label="ساعت جلسه" value="09:30" name="meetingTime" step="5"></arya-kashi-time-picker></article>
         <article class="case"><h3>تاریخ و ساعت</h3><span class="tag">type="datetime-local"</span><arya-kashi-input type="datetime-local" label="تاریخ و ساعت" clearable actionable></arya-kashi-input></article>
         <article class="case"><h3>رنگ</h3><span class="tag">type="color"</span><arya-kashi-input type="color" label="انتخاب رنگ" actionable></arya-kashi-input></article>
         <article class="case"><h3>بازه</h3><span class="tag">type="range"</span><arya-kashi-input type="range" label="میزان" min="0" max="100" step="5" actionable></arya-kashi-input></article>
@@ -70,6 +70,16 @@
     </section>
 
     <section class="panel">
+    <section class="panel">
+      <h2 class="section-title">کنترل‌های اختصاصی تقویم و ساعت کاشی</h2>
+      <div class="grid">
+        <article class="case"><h3>تقویم شمسی مستقل</h3><span class="tag">arya-kashi-calendar</span><arya-kashi-calendar label="تقویم شمسی" value="2026-12-29" holidays></arya-kashi-calendar></article>
+        <article class="case"><h3>صفحه ساعت مستقل</h3><span class="tag">arya-kashi-time-clock</span><arya-kashi-time-clock value="14:30"></arya-kashi-time-clock></article>
+        <article class="case"><h3>انتخاب‌گر تاریخ شمسی با محدودیت</h3><span class="tag">min / max / digits</span><arya-kashi-date-picker label="تاریخ محدودشده" min="2026-03-21" max="2027-03-20" digits="fa" holidays></arya-kashi-date-picker></article>
+        <article class="case"><h3>انتخاب‌گر ساعت با بازه</h3><span class="tag">min / max / step</span><arya-kashi-time-picker label="ساعت کاری" min="08:00" max="18:00" step="15" value="10:30" no-now></arya-kashi-time-picker></article>
+      </div>
+    </section>
+
       <h2 class="section-title">اندازه‌ها و وضعیت‌های کنترل</h2>
       <div class="grid">
         <article class="case"><h3>کوچک</h3><span class="tag">size="sm"</span><arya-kashi-input size="sm" label="اندازه کوچک" placeholder="متن..." clearable actionable></arya-kashi-input></article>

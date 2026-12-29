@@ -71,6 +71,12 @@ const css = [
   "/* تأیید کاربر: ترتیب بصری دکمه‌ها در هر دو جهت RTL و LTR نسبت به حالت قبل معکوس شود. */\n",
   ".k-input { flex-direction: row-reverse; }\n",
   ".k-input__action { margin-inline: -2px; }\n",
+  "/* Combobox row actions: keep Kashi action-button geometry and dock the group to the row end. */\n",
+  ".k-listbox .k-option { min-inline-size: 0; }\n",
+  ".k-listbox .k-option__body { flex: 1 1 auto; }\n",
+  ".k-listbox .k-option__check { flex: 0 0 auto; margin-inline-start: 0; }\n",
+  ".k-listbox .k-option__actions { display: inline-flex; flex: 0 0 auto; align-items: center; gap: var(--k-space-1); margin-inline-start: auto; }\n",
+  ".k-listbox .k-option__actions .k-input__action { inline-size: 1.75rem; block-size: 1.75rem; margin: 0; }\n",
   "/* Wrapperهای نمودار آریا؛ خود نمودار داخلی، CSS اصلی Kashi را نگه می‌دارد. */\n",
   ":where(arya-kashi-bar-chart, arya-kashi-line-chart, arya-kashi-pie-chart, arya-kashi-bar-list, arya-kashi-proportion-bar, arya-kashi-sparkline, arya-kashi-activity-heatmap, arya-kashi-area-chart, arya-kashi-scatter-chart, arya-kashi-radar-chart, arya-kashi-fuel-gauge) { display: block; min-inline-size: 0; }\n",
 ].join("\n");

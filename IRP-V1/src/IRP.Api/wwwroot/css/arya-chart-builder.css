@@ -7,7 +7,7 @@
 aside{flex:1 1 260px;max-width:100%}.main{flex:3 1 340px;min-width:0}
 label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
 input,select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 8px;max-width:100%}
-input[type=number],input[type=text],select{width:140px}input[type=color]{width:44px;height:30px;padding:2px}
+input[type=number],input[type=text],select,arya-select{width:140px;max-width:100%}input[type=color]{width:44px;height:30px;padding:2px}
 textarea{width:100%;height:130px;direction:rtl}button{cursor:pointer}
 details{margin:6px 0}summary{cursor:pointer;font-weight:600}
 svg{width:100%;height:auto;display:block}

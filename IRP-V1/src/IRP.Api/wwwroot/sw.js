@@ -1,5 +1,5 @@
 /* وضعیت: کش پوسته آریا نسخه ۱۰۴؛ منابع کتابخانهٔ آفلاین Kashi نیز از فهرست مرکزی کنترل‌ها پیش‌کش می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
-const CACHE_NAME = 'arya-shell-v125';
+const CACHE_NAME = 'arya-shell-v126';
 const API_CACHE = 'arya-api-v11';
 const DB_NAME = 'arya-offline-queue';
 const DB_VERSION = 2;
@@ -39,7 +39,7 @@ const APP_SHELL = [
   "/js/arya-desktop-dialog.js?v=1.0.0",
   "/js/arya-list-manager.js?v=1.0.2",
   "/js/arya-load-planning.js?v=1.0.6",
-  "/js/arya-module-loader.js?v=1.0.23",
+  "/js/arya-module-loader.js?v=1.0.24",
   "/js/arya-online-setup.js?v=1.0.0",
   "/js/arya-operations.js?v=1.0.8",
   "/js/arya-pwa-registration.js?v=1.0.0",

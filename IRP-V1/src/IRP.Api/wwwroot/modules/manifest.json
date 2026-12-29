@@ -1,5 +1,5 @@
 {
-  "version": "1.0.46",
+  "version": "1.0.47",
   "modules": {
     "modernControls": {
       "version": "2.3.12",
@@ -24,7 +24,8 @@
         "version": "2.44.0",
         "script": "/arya/kashi-controls.js",
         "stylesheet": "/vendor/kashi/kashi.nofont.css",
-        "themeStylesheet": "/arya/kashi-arya.css"
+        "themeStylesheet": "/arya/kashi-arya.css",
+        "enabled": false
       }
     }
   },
@@ -48,7 +49,6 @@
     "/js/arya-modern-controls-compat.js?v=1.0.1",
     "/css/arya-modern-controls-theme.css?v=1.0.1",
     "/arya/kashi-controls.js",
-    "/arya/kashi-arya.css",
-    "/vendor/kashi/kashi.nofont.css"
+    "/arya/kashi-arya.css"
   ]
 }

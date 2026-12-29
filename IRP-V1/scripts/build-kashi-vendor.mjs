@@ -39,10 +39,11 @@ await copyFile(cssSource, join(vendorRoot, "kashi.nofont.css"));
 await copyFile(licenseSource, join(vendorRoot, "LICENSE"));
 
 const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-manifest.version = "1.0.46";
+manifest.version = "1.0.47";
 manifest.modules ??= {};
 manifest.modules.modernControls ??= {};
 manifest.modules.modernControls.kashi = {
+  enabled: true,
   version,
   script: "/arya/kashi-controls.js",
   stylesheet: "/vendor/kashi/kashi.nofont.css",

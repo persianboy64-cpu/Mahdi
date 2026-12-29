@@ -1,0 +1,159 @@
+/* وضعیت: آزمون یکپارچه کنترل‌های مستقل در DOM واقعی index.html؛ بدون وابستگی به Modern Controls و بدون تغییر داده‌های برنامه. */
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const root = fileURLToPath(new URL("../src/IRP.Api/wwwroot/", import.meta.url));
+const types = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".woff2": "font/woff2",
+  ".svg": "image/svg+xml"
+};
+const json = (res, value) => {
+  res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+  res.end(JSON.stringify(value));
+};
+const server = createServer(async (req, res) => {
+  try {
+    const requestPath = (req.url || "/").split("?")[0];
+    if (requestPath === "/api/auth/preview-status") {
+      json(res, { enabled: false });
+      return;
+    }
+    if (requestPath === "/api/devices") {
+      json(res, [{ id: 1, code: "E2E-DEVICE", name: "دستگاه آزمون", isActive: true, canDelete: true }]);
+      return;
+    }
+    if (requestPath.startsWith("/api/")) {
+      json(res, []);
+      return;
+    }
+    const normalized = normalize(decodeURIComponent(requestPath)).replace(/^([.][.][/\\])+/, "");
+    const file = join(root, normalized === "/" ? "index.html" : normalized);
+    if (!file.startsWith(root)) throw new Error("Invalid path");
+    const body = await readFile(file);
+    res.writeHead(200, { "content-type": types[extname(file)] || "application/octet-stream" });
+    res.end(body);
+  } catch {
+    res.writeHead(404);
+    res.end();
+  }
+});
+await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+const address = server.address();
+const browser = await chromium.launch({ headless: true });
+try {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  await page.goto(`http://127.0.0.1:${address.port}/`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() =>
+    !!window.AryaControls &&
+    !!window.AryaTextBox &&
+    ["arya-select", "arya-combobox", "arya-time-picker", "arya-checkbox", "arya-file-upload"]
+      .every(tag => !!customElements.get(tag)) &&
+    [...document.querySelectorAll("arya-select,arya-combobox,arya-time-picker,arya-checkbox,arya-file-upload")]
+      .every(element => element._ready === true),
+    { timeout: 30000 }
+  );
+  const result = await page.evaluate(async () => {
+    const manifest = await (await fetch("/modules/manifest.json", { cache: "no-store" })).json();
+    const wrappers = [...document.querySelectorAll("arya-select,arya-combobox,arya-time-picker,arya-checkbox,arya-file-upload")];
+    const expected = {
+      "arya-select": 28,
+      "arya-combobox": 11,
+      "arya-time-picker": 5,
+      "arya-checkbox": 2,
+      "arya-file-upload": 1
+    };
+    const counts = Object.fromEntries(Object.keys(expected).map(tag => [tag, document.querySelectorAll(tag).length]));
+    const allKashi = wrappers.every(element =>
+      element.classList.contains("arya-kashi-scope") &&
+      element.firstElementChild?.localName === "kashi-" + element.localName.slice("arya-".length)
+    );
+    const typedInputs = [...document.querySelectorAll("[data-arya-type]")];
+    const textboxFieldsWrapped = typedInputs.every(input =>
+      input.parentElement?.classList.contains("arya-modern-field")
+    );
+
+    const combo = document.querySelector('arya-combobox[data-arya-list="devices"]');
+    const providerReady = typeof window.AryaControls.listProvider?.load === "function";
+    if (providerReady && combo) await combo.refreshManagedOptions();
+    const managedOptionsLoaded = !!combo?.options.some(option => option.value === "E2E-DEVICE");
+
+    const weightForm = document.getElementById("weightForm");
+    const time = weightForm?.querySelector('arya-time-picker[name="operationTime"]');
+    if (time) time.value = "13:45";
+    const timeFormValue = time ? new FormData(weightForm).get("operationTime") : null;
+    weightForm?.reset();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const timeResetValue = time?.value ?? null;
+
+    const checkbox = document.querySelector("arya-checkbox");
+    const checkboxInput = checkbox?.firstElementChild?.querySelector("input[type=checkbox]");
+    if (checkbox && checkboxInput) {
+      checkbox.checked = false;
+      checkboxInput.click();
+    }
+    const checkboxChangeWorks = checkbox?.checked === true;
+
+    const upload = document.querySelector("arya-file-upload");
+    const uploadInput = upload?.firstElementChild?.querySelector('input[type="file"]');
+    let fileUploadRead = false;
+    let fileUploadCleared = false;
+    if (upload && uploadInput) {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File(["sample"], "application-test.xlsx", {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      }));
+      uploadInput.files = transfer.files;
+      uploadInput.dispatchEvent(new Event("change", { bubbles: true }));
+      fileUploadRead = upload.files[0]?.name === "application-test.xlsx";
+      const ready = new Promise(resolve => upload.addEventListener("arya-ready", resolve, { once: true }));
+      upload.value = "";
+      await ready;
+      fileUploadCleared = upload.files.length === 0;
+    }
+
+    return {
+      manifestAryaEnabled: manifest.modules?.aryaControls?.enabled === true,
+      manifestLegacyDisabled: manifest.modules?.modernControls?.enabled === false,
+      counts,
+      expectedCounts: expected,
+      allKashi,
+      textboxTypeCount: typedInputs.length,
+      textboxFieldsWrapped,
+      legacyGlobalsAbsent: !window.ModernControls && !window.AryaModernControls && !window.AryaControlsCore,
+      providerReady,
+      managedOptionsLoaded,
+      timeFormValue,
+      timeResetValue,
+      checkboxChangeWorks,
+      fileUploadRead,
+      fileUploadCleared
+    };
+  });
+
+  for (const [tag, count] of Object.entries(result.expectedCounts)) {
+    if (result.counts[tag] !== count) throw new Error(`Unexpected ${tag} count: ${result.counts[tag]} (expected ${count}).`);
+  }
+  if (!result.manifestAryaEnabled || !result.manifestLegacyDisabled || !result.allKashi ||
+      result.textboxTypeCount !== 49 || !result.textboxFieldsWrapped || !result.legacyGlobalsAbsent ||
+      !result.providerReady || !result.managedOptionsLoaded || result.timeFormValue !== "13:45" ||
+      result.timeResetValue !== "" || !result.checkboxChangeWorks || !result.fileUploadRead ||
+      !result.fileUploadCleared) {
+    throw new Error("Application Kashi integration failed: " + JSON.stringify(result));
+  }
+  if (errors.length) throw new Error("Application browser errors: " + errors.join(" | "));
+  console.log("Application Kashi integration passed:", JSON.stringify(result));
+} finally {
+  await browser.close();
+  await new Promise(resolve => server.close(resolve));
+}

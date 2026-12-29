@@ -1,5 +1,5 @@
 name: Arya Custom Controls (independent)
-# وضعیت: ساخت و آزمون مستقل کتابخانهٔ arya-*؛ بدون اجرای Modern Controls 2 و بدون تغییر third_party.
+# وضعیت: ساخت و آزمون مستقل کتابخانهٔ arya-* و یکپارچگی آن با فرم‌های واقعی برنامه؛ بدون تغییر third_party.
 on:
   push:
     branches: ["feat/kashi-base"]
@@ -14,6 +14,7 @@ on:
       - "IRP-V1/scripts/validate-offline-queue.js"
       - "IRP-V1/scripts/build-kashi-vendor.mjs"
       - "IRP-V1/e2e/arya-custom-controls.mjs"
+      - "IRP-V1/e2e/arya-app-controls.mjs"
       - "third_party/kashi/**"
       - ".github/workflows/arya-custom-controls.yml"
   pull_request:
@@ -28,6 +29,7 @@ on:
       - "IRP-V1/scripts/validate-offline-queue.js"
       - "IRP-V1/scripts/build-kashi-vendor.mjs"
       - "IRP-V1/e2e/arya-custom-controls.mjs"
+      - "IRP-V1/e2e/arya-app-controls.mjs"
       - "third_party/kashi/**"
       - ".github/workflows/arya-custom-controls.yml"
 jobs:
@@ -55,6 +57,8 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
           node IRP-V1/e2e/arya-custom-controls.mjs
+      - name: Browser-test real application Kashi integration
+        run: node IRP-V1/e2e/arya-app-controls.mjs
       - name: Validate independent public contract
         run: |
           node --check IRP-V1/src/IRP.Api/wwwroot/arya/arya-controls.js

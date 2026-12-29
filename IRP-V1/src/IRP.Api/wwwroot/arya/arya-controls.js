@@ -31,7 +31,7 @@ const eventNames = ["change","input","invalid","submit","open","close","select",
 const pendingValues = new WeakMap();
 
 class AryaKashiElement extends HTMLElement {
-  static get observedAttributes() { return ["disabled","readonly","required","name","value","label","placeholder","dir"]; }
+  static get observedAttributes() { return ["disabled","readonly","required","name","value","label","placeholder","dir","id","title","role","tabindex","aria-label","aria-labelledby","aria-describedby","multiple","accept","min","max","step","rows","cols","size","autocomplete","inputmode","pattern"]; }
 
   constructor() {
     super();

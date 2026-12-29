@@ -232,6 +232,7 @@ class AryaCalendarPicker extends HTMLElement {
       popup.className = "date-picker-popup hidden";
       popup.setAttribute("role", "dialog");
       popup.setAttribute("aria-label", "انتخاب تاریخ");
+      popup.setAttribute("data-arya-internal", "true");
       (document.body || document.documentElement).append(popup);
     }
     return popup;
@@ -290,6 +291,7 @@ class AryaCalendarPicker extends HTMLElement {
     const input = document.createElement("input");
     input.type = "text";
     input.className = "date-display";
+    input.setAttribute("data-arya-internal", "true");
     input.inputMode = this.getAttribute("inputmode") || "numeric";
     input.autocomplete = "off";
     input.spellcheck = false;
@@ -556,6 +558,7 @@ class AryaCalendarPicker extends HTMLElement {
       button.type = "button";
       button.textContent = label;
       button.setAttribute("aria-label", aria);
+      button.setAttribute("data-arya-internal", "true");
       button.addEventListener("click", action);
       return button;
     };
@@ -564,6 +567,7 @@ class AryaCalendarPicker extends HTMLElement {
     head.append(previousMonth);
     const month = document.createElement("select");
     month.className = "date-picker-month";
+    month.setAttribute("data-arya-internal", "true");
     month.setAttribute("aria-label", "انتخاب ماه");
     for (let index = 1; index <= 12; index++) {
       const option = document.createElement("option");
@@ -580,6 +584,7 @@ class AryaCalendarPicker extends HTMLElement {
     head.append(month);
     const year = document.createElement("select");
     year.className = "date-picker-year";
+    year.setAttribute("data-arya-internal", "true");
     year.setAttribute("aria-label", "انتخاب سال");
     for (let value = current.year + 15; value >= current.year - 15; value--) {
       const option = document.createElement("option");
@@ -617,6 +622,7 @@ class AryaCalendarPicker extends HTMLElement {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "date-picker-day";
+      button.setAttribute("data-arya-internal", "true");
       if (day < 1 || day > count) {
         button.classList.add("empty");
         button.tabIndex = -1;

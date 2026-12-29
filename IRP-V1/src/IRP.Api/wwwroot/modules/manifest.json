@@ -1,11 +1,11 @@
 {
-  "version": "1.0.49",
+  "version": "1.0.50",
   "modules": {
     "modernControls": {
-      "version": "2.3.12",
+      "version": "2.3.13",
       "coreScript": "/controls/core.js?v=1.0.1",
       "coreStylesheet": "/controls/controls.css?v=1.0.9",
-      "script": "/lib/modern-controls/modern-controls.js?v=2.3.12",
+      "script": "/lib/modern-controls/modern-controls.js?v=2.3.13",
       "stylesheet": "/lib/modern-controls/modern-controls.css?v=2.3.11",
       "comboScript": "/controls/combo.js?v=1.0.6",
       "listScript": "/controls/listbox.js?v=1.0.5",
@@ -49,7 +49,7 @@
     "/controls/checkbox.js?v=1.0.0",
     "/controls/radio.js?v=1.0.0",
     "/controls/file.js?v=1.0.0",
-    "/lib/modern-controls/modern-controls.js?v=2.3.12",
+    "/lib/modern-controls/modern-controls.js?v=2.3.13",
     "/lib/modern-controls/modern-controls.css?v=2.3.11",
     "/js/arya-modern-controls-compat.js?v=1.0.1",
     "/css/arya-modern-controls-theme.css?v=1.0.1",

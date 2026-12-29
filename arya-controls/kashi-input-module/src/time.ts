@@ -20,10 +20,10 @@ function parseTimeParts(value: string): ParsedTime | null {
   if (!raw) return null;
   let parts: number[];
   if (raw.includes(":")) {
-    if (!/^\\d{1,2}:\\d{1,2}(?::\\d{1,2})?$/.test(raw)) return null;
+    if (!/^\d{1,2}:\d{1,2}(?::\d{1,2})?$/.test(raw)) return null;
     parts = raw.split(":").map(Number);
   } else {
-    if (!/^\\d{1,6}$/.test(raw)) return null;
+    if (!/^\d{1,6}$/.test(raw)) return null;
     if (raw.length <= 2) parts = [Number(raw), 0, 0];
     else if (raw.length <= 4) parts = [Number(raw.slice(0, -2)), Number(raw.slice(-2)), 0];
     else parts = [Number(raw.slice(0, -4)), Number(raw.slice(-4, -2)), Number(raw.slice(-2))];
@@ -271,7 +271,11 @@ export class KashiTimePicker extends HTMLBase {
   private pop: HTMLElement | null = null;
 
   connectedCallback() {
-    if (!this.rendered && !this.valueSet) {\n      const parsed = parseTimeParts(this.getAttribute("value") ?? "");\n      this.current = parsed?.minutes ?? null;\n      this.seconds = parsed?.seconds ?? 0;\n    }
+    if (!this.rendered && !this.valueSet) {
+      const parsed = parseTimeParts(this.getAttribute("value") ?? "");
+      this.current = parsed?.minutes ?? null;
+      this.seconds = parsed?.seconds ?? 0;
+    }
     this.render();
   }
   disconnectedCallback() {

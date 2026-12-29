@@ -200,6 +200,8 @@ class AryaTextBoxElement extends HTMLElement {
   get inputElement(){return this._input;}
   focus(){this._input?.focus();}
   validate(){return this._api?.validate()??false;}
+  parse(){return this._api?.parse()??null;}
+  update(properties){this._api?.update(properties);return this;}
   setControlProperty(name,value){
     if(!this._input){this._pending[name]=value;return;}
     if(name==="value"){this.value=value;return;}

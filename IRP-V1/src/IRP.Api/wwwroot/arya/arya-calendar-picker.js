@@ -44,6 +44,15 @@ class AryaCalendarPicker extends HTMLElement {
     if (key) hidden.dataset.dateValue = key;
     if (this.hasAttribute("data-date-required")) hidden.dataset.dateRequired = this.getAttribute("data-date-required") || "true";
     if (this.hasAttribute("value")) hidden.value = this.getAttribute("value") || "";
+    hidden.addEventListener("change", () => {
+      const value = hidden.value;
+      const date = value ? new Date(value + "T00:00:00Z") : null;
+      this.dispatchEvent(new CustomEvent("arya-change", {
+        detail: { value, date },
+        bubbles: true,
+        composed: true
+      }));
+    });
 
     this._input = input;
     this._hidden = hidden;

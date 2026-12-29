@@ -20,7 +20,7 @@ assert.match(html, /<arya-file-upload\b[^>]*id=["']xlsxFile["']/i, 'XLSX import 
 assert.doesNotMatch(html, /<input\b[^>]*type=["']file["']/i, 'Native file inputs must not remain in the application markup.');
 assert.ok(aryaControlsSource.includes('get files()') && aryaControlsSource.includes('clear()') && aryaControlsSource.includes('arya-file-upload'), 'Arya File Upload must preserve file access and clear operations.');
 assert.ok(aryaControlsSource.includes('configureManagedCombobox') && aryaControlsSource.includes('configureLists(provider)'), 'Arya Combobox must expose independent managed-list actions.');
-assert.ok(aryaControlsSource.includes('get selectedIndex()') && aryaControlsSource.includes('_setSelectOptions(value)') && aryaControlsSource.includes('get selectedOptions()'), 'Arya Select must preserve the native select compatibility API.');
+assert.ok(aryaControlsSource.includes('get selectedIndex()') && aryaControlsSource.includes('_setChoiceOptions(value)') && aryaControlsSource.includes('get selectedOptions()'), 'Arya Select must preserve the native select compatibility API.');
 assert.ok(legacyControlsSource.includes('!element.closest?.(".arya-kashi-scope")'), 'Legacy enhancers must skip all Kashi-owned internal controls.');
 const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 assert.ok(scripts.length > 0, 'No script elements found in index.html.');

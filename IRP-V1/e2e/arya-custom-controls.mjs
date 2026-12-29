@@ -202,7 +202,7 @@ try {
           ancestors
         };
       }));
-      if (!comboActions.length || comboActions.some(item => item.width !== 30 || item.height !== 30 || item.marginInlineStart !== "0px" || item.marginInlineEnd !== "0px")) {
+      if (!comboActions.length || comboActions.some(item => item.button.rect.width !== 30 || item.button.rect.height !== 30 || item.button.marginInlineStart !== "0px" || item.button.marginInlineEnd !== "0px")) {
         throw new Error("Combobox action sizing failed at " + width + "px in " + theme + " theme: " + JSON.stringify(comboActions));
       }
       const overflow = await page.evaluate(() => {

@@ -436,6 +436,7 @@ window.AryaDateAdapter={
  step:(input,delta)=>input?.closest("arya-calendar-picker")?.step(delta)??null
 };
 window.refreshDateControls=()=>document.querySelectorAll("arya-calendar-picker").forEach(control=>control.refresh());
+window.refreshDateControls();
 FormBase.enhanceAll();
 const formBaseObserver=new MutationObserver(changes=>changes.forEach(change=>change.addedNodes.forEach(node=>{
  if(node.nodeType!==1)return;

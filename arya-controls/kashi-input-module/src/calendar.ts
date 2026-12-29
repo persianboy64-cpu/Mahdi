@@ -1,3 +1,4 @@
+/* یادداشت نسخه: DatePicker آریا با ورود سریع تاریخ شمسی، پاک‌کردن درون قاب و تقویم فشرده؛ منطق پایه و API عمومی Kashi حفظ شده است. تغییر بعدی این بخش نیازمند تأیید مالک پروژه است. */
 import { toDate } from "./parts.js";
 import {
   JALALI_MONTHS, WEEKDAYS, WEEKDAYS_SHORT,
@@ -336,10 +337,15 @@ export class KashiDatePicker extends HTMLBase {
     const placeholder = this.getAttribute("placeholder") ?? (this.digits === "fa" ? "۱۴۰۳/۰۱/۰۱" : "1403/01/01");
     this.close(false);
     this.querySelector(":scope > .k-datepicker")?.remove();
-    const control = `<div class="k-input"${disabled ? ' data-state="disabled"' : ""}><input id="${id}" class="k-input__control" type="text" dir="ltr" autocomplete="off" placeholder="${esc(placeholder)}"${required ? " required" : ""}${disabled ? " disabled" : ""}${!label && ariaLabel ? ` aria-label="${esc(ariaLabel)}"` : ""}><span class="k-input__addon"><button type="button" class="k-btn k-btn--tertiary k-btn--icon k-btn--sm k-datepicker__toggle" aria-haspopup="dialog" aria-expanded="false"${disabled ? " disabled" : ""}>${ICONS.calendar}</button></span></div>`;
+    const control = `<div class="k-input"${disabled ? ' data-state="disabled"' : ""}><input id="${id}" class="k-input__control" type="text" dir="ltr" autocomplete="off" placeholder="${esc(placeholder)}"${required ? " required" : ""}${disabled ? " disabled" : ""}${!label && ariaLabel ? ` aria-label="${esc(ariaLabel)}"` : ""}><span class="k-input__addon"><button type="button" class="k-btn k-btn--tertiary k-btn--icon k-btn--sm k-datepicker__toggle" aria-haspopup="dialog" aria-expanded="false"${disabled ? " disabled" : ""}>${ICONS.calendar}</button></span><button type="button" class="k-input__action" data-act="clear" aria-label="${esc(msg().input.clear)}" hidden${disabled ? " disabled" : ""}>${ICONS.close}</button></div>`;
     this.insertAdjacentHTML("afterbegin", `<div class="k-datepicker">${fieldHTML({ id, label, required, control })}</div>`);
     this.input = this.querySelector("input.k-input__control")!;
     this.toggle = this.querySelector(".k-datepicker__toggle")!;
+    this.querySelector<HTMLButtonElement>("[data-act='clear']")!.addEventListener("click", () => {
+      this.commit(null);
+      this.input.focus();
+      emit(this, "kashi-clear", {});
+    });
     this.input.addEventListener("blur", () => this.commitText());
     this.input.addEventListener("keydown", (e) => {
       if (e.key === "Enter") this.commitText();
@@ -354,6 +360,11 @@ export class KashiDatePicker extends HTMLBase {
     if (!this.invalid && this.input.value !== text) this.input.value = text;
     const open = this.getAttribute("open-label") ?? msg().datePicker.open;
     this.toggle.setAttribute("aria-label", this.selected ? `${open}${msg().common.list}${formatJalali(this.selected, { style: "full", digits: this.digits, locale: lang() })}` : open);
+    const clear = this.querySelector<HTMLButtonElement>("[data-act='clear']");
+    if (clear) {
+      clear.hidden = !this.selected;
+      clear.disabled = this.hasAttribute("disabled") || this.hasAttribute("readonly");
+    }
     const message = this.getAttribute("invalid-message") ?? msg().datePicker.invalid;
     this.input.setCustomValidity(this.invalid ? message : "");
     setMessages(this.querySelector(".k-field")!, this.input, this.key, this.getAttribute("error") || (this.invalid ? message : null), this.getAttribute("hint"));
@@ -363,7 +374,7 @@ export class KashiDatePicker extends HTMLBase {
   private commitText() {
     const t = this.input.value.trim();
     if (!t) return this.commit(null);
-    const d = parseJalali(t);
+    const d = parseJalali(t) ?? parseQuickJalali(t);
     const min = parseDate(this.getAttribute("min")), max = parseDate(this.getAttribute("max"));
     if (d && !(min && d < min) && !(max && d > max) && !this.isDateDisabled?.(d)) this.commit(d);
     else {

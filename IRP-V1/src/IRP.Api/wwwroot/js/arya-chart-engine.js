@@ -276,7 +276,7 @@ function ensureChartSettingsUi(){
   const inputKind=nativeType==='number'?(/\bstep="(?:any|0?\.\d+)"/.test(attrs)?'decimal':'integer'):nativeType;return '<label class="arya-chart-settings-field'+(wide?' wide':'')+'">'+label+'<input data-chart-setting="'+key+'" data-arya-type="'+inputKind+'" type="'+nativeType+'" '+attrs+'></label>';
  };
  const check=(key,label)=>'<label class="arya-chart-settings-field check"><input data-chart-setting="'+key+'" type="checkbox">'+label+'</label>';
- const select=(key,label,choices,wide)=>'<label class="arya-chart-settings-field'+(wide?' wide':'')+'">'+label+'<select data-chart-setting="'+key+'">'+choices+'</select></label>';
+ const select=(key,label,choices,wide)=>'<label class="arya-chart-settings-field'+(wide?' wide':'')+'">'+label+'<arya-select data-chart-setting="'+key+'">'+choices+'</arya-select></label>';
  const typeOptions=Object.keys(chartTypes).map(v=>'<option value="'+v+'">'+chartTypes[v]+'</option>').join('');
  const legendOptions='<option value="bottom">پایین</option><option value="top">بالا</option><option value="none">مخفی</option>';
  let palette='';for(let i=0;i<6;i++)palette+=field('c'+i,'رنگ سری '+(i+1),'color');

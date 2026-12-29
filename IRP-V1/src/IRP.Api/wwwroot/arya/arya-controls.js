@@ -159,7 +159,7 @@ for (const name of Object.keys(definitions)) {
   if (!customElements.get(name)) customElements.define(name, class extends AryaKashiElement {});
 }
 
-const tags = Object.freeze(Object.keys(definitions));
+const tags = Object.freeze([...Object.keys(definitions), "arya-textbox"]);
 window.AryaControls = Object.freeze({
   version: "1.0.0",
   get textbox() { return window.AryaTextBox?.textbox || null; },

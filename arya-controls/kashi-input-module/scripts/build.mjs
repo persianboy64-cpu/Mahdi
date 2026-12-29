@@ -27,6 +27,8 @@ const cssFiles = [
   "base.css",
   "components/field.css",
   "components/input.css",
+  "components/calendar.css",
+  "components/time-picker.css",
 ];
 for (const file of cssFiles) {
   const target = `dist/kashi/${file}`;
@@ -43,6 +45,8 @@ const font = read("font.css");
 const base = read("base.css");
 const field = read("components/field.css");
 const input = read("components/input.css");
+const calendar = read("components/calendar.css");
+const timePicker = read("components/time-picker.css");
 const layer = (name, css) => `@layer kashi.${name} {\n${css}\n}\n`;
 const css = [
   "@layer kashi.elements, kashi.tokens, kashi.base, kashi.components;\n",

@@ -3,3 +3,15 @@
 .k-input__end { display: contents; }
 /* درخواست تأییدشدهٔ آریا: هر دو دکمهٔ Clear و Action دقیقاً یک قاعدهٔ فاصله دارند. */
 .k-input__action { margin-inline: -2px; }
+
+/* کمبوباکس: اکشن‌های هر گزینه در انتهای منطقی ردیف قرار می‌گیرند و با RTL/LTR جابه‌جا می‌شوند. */
+.k-option__body { flex: 1; }
+.k-option__actions {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--k-space-1);
+  margin-inline-start: auto;
+}
+.k-option__check { margin-inline-start: 0; }
+.k-combobox__edit-input { min-inline-size: 0; }

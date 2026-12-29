@@ -364,6 +364,10 @@ window.AryaDateAdapter={parse:parseConfiguredCalendarDate,
  toISO:calendarDateToIso,
  parts(iso,calendar=calendarName()){const date=fromIsoDate(iso);return date?getCalendarParts(date,calendar):null},
  monthLength:calendarMonthLength,
+ addMonths(iso,delta,calendar=calendarName()){
+  const date=fromIsoDate(iso),next=date?addCalendarMonths(date,delta,calendar):null;
+  return next?toIsoDate(next):null;
+ },
  commit:commitManualDateInput,
  step(input,delta){
   const hidden=document.querySelector('[data-date-value="'+input.dataset.dateKey+'"]');

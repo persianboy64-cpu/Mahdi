@@ -120,6 +120,8 @@ button.tool{font:inherit;padding:8px 12px;border:1px solid var(--k-border-contro
     check("انتخابگر ماه مستقل وجود دارد", !!calendar?.querySelector('.k-calendar__select[data-part="month"]'));
     check("انتخابگر سال مستقل وجود دارد", !!calendar?.querySelector('.k-calendar__select[data-part="year"]'));
     check("دکمه Clear تاریخ داخل قاب وجود دارد", !!datePicker.querySelector("kashi-date-picker .k-input__action[data-act='clear']"));
+    check("دکمه اصلی تقویم از قرارداد دکمه اکشن Kashi استفاده می‌کند", !!datePicker.querySelector("kashi-date-picker .k-input > .k-input__action.k-datepicker__toggle"));
+    check("دکمه‌های تقویم در دو انتهای قاب قرار دارند", (() => { const main = datePicker.querySelector(".k-datepicker__toggle").getBoundingClientRect(); const clear = datePicker.querySelector("[data-act='clear']").getBoundingClientRect(); return document.documentElement.dir === "rtl" ? main.left > clear.left : main.right < clear.right; })());
     check("تقویم فشرده است", !!datePopup && datePopup.getBoundingClientRect().width < 380, datePopup ? Math.round(datePopup.getBoundingClientRect().width) + "px" : "");
     datePicker.close(false);
 
@@ -128,6 +130,8 @@ button.tool{font:inherit;padding:8px 12px;border:1px solid var(--k-border-contro
     check("TimePicker راه‌اندازی شده", !!timePopup);
     check("پنل ساعت سه ستون مستقل دارد", timePopup?.querySelectorAll(".k-timepicker__column").length === 3);
     check("دکمه Clear ساعت داخل قاب وجود دارد", !!timePicker.querySelector("kashi-time-picker .k-input__action[data-act='clear']"));
+    check("دکمه اصلی ساعت از قرارداد دکمه اکشن Kashi استفاده می‌کند", !!timePicker.querySelector("kashi-time-picker .k-input > .k-input__action.k-datepicker__toggle"));
+    check("دکمه‌های ساعت در دو انتهای قاب قرار دارند", (() => { const main = timePicker.querySelector(".k-datepicker__toggle").getBoundingClientRect(); const clear = timePicker.querySelector("[data-act='clear']").getBoundingClientRect(); return document.documentElement.dir === "rtl" ? main.left > clear.left : main.right < clear.right; })());
     check("مقدار عمومی ساعت ثانیه را نگه می‌دارد", timePicker.value.split(":").length === 3, timePicker.value);
     timePicker.close(false);
 

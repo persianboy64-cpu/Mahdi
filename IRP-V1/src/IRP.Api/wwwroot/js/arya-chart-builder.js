@@ -19,11 +19,12 @@ function buildOptions(){
     const d=document.createElement('details');d.open=!g;d.innerHTML=`<summary>${group}</summary>`;
     for(const [k,text,choices] of fields){
       const l=document.createElement('label');l.textContent=text;
-      const i=document.createElement(choices?'select':'input');
-      if(choices)for(const [v,t] of Object.entries(choices))i.add(new Option(t,v));
+      const i=document.createElement(choices?'arya-select':'input');
+      if(choices)for(const [v,t] of Object.entries(choices)){const option=document.createElement('option');option.value=v;option.textContent=t;i.append(option)}
       else i.type=typeof defaults[k]=='boolean'?'checkbox':typeof defaults[k]=='number'?'number':/^#/.test(defaults[k])?'color':'text';
-      i.type=='checkbox'?i.checked=o[k]:i.value=o[k];
-      i.oninput=()=>{o[k]=i.type=='checkbox'?i.checked:typeof defaults[k]=='number'?+i.value||0:i.value;draw()};
+      const checkbox=!choices&&i.type=='checkbox';
+      if(checkbox)i.checked=o[k];else i.value=o[k];
+      i.oninput=()=>{o[k]=checkbox?i.checked:typeof defaults[k]=='number'?+i.value||0:i.value;draw()};
       l.append(i);d.append(l);
     }
     opts.append(d);

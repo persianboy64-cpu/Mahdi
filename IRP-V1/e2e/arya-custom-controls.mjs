@@ -73,7 +73,7 @@ try {
       checkedPropertyForwarded: checkboxControl.firstElementChild?.checked === true,
       optionChildrenForwarded: combo.options.some(item => item.value === "sample"),
       textboxStandalone: !!window.AryaTextBox && !window.ModernControls && !window.ModernControlsCore && !window.AryaControlsCore,
-      textboxTypes: Object.keys(window.AryaControls.textbox.types).length === 17,
+      textboxTypes: Object.keys(window.AryaControls.textbox.types).length === 18,
       textboxValue: (() => { const field = window.AryaControls.mount("arya-textbox", host, { type: "integer", value: "123", "aria-label": "ورودی مستقل" }); return field.value; })()
     };
   });

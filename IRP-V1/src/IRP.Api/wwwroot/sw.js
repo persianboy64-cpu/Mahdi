@@ -1,5 +1,5 @@
-/* وضعیت: کش پوسته آریا نسخه ۱۳۵؛ منابع کتابخانهٔ مستقل کنترل‌های arya-* از فهرست مرکزی پیش‌کش می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
-const CACHE_NAME = 'arya-shell-v135';
+/* وضعیت: کش پوسته آریا نسخه ۱۳۶؛ منابع کتابخانهٔ مستقل کنترل‌های arya-* از فهرست مرکزی پیش‌کش می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+const CACHE_NAME = 'arya-shell-v136';
 const API_CACHE = 'arya-api-v11';
 const DB_NAME = 'arya-offline-queue';
 const DB_VERSION = 2;
@@ -32,7 +32,7 @@ const APP_SHELL = [
   "/css/arya-online-setup.css?v=1.0.0",
   "/css/arya-update-manager.css?v=1.0.0",
   "/js/arya-api-runtime.js?v=1.0.0",
-  "/js/arya-app-core.js?v=1.0.6",
+  "/js/arya-app-core.js?v=1.0.7",
   "/js/arya-auth-settings.js?v=1.0.0",
   "/js/arya-chart-builder.js?v=1.0.1",
   "/js/arya-chart-engine.js?v=1.4.2",
@@ -48,6 +48,7 @@ const APP_SHELL = [
   "/js/arya-update-manager.js?v=1.0.0",
   "/js/arya-users-dashboard.js?v=1.3.7",
   "/js/modern-controls-v2.js?v=2.0.16",
+  "/arya/arya-calendar-picker.js?v=1.0.1",
   "/modules/manifest.json"
 ];
 

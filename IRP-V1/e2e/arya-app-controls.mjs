@@ -190,6 +190,9 @@ try {
     let datePickerEscapeState = null;
     let datePickerRangeWorks = false;
     let datePickerSelectionSynced = false;
+    let datePickerChangeValue = null;
+    let datePickerChangeDateIso = null;
+    let datePickerInputEvent = false;
     let dateFormValue = null;
     document.getElementById("shell")?.classList.remove("hidden");
     document.getElementById("loginScreen")?.classList.add("hidden");
@@ -204,6 +207,13 @@ try {
       document.querySelector('[data-date-value="' + input.dataset.dateKey + '"]'));
     if (dateInput && dateAdapter) {
       const hidden = document.querySelector('[data-date-value="' + dateInput.dataset.dateKey + '"]');
+      dateInput.addEventListener("input", () => { datePickerInputEvent = true; });
+      dateInput.parentElement.addEventListener("arya-change", event => {
+        datePickerChangeValue = event.detail?.value ?? null;
+        datePickerChangeDateIso = event.detail?.date instanceof Date
+          ? event.detail.date.toISOString().slice(0, 10)
+          : null;
+      });
       const originalDisplay = dateInput.value;
       const originalHidden = hidden.value;
       const originalMin = dateInput.getAttribute("min");
@@ -305,6 +315,9 @@ try {
       datePickerEscapeState,
       datePickerRangeWorks,
       datePickerSelectionSynced,
+      datePickerChangeValue,
+      datePickerChangeDateIso,
+      datePickerInputEvent,
       dateFormValue
     };
   });
@@ -335,7 +348,9 @@ try {
       ) || !result.datePickerConnected || !result.datePickerMonthNavigationWorks ||
       !result.datePickerKeyboardWorks || !result.datePickerEscapeWorks ||
       !result.datePickerRangeWorks || !result.datePickerSelectionSynced ||
-      result.dateFormValue !== "2026-03-21") {
+      result.datePickerChangeValue !== "2026-03-21" ||
+      result.datePickerChangeDateIso !== "2026-03-21" ||
+      !result.datePickerInputEvent || result.dateFormValue !== "2026-03-21") {
     throw new Error("Application Kashi integration failed: " + JSON.stringify(result));
   }
   if (errors.length) throw new Error("Application browser errors: " + errors.join(" | "));

@@ -211,6 +211,119 @@ class AryaKashiElement extends HTMLElement {
     this.setControlProperty("date", value);
   }
 
+  configureManagedCombobox(control) {
+    if (this._listToolbar || this._control !== control) return;
+    const key = this.getAttribute("data-arya-list");
+    if (!key) return;
+    const toolbar = document.createElement("div");
+    toolbar.className = "arya-combobox-actions";
+    toolbar.setAttribute("role", "group");
+    toolbar.setAttribute("aria-label", "مدیریت گزینه‌های فهرست");
+    const makeButton = (text, title, action) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = text;
+      button.title = title;
+      button.setAttribute("aria-label", title);
+      button.setAttribute("data-arya-internal", "true");
+      button.addEventListener("click", async event => {
+        event.preventDefault();
+        event.stopPropagation();
+        try { await action(); }
+        catch (error) { configuredListProvider?.error?.(error); }
+      });
+      toolbar.append(button);
+      return button;
+    };
+    this._listAddButton = makeButton("+", "افزودن گزینه", async () => {
+      const provider = configuredListProvider;
+      if (!provider?.canManage?.()) return;
+      const query = String(this._listQuery ?? "").trim();
+      await provider.add(key, query);
+      await this.refreshManagedOptions();
+      const added = (this._managedRows ?? []).find(row =>
+        String(row.label ?? "").trim().toLocaleLowerCase("fa") === query.toLocaleLowerCase("fa") ||
+        String(row.value ?? "") === query
+      );
+      if (added) control.value = String(added.value);
+    });
+    this._listEditButton = makeButton("✎", "ویرایش گزینه انتخاب‌شده", async () => {
+      const provider = configuredListProvider;
+      const row = (this._managedRows ?? []).find(item => String(item.value) === String(control.value));
+      if (provider?.canManage?.() && row?.canEdit) {
+        await provider.edit(key, row, this);
+        await this.refreshManagedOptions();
+      }
+    });
+    this._listDeleteButton = makeButton("×", "حذف گزینه انتخاب‌شده", async () => {
+      const provider = configuredListProvider;
+      const row = (this._managedRows ?? []).find(item => String(item.value) === String(control.value));
+      if (provider?.canManage?.() && row?.canDelete) {
+        await provider.remove(key, row, this);
+        await this.refreshManagedOptions();
+      }
+    });
+    this._listRestoreButton = makeButton("↶", "فعال‌سازی گزینه انتخاب‌شده", async () => {
+      const provider = configuredListProvider;
+      const row = (this._managedRows ?? []).find(item => String(item.value) === String(control.value));
+      if (provider?.canManage?.() && row?.canRestore) {
+        await provider.restore(key, row);
+        await this.refreshManagedOptions();
+      }
+    });
+    this._listToolbar = toolbar;
+    this.append(toolbar);
+    control.addEventListener("kashi-input", event => {
+      this._listQuery = event.detail?.query ?? "";
+      this.updateManagedActions();
+    });
+    control.addEventListener("kashi-change", () => {
+      this._listQuery = "";
+      this.updateManagedActions();
+    });
+    this.addEventListener("arya:list-provider-ready", () => this.refreshManagedOptions());
+    this.addEventListener("focusin", () => this.refreshManagedOptions());
+    this.updateManagedActions();
+    this.refreshManagedOptions();
+  }
+
+  updateManagedActions() {
+    if (!this._listToolbar) return;
+    const canManage = !!configuredListProvider?.canManage?.();
+    const row = (this._managedRows ?? []).find(item => String(item.value) === String(this.value));
+    this._listToolbar.hidden = !canManage;
+    this._listAddButton.hidden = !canManage;
+    this._listEditButton.hidden = !canManage || !row?.canEdit;
+    this._listDeleteButton.hidden = !canManage || !row?.canDelete;
+    this._listRestoreButton.hidden = !canManage || !row?.canRestore;
+  }
+
+  async refreshManagedOptions() {
+    const provider = configuredListProvider;
+    const key = this.getAttribute("data-arya-list");
+    if (!provider?.load || !key || !this._control || this._managedLoading) return;
+    this._managedLoading = true;
+    try {
+      const current = String(this.value ?? "");
+      const rows = await provider.load(key);
+      if (!Array.isArray(rows) || this._control === null) return;
+      this._managedRows = rows;
+      this._control.options = rows.map(row => ({
+        value: String(row.value ?? ""),
+        label: String(row.label ?? row.value ?? ""),
+        disabled: !!row.disabled,
+        ...(row.description ? { description: row.description } : {}),
+        ...(row.group ? { group: row.group } : {})
+      }));
+      this._control.value = rows.some(row => String(row.value) === current) ? current : "";
+      this.updateManagedActions();
+    } catch (error) {
+      provider.error?.(error);
+    } finally {
+      this._managedLoading = false;
+    }
+  }
+
   get options() {
     if (!["arya-select", "arya-combobox"].includes(this.localName)) return this._control && "options" in this._control ? this._control.options : [];
     return (this._control?.options ?? []).map((item, index) => {

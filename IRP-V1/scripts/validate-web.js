@@ -16,6 +16,9 @@ assert.equal(migratedAryaComboboxes.length, 11, 'All managed application lists m
 assert.equal(remainingNativeSelects.length, 0, 'No native select control may remain in application markup.');
 assert.doesNotMatch(html, /data-mc-list/, 'Managed list attributes must use the independent Arya API.');
 assert.equal((html.match(/<arya-checkbox\b/gi) || []).length, 2, 'Both application checkboxes must use the independent Arya Checkbox control.');
+assert.equal((html.match(/<arya-time-picker\b/gi) || []).length, 5, 'All application time inputs must use Arya Time Picker.');
+assert.doesNotMatch(html, /<input\b[^>]*type=["']time["']/i, 'Native time inputs must not remain in application markup.');
+assert.ok(aryaControlsSource.includes('arya-time-picker') && aryaControlsSource.includes('this._selectInitialValue = control.value'), 'Arya Time Picker must preserve the value and form-reset contract.');
 assert.match(html, /<arya-file-upload\b[^>]*id=["']xlsxFile["']/i, 'XLSX import must use Arya File Upload.');
 assert.doesNotMatch(html, /<input\b[^>]*type=["']file["']/i, 'Native file inputs must not remain in the application markup.');
 assert.ok(aryaControlsSource.includes('get files()') && aryaControlsSource.includes('clear()') && aryaControlsSource.includes('arya-file-upload'), 'Arya File Upload must preserve file access and clear operations.');

@@ -44,7 +44,8 @@ const CHECK = icon("check");
  * یادداشت معماری: انتقال مستقل کمبوباکس عمومی Kashi 2.44.0 به آریا؛ منطق و رفتار مرجع حفظ شده است.
  * فقط تگ عمومی arya-kashi-combobox ثبت می‌شود؛ انتخاب‌گرهای استان و شهر عمداً خارج از این ماژول‌اند.
  * Clear با clearable و همان کلاس/الگوی دکمهٔ پاک‌سازی KashiInput در جایگاه شروع فیلد نمایش داده می‌شود.
- * افزودن/ویرایش/حذف فقط از طریق dataProvider تزریقی و مجوزهای هر گزینه انجام می‌شود؛ رویدادهای arya-option-* منتشر می‌شوند.
+ * افزودن/ویرایش/حذف فقط از طریق dataProvider تزریقی و مجوزهای هر گزینه انجام می‌شود؛ حذف پس از تأیید ردیفی اجرا می‌شود.
+ * دکمه‌های Edit/Delete و Confirm/Cancel از الگوی k-input__action استفاده می‌کنند و با جهت متن آینه می‌شوند.
  * آیکون‌ها از @kashi-ui/icons/core و build آفلاین محلی استفاده می‌کنند.
  * وابستگی‌های base.ts و @kashi-ui/persian و CSS محلی در build آفلاین بسته‌بندی می‌شوند.
  * تغییرات بعدی این کنترل نیازمند تأیید جداگانه است.
@@ -63,6 +64,7 @@ export class AryaKashiCombobox extends HTMLBase {
   private provider: ComboboxDataProvider | null = null;
   private filtered: ComboboxOption[] = [];
   private editingValue: string | null = null;
+  private deleteConfirmValue: string | null = null;
   private actionButton!: HTMLButtonElement;
   private typing = false;
   private isOpen = false;
@@ -235,7 +237,9 @@ export class AryaKashiCombobox extends HTMLBase {
         if (button.dataset.act === "edit-option") this.startEdit(value);
         else if (button.dataset.act === "save-option") void this.saveEdit(value);
         else if (button.dataset.act === "cancel-option") this.cancelEdit();
-        else if (button.dataset.act === "delete-option") void this.deleteOption(value);
+        else if (button.dataset.act === "delete-option") this.startDelete(value);
+        else if (button.dataset.act === "confirm-delete") void this.deleteOption(value);
+        else if (button.dataset.act === "cancel-delete") this.cancelDelete();
         return;
       }
       const li = (e.target as Element).closest<HTMLElement>('[role="option"]');
@@ -243,6 +247,11 @@ export class AryaKashiCombobox extends HTMLBase {
       this.commit(this.filtered[Number(li.dataset.i)]);
     });
     this.listbox.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && this.deleteConfirmValue) {
+        e.preventDefault();
+        this.cancelDelete();
+        return;
+      }
       const target = e.target as HTMLInputElement;
       if (!target.matches(".k-combobox__edit-input")) return;
       if (e.key === "Enter") { e.preventDefault(); void this.saveEdit(target.dataset.value ?? ""); }
@@ -345,12 +354,17 @@ export class AryaKashiCombobox extends HTMLBase {
       last = o.group;
       const on = o.value === this.selected?.value;
       const editing = this.editingValue === o.value;
+      const confirmingDelete = this.deleteConfirmValue === o.value;
+      const canEdit = o.editable === true && typeof this.provider?.update === "function";
+      const canDelete = o.deletable === true && typeof this.provider?.remove === "function";
       const actions = editing
         ? `<button type="button" class="k-input__action" data-act="save-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.save)}">${icon("check")}</button><button type="button" class="k-input__action" data-act="cancel-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.cancel)}">${icon("close")}</button>`
-        : [
-            o.editable === true && typeof this.provider?.update === "function" ? `<button type="button" class="k-input__action" data-act="edit-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.edit)}">${icon("edit")}</button>` : "",
-            o.deletable === true && typeof this.provider?.remove === "function" ? `<button type="button" class="k-input__action" data-act="delete-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.removeShort)}">${icon("trash")}</button>` : "",
-          ].join("");
+        : confirmingDelete
+          ? `<button type="button" class="k-input__action" data-act="confirm-delete" data-value="${esc(o.value)}" aria-label="${esc(msg().common.removeShort)}">${icon("check")}</button><button type="button" class="k-input__action" data-act="cancel-delete" data-value="${esc(o.value)}" aria-label="${esc(msg().common.cancel)}">${icon("close")}</button>`
+          : [
+              canEdit ? `<button type="button" class="k-input__action" data-act="edit-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.edit)}">${icon("edit")}</button>` : "",
+              canDelete ? `<button type="button" class="k-input__action" data-act="delete-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.removeShort)}">${icon("trash")}</button>` : "",
+            ].join("");
       const body = editing
         ? `<span class="k-option__body"><input class="k-input__control k-combobox__edit-input" data-value="${esc(o.value)}" aria-label="${esc(msg().common.edit)}" value="${esc(o.label)}"></span>`
         : `<span class="k-option__body"><span>${mark(o.label)}</span>${o.description ? `<span class="k-option__desc">${esc(o.description)}</span>` : ""}</span>`;
@@ -363,6 +377,7 @@ export class AryaKashiCombobox extends HTMLBase {
     this.setActive(this.active);
     const edit = this.editingValue ? this.listbox.querySelector<HTMLInputElement>(".k-combobox__edit-input") : null;
     if (edit) { edit.focus(); edit.select(); }
+    else if (this.deleteConfirmValue) this.listbox.querySelector<HTMLButtonElement>('[data-act="confirm-delete"]')?.focus();
   }
 
   private setActive(i: number) {
@@ -466,12 +481,26 @@ export class AryaKashiCombobox extends HTMLBase {
   private startEdit(value: string) {
     const option = this.options.find((item) => item.value === value);
     if (!option || option.editable !== true || typeof this.provider?.update !== "function") return;
+    this.deleteConfirmValue = null;
     this.editingValue = value;
     this.renderList();
   }
 
   private cancelEdit() {
     this.editingValue = null;
+    if (this.isOpen) this.renderList();
+  }
+
+  private startDelete(value: string) {
+    const option = this.options.find((item) => item.value === value);
+    if (!option || option.deletable !== true || typeof this.provider?.remove !== "function") return;
+    this.editingValue = null;
+    this.deleteConfirmValue = value;
+    this.renderList();
+  }
+
+  private cancelDelete() {
+    this.deleteConfirmValue = null;
     if (this.isOpen) this.renderList();
   }
 
@@ -498,6 +527,7 @@ export class AryaKashiCombobox extends HTMLBase {
     await provider.remove(value);
     this.list = this.options.filter((item) => item.value !== value);
     this.editingValue = null;
+    this.deleteConfirmValue = null;
     emit(this, "arya-option-remove", { value, option });
     if (this.selected?.value === value) this.commit(null);
     else this.sync();

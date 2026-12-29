@@ -497,6 +497,10 @@ window.AryaControls = Object.freeze({
     });
     return Promise.all(targets.map(element => element.refreshManagedOptions()));
   },
+  scan(root = document) {
+    if (root && typeof customElements?.upgrade === "function") customElements.upgrade(root);
+    return root;
+  },
   components: tags,
   mount(tag, host, attributes = {}, properties = {}) {
     if (!tags.includes(tag)) throw new TypeError("کنترل در کتابخانهٔ مستقل آریا تعریف نشده است: " + tag);

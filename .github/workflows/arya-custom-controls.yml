@@ -46,4 +46,5 @@ jobs:
       - name: Validate independent public contract
         run: |
           node --check IRP-V1/src/IRP.Api/wwwroot/arya/arya-controls.js
+          node --check IRP-V1/src/IRP.Api/wwwroot/arya/arya-textbox.js
           node --check IRP-V1/scripts/build-kashi-vendor.mjs

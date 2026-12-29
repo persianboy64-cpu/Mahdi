@@ -201,7 +201,7 @@ class AryaKashiElement extends HTMLElement {
       options.some(item => item.value === current) ? current :
       (options.find(item => item.value === "")?.value ?? options.find(item => !item.disabled)?.value ?? "");
     this.value = nextValue;
-    if (this._selectInitialValue === undefined && !this.hasAttribute("value")) this._selectInitialValue = nextValue;
+    if (!this.hasAttribute("value")) this._selectInitialValue = nextValue;
   }
 
   get selectedIndex() {

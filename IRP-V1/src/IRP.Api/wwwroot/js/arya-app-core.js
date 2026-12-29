@@ -174,17 +174,35 @@ if(window.chrome?.webview){
  ['updateAutoEnabled','updateStartTime','updateEndTime','updateIntervalMinutes'].forEach(id=>$(id)?.addEventListener('change',postDesktopUpdateSettings));
 }else{const info=$('webUpdateInfo');if(info)info.hidden=false;}
 
+/* وضعیت: گزینه‌های واحد پول پیش و پس از ارتقای arya-select به‌صورت سازگار تنظیم می‌شوند. */
 function normalizeCurrencyOptions(){
  const el=$('settingCurrency');if(!el)return;
  el.setAttribute('lang','fa');el.setAttribute('dir','rtl');el.setAttribute('translate','no');
- const labels=['\u0631\u06cc\u0627\u0644','\u062a\u0648\u0645\u0627\u0646'];
+ const labels=['\\u0631\\u06cc\\u0627\\u0644','\\u062a\\u0648\\u0645\\u0627\\u0646'];
  const values=['rial','toman'];
+ const getOptions=()=>{
+  const options=el.options;
+  return options&&typeof options.length==='number'
+   ?Array.from(options)
+   :Array.from(el.querySelectorAll(':scope > option'));
+ };
  values.forEach((value,i)=>{
-  let option=el.options[i];
-  if(!option){option=document.createElement('option');el.add(option);}
-  option.value=value;option.textContent=labels[i];option.setAttribute('lang','fa');option.setAttribute('translate','no');
+  let option=getOptions()[i];
+  if(!option){
+   option=document.createElement('option');
+   if(typeof el.add==='function')el.add(option);
+   else el.append(option);
+   option=getOptions()[i]||option;
+  }
+  option.value=value;
+  option.textContent=labels[i];
+  option.setAttribute?.('lang','fa');
+  option.setAttribute?.('translate','no');
  });
- while(el.options.length>2)el.remove(2);
+ while(getOptions().length>2){
+  if(el.options&&typeof el.remove==='function')el.remove(2);
+  else getOptions()[2]?.remove();
+ }
 }
 normalizeCurrencyOptions();
 loadUiPreferences();

@@ -167,12 +167,14 @@ class AryaTextBoxElement extends HTMLElement {
     const type=this.getAttribute("type")||"text";
     const multiline=type==="multiline";
     const input=document.createElement(multiline?"textarea":"input");
+    if(type==="password")input.type="password";
     for(const name of this.constructor.observedAttributes){
       if(name==="value"||name==="type"||name==="digits"||name==="clearable")continue;
       if(this.hasAttribute(name))input.setAttribute(name,this.getAttribute(name)??"");
     }
     input.dataset.aryaType=type;
     if(this.hasAttribute("digits"))input.dataset.aryaDigitMode=this.getAttribute("digits");
+    if(this.hasAttribute("dir"))input.dataset.aryaDir=this.getAttribute("dir");
     if(this.hasAttribute("clearable"))input.__aryaTextboxClearable=this.getAttribute("clearable")!=="false";
     this._input=input;
     this.append(input);
@@ -186,6 +188,7 @@ class AryaTextBoxElement extends HTMLElement {
     if(name==="value"){if(newValue!==null)this.value=newValue;return;}
     if(name==="type"){this._api?.update({type:newValue||"text"});return;}
     if(name==="digits"){if(newValue)this._api?.setDigitMode(newValue);return;}
+    if(name==="dir"){if(newValue)this._api?.update({dir:newValue});return;}
     if(name==="clearable"){this._api?.update({clearable:newValue!=="false"});return;}
     if(newValue===null)this._input.removeAttribute(name);else this._input.setAttribute(name,newValue);
     if(name==="required"||name==="disabled"||name==="readonly")this._api?.update({required:this._input.required,disabled:this._input.disabled,readOnly:this._input.readOnly});

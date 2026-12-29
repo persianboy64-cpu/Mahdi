@@ -24,7 +24,6 @@ const dateLocale=()=>'fa-IR-u-nu-arabext';
  * SOFTWARE.
  */
 /* وضعیت: تبدیل شمسی با الگوریتم Borkowski/jalaali-js هم‌روش با Kashi انجام می‌شود؛ کد در لایه آریا نگهداری می‌شود و third_party فقط خواندنی است. */
-const JALALI_MONTHS=Object.freeze(['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند']);
 const JALALI_BREAKS=[-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];
 const jalaliDiv=(a,b)=>~~(a/b);
 const jalaliMod=(a,b)=>a-~~(a/b)*b;
@@ -193,7 +192,6 @@ function parseConfiguredCalendarDate(value,calendar=calendarName()){
  return actual.year===year&&actual.month===month&&actual.day===day?iso:null;
 }
 function calendarMonthLabel(year,month,calendar=calendarName()){
- if(calendar==='persian')return JALALI_MONTHS[month-1]||String(month);
  const iso=calendarDateToIso(year,month,1,calendar),date=fromIsoDate(iso);
  return date?new Intl.DateTimeFormat(dateLocale(),{calendar,month:'long',timeZone:'UTC'}).format(date):String(month);
 }
@@ -230,11 +228,11 @@ class AryaCalendarPicker extends HTMLElement {
       popup = document.createElement("div");
       popup.id = "datePickerPopup";
       popup.className = "date-picker-popup hidden";
-      popup.setAttribute("role", "dialog");
-      popup.setAttribute("aria-label", "انتخاب تاریخ");
-      popup.setAttribute("data-arya-internal", "true");
-      (document.body || document.documentElement).append(popup);
     }
+    popup.setAttribute("role", "dialog");
+    popup.setAttribute("data-arya-internal", "true");
+    const dialogLabel = document.documentElement.dataset.calendarDialogLabel;
+    if (dialogLabel) popup.setAttribute("aria-label", dialogLabel);
     return popup;
   }
 
@@ -285,6 +283,22 @@ class AryaCalendarPicker extends HTMLElement {
     this._resetHandler = null;
   }
 
+  get messages() {
+    const labels = document.documentElement.dataset;
+    return {
+      input: labels.calendarInputLabel || "",
+      open: labels.calendarOpenLabel || "",
+      dialog: labels.calendarDialogLabel || "",
+      previous: labels.calendarPreviousLabel || "",
+      next: labels.calendarNextLabel || "",
+      month: labels.calendarMonthLabel || "",
+      year: labels.calendarYearLabel || "",
+      today: labels.calendarTodayLabel || "",
+      clear: labels.calendarClearLabel || "",
+      invalid: labels.calendarInvalidMessage || ""
+    };
+  }
+
   connectedCallback() {
     if (this._input && this._hidden) return;
     this.classList.add("date-control");
@@ -303,7 +317,7 @@ class AryaCalendarPicker extends HTMLElement {
     if (key) input.dataset.dateKey = key;
     const displayId = this.getAttribute("display-id");
     if (displayId) input.id = displayId;
-    const placeholder = this.getAttribute("placeholder");
+    const placeholder = this.getAttribute("placeholder") || this.messages.input;
     if (placeholder) input.placeholder = placeholder;
     const ariaLabel = this.getAttribute("aria-label") || placeholder;
     if (ariaLabel) input.setAttribute("aria-label", ariaLabel);
@@ -328,7 +342,8 @@ class AryaCalendarPicker extends HTMLElement {
     button.type = "button";
     button.className = "date-open-btn";
     button.textContent = "▦";
-    button.setAttribute("aria-label", "باز کردن تقویم");
+    if (this.messages.open) button.setAttribute("aria-label", this.messages.open);
+    button.setAttribute("data-arya-internal", "true");
 
     this._input = input;
     this._hidden = hidden;
@@ -447,20 +462,28 @@ class AryaCalendarPicker extends HTMLElement {
   }
 
   focus(options) { this._input?.focus(options); }
+
   open() {
     if (!this._input || this.disabled || this._input.readOnly || !this.adapter) return;
     AryaCalendarPicker._active?.close(false);
     AryaCalendarPicker._active = this;
+    this.append(AryaCalendarPicker.popup);
     this._input.setAttribute("aria-expanded", "true");
     const iso = this.value || this.adapter.today();
     this._activeDateMonth = this.adapter.fromISODate(iso) || this.adapter.fromISODate(this.adapter.today());
     this._activeDateFocus = this.value || this.adapter.today();
     this.render();
+    if (this.calendar === "persian" && !customElements.get("kashi-calendar")) {
+      customElements.whenDefined("kashi-calendar").then(() => {
+        if (AryaCalendarPicker._active === this) this.render();
+      });
+    }
   }
 
   close(restoreFocus = false) {
     const popup = AryaCalendarPicker.popup;
     popup.classList.add("hidden");
+    popup.classList.remove("is-above", "is-inline-end");
     if (this._input) this._input.setAttribute("aria-expanded", "false");
     if (AryaCalendarPicker._active === this) AryaCalendarPicker._active = null;
     this._activeDateMonth = null;
@@ -468,10 +491,21 @@ class AryaCalendarPicker extends HTMLElement {
     if (restoreFocus) this._input?.focus({ preventScroll: true });
   }
 
+  positionPopup(popup) {
+    const rect = this.getBoundingClientRect();
+    const width = popup.offsetWidth;
+    const height = popup.offsetHeight;
+    const rtl = getComputedStyle(this).direction === "rtl";
+    const inlineOverflow = rtl ? rect.right - width < 0 : rect.left + width > window.innerWidth;
+    const above = window.innerHeight - rect.bottom < height + 6 && rect.top > height + 6;
+    popup.classList.toggle("is-inline-end", inlineOverflow);
+    popup.classList.toggle("is-above", above);
+  }
+
   inRange(iso) {
     const min = this._input?.getAttribute("min");
     const max = this._input?.getAttribute("max");
-    return (!min || iso >= min) && (!max || iso <= max);
+    return !iso || ((!min || iso >= min) && (!max || iso <= max));
   }
 
   commit() {
@@ -487,7 +521,7 @@ class AryaCalendarPicker extends HTMLElement {
     }
     const iso = this.adapter.parse(raw, this.calendar);
     if (!iso || !this.inRange(iso)) {
-      this._input.setCustomValidity("تاریخ معتبر نیست یا خارج از محدوده مجاز است.");
+      this._input.setCustomValidity(this.messages.invalid);
       this._input.reportValidity();
       return false;
     }
@@ -532,43 +566,79 @@ class AryaCalendarPicker extends HTMLElement {
     this.close(true);
   }
 
+  makeButton(label, aria, action) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    if (aria) button.setAttribute("aria-label", aria);
+    button.setAttribute("data-arya-internal", "true");
+    button.addEventListener("click", action);
+    return button;
+  }
+
+  renderKashiCalendar(popup, selected, min, max) {
+    const calendar = document.createElement("kashi-calendar");
+    calendar.classList.add("arya-kashi-scope");
+    calendar.setAttribute("data-arya-internal", "true");
+    calendar.setAttribute("digits", "fa");
+    calendar.setAttribute("value", selected || this.adapter.today());
+    if (min) calendar.setAttribute("min", min);
+    if (max) calendar.setAttribute("max", max);
+    if (this.messages.dialog) calendar.setAttribute("label", this.messages.dialog);
+    if (this.messages.today) calendar.setAttribute("today-label", this.messages.today);
+    calendar.addEventListener("kashi-change", event => this.select(event.detail?.value ?? ""));
+    popup.append(calendar);
+    if (this.messages.clear) {
+      const foot = document.createElement("div");
+      foot.className = "date-picker-foot";
+      foot.append(this.makeButton(this.messages.clear, this.messages.clear, () => this.select("")));
+      popup.append(foot);
+    }
+    this.positionPopup(popup);
+    calendar.focus();
+  }
+
   render() {
     if (AryaCalendarPicker._active !== this || !this._activeDateMonth || !this.adapter) return;
     const popup = AryaCalendarPicker.popup;
+    if (popup.parentElement !== this) this.append(popup);
     const adapter = this.adapter;
     const calendar = this.calendar;
-    const bounds = adapter.monthBounds(this._activeDateMonth, calendar);
-    if (!bounds?.first || !bounds?.last) return;
-    const isGregorian = calendar === "gregory";
-    const week = isGregorian ? ["ی", "د", "س", "چ", "پ", "ج", "ش"] : ["ش", "ی", "د", "س", "چ", "پ", "ج"];
-    const offset = isGregorian ? bounds.first.getUTCDay() : (bounds.first.getUTCDay() + 1) % 7;
-    const count = Math.round((bounds.last - bounds.first) / 86400000) + 1;
     const selected = this.value;
     const today = adapter.today();
     const min = this._input.getAttribute("min");
     const max = this._input.getAttribute("max");
+    popup.replaceChildren();
+
+    if (calendar === "persian" && customElements.get("kashi-calendar")) {
+      this.renderKashiCalendar(popup, selected, min, max);
+      popup.classList.remove("hidden");
+      this.positionPopup(popup);
+      return;
+    }
+
+    const bounds = adapter.monthBounds(this._activeDateMonth, calendar);
+    if (!bounds?.first || !bounds?.last) return;
+    const isGregorian = calendar === "gregory";
+    const firstWeekday = isGregorian ? 0 : 6;
+    const weekAnchor = new Date(Date.UTC(2026, 0, isGregorian ? 4 : 3));
+    const week = Array.from({ length: 7 }, (_, index) =>
+      new Intl.DateTimeFormat(dateLocale(), { weekday: "short", timeZone: "UTC" })
+        .format(new Date(weekAnchor.getTime() + index * 86400000)));
+    const offset = (bounds.first.getUTCDay() - firstWeekday + 7) % 7;
+    const count = Math.round((bounds.last - bounds.first) / 86400000) + 1;
     const current = adapter.parts(adapter.toIsoDate(this._activeDateMonth), calendar);
     if (!current) return;
 
-    popup.replaceChildren();
     const head = document.createElement("div");
     head.className = "date-picker-head";
-    const makeButton = (label, aria, action) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = label;
-      button.setAttribute("aria-label", aria);
-      button.setAttribute("data-arya-internal", "true");
-      button.addEventListener("click", action);
-      return button;
-    };
-    const previousMonth = makeButton("‹", "ماه قبل", () => this.changeMonth(-1));
+    const previousMonth = this.makeButton("‹", this.messages.previous, () => this.changeMonth(-1));
     previousMonth.dataset.dateNav = "-1";
     head.append(previousMonth);
     const month = document.createElement("select");
     month.className = "date-picker-month";
     month.setAttribute("data-arya-internal", "true");
-    month.setAttribute("aria-label", "انتخاب ماه");
+    if (this.messages.month) month.setAttribute("aria-label", this.messages.month);
     for (let index = 1; index <= 12; index++) {
       const option = document.createElement("option");
       option.value = String(index);
@@ -585,11 +655,11 @@ class AryaCalendarPicker extends HTMLElement {
     const year = document.createElement("select");
     year.className = "date-picker-year";
     year.setAttribute("data-arya-internal", "true");
-    year.setAttribute("aria-label", "انتخاب سال");
+    if (this.messages.year) year.setAttribute("aria-label", this.messages.year);
     for (let value = current.year + 15; value >= current.year - 15; value--) {
       const option = document.createElement("option");
       option.value = String(value);
-      option.textContent = new Intl.NumberFormat("fa-IR-u-nu-arabext", { useGrouping: false }).format(value);
+      option.textContent = new Intl.NumberFormat(dateLocale(), { useGrouping: false }).format(value);
       option.selected = value === current.year;
       year.append(option);
     }
@@ -598,7 +668,7 @@ class AryaCalendarPicker extends HTMLElement {
       this._activeDateFocus = null;
       this.render();
     });
-    const nextMonth = makeButton("›", "ماه بعد", () => this.changeMonth(1));
+    const nextMonth = this.makeButton("›", this.messages.next, () => this.changeMonth(1));
     nextMonth.dataset.dateNav = "1";
     head.append(year, nextMonth);
     popup.append(head);
@@ -606,9 +676,7 @@ class AryaCalendarPicker extends HTMLElement {
     const grid = document.createElement("div");
     grid.className = "date-picker-grid";
     grid.setAttribute("role", "grid");
-    const title = calendar === "persian"
-      ? adapter.monthLabel(current.year, current.month, calendar) + " " + current.year
-      : new Intl.DateTimeFormat("fa-IR-u-nu-arabext", { calendar, month: "long", year: "numeric", timeZone: "UTC" }).format(this._activeDateMonth);
+    const title = adapter.monthLabel(current.year, current.month, calendar) + " " + current.year;
     grid.setAttribute("aria-label", title);
     for (const label of week) {
       const weekday = document.createElement("span");
@@ -646,30 +714,21 @@ class AryaCalendarPicker extends HTMLElement {
       button.setAttribute("aria-disabled", String(disabled));
       button.tabIndex = focused && !disabled ? 0 : -1;
       button.disabled = disabled;
-      button.textContent = new Intl.NumberFormat("fa-IR-u-nu-arabext").format(parts.day);
+      button.textContent = new Intl.NumberFormat(dateLocale()).format(parts.day);
       button.addEventListener("click", () => this.select(iso));
       grid.append(button);
     }
     popup.append(grid);
 
-    const foot = document.createElement("div");
-    foot.className = "date-picker-foot";
-    foot.append(
-      makeButton("امروز", "انتخاب امروز", () => this.select(today)),
-      makeButton("پاک کردن", "پاک کردن تاریخ", () => this.select(""))
-    );
-    popup.append(foot);
+    if (this.messages.today || this.messages.clear) {
+      const foot = document.createElement("div");
+      foot.className = "date-picker-foot";
+      if (this.messages.today) foot.append(this.makeButton(this.messages.today, this.messages.today, () => this.select(today)));
+      if (this.messages.clear) foot.append(this.makeButton(this.messages.clear, this.messages.clear, () => this.select("")));
+      popup.append(foot);
+    }
     popup.classList.remove("hidden");
-
-    const rect = this._input.getBoundingClientRect();
-    const popupHeight = popup.offsetHeight;
-    const popupWidth = popup.offsetWidth;
-    const top = rect.bottom + 6 + popupHeight > window.innerHeight
-      ? Math.max(8, rect.top - popupHeight - 6)
-      : rect.bottom + 6;
-    const left = Math.max(8, Math.min(window.innerWidth - popupWidth - 8, rect.left));
-    popup.style.top = top + "px";
-    popup.style.left = left + "px";
+    this.positionPopup(popup);
     const focusTarget = popup.querySelector('[data-date-iso][tabindex="0"]') || popup.querySelector('[data-date-iso]:not([disabled])');
     focusTarget?.focus({ preventScroll: true });
   }
@@ -681,13 +740,7 @@ class AryaCalendarPicker extends HTMLElement {
     this.render();
   }
 
-  clear() {
-    this.value = "";
-    this._input?.setCustomValidity("");
-    this._hidden?.dispatchEvent(new Event("change", { bubbles: true }));
-    this._input?.dispatchEvent(new Event("input", { bubbles: true }));
-    this._input?.dispatchEvent(new Event("change", { bubbles: true }));
-  }
+  clear() { this.select(""); }
 }
 
 if (!customElements.get("arya-calendar-picker")) customElements.define("arya-calendar-picker", AryaCalendarPicker);

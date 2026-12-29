@@ -475,6 +475,13 @@ window.AryaControls = Object.freeze({
   version: "1.0.0",
   get textbox() { return window.AryaTextBox?.textbox || null; },
   get text() { return window.AryaTextBox?.text || null; },
+  get listProvider() { return configuredListProvider; },
+  configureLists(provider) {
+    if (provider !== null && (!provider || typeof provider.load !== "function")) throw new TypeError("List provider requires load().");
+    configuredListProvider = provider;
+    document.querySelectorAll("arya-combobox[data-arya-list]").forEach(element => element.dispatchEvent(new CustomEvent("arya:list-provider-ready")));
+    return configuredListProvider;
+  },
   components: tags,
   mount(tag, host, attributes = {}, properties = {}) {
     if (!tags.includes(tag)) throw new TypeError("کنترل در کتابخانهٔ مستقل آریا تعریف نشده است: " + tag);

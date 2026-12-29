@@ -74,10 +74,11 @@ try {
       optionChildrenForwarded: combo.options.some(item => item.value === "sample"),
       textboxStandalone: !!window.AryaTextBox && !window.ModernControls && !window.ModernControlsCore && !window.AryaControlsCore,
       textboxTypes: Object.keys(window.AryaControls.textbox.types).length === 18,
-      textboxValue: (() => { const field = window.AryaControls.mount("arya-textbox", host, { type: "integer", value: "123", "aria-label": "ورودی مستقل" }); return field.value; })()
+      textboxValue: (() => { const field = window.AryaControls.mount("arya-textbox", host, { type: "integer", value: "123", "aria-label": "ورودی مستقل" }); return field.value; })(),
+      textboxParsed: (() => { const field = host.querySelector("arya-textbox"); return field?.parse(); })()
     };
   });
-  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.optionChildrenForwarded || !result.textboxStandalone || !result.textboxTypes || result.textboxValue !== "123") {
+  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.optionChildrenForwarded || !result.textboxStandalone || !result.textboxTypes || result.textboxValue !== "123" || result.textboxParsed !== 123) {
     throw new Error("Independent Arya controls contract failed: " + JSON.stringify(result));
   }
   for (const width of [390, 1280]) {

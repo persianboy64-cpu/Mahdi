@@ -86,10 +86,10 @@ class AryaKashiElement extends HTMLElement {
     while (this.firstChild) contentNodes.append(this.firstChild);
     control.append(contentNodes);
     this.append(control);
-    if (this.localName === "arya-select") {
+    if (["arya-select", "arya-combobox"].includes(this.localName)) {
       this.addEventListener("change", event => {
         if (event.target !== this || !this._control) return;
-        const native = this._control.querySelector("select.k-select__native, select.k-select__control");
+        const native = this._control.querySelector("select.k-select__native, select.k-select__control, input[type=hidden]");
         if (native) this._control.value = native.value;
       });
     }
@@ -245,7 +245,7 @@ class AryaKashiElement extends HTMLElement {
         String(row.label ?? "").trim().toLocaleLowerCase("fa") === query.toLocaleLowerCase("fa") ||
         String(row.value ?? "") === query
       );
-      if (added) control.value = String(added.value);
+      if (added) { control.value = String(added.value); this.updateManagedActions(); }
     });
     this._listEditButton = makeButton("✎", "ویرایش گزینه انتخاب‌شده", async () => {
       const provider = configuredListProvider;

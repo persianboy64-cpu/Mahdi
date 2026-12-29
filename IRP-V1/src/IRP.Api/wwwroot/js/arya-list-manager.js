@@ -28,6 +28,7 @@ const aryaListManager={
   else if(key==='fuel-types')await loadFuelTypes();
   else if(key==='devices'||key==='devices-all')await loadDevices();
   else if(key==='contractors')await loadContractors();
+  await window.AryaControls?.refreshLists(key);
  },
  async add(key,initialName=''){
   if(!this.canManage())throw new Error('سطح دسترسی برای افزودن کافی نیست.');

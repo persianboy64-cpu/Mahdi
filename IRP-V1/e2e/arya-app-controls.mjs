@@ -86,21 +86,26 @@ try {
     );
 
     const combo = document.querySelector('arya-combobox[data-arya-list="devices"]');
-    const providerReady = typeof window.AryaControls.listProvider?.load === "function";
+    const provider = window.AryaControls.listProvider;
+    const providerReady = typeof provider?.load === "function";
+    let providerRows = null;
+    let providerError = null;
+    if (providerReady) {
+      try { providerRows = await provider.load("devices"); }
+      catch (error) { providerError = String(error?.message || error); }
+    }
     if (providerReady && combo) {
+      combo._managedLoading = false;
       await combo.refreshManagedOptions();
-      await new Promise(resolve => {
-        const deadline = Date.now() + 5000;
-        const waitForLoad = () => {
-          if (combo.options.some(option => option.value === "E2E-DEVICE") ||
-              (!combo._managedLoading && Date.now() >= deadline)) return resolve();
-          if (!combo._managedLoading && Date.now() < deadline) void combo.refreshManagedOptions();
-          setTimeout(waitForLoad, 10);
-        };
-        waitForLoad();
-      });
     }
     const managedOptionsLoaded = !!combo?.options.some(option => option.value === "E2E-DEVICE");
+    const comboDiagnostics = {
+      key: combo?.getAttribute("data-arya-list") ?? null,
+      hasControl: !!combo?._control,
+      managedLoading: !!combo?._managedLoading,
+      providerRows: Array.isArray(providerRows) ? providerRows.length : null,
+      providerError
+    };
 
     const weightForm = document.getElementById("weightForm");
     const time = weightForm?.querySelector('arya-time-picker[name="operationTime"]');
@@ -147,6 +152,7 @@ try {
       legacyGlobalsAbsent: !window.ModernControls && !window.AryaModernControls && !window.AryaControlsCore,
       providerReady,
       managedOptionsLoaded,
+      comboDiagnostics,
       timeFormValue,
       timeResetValue,
       checkboxChangeWorks,

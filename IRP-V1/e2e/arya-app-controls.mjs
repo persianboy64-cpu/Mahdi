@@ -42,7 +42,12 @@ const server = createServer(async (req, res) => {
     const body = await readFile(file);
     res.writeHead(200, { "content-type": types[extname(file)] || "application/octet-stream" });
     res.end(body);
-  } catch {
+  } catch (error) {
+    const requestPath = (req.url || "/").split("?")[0];
+    console.error("Application test server file/API failure:", JSON.stringify({
+      path: requestPath,
+      message: String(error?.message || error)
+    }));
     res.writeHead(404);
     res.end();
   }
@@ -57,7 +62,11 @@ try {
   page.on("pageerror", error => errors.push(error.stack || error.message));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
   page.on("response", response => {
-    if (response.status() >= 400) failedResponses.push({ status: response.status(), url: response.url() });
+    if (response.status() >= 400) {
+      const failure = { status: response.status(), url: response.url() };
+      failedResponses.push(failure);
+      console.error("Application HTTP failure:", JSON.stringify(failure));
+    }
   });
   await page.goto(`http://127.0.0.1:${address.port}/`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() =>

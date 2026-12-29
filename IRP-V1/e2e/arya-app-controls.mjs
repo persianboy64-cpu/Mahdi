@@ -190,6 +190,8 @@ try {
     let datePickerRangeWorks = false;
     let datePickerSelectionSynced = false;
     let dateFormValue = null;
+    document.querySelectorAll(".page").forEach(page => page.classList.remove("active"));
+    document.getElementById("page-weight")?.classList.add("active");
     const dateInput = dateDisplays.find(input => input.dataset.dateKey &&
       document.querySelector('[data-date-value="' + input.dataset.dateKey + '"]'));
     if (dateInput && dateAdapter) {

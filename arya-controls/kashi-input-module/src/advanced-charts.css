@@ -31,3 +31,23 @@
 .k-chart--advanced .k-chart__legend li:nth-child(8) { --_c: var(--k-chart-8); }
 .k-chart--advanced .k-chart__legend .k-chart__key { background: var(--_c); }
 .k-chart--advanced .k-chart__dot:focus-visible { stroke: var(--k-ring-brand); stroke-width: 3; }
+
+/*
+ * یادداشت معماری: گرادیانت مشترک همهٔ نمودارها؛ رنگ‌ها فقط از توکن‌های Kashi مشتق می‌شوند.
+ * data-gradient="false" گرادیانت همان نمودار را خاموش می‌کند؛ پیش‌فرض در TypeScript روشن است.
+ * تغییرات بعدی این قرارداد نیازمند تأیید جداگانه است.
+ */
+.k-chart[data-gradient="true"] .k-bars__bar,
+.k-chart[data-gradient="true"] .k-bars__seg {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--_c) 55%, var(--k-bg-elevated)), var(--_c));
+}
+.k-chart[data-gradient="true"] .k-barlist__fill {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--_c) 38%, var(--k-bg-elevated)), color-mix(in srgb, var(--_c) 72%, transparent));
+}
+.k-chart[data-gradient="true"] .k-proportion__seg {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--_c) 55%, var(--k-bg-elevated)), var(--_c));
+}
+.k-chart[data-gradient="true"] .k-heatmap__cell[data-l="1"] { background: linear-gradient(135deg, color-mix(in srgb, var(--k-chart-seq-2) 55%, var(--k-bg-elevated)), var(--k-chart-seq-2)); }
+.k-chart[data-gradient="true"] .k-heatmap__cell[data-l="2"] { background: linear-gradient(135deg, color-mix(in srgb, var(--k-chart-seq-3) 55%, var(--k-bg-elevated)), var(--k-chart-seq-3)); }
+.k-chart[data-gradient="true"] .k-heatmap__cell[data-l="3"] { background: linear-gradient(135deg, color-mix(in srgb, var(--k-chart-seq-4) 55%, var(--k-bg-elevated)), var(--k-chart-seq-4)); }
+.k-chart[data-gradient="true"] .k-heatmap__cell[data-l="4"] { background: linear-gradient(135deg, color-mix(in srgb, var(--k-chart-seq-5) 55%, var(--k-bg-elevated)), var(--k-chart-seq-5)); }

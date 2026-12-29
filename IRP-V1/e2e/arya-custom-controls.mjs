@@ -163,7 +163,13 @@ try {
     await page.setViewportSize({ width, height: 900 });
     for (const theme of ["light", "dark"]) {
       await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
-      const comboActions = await page.evaluate(() => [...document.querySelectorAll("arya-combobox .k-combobox__toggle")].map((button, index) => {
+      // وضعیت: آزمون اندازهٔ Layout دکمهٔ ComboBox پس از پایان transition؛ BoundingClientRect فقط برای تشخیص ثبت می‌شود، چون چرخش می‌تواند ابعاد بصری لحظه‌ای را بزرگ‌تر نشان دهد.
+      const comboActions = await page.evaluate(async () => {
+        const toggles = [...document.querySelectorAll("arya-combobox .k-combobox__toggle")];
+        await Promise.all(toggles.flatMap(button =>
+          button.getAnimations().map(animation => animation.finished.catch(() => undefined))
+        ));
+        return toggles.map((button, index) => {
         const rect = button.getBoundingClientRect();
         const style = getComputedStyle(button);
         const ancestors = [];
@@ -210,7 +216,7 @@ try {
           ancestors
         };
       }));
-      if (!comboActions.length || comboActions.some(item => item.button.rect.width !== 30 || item.button.rect.height !== 30 || item.button.marginInlineStart !== "0px" || item.button.marginInlineEnd !== "0px")) {
+      if (!comboActions.length || comboActions.some(item => item.button.offsetWidth !== 30 || item.button.offsetHeight !== 30 || item.button.computedWidth !== "30px" || item.button.computedHeight !== "30px" || item.button.marginInlineStart !== "0px" || item.button.marginInlineEnd !== "0px")) {
         throw new Error("Combobox action sizing failed at " + width + "px in " + theme + " theme: " + JSON.stringify(comboActions));
       }
       const overflow = await page.evaluate(() => {

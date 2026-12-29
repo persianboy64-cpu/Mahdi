@@ -174,6 +174,13 @@ try {
         monthLength: dateAdapter.monthLength(parts.year, parts.month, calendar)
       };
     });
+    const dateShortYearChecks = dateAdapter ? {
+      jalali: dateAdapter.parse("01/01/05", "persian"),
+      gregorian: dateAdapter.parse("21/03/26", "gregory"),
+      hijri: dateAdapter.parse("02/10/47", "islamic-umalqura"),
+      invalidDateRejected: dateAdapter.parse("2026/02/30", "gregory") === null &&
+        dateAdapter.parts("2026-02-30", "gregory") === null
+    } : null;
     let datePickerConnected = false;
     let datePickerSelectionSynced = false;
     let dateFormValue = null;
@@ -230,6 +237,7 @@ try {
         !!input.parentElement?.querySelector(".date-open-btn")
       ),
       dateCalendarChecks,
+      dateShortYearChecks,
       datePickerConnected,
       datePickerSelectionSynced,
       dateFormValue
@@ -249,6 +257,10 @@ try {
       !result.fileUploadCleared || result.dateDisplayCount !== 19 ||
       result.dateHiddenFieldCount !== 22 || result.calendarPickerElementCount !== 19 || !result.dateFieldsEnhanced ||
       result.dateCalendarChecks.length !== 3 ||
+      result.dateShortYearChecks?.jalali !== "2026-03-21" ||
+      result.dateShortYearChecks?.gregorian !== "2026-03-21" ||
+      result.dateShortYearChecks?.hijri !== "2026-03-21" ||
+      !result.dateShortYearChecks?.invalidDateRejected ||
       result.dateCalendarChecks.some(check =>
         check.parsedIso !== "2026-03-21" ||
         check.roundTripIso !== "2026-03-21" ||

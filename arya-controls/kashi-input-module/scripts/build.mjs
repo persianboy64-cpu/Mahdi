@@ -43,24 +43,26 @@ const font = read("font.css");
 const base = read("base.css");
 const field = read("components/field.css");
 const input = read("components/input.css");
-const layer = (name, css) => `@layer kashi.${name} {\n${css}\n}\n`;
+const layer = (name, css) => `@layer kashi.${name} {\\n${css}\\n}\\n`;
 const css = [
-  "@layer kashi.elements, kashi.tokens, kashi.base, kashi.components;\n",
+  "@layer kashi.elements, kashi.tokens, kashi.base, kashi.components;\\n",
   font,
   layer("tokens", tokens),
   layer("base", base),
-  layer("components", `${field}\n${input}`),
-  "/* Arya-only layout: Clear → Input → Action; both buttons use the same Kashi action class. */\n",
-  ".k-input__start, .k-input__end { display: contents; }\n",
-  ".k-input__action { margin-inline: -2px; }\n",
-].join("\n");
+  layer("components", `${field}\\n${input}`),
+  "/* Arya-only layout: Clear → Input → Action; both buttons use the same Kashi action class. */\\n",
+  ".k-input__start, .k-input__end { display: contents; }\\n",
+  "/* تأیید کاربر: ترتیب بصری دکمه‌ها در هر دو جهت RTL و LTR نسبت به حالت قبل معکوس شود. */\\n",
+  ".k-input { flex-direction: row-reverse; }\\n",
+  ".k-input__action { margin-inline: -2px; }\\n",
+].join("\\n");
 writeFileSync("dist/styles.css", css);
 
 // صفحهٔ مستقل موبایل: CSS، JS و فونت‌ها داخل یک HTML قرار می‌گیرند تا file:// به ماژول‌های خارجی وابسته نباشد.
 const html = readFileSync("test.html", "utf8");
 let standaloneCss = css;
 standaloneCss = standaloneCss.replace(
-  /url\(([^)]*(?:Kashi|Vazirmatn)\.woff2[^)]*)\)/g,
+  /url\\(([^)]*(?:Kashi|Vazirmatn)\\.woff2[^)]*)\\)/g,
   (_match, assetPath) => {
     const file = assetPath.includes("Kashi.woff2") ? "Kashi.woff2" : "Vazirmatn.woff2";
     const data = readFileSync(`dist/fonts/${file}`).toString("base64");
@@ -69,8 +71,8 @@ standaloneCss = standaloneCss.replace(
 );
 const js = readFileSync("dist/index.js", "utf8");
 const standalone = html
-  .replace('<link rel="stylesheet" href="./dist/styles.css">', `<style>\n${standaloneCss}\n</style>`)
-  .replace('<script type="module" src="./dist/index.js"></script>', `<script type="module">\n${js}\n</script>`);
+  .replace('<link rel="stylesheet" href="./dist/styles.css">', `<style>\\n${standaloneCss}\\n</style>`)
+  .replace('<script type="module" src="./dist/index.js"></script>', `<script type="module">\\n${js}\\n</script>`);
 if (standalone.includes("./dist/") || standalone.includes("./src/")) {
   throw new Error("Standalone HTML still contains external local asset references.");
 }

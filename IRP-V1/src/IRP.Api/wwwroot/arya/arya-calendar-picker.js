@@ -445,7 +445,8 @@ class AryaCalendarPicker extends HTMLElement {
   }
 
   changeMonth(delta) {
-    this._activeDateMonth = this.adapter.addMonths(this.adapter.toIsoDate(this._activeDateMonth), delta, this.calendar);
+    const next = this.adapter.addMonths(this.adapter.toIsoDate(this._activeDateMonth), delta, this.calendar);
+    this._activeDateMonth = next ? this.adapter.fromISODate(next) : null;
     this._activeDateFocus = null;
     this.render();
   }

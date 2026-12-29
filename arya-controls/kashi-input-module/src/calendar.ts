@@ -270,6 +270,36 @@ ${todayLabel ? `<div class="k-calendar__footer"><button type="button" class="k-b
   }
 }
 
+/** ورود سریع تاریخ شمسی مطابق قرارداد مدرن آریا؛ قالب‌های ۱، ۱/۱ و ۱/۱/۰۵ پشتیبانی می‌شوند. */
+function parseQuickJalali(text: string): Date | null {
+  const raw = String(text ?? "").replace(/[۰-۹٠-٩]/g, (digit) => {
+    const code = digit.charCodeAt(0);
+    return String(code >= 0x660 && code <= 0x669 ? code - 0x660 : code - 0x6f0);
+  }).replace(/[.\-]/g, "/").trim();
+  if (!raw) return null;
+  const parts = raw.split("/");
+  if (parts.some((part) => !/^\d{1,4}$/.test(part))) return null;
+  const today = toJalali(new Date());
+  let jy = today.jy, jm = today.jm, jd: number;
+  if (parts.length === 1) jd = Number(parts[0]);
+  else if (parts.length === 2) {
+    jd = Number(parts[0]);
+    jm = Number(parts[1]);
+  } else if (parts.length === 3) {
+    if (parts[0].length === 4) {
+      jy = Number(parts[0]);
+      jm = Number(parts[1]);
+      jd = Number(parts[2]);
+    } else {
+      jd = Number(parts[0]);
+      jm = Number(parts[1]);
+      jy = parts[2].length === 2 ? 1400 + Number(parts[2]) : Number(parts[2]);
+    }
+  } else return null;
+  if (jm < 1 || jm > 12 || jd < 1 || jd > jalaliMonthLength(jy, jm)) return null;
+  return toGregorian(jy, jm, jd);
+}
+
 /**
  * انتخاب تاریخ شمسی: تایپ مستقیم (۱۴۰۳/۰۵/۱۲) یا انتخاب از تقویم.
  * با name، تاریخ میلادی به شکل YYYY-MM-DD در فرم ارسال می‌شود.

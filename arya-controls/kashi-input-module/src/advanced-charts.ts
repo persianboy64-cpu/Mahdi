@@ -28,6 +28,7 @@ const svgText = (x: number, y: number, value: string, anchor = "middle") =>
 
 abstract class AryaAdvancedChart extends HTMLBase {
   protected props: Record<string, unknown> = {};
+  private formatter?: (value: number) => string;
   protected readonly gradientKey = uid("arya-chart-gradient");
   static observedAttributes = ["label", "unit", "height", "labels", "series", "values", "points", "min", "max", "low", "mid", "gradient", "total-consumption", "active-days", "display-mode"];
   protected abstract readonly kind: "area" | "scatter" | "radar" | "fuel";
@@ -58,6 +59,13 @@ abstract class AryaAdvancedChart extends HTMLBase {
     return `<defs>${defs}</defs>`;
   }
   protected get unit() { return this.getAttribute("unit") ?? ""; }
+  get format(): (value: number) => string {
+    return this.formatter ?? ((value) => numberText(value, this.unit));
+  }
+  set format(callback: (value: number) => string) {
+    this.formatter = callback;
+    if (this.isConnected) this.draw();
+  }
   protected get height() {
     const value = Number.parseFloat(this.getAttribute("height") ?? "");
     return Number.isFinite(value) && value >= 120 ? Math.min(value, 900) : 280;
@@ -113,14 +121,15 @@ abstract class AryaAdvancedChart extends HTMLBase {
   protected empty() {
     this.innerHTML = `<figure class="k-chart k-chart--advanced" style="margin:0">${this.heading ? `<figcaption class="k-chart__head"><p class="k-chart__title">${esc(this.heading)}</p></figcaption>` : ""}<div class="k-chart__empty" role="status">${esc(msg().common.noData)}</div></figure>`;
   }
-  protected frame(svg: string, description: string, seriesNames: string[] = []) {
+  protected frame(svg: string, description: string, seriesNames: string[] = [], table?: { headers: string[]; rows: string[][] }) {
     const legend = seriesNames.length > 1
       ? `<ul class="k-chart__legend" aria-hidden="true">${seriesNames.map((name) => `<li><span class="k-chart__key"></span>${esc(name)}</li>`).join("")}</ul>`
       : "";
     const caption = this.heading || legend
       ? `<figcaption class="k-chart__head">${this.heading ? `<p class="k-chart__title">${esc(this.heading)}</p>` : ""}${legend}</figcaption>`
       : "";
-    this.innerHTML = `<figure class="k-chart k-chart--advanced" style="margin:0">${caption}<div class="k-chart__plot" tabindex="0" style="position:relative;block-size:${this.height}px"><svg class="k-chart__svg" viewBox="0 0 640 ${this.height}" role="img" aria-label="${esc(description)}" xmlns="http://www.w3.org/2000/svg"><title>${esc(description)}</title>${this.gradientDefs(Math.max(seriesNames.length, 8))}${svg}</svg></div><span class="k-sr-only" aria-live="polite"></span></figure>`;
+    const accessibleTable = table ? `<div class="k-sr-only"><table><caption>${esc(description)}</caption><thead><tr>${table.headers.map((header) => `<th scope="col">${esc(header)}</th>`).join("")}</tr></thead><tbody>${table.rows.map((row) => `<tr>${row.map((cell, index) => `<${index === 0 ? "th scope=\"row\"" : "td"}>${esc(cell)}</${index === 0 ? "th" : "td"}>`).join("")}</tr>`).join("")}</tbody></table></div>` : "";
+    this.innerHTML = `<figure class="k-chart k-chart--advanced" style="margin:0">${caption}<div class="k-chart__plot" tabindex="0" style="position:relative;block-size:${this.height}px"><svg class="k-chart__svg" viewBox="0 0 640 ${this.height}" role="img" aria-label="${esc(description)}" xmlns="http://www.w3.org/2000/svg"><title>${esc(description)}</title>${this.gradientDefs(Math.max(seriesNames.length, 8))}${svg}</svg></div><span class="k-sr-only" aria-live="polite"></span>${accessibleTable}</figure>`;
     this.bindInteractions();
   }
   protected tip(box: HTMLElement, x: number | null, y = 0, title?: string, rows: Array<{ name?: string; value: string; color?: string }> = []) {
@@ -177,7 +186,7 @@ abstract class AryaAdvancedChart extends HTMLBase {
       const value = min + span * i / 4;
       const py = y(value);
       svg += `<line class="k-chart__grid-line" x1="${left}" y1="${py}" x2="${right}" y2="${py}"/>`;
-      svg += svgText(left - 8, py + 4, numberText(value, this.unit), "end");
+      svg += svgText(left - 8, py + 4, this.format(value), "end");
     }
     return { svg, y };
   }
@@ -210,7 +219,10 @@ export class AryaKashiAreaChart extends AryaAdvancedChart {
       });
     });
     labels.forEach((label, i) => { if (labels.length <= 8 || i % Math.ceil(labels.length/8) === 0) svg += svgText(x(i), bottom + 22, label); });
-    this.frame(svg, this.heading, series.map((item) => item.name));
+    this.frame(svg, this.heading, series.map((item) => item.name), {
+      headers: ["دوره", ...series.map((item) => item.name)],
+      rows: labels.map((label, i) => [label, ...series.map((item) => this.format(item.values[i] ?? 0))]),
+    });
   }
 }
 
@@ -241,7 +253,10 @@ export class AryaKashiScatterChart extends AryaAdvancedChart {
       ];
       svg += `<circle class="k-chart__dot" cx="${cx}" cy="${cy}" r="4" fill="${color}" data-tip-title="${esc(point.label ?? point.name ?? "نقطه")}" data-tip-rows="${esc(JSON.stringify(rows))}"><title>${esc(point.label ?? point.name ?? "")}: (${numberText(finite(point.x))}, ${numberText(finite(point.y), this.unit)})</title></circle>`;
     });
-    this.frame(svg, this.heading, series.map((item) => item.name));
+    this.frame(svg, this.heading, series.map((item) => item.name), {
+      headers: ["سری", "برچسب نقطه", "X", "Y"],
+      rows: points.map((point) => [point.name || "—", point.label ?? "—", this.format(finite(point.x)), this.format(finite(point.y))]),
+    });
   }
 }
 
@@ -283,7 +298,10 @@ export class AryaKashiRadarChart extends AryaAdvancedChart {
         svg += `<circle class="k-chart__dot" cx="${px}" cy="${py}" r="3" fill="${this.paint(index)}" data-tip-title="${esc(label)}" data-tip-rows="${esc(JSON.stringify(rows))}"><title>${esc(item.name)} · ${esc(label)}: ${numberText(value, this.unit)}</title></circle>`;
       });
     });
-    this.frame(svg, this.heading, series.map((item) => item.name));
+    this.frame(svg, this.heading, series.map((item) => item.name), {
+      headers: ["محور", ...series.map((item) => item.name)],
+      rows: labels.map((label, i) => [label, ...series.map((item) => this.format(item.values[i] ?? 0))]),
+    });
   }
 }
 
@@ -371,7 +389,15 @@ export class AryaKashiFuelGauge extends AryaAdvancedChart {
       ];
       svg += `<circle class="k-chart__dot" cx="${cx}" cy="${cy}" r="${radius*.52}" fill="transparent" stroke="none" data-tip-title="${esc(label)}" data-tip-rows="${esc(JSON.stringify(reportRows))}"/>`;
     }
-    this.frame(svg, this.heading);
+    this.frame(svg, this.heading, [], {
+      headers: ["مورد", "مصرف کل", "روز فعال", "میانگین روزانه", "درصد بازه"],
+      rows: totals.slice(0, count).map((total, i) => {
+        const activeDays = days[i] ?? days[0] ?? 0;
+        const average = activeDays > 0 ? total / activeDays : null;
+        const value = this.selectedMode === "daily-average" && !legacy ? (average ?? 0) : total;
+        return [this.labels[i] ?? numberText(i + 1), this.format(total), numberText(activeDays), average === null ? "—" : this.format(average), `${Math.round(Math.max(0, Math.min(1, (value-min)/(safeMax-min))) * 100)}٪`];
+      }),
+    });
     if (!legacy) {
       const select = document.createElement("select");
       select.className = "k-chart__fuel-mode";

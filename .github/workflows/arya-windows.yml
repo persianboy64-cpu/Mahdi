@@ -371,9 +371,15 @@ jobs:
           $installer = Join-Path $PWD "Arya-Setup-Windows-x64-v$version.exe"
           $installDir = Join-Path $env:RUNNER_TEMP "Arya-Install-Smoke"
           if (!(Test-Path -LiteralPath $installer -PathType Leaf)) { throw "Windows installer is missing: $installer" }
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP "Arya-Install-Smoke-LocalAppData"
+          New-Item -ItemType Directory -Force $env:LOCALAPPDATA | Out-Null
           $install = Start-Process -FilePath $installer -ArgumentList @(
             "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/DIR=$installDir"
-          ) -PassThru -Wait
+          ) -PassThru
+          if (-not $install.WaitForExit(240000)) {
+            Stop-Process -Id $install.Id -Force -ErrorAction SilentlyContinue
+            throw "Silent installation did not finish within 240 seconds."
+          }
           if ($install.ExitCode -ne 0) { throw "Silent installation failed with exit code $($install.ExitCode)." }
           $appExe = Join-Path $installDir "AryaContractorManagement.exe"
           if (!(Test-Path -LiteralPath $appExe -PathType Leaf)) { throw "Installed desktop executable is missing: $appExe" }

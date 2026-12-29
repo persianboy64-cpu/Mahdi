@@ -14,14 +14,15 @@ await build({
   output: {
     dir: "dist",
     format: "iife",
-    inlineDynamicImports: true,
+    codeSplitting: false,
+    name: "AryaKashiControls",
     minify: false,
     entryFileNames: "[name].js",
     chunkFileNames: "chunks/[name]-[hash].js",
   },
 });
 
-// تنها CSSهای لازم برای TextBox از build محلی Kashi کپی می‌شوند؛ در زمان اجرا به بسته یا CDN وابستگی وجود ندارد.
+// CSSهای لازم برای TextBox، تقویم و ساعت از build محلی Kashi کپی می‌شوند؛ runtime به CDN وابسته نیست.
 const cssRoot = "node_modules/@kashi-ui/css/dist";
 const cssFiles = [
   "tokens.css",
@@ -79,8 +80,8 @@ standaloneCss = standaloneCss.replace(
 );
 const js = readFileSync("dist/index.js", "utf8");
 const standalone = html
-  .replace('<link rel="stylesheet" href="./dist/styles.css">', `<style>\n${standaloneCss}\n</style>`)
-  .replace('<script type="module" src="./dist/index.js"></script>', `<script>\n${js}\n</script>`);
+  .replace('<link rel="stylesheet" href="./dist/styles.css">', () => `<style>\n${standaloneCss}\n</style>`)
+  .replace('<script type="module" src="./dist/index.js"></script>', () => `<script>\n${js}\n</script>`);
 if (standalone.includes('<link rel="stylesheet" href="./dist/styles.css">') || standalone.includes('<script type="module" src="./dist/index.js"></script>')) {
   throw new Error("Standalone HTML still contains external local asset references.");
 }

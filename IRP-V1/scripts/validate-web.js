@@ -9,6 +9,7 @@ const html = fs.readFileSync(htmlPath, 'utf8');
 const migratedAryaSelects = [...html.matchAll(/<arya-select\\b([^>]*)>/gi)];
 const remainingNativeSelects = [...html.matchAll(/<select\\b([^>]*)>/gi)];
 assert.equal(migratedAryaSelects.length, 28, 'All non-managed application selects must use the independent Arya Select control.');
+assert.equal((html.match(/<arya-checkbox\\b/gi) || []).length, 2, 'Both application checkboxes must use the independent Arya Checkbox control.');
 assert.ok(remainingNativeSelects.length > 0 && remainingNativeSelects.every(match => /\\bdata-mc-list(?:=|\\s|$)/i.test(match[1])), 'Only CRUD-managed lists may remain on the old select control during the first migration batch.');
 const aryaControlsSource = fs.readFileSync(path.join(path.dirname(htmlPath), 'arya/arya-controls.js'), 'utf8');
 const legacyControlsSource = fs.readFileSync(path.join(path.dirname(htmlPath), 'lib/modern-controls/modern-controls.js'), 'utf8');

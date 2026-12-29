@@ -488,6 +488,13 @@ window.AryaControls = Object.freeze({
     document.querySelectorAll("arya-combobox[data-arya-list]").forEach(element => element.dispatchEvent(new CustomEvent("arya:list-provider-ready")));
     return configuredListProvider;
   },
+  refreshLists(key) {
+    const targets = [...document.querySelectorAll("arya-combobox[data-arya-list]")].filter(element => {
+      const current = element.getAttribute("data-arya-list") ?? "";
+      return !key || current === key || (String(key).startsWith("base-categories") && current.startsWith("base-categories"));
+    });
+    return Promise.all(targets.map(element => element.refreshManagedOptions()));
+  },
   components: tags,
   mount(tag, host, attributes = {}, properties = {}) {
     if (!tags.includes(tag)) throw new TypeError("کنترل در کتابخانهٔ مستقل آریا تعریف نشده است: " + tag);

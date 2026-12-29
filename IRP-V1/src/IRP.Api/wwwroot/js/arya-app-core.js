@@ -79,7 +79,7 @@ function requestDesktopUpdateCheck(){
 const ARYA_UPDATE_DRAFT_KEY='arya_update_form_draft_v1';
 function updateDraftControlKey(el,index){return index+'|'+el.tagName+'|'+(el.id||'')+'|'+(el.name||'')}
 function snapshotUpdateFormDrafts(){
- const controls=[...document.querySelectorAll('input,textarea,select')];
+ const controls=[...document.querySelectorAll('input,textarea,select,arya-combobox')];
  const entries=controls.map((el,index)=>{
   const type=(el.type||'').toLowerCase();
   if(['password','file','hidden','submit','button','reset','image'].includes(type))return null;
@@ -102,7 +102,7 @@ function restoreUpdateFormDrafts(){
   if(!aryaUpdateDraftSnapshot||!Array.isArray(aryaUpdateDraftSnapshot.entries))return;
   if(Date.now()-Number(aryaUpdateDraftSnapshot.savedAt||0)>7*24*60*60*1000){localStorage.removeItem(ARYA_UPDATE_DRAFT_KEY);aryaUpdateDraftSnapshot=null;return}
  }
- const controls=[...document.querySelectorAll('input,textarea,select')];
+ const controls=[...document.querySelectorAll('input,textarea,select,arya-combobox')];
  for(let index=0;index<controls.length;index++){
   const el=controls[index],key=updateDraftControlKey(el,index);
   const entry=aryaUpdateDraftSnapshot.entries.find(item=>item.key===key);

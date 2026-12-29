@@ -101,14 +101,31 @@ class AryaKashiElement extends HTMLElement {
       for (const [name, value] of Object.entries(values)) control[name] = value;
       pendingValues.delete(this);
       if (this.hasAttribute("value") && "value" in control) control.value = this.getAttribute("value");
+      if (this.localName === "arya-select") {
+        this._selectInitialValue = control.value;
+        this._selectForm = this.closest("form");
+        if (this._selectForm) {
+          this._resetSelect = () => setTimeout(() => {
+            if (this._control === control && this.isConnected) {
+              control.value = this._selectInitialValue ?? "";
+              this.dispatchEvent(new Event("input", { bubbles: true }));
+              this.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+          }, 0);
+          this._selectForm.addEventListener("reset", this._resetSelect);
+        }
+      }
       this.dispatchEvent(new CustomEvent("arya-ready", { bubbles: true, detail: { tag: this.localName } }));
     });
   }
 
   disconnectedCallback() {
     if (this._associatedLabel && this._focusFromLabel) this._associatedLabel.removeEventListener("click", this._focusFromLabel);
+    if (this._selectForm && this._resetSelect) this._selectForm.removeEventListener("reset", this._resetSelect);
     this._associatedLabel = null;
     this._focusFromLabel = null;
+    this._selectForm = null;
+    this._resetSelect = null;
   }
 
   attributeChangedCallback(name, oldValue, newValue) {
@@ -170,13 +187,21 @@ class AryaKashiElement extends HTMLElement {
   }
 
   _setSelectOptions(value) {
-    const options = Array.from(value || []).map(item => ({
+    const items = Array.from(value || []);
+    const options = items.map(item => ({
       value: String(item.value ?? ""),
       label: String(item.label ?? item.textContent ?? item.text ?? item.value ?? ""),
       disabled: !!item.disabled,
       ...(item.group ? { group: String(item.group) } : {})
     }));
+    const current = this.value;
     this.setControlProperty("options", options);
+    const explicit = items.find(item => item.selected);
+    const nextValue = explicit ? String(explicit.value ?? "") :
+      options.some(item => item.value === current) ? current :
+      (options.find(item => item.value === "")?.value ?? options.find(item => !item.disabled)?.value ?? "");
+    this.value = nextValue;
+    if (this._selectInitialValue === undefined && !this.hasAttribute("value")) this._selectInitialValue = nextValue;
   }
 
   get selectedIndex() {
@@ -221,7 +246,8 @@ class AryaKashiElement extends HTMLElement {
       value: option.value,
       label: option.textContent?.trim() ?? option.value,
       disabled: option.disabled,
-      group: option.parentElement?.tagName === "OPTGROUP" ? option.parentElement.getAttribute("label") : undefined
+      group: option.parentElement?.tagName === "OPTGROUP" ? option.parentElement.getAttribute("label") : undefined,
+      selected: option.selected
     }));
     this._setSelectOptions(options);
   }
@@ -240,6 +266,8 @@ class AryaKashiElement extends HTMLElement {
   set multiple(value) { this.toggleAttribute("multiple", !!value); }
   get form() { return this.closest("form"); }
   get selectedOptions() { return this.options.filter(option => option.selected); }
+  get defaultValue() { return this._selectInitialValue ?? this.getAttribute("value") ?? ""; }
+  set defaultValue(value) { this._selectInitialValue = String(value ?? ""); }
 
   open() {
     if (typeof this._control?.open === "function") return this._control.open();

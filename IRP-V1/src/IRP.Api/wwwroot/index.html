@@ -20,6 +20,7 @@
 <title>سامانه هوشمند مدیریت پیمانکار آریا</title>
 <link rel="stylesheet" href="/css/arya-app.css?v=1.0.2">
 <!-- وضعیت: اتصال پوسته و منطق کنترل‌های مرکزی آریا؛ تغییر نسخه‌ها باید هماهنگ انجام شود. -->
+<!-- وضعیت: ۲۸ فهرست عمومی به Arya Select منتقل شده‌اند؛ فهرست‌های مدیریت‌شونده تا تکمیل سازگاری عملیات CRUD فعلاً با کنترل فعلی باقی می‌مانند. تغییر بعدی نیازمند تأیید مالک پروژه است. -->
 <!-- وضعیت: کتابخانهٔ مستقل کنترل‌های arya-* از بارگذار مرکزی و بستهٔ آفلاین بارگذاری می‌شود؛ مستقل از Modern Controls 2. -->
 <script src="/js/arya-module-loader.js?v=1.0.26"></script>
 <script src="/js/arya-chart-engine.js?v=1.4.2"></script>
@@ -117,11 +118,11 @@
 <aside class="arya-dashboard-side">
  <div class="arya-side-title"><b>⚑ فیلترهای مدیریتی</b><span>گزارش دلخواه را انتخاب کنید</span></div>
  <div class="arya-filter-stack">
-  <label>سال<select id="dashYear"></select></label>
-  <label>ماه<select id="dashMonth"></select></label>
-  <label>دستگاه<select id="dashDevice"><option value="">همه دستگاه‌ها</option></select></label>
-  <label>دسته‌بندی<select id="dashBase"><option value="">همه دسته‌بندی‌ها</option></select></label>
-  <label>پیمانکار<select id="dashContractor"><option value="">همه پیمانکاران</option></select></label>
+  <label>سال<arya-select id="dashYear"></arya-select></label>
+  <label>ماه<arya-select id="dashMonth"></arya-select></label>
+  <label>دستگاه<arya-select id="dashDevice"><option value="">همه دستگاه‌ها</option></arya-select></label>
+  <label>دسته‌بندی<arya-select id="dashBase"><option value="">همه دسته‌بندی‌ها</option></arya-select></label>
+  <label>پیمانکار<arya-select id="dashContractor"><option value="">همه پیمانکاران</option></arya-select></label>
   <button type="button" class="btn" onclick="loadExecutiveDashboard(true)">اعمال فیلترها</button>
   <button class="btn ghost" onclick="resetDashboardFilters()">بازنشانی فیلترها</button>
  </div>
@@ -167,7 +168,7 @@
      <div class="field"><label>تاریخ</label><span class="date-control"><input type="text" id="date-field-1Display" class="date-display" data-date-key="date-field-1" placeholder="انتخاب تاریخ" required><input type="hidden" name="operationDate" data-date-value="date-field-1" data-date-required="true"></span></div>
      <div class="field"><label>ساعت</label><input name="operationTime" type="time" required></div>
      <div class="field"><label>کد دستگاه</label><select name="deviceCode" id="weightDevice" data-mc-list="devices" required><option value="">انتخاب کد دستگاه</option></select></div>
-     <div class="field"><label>نوع بار</label><select name="cargoType" id="weightCargoType" required><option value="">انتخاب نوع بار</option></select></div>
+     <div class="field"><label>نوع بار</label><arya-select name="cargoType" id="weightCargoType" required><option value="">انتخاب نوع بار</option></arya-select></div>
      <div class="field"><label id="weightInputLabel">وزن (تن)</label><input name="weight" type="number" min="0" step="0.001" required data-arya-type="decimal"></div>
      <div class="field"><label>مبدأ</label><input name="origin" maxlength="200" required data-arya-type="text"></div>
      <div class="field"><label>پله</label><select name="pella" id="weightPella" data-mc-list="pellas" required><option value="">انتخاب پله</option></select></div>
@@ -189,7 +190,7 @@
     <div class="field"><label>پایان</label><input name="endTime" type="time" required></div>
     <div class="field"><label>توقف (ساعت)</label><input name="breakHours" type="number" min="0" step="0.25" value="0" required data-arya-type="decimal"></div>
     <div class="field"><label>نوع کارکرد</label><input name="workType" maxlength="100" required placeholder="نوع کارکرد" data-arya-type="text"></div>
-    <div class="field"><label>تأیید</label><select name="isApproved"><option value="false">در انتظار تأیید</option><option value="true">تأیید شده</option></select></div>
+    <div class="field"><label>تأیید</label><arya-select name="isApproved"><option value="false">در انتظار تأیید</option><option value="true">تأیید شده</option></arya-select></div>
     <div class="field"><label>توضیحات</label><input name="notes" maxlength="1000" placeholder="توضیحات اختیاری" data-arya-type="text"></div>
    </div><div class="form-actions"><button class="btn" type="submit" id="saveHourBtn">ثبت ساعات کارکرد</button><button class="btn secondary" type="button" onclick="resetHourForm()">پاک کردن فرم</button><button class="btn ghost" type="button" id="cancelHourEdit" hidden onclick="resetHourForm()">انصراف از ویرایش</button></div></form><div class="notice" style="margin-top:18px">در نسخه فعلی، ثبت ساعات و نمایش مجموع ساعات فعال است؛ محاسبه مبلغ ساعتی و قواعد اضافه‌کاری هنوز در موتور مالی نهایی نشده است.</div></div>
    <div class="panel"><div class="panel-head"><h3>بانک اطلاعات ساعات کارکرد</h3><button class="btn ghost" onclick="loadHours()">↻ دریافت اطلاعات</button></div>
@@ -235,8 +236,8 @@
    <div class="panel">
     <div class="toolbar" style="flex-wrap:wrap">
      <input id="historySearch" placeholder="جست‌وجو در دستگاه، کاربر و جزئیات..." oninput="filterUnifiedHistory()" style="min-width:220px;flex:1" data-arya-type="text">
-     <select id="historyType" onchange="filterUnifiedHistory()"><option value="">همه انواع عملیات</option><option value="weight">عملیات وزنی</option><option value="hours">ساعات کارکرد</option><option value="fuel">سوخت</option></select>
-     <select id="historyAction" onchange="filterUnifiedHistory()"><option value="">همه رویدادها</option><option value="create">ثبت جدید</option><option value="update">ویرایش</option><option value="delete">حذف</option><option value="legacy">سوابق قبلی</option></select>
+     <arya-select id="historyType" onchange="filterUnifiedHistory()"><option value="">همه انواع عملیات</option><option value="weight">عملیات وزنی</option><option value="hours">ساعات کارکرد</option><option value="fuel">سوخت</option></arya-select>
+     <arya-select id="historyAction" onchange="filterUnifiedHistory()"><option value="">همه رویدادها</option><option value="create">ثبت جدید</option><option value="update">ویرایش</option><option value="delete">حذف</option><option value="legacy">سوابق قبلی</option></arya-select>
      <span class="date-control"><input type="text" id="historyFromDisplay" class="date-display" data-date-key="historyFrom" placeholder="از تاریخ ثبت"><input type="hidden" id="historyFrom" data-date-value="historyFrom"></span>
      <span class="date-control"><input type="text" id="historyToDisplay" class="date-display" data-date-key="historyTo" placeholder="تا تاریخ ثبت"><input type="hidden" id="historyTo" data-date-value="historyTo"></span>
      <button class="btn" onclick="filterUnifiedHistory()">اعمال فیلتر</button>
@@ -261,11 +262,11 @@
    <div class="page-title"><div><h1>مدیریت دستگاه‌ها</h1><p>تعریف و مشاهده ناوگان عملیاتی</p></div><button class="btn" onclick="quickAdd('devices')">＋ افزودن دستگاه</button></div>
    <div class="panel" style="margin-bottom:16px"><h3 style="margin:0 0 16px;font-size:14px">افزودن دستگاه جدید</h3><form id="deviceForm"><div class="form-grid">
     <div class="field"><label>کد دستگاه (یکتا)</label><input name="code" required data-arya-type="text"></div>
-    <div class="field"><label>روش شناسایی</label><select name="identityMode" id="deviceIdentityMode"><option value="name">نام / مدل دستگاه</option><option value="plate">شماره پلاک</option></select></div>
+    <div class="field"><label>روش شناسایی</label><arya-select name="identityMode" id="deviceIdentityMode"><option value="name">نام / مدل دستگاه</option><option value="plate">شماره پلاک</option></arya-select></div>
     <div class="field" id="deviceNameField"><label>نام / مدل دستگاه</label><input name="name" id="deviceName" data-arya-type="text"></div>
     <div class="field" id="devicePlateField" style="display:none"><label>شماره پلاک (یکتا)</label><input name="licensePlate" id="devicePlate" maxlength="40" placeholder="مثلاً ۱۲ ب ۳۴۵ ایران ۶۷" data-arya-type="text"></div>
-    <div class="field"><label>نوع دستگاه</label><select name="type"><option>کامیون</option><option>بیل</option><option>لودر</option><option>سایر</option></select></div>
-    <div class="field"><label>نوع کارکرد</label><select name="workRole"><option>بارگیرنده</option><option>بارکننده</option><option>غیره</option></select></div>
+    <div class="field"><label>نوع دستگاه</label><arya-select name="type"><option>کامیون</option><option>بیل</option><option>لودر</option><option>سایر</option></arya-select></div>
+    <div class="field"><label>نوع کارکرد</label><arya-select name="workRole"><option>بارگیرنده</option><option>بارکننده</option><option>غیره</option></arya-select></div>
     <div class="field"><label>پیمانکار</label><select name="contractorId" id="deviceContractor" data-mc-list="contractors"><option value="">بدون پیمانکار</option></select></div>
     <div class="field"><label>مالک دستگاه</label><input name="ownerName" id="deviceOwner" maxlength="200" placeholder="نام شخص یا شرکت مالک" data-arya-type="text"></div>
    </div><div class="notice" style="margin-top:12px">کد دستگاه در هر دو روش باید یکتا باشد. اگر روش پلاک را انتخاب کنید، شماره پلاک نیز در کل سامانه یکتا خواهد بود.</div><div class="form-actions"><button class="btn" type="submit">ثبت دستگاه</button></div></form></div>
@@ -292,7 +293,7 @@
    <div class="panel" style="margin-bottom:16px"><form id="rateForm"><div class="form-grid">
     <div class="field"><label>تاریخ شروع اعتبار</label><span class="date-control"><input type="text" id="date-field-3Display" class="date-display" data-date-key="date-field-3" placeholder="انتخاب تاریخ" required><input type="hidden" name="effectiveDate" data-date-value="date-field-3" data-date-required="true"></span></div>
     <div class="field"><label>دستگاه (خالی = تعرفه عمومی)</label><select name="deviceCode" id="rateDevice" data-mc-list="devices-all"><option value="">تعرفه عمومی</option></select></div>
-    <div class="field"><label>نوع تعرفه</label><select name="rateType"><option>وزنی</option><option>ساعتی</option></select></div>
+    <div class="field"><label>نوع تعرفه</label><arya-select name="rateType"><option>وزنی</option><option>ساعتی</option></arya-select></div>
     <div class="field"><label id="rateAmountLabel">مبلغ هر واحد (ریال)</label><input name="amount" type="number" min="0" step="0.01" required data-arya-type="decimal"></div>
    </div><div class="form-actions"><button class="btn" type="submit">ثبت تعرفه</button></div></form></div>
    <div class="panel"><div class="panel-head"><h3>تعرفه‌های ثبت‌شده</h3><button class="btn ghost" onclick="loadRates()">به‌روزرسانی</button></div><div class="table-wrap"><table><thead><tr><th>تاریخ اعتبار</th><th>کد دستگاه</th><th>نوع تعرفه</th><th>مبلغ</th><th>عملیات</th></tr></thead><tbody id="rateRows"></tbody></table></div></div>
@@ -314,9 +315,9 @@
    </div>
    <div class="panel"><h3>ثبت دریافت یا پرداخت</h3><form id="financeForm"><div class="form-grid">
     <div class="field"><label>تاریخ</label><span class="date-control"><input type="text" id="financeDateDisplay" class="date-display" data-date-key="financeDate" placeholder="انتخاب تاریخ" required><input type="hidden" name="transactionDate" data-date-value="financeDate" data-date-required="true"></span></div>
-    <div class="field"><label>نوع تراکنش</label><select name="direction"><option value="income">دریافت / درآمد</option><option value="expense">پرداخت / هزینه</option></select></div>
+    <div class="field"><label>نوع تراکنش</label><arya-select name="direction"><option value="income">دریافت / درآمد</option><option value="expense">پرداخت / هزینه</option></arya-select></div>
     <!-- وضعیت: فیلد دسته‌بندی مالی برای نمایش متن کامل؛ تغییر بعدی نیازمند تأیید مالک پروژه است. -->
-    <div class="field finance-category-field"><label>دسته‌بندی</label><select name="category"><option>صورت‌وضعیت و درآمد عملیاتی</option><option>سوخت</option><option>تعمیرات و قطعات</option><option>حمل‌ونقل</option><option>پرداخت پیمانکار</option><option>هزینه اداری و عمومی</option><option>سایر</option></select></div>
+    <div class="field finance-category-field"><label>دسته‌بندی</label><arya-select name="category"><option>صورت‌وضعیت و درآمد عملیاتی</option><option>سوخت</option><option>تعمیرات و قطعات</option><option>حمل‌ونقل</option><option>پرداخت پیمانکار</option><option>هزینه اداری و عمومی</option><option>سایر</option></arya-select></div>
     <div class="field"><label>مبلغ (ریال)</label><input name="amount" type="number" min="1" step="1" required data-arya-type="integer"></div>
     <div class="field"><label>طرف حساب</label><input name="party" maxlength="200" data-arya-type="text"></div>
     <div class="field"><label>صندوق / بانک</label><input name="account" maxlength="100" placeholder="صندوق یا نام بانک" data-arya-type="text"></div>
@@ -407,12 +408,12 @@
     <form id="settingsForm">
      <div class="form-grid">
       <div class="field"><label>نام شرکت</label><input id="settingCompanyName" name="companyName" maxlength="200" required placeholder="نام رسمی شرکت یا پیمانکار" data-arya-type="text"></div>
-      <div class="field"><label>زبان رابط کاربری</label><select id="settingLanguage" name="language"><option value="fa">فارسی</option></select></div>
-      <div class="field"><label>نوع تقویم</label><select id="settingCalendar" name="calendarType"><option value="jalali">شمسی</option><option value="gregorian">میلادی</option><option value="hijri">هجری قمری</option></select></div>
-      <div class="field"><label>واحد وزن</label><select id="settingWeightUnit" name="weightUnit"><option value="ton">تن</option><option value="kg">کیلوگرم</option></select></div>
-      <div class="field notranslate" translate="no"><label class="notranslate" translate="no">واحد پول</label><select id="settingCurrency" name="currencyUnit" lang="fa" dir="rtl" translate="no" class="notranslate"><option value="rial" lang="fa" translate="no">ریال</option><option value="toman" lang="fa" translate="no">تومان</option></select></div>
+      <div class="field"><label>زبان رابط کاربری</label><arya-select id="settingLanguage" name="language"><option value="fa">فارسی</option></arya-select></div>
+      <div class="field"><label>نوع تقویم</label><arya-select id="settingCalendar" name="calendarType"><option value="jalali">شمسی</option><option value="gregorian">میلادی</option><option value="hijri">هجری قمری</option></arya-select></div>
+      <div class="field"><label>واحد وزن</label><arya-select id="settingWeightUnit" name="weightUnit"><option value="ton">تن</option><option value="kg">کیلوگرم</option></arya-select></div>
+      <div class="field notranslate" translate="no"><label class="notranslate" translate="no">واحد پول</label><arya-select id="settingCurrency" name="currencyUnit" lang="fa" dir="rtl" translate="no" class="notranslate"><option value="rial" lang="fa" translate="no">ریال</option><option value="toman" lang="fa" translate="no">تومان</option></arya-select></div>
       <div class="field"><label>درصد حسن انجام کار</label><input id="settingRetention" name="retentionPercent" type="number" min="0" max="100" step="0.01" required data-arya-type="decimal"></div>
- <div class="panel" id="monthlyLoadTargetsPanel" hidden style="margin-top:16px"><div class="panel-head"><div><h3>فهرست انواع بار و اهداف ماهانه</h3><p class="muted">انواع بار مرجع را تعریف کنید و برای هر ماه هدف تناژ تعیین کنید.</p></div></div><form id="loadTypeForm"><div class="toolbar"><div class="field" style="flex:1;min-width:180px"><label for="newLoadType">افزودن نوع بار مرجع</label><input id="newLoadType" maxlength="120" placeholder="مثلاً کلینکر" required data-arya-type="text"></div><button class="btn" type="submit">افزودن نوع بار</button></div></form><div class="toolbar" style="margin-top:14px"><label>سال شمسی<select id="targetYear"></select></label><label>ماه<select id="targetMonth"></select></label><button class="btn" type="button" id="reloadLoadTargets">بارگذاری اهداف</button></div><div class="table-wrap" style="margin-top:12px"><table class="arya-table"><thead><tr><th>نوع بار</th><th>هدف تناژ</th></tr></thead><tbody id="loadTargetRows"><tr><td colspan="2">در حال دریافت…</td></tr></tbody></table></div><div class="form-actions"><button class="btn" type="button" id="saveLoadTargets">ذخیره اهداف ماهانه</button></div><p id="loadTargetsStatus" class="muted" aria-live="polite"></p></div>
+ <div class="panel" id="monthlyLoadTargetsPanel" hidden style="margin-top:16px"><div class="panel-head"><div><h3>فهرست انواع بار و اهداف ماهانه</h3><p class="muted">انواع بار مرجع را تعریف کنید و برای هر ماه هدف تناژ تعیین کنید.</p></div></div><form id="loadTypeForm"><div class="toolbar"><div class="field" style="flex:1;min-width:180px"><label for="newLoadType">افزودن نوع بار مرجع</label><input id="newLoadType" maxlength="120" placeholder="مثلاً کلینکر" required data-arya-type="text"></div><button class="btn" type="submit">افزودن نوع بار</button></div></form><div class="toolbar" style="margin-top:14px"><label>سال شمسی<arya-select id="targetYear"></arya-select></label><label>ماه<arya-select id="targetMonth"></arya-select></label><button class="btn" type="button" id="reloadLoadTargets">بارگذاری اهداف</button></div><div class="table-wrap" style="margin-top:12px"><table class="arya-table"><thead><tr><th>نوع بار</th><th>هدف تناژ</th></tr></thead><tbody id="loadTargetRows"><tr><td colspan="2">در حال دریافت…</td></tr></tbody></table></div><div class="form-actions"><button class="btn" type="button" id="saveLoadTargets">ذخیره اهداف ماهانه</button></div><p id="loadTargetsStatus" class="muted" aria-live="polite"></p></div>
     </div>
      <div class="notice" style="margin-top:18px">درصد حسن انجام کار در گزارش خالص و کسورات اعمال می‌شود. مقادیر مالی پایه در پایگاه داده به ریال نگهداری می‌شوند و انتخاب تومان صرفاً واحد نمایش است.</div>
      <p class="muted" style="font-size:11px;margin:12px 0 0">تغییرات پس از انتخاب یا ویرایش، به‌صورت خودکار ذخیره می‌شوند.</p>
@@ -441,7 +442,7 @@
      <div class="form-grid">
       <div class="field"><label>نام کاربری</label><input id="userName" maxlength="80" autocomplete="off" required data-arya-type="text"></div>
       <div class="field"><label>رمز عبور <small id="userPasswordHint">حداقل ۱۰ نویسه</small></label><input id="userPassword" type="password" minlength="10" autocomplete="new-password" data-arya-type="password"></div>
-      <div class="field"><label>نقش کاربر</label><select id="userRole"><option value="Manager">مدیر اجرایی</option><option value="Operator">اپراتور</option><option value="Viewer">فقط مشاهده</option><option value="Admin">مدیر سامانه</option></select></div>
+      <div class="field"><label>نقش کاربر</label><arya-select id="userRole"><option value="Manager">مدیر اجرایی</option><option value="Operator">اپراتور</option><option value="Viewer">فقط مشاهده</option><option value="Admin">مدیر سامانه</option></arya-select></div>
      </div>
      <div class="form-actions"><button class="btn" type="submit" id="saveUserBtn">ثبت کاربر</button><button class="btn ghost" type="button" id="cancelUserEdit" onclick="resetUserForm()" hidden>انصراف از ویرایش</button></div>
     </form>
@@ -482,17 +483,17 @@
    <div class="panel" style="margin-bottom:16px">
     <div class="panel-head"><h3>فونت و اندازه نوشته‌ها</h3><small>تنظیم سراسری رابط کاربری در همین دستگاه</small></div>
     <div class="form-grid">
-     <div class="field"><label for="uiFontFamily">نوع فونت</label><select id="uiFontFamily"><option value="Tahoma,Arial,sans-serif">فونت کلاسیک</option><option value="Arial,sans-serif">فونت ساده</option><option value="system-ui,sans-serif">فونت سیستم</option><option value="Verdana,sans-serif">فونت خوانا</option><option value="'Vazirmatn',sans-serif">وزیرمتن</option><option value="'Sahel',sans-serif">ساحل</option><option value="'Shabnam',sans-serif">شبنم</option><option value="'Samim',sans-serif">صمیم</option><option value="'Gandom',sans-serif">گندم</option></select></div>
-     <div class="field"><label for="uiFontSize">اندازه پایه نوشته‌ها</label><select id="uiFontSize"><option value="12">کوچک · ۱۲</option><option value="13">۱۳</option><option value="14">استاندارد · ۱۴</option><option value="15">۱۵</option><option value="16">بزرگ · ۱۶</option><option value="18">خیلی بزرگ · ۱۸</option></select></div>
+     <div class="field"><label for="uiFontFamily">نوع فونت</label><arya-select id="uiFontFamily"><option value="Tahoma,Arial,sans-serif">فونت کلاسیک</option><option value="Arial,sans-serif">فونت ساده</option><option value="system-ui,sans-serif">فونت سیستم</option><option value="Verdana,sans-serif">فونت خوانا</option><option value="'Vazirmatn',sans-serif">وزیرمتن</option><option value="'Sahel',sans-serif">ساحل</option><option value="'Shabnam',sans-serif">شبنم</option><option value="'Samim',sans-serif">صمیم</option><option value="'Gandom',sans-serif">گندم</option></arya-select></div>
+     <div class="field"><label for="uiFontSize">اندازه پایه نوشته‌ها</label><arya-select id="uiFontSize"><option value="12">کوچک · ۱۲</option><option value="13">۱۳</option><option value="14">استاندارد · ۱۴</option><option value="15">۱۵</option><option value="16">بزرگ · ۱۶</option><option value="18">خیلی بزرگ · ۱۸</option></arya-select></div>
     </div>
    </div>
    <div class="panel" style="margin-bottom:16px">
     <div class="panel-head"><h3>حرکت و انیمیشن</h3><small>قابل تنظیم و ذخیره در همین دستگاه</small></div>
     <div class="form-grid">
-     <div class="field"><label for="uiAnimationStyle">سبک جابه‌جایی</label><select id="uiAnimationStyle"><option value="slide">حرکت نرم</option><option value="fade">محو شدن</option><option value="zoom">بزرگ‌نمایی ملایم</option><option value="none">بدون انیمیشن</option></select></div>
-     <div class="field"><label for="uiAnimationSpeed">سرعت انیمیشن</label><select id="uiAnimationSpeed"><option value="140">سریع · ۱۴۰ میلی‌ثانیه</option><option value="240">متعادل · ۲۴۰ میلی‌ثانیه</option><option value="380">آرام · ۳۸۰ میلی‌ثانیه</option><option value="550">خیلی آرام · ۵۵۰ میلی‌ثانیه</option></select></div>
+     <div class="field"><label for="uiAnimationStyle">سبک جابه‌جایی</label><arya-select id="uiAnimationStyle"><option value="slide">حرکت نرم</option><option value="fade">محو شدن</option><option value="zoom">بزرگ‌نمایی ملایم</option><option value="none">بدون انیمیشن</option></arya-select></div>
+     <div class="field"><label for="uiAnimationSpeed">سرعت انیمیشن</label><arya-select id="uiAnimationSpeed"><option value="140">سریع · ۱۴۰ میلی‌ثانیه</option><option value="240">متعادل · ۲۴۰ میلی‌ثانیه</option><option value="380">آرام · ۳۸۰ میلی‌ثانیه</option><option value="550">خیلی آرام · ۵۵۰ میلی‌ثانیه</option></arya-select></div>
     </div>
-    <div class="form-grid" style="margin-top:14px"><div class="field"><label for="settingUndoSeconds">مهلت بازگردانی تغییرات</label><select id="settingUndoSeconds"><option value="3">۳ ثانیه</option><option value="5">۵ ثانیه</option><option value="8">۸ ثانیه</option><option value="10">۱۰ ثانیه</option><option value="15">۱۵ ثانیه</option><option value="20">۲۰ ثانیه</option><option value="30">۳۰ ثانیه</option></select></div></div><div class="form-actions"><button type="button" class="btn ghost" onclick="resetUiPreferences()">بازگشت به حالت پیش‌فرض</button></div><p class="muted" style="font-size:11px;margin:10px 0 0">تنظیمات این بخش بلافاصله ذخیره می‌شوند؛ پس از هر تغییر، تا پایان مهلت انتخاب‌شده امکان بازگردانی وجود دارد.</p>
+    <div class="form-grid" style="margin-top:14px"><div class="field"><label for="settingUndoSeconds">مهلت بازگردانی تغییرات</label><arya-select id="settingUndoSeconds"><option value="3">۳ ثانیه</option><option value="5">۵ ثانیه</option><option value="8">۸ ثانیه</option><option value="10">۱۰ ثانیه</option><option value="15">۱۵ ثانیه</option><option value="20">۲۰ ثانیه</option><option value="30">۳۰ ثانیه</option></arya-select></div></div><div class="form-actions"><button type="button" class="btn ghost" onclick="resetUiPreferences()">بازگشت به حالت پیش‌فرض</button></div><p class="muted" style="font-size:11px;margin:10px 0 0">تنظیمات این بخش بلافاصله ذخیره می‌شوند؛ پس از هر تغییر، تا پایان مهلت انتخاب‌شده امکان بازگردانی وجود دارد.</p>
     <p class="muted" style="font-size:11px;margin:10px 0 0">این تنظیمات فقط ظاهر و حرکت صفحات را تغییر می‌دهد و روی اطلاعات ثبت‌شده اثری ندارد.</p>
    </div>
    <div class="panel">
@@ -509,7 +510,7 @@
      <div class="field"><label><input id="updateAutoEnabled" type="checkbox" checked> فعال‌سازی بررسی و دریافت خودکار</label></div>
      <div class="field"><label for="updateStartTime">شروع بازه مجاز</label><input id="updateStartTime" type="time" value="02:00"></div>
      <div class="field"><label for="updateEndTime">پایان بازه مجاز</label><input id="updateEndTime" type="time" value="05:00"></div>
-     <div class="field"><label for="updateIntervalMinutes">فاصله بررسی در این بازه</label><select id="updateIntervalMinutes"><option value="15">هر ۱۵ دقیقه</option><option value="30">هر ۳۰ دقیقه</option><option value="60" selected>هر ۱ ساعت</option><option value="120">هر ۲ ساعت</option><option value="240">هر ۴ ساعت</option></select></div>
+     <div class="field"><label for="updateIntervalMinutes">فاصله بررسی در این بازه</label><arya-select id="updateIntervalMinutes"><option value="15">هر ۱۵ دقیقه</option><option value="30">هر ۳۰ دقیقه</option><option value="60" selected>هر ۱ ساعت</option><option value="120">هر ۲ ساعت</option><option value="240">هر ۴ ساعت</option></arya-select></div>
     </div>
     <div class="notice" style="margin-top:14px">بازه‌هایی که از نیمه‌شب عبور می‌کنند نیز پشتیبانی می‌شوند. درصد دانلود، حجم دریافت‌شده و وضعیت نصب در نوار وضعیت پایین پنجره نمایش داده می‌شود.</div>
     <div class="form-actions"><button type="button" class="btn" onclick="requestDesktopUpdateCheck()">بررسی و دریافت نسخه جدید</button><small class="muted" id="desktopUpdateState">در انتظار دریافت تنظیمات از برنامه ویندوزی</small></div>

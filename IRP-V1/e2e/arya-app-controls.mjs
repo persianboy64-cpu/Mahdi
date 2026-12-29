@@ -246,26 +246,38 @@ try {
       dateInput.click();
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const popup = document.getElementById("datePickerPopup");
+      const kashiCalendar = popup?.querySelector("kashi-calendar");
+      const selectedDaySelector = kashiCalendar
+        ? '[data-day="' + sampleIso + '"]'
+        : '[data-date-iso="' + sampleIso + '"]';
       datePickerConnected = !!popup && !popup.classList.contains("hidden") &&
         dateInput.getAttribute("aria-expanded") === "true" &&
-        !!popup.querySelector('[data-date-iso="' + sampleIso + '"]');
+        !!popup.querySelector(selectedDaySelector) &&
+        (!kashiCalendar || kashiCalendar.value === sampleIso);
 
       const currentParts = dateAdapter.parts(sampleIso);
       const expectedMonth = currentParts.month === 12 ? 1 : currentParts.month + 1;
       const expectedYear = currentParts.month === 12 ? currentParts.year + 1 : currentParts.year;
-      popup?.querySelector('[data-date-nav="1"]')?.click();
-      const nextMonth = Number(popup?.querySelector(".date-picker-month")?.value);
-      const nextYear = Number(popup?.querySelector(".date-picker-year")?.value);
+      const nextNav = kashiCalendar?.querySelector('button[data-nav="next"]') ||
+        popup?.querySelector('[data-date-nav="1"]');
+      nextNav?.click();
+      const nextMonth = Number(kashiCalendar?.querySelector('.k-calendar__select[data-part="month"]')?.value ||
+        popup?.querySelector(".date-picker-month")?.value);
+      const nextYear = Number(kashiCalendar?.querySelector('.k-calendar__select[data-part="year"]')?.value ||
+        popup?.querySelector(".date-picker-year")?.value);
       datePickerMonthNavigationWorks = nextMonth === expectedMonth && nextYear === expectedYear;
-      popup?.querySelector('[data-date-nav="-1"]')?.click();
+      const previousNav = kashiCalendar?.querySelector('button[data-nav="prev"]') ||
+        popup?.querySelector('[data-date-nav="-1"]');
+      previousNav?.click();
 
-      const selectedDay = popup?.querySelector('[data-date-iso="' + sampleIso + '"]');
+      const selectedDay = popup?.querySelector(selectedDaySelector);
       const nextDay = new Date(sampleIso + "T00:00:00Z");
       nextDay.setUTCDate(nextDay.getUTCDate() + 1);
       const nextDayIso = nextDay.toISOString().slice(0, 10);
       selectedDay?.focus();
-      selectedDay?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-      datePickerKeyboardWorks = document.activeElement?.dataset.dateIso === nextDayIso;
+      selectedDay?.dispatchEvent(new KeyboardEvent("keydown", { key: kashiCalendar ? "ArrowLeft" : "ArrowRight", bubbles: true }));
+      datePickerKeyboardWorks = document.activeElement?.dataset.day === nextDayIso ||
+        document.activeElement?.dataset.dateIso === nextDayIso;
       document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
       datePickerEscapeState = {
         popupHidden: popup?.classList.contains("hidden") === true,
@@ -285,13 +297,16 @@ try {
       dateInput.click();
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const nextDayIsoForRange = new Date(Date.parse(sampleIso + "T00:00:00Z") + 86400000).toISOString().slice(0, 10);
-      datePickerRangeWorks = !!popup?.querySelector('[data-date-iso="' + nextDayIsoForRange + '"]:disabled') &&
-        !!popup?.querySelector('[data-date-iso="' + sampleIso + '"]:not(:disabled)');
+      datePickerRangeWorks = kashiCalendar
+        ? !!popup?.querySelector('[data-day="' + nextDayIsoForRange + '"][aria-disabled="true"]') &&
+          !!popup?.querySelector('[data-day="' + sampleIso + '"]:not([aria-disabled="true"])')
+        : !!popup?.querySelector('[data-date-iso="' + nextDayIsoForRange + '"]:disabled') &&
+          !!popup?.querySelector('[data-date-iso="' + sampleIso + '"]:not(:disabled)');
       if (originalMin === null) dateInput.removeAttribute("min"); else dateInput.setAttribute("min", originalMin);
       if (originalMax === null) dateInput.removeAttribute("max"); else dateInput.setAttribute("max", originalMax);
       dateInput.click();
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      popup?.querySelector('[data-date-iso="' + sampleIso + '"]')?.click();
+      popup?.querySelector(selectedDaySelector)?.click();
       datePickerSelectionSynced = hidden.value === sampleIso &&
         dateInput.value === dateAdapter.format(sampleIso) &&
         dateInput.getAttribute("aria-expanded") === "false";
@@ -361,7 +376,10 @@ try {
           width: innerWidth,
           theme: selectedTheme,
           visible: !!popup && !popup.classList.contains("hidden"),
-          internalControlsSafe: !!popup && [...popup.querySelectorAll("button,select")].every(item => item.hasAttribute("data-arya-internal")),
+          internalControlsSafe: !!popup && (popup.querySelector("kashi-calendar")
+            ? popup.querySelector("kashi-calendar").hasAttribute("data-arya-internal") &&
+              popup.querySelector("kashi-calendar").classList.contains("arya-kashi-scope")
+            : [...popup.querySelectorAll("button,select")].every(item => item.hasAttribute("data-arya-internal"))),
           insideViewport: !!rect && rect.left >= 0 && rect.top >= 0 &&
             rect.right <= innerWidth + 1 && rect.bottom <= innerHeight + 1,
           background: style?.backgroundColor || null,

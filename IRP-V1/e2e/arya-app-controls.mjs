@@ -191,8 +191,15 @@ try {
     let datePickerRangeWorks = false;
     let datePickerSelectionSynced = false;
     let dateFormValue = null;
+    document.getElementById("shell")?.classList.remove("hidden");
+    document.getElementById("loginScreen")?.classList.add("hidden");
     document.querySelectorAll(".page").forEach(page => page.classList.remove("active"));
-    document.getElementById("page-weight")?.classList.add("active");
+    const weightPage = document.getElementById("page-weight");
+    weightPage?.classList.add("active");
+    if (weightPage) {
+      weightPage.style.display = "block";
+      weightPage.style.visibility = "visible";
+    }
     const dateInput = dateDisplays.find(input => input.dataset.dateKey &&
       document.querySelector('[data-date-value="' + input.dataset.dateKey + '"]'));
     if (dateInput && dateAdapter) {

@@ -109,3 +109,15 @@ if (chartsStandalone.includes('<link rel="stylesheet" href="./dist/styles.css">'
   throw new Error("Standalone charts HTML still contains external local asset references.");
 }
 writeFileSync("dist/Arya-KashiCharts-Standalone.html", chartsStandalone);
+
+
+// صفحهٔ مستقل کمبوباکس: CSS، JavaScript و فونت‌ها داخل یک HTML قرار می‌گیرند.
+const comboboxHtml = readFileSync("combobox-test.html", "utf8");
+const comboboxStandalone = comboboxHtml
+  .replace('<link rel="stylesheet" href="./dist/styles.css">', () => `<style>\n${standaloneCss}\n</style>`)
+  .replace('<script type="module" src="./dist/index.js"></script>', () => `<script>\n${js}\n</script>`);
+if (comboboxStandalone.includes('<link rel="stylesheet" href="./dist/styles.css">') ||
+    comboboxStandalone.includes('<script type="module" src="./dist/index.js"></script>')) {
+  throw new Error("Standalone combobox HTML still contains external local asset references.");
+}
+writeFileSync("Arya-KashiCombobox-Standalone.html", comboboxStandalone);

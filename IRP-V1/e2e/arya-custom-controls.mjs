@@ -53,7 +53,10 @@ try {
     const checkboxControl = instances.find(control => control.localName === "arya-checkbox");
     switchControl.tabIndex = 0;
     switchControl.focus();
-    checkboxControl.checked = true;
+    checkboxControl.checked = false;
+    let checkboxChangeForwarded = false;
+    checkboxControl.addEventListener("change", () => { checkboxChangeForwarded = true; });
+    checkboxControl.firstElementChild.querySelector("input").click();
     const combo = document.createElement("arya-combobox");
     combo.setAttribute("label", "فهرست آزمایشی");
     const option = document.createElement("option");
@@ -85,7 +88,8 @@ try {
       coreControlsPresent: ["arya-combobox","arya-select","arya-date-picker","arya-time-picker","arya-button","arya-checkbox","arya-radio-group","arya-textbox"].every(tag => tags.includes(tag)),
       keyboardFocusable: document.activeElement === switchControl,
       ariaLabelForwarded: switchControl.firstElementChild?.getAttribute("aria-label") === "کنترل آزمایشی",
-      checkedPropertyForwarded: checkboxControl.firstElementChild?.checked === true,
+      checkedPropertyForwarded: checkboxControl.checked === true && checkboxControl.firstElementChild?.checked === true,
+      checkboxChangeForwarded,
       optionChildrenForwarded: combo.options.some(item => item.value === "sample"),
       selectNativeApi: selectedIndexWorks && addWorks,
       selectChangeForwarded: changeEvents.includes("one"),
@@ -97,7 +101,7 @@ try {
       textboxParsed: (() => { const fields = host.querySelectorAll("arya-textbox"); return fields[fields.length - 1]?.parse(); })()
     };
   });
-  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.textboxStandalone || !result.textboxTypes || result.textboxValue !== "123" || result.textboxParsed !== 123) {
+  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.textboxStandalone || !result.textboxTypes || result.textboxValue !== "123" || result.textboxParsed !== 123) {
     throw new Error("Independent Arya controls contract failed: " + JSON.stringify(result));
   }
   for (const width of [390, 1280]) {

@@ -251,8 +251,12 @@ try {
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const popup = document.getElementById("datePickerPopup");
       const kashiCalendar = popup?.querySelector("kashi-calendar");
+      const kashiDayKey = iso => {
+        const [year, month, day] = iso.split("-").map(Number);
+        return year + "-" + month + "-" + day;
+      };
       const selectedDaySelector = kashiCalendar
-        ? '[data-day="' + sampleIso + '"]'
+        ? '[data-day="' + kashiDayKey(sampleIso) + '"]'
         : '[data-date-iso="' + sampleIso + '"]';
       datePickerComposedWithKashi = !!kashiCalendar;
       datePickerConnected = !!popup && !popup.classList.contains("hidden") &&
@@ -275,13 +279,14 @@ try {
         popup?.querySelector('[data-date-nav="-1"]');
       previousNav?.click();
 
-      const selectedDay = popup?.querySelector(selectedDaySelector);
       const nextDay = new Date(sampleIso + "T00:00:00Z");
       nextDay.setUTCDate(nextDay.getUTCDate() + 1);
       const nextDayIso = nextDay.toISOString().slice(0, 10);
+      const selectedDay = popup?.querySelector(selectedDaySelector);
       selectedDay?.focus();
       selectedDay?.dispatchEvent(new KeyboardEvent("keydown", { key: kashiCalendar ? "ArrowLeft" : "ArrowRight", bubbles: true }));
-      datePickerKeyboardWorks = document.activeElement?.dataset.day === nextDayIso ||
+      const expectedFocusedDay = kashiCalendar ? kashiDayKey(nextDayIso) : nextDayIso;
+      datePickerKeyboardWorks = document.activeElement?.dataset.day === expectedFocusedDay ||
         document.activeElement?.dataset.dateIso === nextDayIso;
       document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
       datePickerEscapeState = {
@@ -303,8 +308,8 @@ try {
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const nextDayIsoForRange = new Date(Date.parse(sampleIso + "T00:00:00Z") + 86400000).toISOString().slice(0, 10);
       datePickerRangeWorks = kashiCalendar
-        ? !!popup?.querySelector('[data-day="' + nextDayIsoForRange + '"][aria-disabled="true"]') &&
-          !!popup?.querySelector('[data-day="' + sampleIso + '"]:not([aria-disabled="true"])')
+        ? !!popup?.querySelector('[data-day="' + kashiDayKey(nextDayIsoForRange) + '"][aria-disabled="true"]') &&
+          !!popup?.querySelector('[data-day="' + kashiDayKey(sampleIso) + '"]:not([aria-disabled="true"])')
         : !!popup?.querySelector('[data-date-iso="' + nextDayIsoForRange + '"]:disabled') &&
           !!popup?.querySelector('[data-date-iso="' + sampleIso + '"]:not(:disabled)');
       if (originalMin === null) dateInput.removeAttribute("min"); else dateInput.setAttribute("min", originalMin);

@@ -36,7 +36,7 @@ abstract class AryaAdvancedChart extends HTMLBase {
   protected abstract draw(): void;
 
   connectedCallback() { this.draw(); }
-  attributeChangedCallback() { if (this.isConnected) this.draw(); }
+  attributeChangedCallback(_name: string) { if (this.isConnected) this.draw(); }
 
   protected read<T>(name: string, fallback: T): T {
     return (this.props[name] !== undefined ? this.props[name] : json(this.getAttribute(name), fallback)) as T;

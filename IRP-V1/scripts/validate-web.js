@@ -1,4 +1,4 @@
-// وضعیت نهایی: اعتبارسنجی بارگذاری CSS/JS کنترل‌های مرکزی، DatePicker، کش آفلاین و نحو ESM آزمون مرورگر با node --check؛ هر تغییر بعدی نیازمند تأیید مالک پروژه است.
+// وضعیت: اعتبارسنجی مهاجرت کنترل‌های مستقل، نبود وابستگی اجرایی Legacy، قرارداد تقویم و کش آفلاین.
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -108,19 +108,20 @@ assert.ok(html.includes('/js/arya-users-dashboard.js?v=' + assetVersions.assets[
 assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.2') && listManagerCode.includes('async edit(key,item,sourceElement)') && listManagerCode.includes('async remove(key,item,sourceElement)'), 'List manager must forward the invoking control to custom dialogs.');
 assert.doesNotMatch(html, /modern-controls-v2\.(?:js|css)\?v=/, 'The application must not hardcode legacy control asset versions.');
 assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.2'), 'List manager must load as an independent Arya module.');
-assert.equal(moduleManifest.version, '1.0.52', 'Module manifest cache version must match the Kashi controls build.');
-assert.equal(assetVersions.shellCacheVersion, 140, 'Service-worker shell cache must match the independent controls build.');
+assert.equal(moduleManifest.version, '1.0.53', 'Module manifest cache version must match the Kashi controls build.');
+assert.equal(assetVersions.shellCacheVersion, 141, 'Service-worker shell cache must match the independent controls build.');
 assert.equal(assetVersions.assets['/arya/arya.css'], '1.0.0', 'Independent calendar stylesheet must be versioned for offline use.');
 
 assert.equal(assetVersions.assets['/js/modern-controls-v2.js'], undefined, 'Disabled legacy Modern Controls must not be included in the offline shell asset list.');
-assert.equal(assetVersions.assets['/js/arya-module-loader.js'], '1.0.28', 'Module loader asset version must match index and service worker.');
+assert.equal(assetVersions.assets['/js/arya-module-loader.js'], '1.0.29', 'Module loader asset version must match index and service worker.');
 const aryaControls = moduleManifest.modules.aryaControls;
 assert.ok(aryaControls?.enabled && aryaControls.version === '1.0.0' && aryaControls.script === '/arya/arya-controls.js' && aryaControls.stylesheet === '/vendor/kashi/kashi.nofont.css', 'The independent Arya controls package must be enabled in the packaged application.');
 assert.equal(moduleManifest.modules.modernControls.enabled, false, 'Legacy Modern Controls must be disabled in packaged application builds.');
+assert.equal(moduleManifest.modules.aryaControls.enabled, true, 'Independent Arya controls must be enabled in the source and packaged manifest.');
 assert.equal(moduleManifest.modules.modernControls.kashi, undefined, 'Legacy Modern Controls must not own the independent Arya controls package.');
-const legacyAssets = Object.values(moduleManifest.modules.modernControls).filter(value => typeof value === 'string' && value.startsWith('/'));
+const legacyAssets = [...Object.values(moduleManifest.modules.modernControls).filter(value => typeof value === 'string' && value.startsWith('/')), '/js/modern-controls-v2.js?v=2.0.16', '/css/modern-controls-v2.css?v=2.0.15'];
 assert.ok(legacyAssets.every(asset => !moduleManifest.precache.includes(asset)), 'Disabled legacy controls must not be included in the offline precache.');
-assert.ok(moduleLoaderCode.includes('if (legacy && legacy.enabled !== false)'), 'The central loader must honor the legacy controls disabled flag.');
+assert.ok(moduleLoaderCode.includes('if (legacy && legacy.enabled === true)'), 'The central loader must fail closed unless legacy controls are explicitly enabled.');
 assert.ok(moduleManifest.precache.includes(aryaControls.script) && moduleManifest.precache.includes(aryaControls.stylesheet) && moduleManifest.precache.includes(aryaControls.themeStylesheet), 'Independent Arya controls entry, theme and stylesheet must be precached.');
 assert.ok(moduleManifest.precache.some(asset => asset.startsWith('/vendor/kashi/elements/') && asset.endsWith('.js')), 'All lazy-loaded Kashi control chunks must be precached.');
 assert.ok(moduleManifest.modules.aryaTextBox?.enabled && moduleManifest.modules.aryaTextBox.script === '/arya/arya-textbox.js?v=1.0.0' && moduleManifest.modules.aryaTextBox.stylesheet === '/arya/arya-textbox.css?v=1.0.0', 'The standalone TextBox must be registered independently in the module manifest.');
@@ -156,6 +157,8 @@ assert.doesNotMatch(coreCss + controlsCss + controlsExtendedCss, /--arya-v2-/, '
 assert.doesNotMatch(coreCss + controlsCss + controlsExtendedCss, /(?:background(?:-color)?|color)\s*:\s*#[0-9a-f]{3,8}\b/i, 'Dropdown surfaces must not hardcode surface or text colors.');
 const aryaControlsCss = fs.readFileSync(htmlPath.replace('index.html', 'arya/arya-controls.css'), 'utf8');
 const chartEngineSource = fs.readFileSync(htmlPath.replace('index.html', 'js/arya-chart-engine.js'), 'utf8');
+const usersDashboardSource = fs.readFileSync(htmlPath.replace('index.html', 'js/arya-users-dashboard.js'), 'utf8');
+const buildKashiSource = fs.readFileSync(path.resolve(__dirname, 'build-kashi-vendor.mjs'), 'utf8');
 // وضعیت: مسیر گالری تست از ریشهٔ اسکریپت resolve می‌شود و به IRP-V1/e2e/controls-gallery.html می‌رسد.
 const gallerySource = fs.readFileSync(path.resolve(__dirname, '../e2e/controls-gallery.html'), 'utf8');
 new Function(aryaControlsSource.replace(/^import .*;\s*/m, ''));
@@ -163,7 +166,13 @@ new Function(standaloneTextCode);
 assert.doesNotMatch(aryaControlsSource, /window\.(?:ModernControls|ModernControlsCore|AryaControlsCore|AryaModernControls)/, 'Independent Arya controls must not depend on either legacy controls family.');
 assert.doesNotMatch(standaloneTextCode, /ModernControls|data-mc-/, 'Standalone TextBox must not use legacy globals or markers.');
 assert.doesNotMatch(appCoreSource, /ModernControlsDateParser|AryaModernControls|AryaControlsCore/, 'Arya date parsing must not depend on legacy control APIs.');
-assert.doesNotMatch(chartEngineSource, /AryaModernControls|AryaControlsCore/, 'Chart settings must use independent Arya controls.');
+new Function(chartEngineSource);
+assert.doesNotMatch(chartEngineSource, /AryaModernControls|AryaControlsCore|\.arya-modern-combo|\.mc-modern-/, 'Chart settings must use independent Arya controls without legacy ComboBox selectors.');
+assert.doesNotMatch(usersDashboardSource, /AryaControlsCore|\.arya-modern-(?:combo|listbox|date|time)|\.mc-modern-/, 'Custom dialogs must not depend on legacy control APIs or selectors.');
+assert.match(usersDashboardSource, /arya-combobox,arya-select,arya-date-picker,arya-calendar-picker/, 'Custom dialogs must identify their source through public Arya control tags.');
+assert.doesNotMatch(operationsCode, /\.date-display\[data-date-key=/, 'Operations must not reach into the calendar display input.');
+assert.ok(operationsCode.includes('picker.value=value||\'\''), 'Contractor edit must set calendar values through the public Arya picker API.');
+assert.ok(buildKashiSource.includes('"/js/modern-controls-v2.js?v=2.0.16"') && buildKashiSource.includes('"/css/modern-controls-v2.css?v=2.0.15"'), 'Kashi build must exclude both legacy Modern Controls assets from offline precache.');
 assert.doesNotMatch(listManagerCode, /AryaModernControls/, 'Managed lists must not call the legacy list provider bridge.');
 assert.ok(aryaControlsSource.includes('configureManagedCombobox') && aryaControlsSource.includes('configureLists(provider)') && aryaControlsSource.includes('refreshLists(key)'), 'Independent managed ComboBox provider API is incomplete.');
 assert.ok(['provider.add(key, query)','provider.edit(key, row, this)','provider.remove(key, row, this)','provider.restore(key, row)'].every(part => aryaControlsSource.includes(part)), 'Managed ComboBox add, edit, delete and restore actions are incomplete.');

@@ -206,6 +206,7 @@ async function loadDevices(){try{devices=await api('/api/devices');const activeD
 let editingContractorId=null;
 
 /* وضعیت: گفت‌وگوی سفارشی async آریا جایگزین alert/confirm/prompt مرورگر؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: گفت‌وگوی آریا از کنترل‌های مستقل و توکن‌های عمومی تم استفاده می‌کند؛ وابستگی به Modern Controls حذف شده است. */
 function aryaDialog(kind,message,options={}){
  return new Promise(resolve=>{
   let dialog=document.getElementById('aryaCustomDialog');
@@ -228,10 +229,10 @@ function aryaDialog(kind,message,options={}){
   ok.onclick=e=>{e.preventDefault();submit()};
   cancel.onclick=()=>{dialog.close();finish(kind==='confirm'?false:null)};
   dialog.onclose=()=>finish(kind==='confirm'?false:null);
-  /* وضعیت نهایی: تشخیص کنترل مبدأ با کلاس‌های واقعی کنترل‌های آریا و نام‌های سازگاری قدیمی انجام می‌شود؛ انتقال توکن‌ها به dialog متصل به body تثبیت شد. تغییر بعدی نیازمند تأیید صریح مالک است. */
+  /* وضعیت: تشخیص کنترل مبدأ فقط با تگ‌های عمومی arya-* انجام می‌شود؛ توکن‌های تم از همان کنترل به dialog منتقل می‌شوند. */
   const active=document.activeElement;
   const requested=options.sourceElement;
-  const selectors='.arya-modern-combo,.arya-modern-listbox,.arya-modern-date,.arya-modern-time,.mc-modern-combo,.mc-modern-listbox,.mc-modern-date,.mc-modern-time';
+  const selectors='arya-combobox,arya-select,arya-date-picker,arya-calendar-picker,arya-time-picker,arya-textbox,arya-checkbox,arya-file-upload';
   const candidate=requested?.closest?.(selectors)||requested||active?.closest?.(selectors)||active;
   /* پنجره قبلی ممکن است هنگام بازشدن مجدد activeElement باشد؛ هرگز Theme را از خود dialog نخوان. */
   const source=candidate&&candidate!==dialog&&!dialog.contains(candidate)?candidate:document.documentElement;
@@ -251,7 +252,6 @@ function aryaDialog(kind,message,options={}){
   dialog.style.backgroundColor=resolvedTheme.bg||'';
   dialog.style.color=resolvedTheme.ink||'';
   dialog.style.borderColor=resolvedTheme.border||'';
-  window.AryaControlsCore?.syncControlTheme?.(source,dialog);
   dialog.showModal();
   if(kind==='prompt'){input.focus();input.select()}else ok.focus();
  });

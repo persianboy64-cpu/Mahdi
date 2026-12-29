@@ -1,4 +1,4 @@
-/* وضعیت: سازندهٔ بستهٔ آفلاین کتابخانهٔ مستقل کنترل‌های آریا؛ third_party فقط خوانده می‌شود و خروجی نسخه‌دار در wwwroot/vendor/kashi قرار می‌گیرد. */
+/* وضعیت: سازندهٔ بستهٔ آفلاین آریا؛ third_party فقط خوانده می‌شود، Modern Controls از precache حذف و manifest هرگز Legacy را به‌طور پیش‌فرض فعال نمی‌کند. */
 import { cp, copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -39,10 +39,14 @@ await copyFile(cssSource, join(vendorRoot, "kashi.nofont.css"));
 await copyFile(licenseSource, join(vendorRoot, "LICENSE"));
 
 const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-const legacyAssets = Object.values(manifest.modules?.modernControls ?? {}).filter(value =>
-  typeof value === "string" && value.startsWith("/")
-);
-manifest.version = "1.0.52";
+const legacyAssets = [
+  ...Object.values(manifest.modules?.modernControls ?? {}).filter(value =>
+    typeof value === "string" && value.startsWith("/")
+  ),
+  "/js/modern-controls-v2.js?v=2.0.16",
+  "/css/modern-controls-v2.css?v=2.0.15"
+];
+manifest.version = "1.0.53";
 manifest.modules ??= {};
 manifest.modules.aryaControls = {
   enabled: true,

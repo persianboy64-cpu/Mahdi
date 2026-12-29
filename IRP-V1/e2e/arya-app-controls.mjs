@@ -1,4 +1,4 @@
-/* وضعیت: آزمون یکپارچه DOM واقعی؛ فونت‌های فارسی پیش از اجرا آماده و health probe در سرور آزمایشی پاسخ‌دهی می‌شود. بدون تغییر داده‌های برنامه. */
+/* وضعیت: آزمون یکپارچه DOM واقعی؛ کنترل‌های پویا، dialogها و فرم‌ها فقط با API مستقل آریا بررسی می‌شوند. */
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
@@ -156,6 +156,35 @@ try {
       upload.value = "";
       await ready;
       fileUploadCleared = upload.files.length === 0;
+    }
+
+    let customDialogUsesAryaControls = false;
+    if (typeof window.aryaDialog === "function") {
+      const sourceControl = document.querySelector("arya-combobox");
+      const pendingDialog = window.aryaDialog("confirm", "آزمون کنترل مبدأ", { sourceElement: sourceControl });
+      const dialog = document.getElementById("aryaCustomDialog");
+      customDialogUsesAryaControls = !!dialog?.open && !window.AryaControlsCore &&
+        dialog.style.getPropertyValue("--arya-control-bg") !== "" &&
+        dialog.style.backgroundColor !== "";
+      dialog?.close();
+      await pendingDialog;
+    }
+
+    let chartSettingsUseAryaControls = false;
+    if (window.AryaChartEngine?.init) {
+      const chartHost = document.createElement("div");
+      document.body.append(chartHost);
+      window.AryaChartEngine.init(chartHost, { type: "bar", title: "آزمون کنترل‌های نمودار" }, {
+        labels: ["الف"],
+        series: [[1]]
+      });
+      chartHost.querySelector(".arya-chart-settings-trigger")?.click();
+      const chartDialog = document.getElementById("aryaChartSettingsDialog");
+      const chartSelects = chartDialog?.querySelectorAll("arya-select[data-chart-setting]") || [];
+      chartSettingsUseAryaControls = !!chartDialog?.open && chartSelects.length === 2 &&
+        !chartDialog.querySelector(".arya-modern-combo") && !window.AryaControlsCore;
+      chartDialog?.close();
+      window.AryaChartEngine.destroy(chartHost);
     }
 
     const dateDisplays = [...document.querySelectorAll(".date-display")];
@@ -356,6 +385,8 @@ try {
       textboxTypeCount: typedInputs.length,
       textboxFieldsWrapped,
       legacyGlobalsAbsent: !window.ModernControls && !window.AryaModernControls && !window.AryaControlsCore,
+      customDialogUsesAryaControls,
+      chartSettingsUseAryaControls,
       providerReady,
       managedOptionsLoaded,
       comboDiagnostics,
@@ -440,7 +471,7 @@ try {
   }
   if (!result.manifestAryaEnabled || !result.manifestLegacyDisabled || !result.allKashi ||
       result.textboxTypeCount !== 49 || !result.textboxFieldsWrapped || !result.legacyGlobalsAbsent ||
-      !result.providerReady || !result.managedOptionsLoaded || result.timeFormValue !== "13:45" ||
+      !result.providerReady || !result.managedOptionsLoaded || !result.customDialogUsesAryaControls || !result.chartSettingsUseAryaControls || result.timeFormValue !== "13:45" ||
       result.timeResetValue !== "" || !result.checkboxChangeWorks || !result.fileUploadRead ||
       !result.fileUploadCleared || result.dateDisplayCount !== 19 ||
       result.dateHiddenFieldCount !== 19 || result.calendarPickerElementCount !== 19 || !result.dateFieldsEnhanced ||

@@ -1,5 +1,5 @@
-/* وضعیت: کش پوسته آریا نسخه ۱۳۹؛ منابع کتابخانهٔ مستقل کنترل‌های arya-* از فهرست مرکزی پیش‌کش می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
-const CACHE_NAME = 'arya-shell-v140';
+/* وضعیت: کش پوسته آریا نسخه ۱۴۱؛ منابع کنترل‌های مستقل و دارایی‌های نسخه‌دار از فهرست مرکزی پیش‌کش می‌شوند. */
+const CACHE_NAME = 'arya-shell-v141';
 const API_CACHE = 'arya-api-v11';
 const DB_NAME = 'arya-offline-queue';
 const DB_VERSION = 2;
@@ -35,18 +35,18 @@ const APP_SHELL = [
   "/js/arya-app-core.js?v=1.0.8",
   "/js/arya-auth-settings.js?v=1.0.0",
   "/js/arya-chart-builder.js?v=1.0.1",
-  "/js/arya-chart-engine.js?v=1.4.2",
+  "/js/arya-chart-engine.js?v=1.4.3",
   "/js/arya-desktop-dialog.js?v=1.0.0",
   "/js/arya-list-manager.js?v=1.0.2",
   "/js/arya-load-planning.js?v=1.0.6",
-  "/js/arya-module-loader.js?v=1.0.28",
+  "/js/arya-module-loader.js?v=1.0.29",
   "/js/arya-online-setup.js?v=1.0.0",
-  "/js/arya-operations.js?v=1.0.8",
+  "/js/arya-operations.js?v=1.0.9",
   "/js/arya-pwa-registration.js?v=1.0.0",
   "/js/arya-reference-reports-import.js?v=1.0.0",
   "/js/arya-report-chart-bridge.js?v=1.0.0",
   "/js/arya-update-manager.js?v=1.0.0",
-  "/js/arya-users-dashboard.js?v=1.3.7",
+  "/js/arya-users-dashboard.js?v=1.3.8",
   "/arya/arya-calendar-picker.js?v=1.0.4",
   "/arya/arya.css?v=1.0.0",
   "/modules/manifest.json"

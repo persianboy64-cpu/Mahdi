@@ -1,5 +1,5 @@
 {
-  "version": "1.0.52",
+  "version": "1.0.53",
   "modules": {
     "modernControls": {
       "version": "2.3.14",
@@ -18,10 +18,11 @@
       "extendedStylesheet": "/controls/controls-extended.css?v=1.0.1",
       "textStylesheet": "/controls/controls.css?v=1.0.9",
       "themeStylesheet": "/css/arya-modern-controls-theme.css?v=1.0.1",
-      "compatScript": "/js/arya-modern-controls-compat.js?v=1.0.1"
+      "compatScript": "/js/arya-modern-controls-compat.js?v=1.0.1",
+      "enabled": false
     },
     "aryaControls": {
-      "enabled": false,
+      "enabled": true,
       "version": "1.0.0",
       "engineVersion": "2.44.0",
       "script": "/arya/arya-controls.js",
@@ -36,25 +37,8 @@
     }
   },
   "precache": [
-    "/controls/core.js?v=1.0.1",
-    "/controls/combo.js?v=1.0.6",
-    "/controls/listbox.js?v=1.0.5",
-    "/controls/date.js?v=1.0.7",
-    "/controls/time.js?v=1.0.0",
-    "/controls/controls.css?v=1.0.9",
-    "/js/modern-controls-v2.js?v=2.0.16",
-    "/controls/controls-extended.css?v=1.0.1",
-    "/css/modern-controls-v2.css?v=2.0.15",
-    "/controls/button.js?v=1.0.3",
-    "/controls/checkbox.js?v=1.0.0",
-    "/controls/radio.js?v=1.0.0",
-    "/controls/file.js?v=1.0.0",
-    "/lib/modern-controls/modern-controls.js?v=2.3.14",
-    "/lib/modern-controls/modern-controls.css?v=2.3.11",
-    "/js/arya-modern-controls-compat.js?v=1.0.1",
-    "/css/arya-modern-controls-theme.css?v=1.0.1",
     "/arya/arya-textbox.js?v=1.0.0",
     "/arya/arya-textbox.css?v=1.0.0",
-    "/arya/arya-calendar-picker.js?v=1.0.3"
+    "/arya/arya-calendar-picker.js?v=1.0.4"
   ]
 }

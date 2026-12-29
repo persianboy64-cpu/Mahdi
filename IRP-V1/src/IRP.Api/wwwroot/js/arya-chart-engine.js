@@ -1,4 +1,4 @@
-/* وضعیت: موتور مشترک نمودارهای آریا؛ سطوح، محورها، راهنما، Tooltip و تنظیمات از --arya-control-* پیروی می‌کنند؛ گیج یک گرادیانت پیوسته زاویه‌محور دارد. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: موتور نمودار آریا؛ انتخاب‌های پویا با arya-select و ورودی‌های متنی با TextBox مستقل مدیریت می‌شوند. تغییر این قرارداد نیازمند تأیید مالک پروژه است. */
 (()=>{"use strict";
 const defaults={type:'bar',title:'گزارش کارکرد',xTitle:'',yTitle:'',width:640,height:400,font:13,c0:'#2563eb',c1:'#f59e0b',c2:'#10b981',c3:'#ef4444',c4:'#8b5cf6',c5:'#06b6d4',bg:'#ffffff',fg:'#344054',grid:'#e4e7ec',legend:'bottom',showGrid:true,values:false,persian:true,rtl:true,smooth:false,radius:4,gap:25,line:3,dot:4,fill:25,hole:55,low:25,mid:50,min:'',max:'',customPalette:false,customSurface:false,themeAware:false,gradient:true};
 let chartGradientSequence=0;
@@ -322,10 +322,6 @@ function refreshChartSettingsForm(draft){
   if(textHost){
    textHost.classList.toggle('has-value',!!input.value);
    const clear=textHost.querySelector('.arya-clear');if(clear)clear.disabled=!input.value;
-  }
-  if(input.tagName==='SELECT'){
-   const combo=input.closest('.arya-modern-combo')?.querySelector('.arya-combo-input');
-   if(combo){combo.value=input.selectedIndex>=0?(input.options[input.selectedIndex]?.text||''):'';combo.placeholder=input.value?'':'انتخاب کنید'}
   }
  });
 }

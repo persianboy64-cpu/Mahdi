@@ -36,7 +36,7 @@ export const searchText = (s: string) => normalizePersian(s, { digits: "latin" }
 
 /** بیشترین تعداد گزینهٔ رسم‌شده؛ برای فهرست‌های بلند مثل ۱۲۰۰ شهر، بقیه با تایپ پیدا می‌شوند */
 const MAX_RENDER = 300;
-const icon = (name: string) => iconSvg(name, { size: 16 });
+const icon = (name: string) => iconSvg(name, { size: 16 }) ?? "";
 const CHEVRON = icon("chevron-down");
 const CHECK = icon("check");
 

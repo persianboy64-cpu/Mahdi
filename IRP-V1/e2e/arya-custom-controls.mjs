@@ -163,6 +163,14 @@ try {
     await page.setViewportSize({ width, height: 900 });
     for (const theme of ["light", "dark"]) {
       await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
+      const comboActions = await page.evaluate(() => [...document.querySelectorAll("arya-combobox .k-combobox__toggle")].map(button => {
+        const rect = button.getBoundingClientRect();
+        const style = getComputedStyle(button);
+        return { width: Math.round(rect.width), height: Math.round(rect.height), flex: style.flex, marginInlineStart: style.marginInlineStart, marginInlineEnd: style.marginInlineEnd };
+      }));
+      if (!comboActions.length || comboActions.some(item => item.width !== 30 || item.height !== 30 || item.marginInlineStart !== "0px" || item.marginInlineEnd !== "0px")) {
+        throw new Error("Combobox action sizing failed at " + width + "px in " + theme + " theme: " + JSON.stringify(comboActions));
+      }
       const overflow = await page.evaluate(() => {
         const offenders = [...document.querySelectorAll("body *")].map(element => {
           const rect = element.getBoundingClientRect();

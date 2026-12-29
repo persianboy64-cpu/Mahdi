@@ -56,7 +56,7 @@ const CHECK = icon("check");
  */
 export class AryaKashiCombobox extends HTMLBase {
   static slotted = true;
-  static observedAttributes = ["label", "hint", "error", "placeholder", "required", "disabled", "clearable", "name", "value", "empty-message", "aria-label"];
+  static observedAttributes = ["label", "hint", "error", "placeholder", "required", "disabled", "clearable", "actionable", "name", "value", "empty-message", "aria-label"];
   protected selected: ComboboxOption | null = null;
   protected query = "";
   private list: ComboboxOption[] | null = null;
@@ -105,6 +105,7 @@ export class AryaKashiCombobox extends HTMLBase {
   attributeChangedCallback(name: string, old: string | null, next: string | null) {
     if (!this.rendered || old === next) return;
     if (name === "value") this.value = next ?? "";
+    else if (name === "actionable") this.paintAction();
     else this.render();
   }
 
@@ -425,8 +426,9 @@ export class AryaKashiCombobox extends HTMLBase {
 
   private paintAction() {
     if (!this.actionButton) return;
-    const add = !this.isOpen && this.typing && this.canAddQuery();
+    const add = this.hasAttribute("actionable") && !this.isOpen && this.typing && this.canAddQuery();
     this.actionButton.hidden = this.isOpen && this.typing;
+    this.actionButton.tabIndex = add ? 0 : -1;
     this.actionButton.dataset.act = add ? "add" : "toggle";
     this.actionButton.setAttribute("aria-label", add ? msg().common.save : msg().combobox.toggle);
     this.actionButton.innerHTML = add ? icon("plus") : CHEVRON;

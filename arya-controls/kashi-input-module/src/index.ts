@@ -30,6 +30,8 @@ abstract class AryaKashiWrapper<T extends AryaValueControl> extends HTMLElement 
     this.dispatchEvent(new CustomEvent("arya-complete", { detail, bubbles: true, composed: true }));
   };
 
+  protected onControlCreated(_control: T) {}
+
   connectedCallback() {
     // جابه‌جایی عنصر در DOM نباید کنترل داخلی را دوباره بسازد.
     if (this.control) return;
@@ -41,6 +43,7 @@ abstract class AryaKashiWrapper<T extends AryaValueControl> extends HTMLElement 
     control.addEventListener("kashi-change", this.onChange);
     control.addEventListener("kashi-complete", this.onComplete);
     this.control = control;
+    this.onControlCreated(control);
     this.append(control);
   }
 
@@ -65,51 +68,87 @@ abstract class AryaKashiWrapper<T extends AryaValueControl> extends HTMLElement 
 }
 
 class AryaKashiCalendar extends AryaKashiWrapper<KashiCalendar> {
+  private pendingDate: Date | null = null;
+  private hasPendingDate = false;
+  private pendingRange: { start: Date | null; end: Date | null } | null = null;
+  private hasPendingRange = false;
+  private pendingDisabled?: (date: Date) => boolean;
+  private hasPendingDisabled = false;
+  private pendingHoliday?: (date: Date) => string | null | false | undefined;
+  private hasPendingHoliday = false;
+
   static observedAttributes = ["value", "min", "max", "digits", "holidays", "label", "today-label", "name"];
   protected readonly controlName = "kashi-calendar";
 
+  protected onControlCreated(control: KashiCalendar) {
+    if (this.hasPendingDate) control.date = this.pendingDate;
+    if (this.hasPendingRange) control.range = this.pendingRange;
+    if (this.hasPendingDisabled) control.isDateDisabled = this.pendingDisabled;
+    if (this.hasPendingHoliday) control.holidayOf = this.pendingHoliday;
+  }
+
   get date(): Date | null {
-    return this.control?.date ?? null;
+    return this.control?.date ?? (this.hasPendingDate ? this.pendingDate : null);
   }
   set date(value: Date | null) {
+    this.pendingDate = value;
+    this.hasPendingDate = true;
     if (this.control) this.control.date = value;
-    else this.value = value ? value.toISOString().slice(0, 10) : "";
   }
   get range() {
-    return this.control?.range ?? null;
+    return this.control?.range ?? this.pendingRange;
   }
   set range(value: { start: Date | null; end: Date | null } | null) {
+    this.pendingRange = value;
+    this.hasPendingRange = true;
     if (this.control) this.control.range = value;
   }
   get isDateDisabled() {
-    return this.control?.isDateDisabled;
+    return this.control?.isDateDisabled ?? this.pendingDisabled;
   }
   set isDateDisabled(value: ((date: Date) => boolean) | undefined) {
+    this.pendingDisabled = value;
+    this.hasPendingDisabled = true;
     if (this.control) this.control.isDateDisabled = value;
   }
   get holidayOf() {
-    return this.control?.holidayOf;
+    return this.control?.holidayOf ?? this.pendingHoliday;
   }
   set holidayOf(value: ((date: Date) => string | null | false | undefined) | undefined) {
+    this.pendingHoliday = value;
+    this.hasPendingHoliday = true;
     if (this.control) this.control.holidayOf = value;
   }
 }
 
 class AryaKashiDatePicker extends AryaKashiWrapper<KashiDatePicker> {
+  private pendingDate: Date | null = null;
+  private hasPendingDate = false;
+  private pendingDisabled?: (date: Date) => boolean;
+  private hasPendingDisabled = false;
+
   static observedAttributes = ["label", "hint", "error", "required", "disabled", "value", "min", "max", "digits", "holidays", "name", "placeholder", "open-label", "today-label", "invalid-message", "aria-label"];
   protected readonly controlName = "kashi-date-picker";
 
+  protected onControlCreated(control: KashiDatePicker) {
+    if (this.hasPendingDate) control.date = this.pendingDate;
+    if (this.hasPendingDisabled) control.isDateDisabled = this.pendingDisabled;
+  }
+
   get date(): Date | null {
-    return this.control?.date ?? null;
+    return this.control?.date ?? (this.hasPendingDate ? this.pendingDate : null);
   }
   set date(value: Date | null) {
+    this.pendingDate = value;
+    this.hasPendingDate = true;
     if (this.control) this.control.date = value;
-    else this.value = value ? value.toISOString().slice(0, 10) : "";
   }
   get isDateDisabled() {
-    return this.control?.isDateDisabled;
+    return this.control?.isDateDisabled ?? this.pendingDisabled;
   }
   set isDateDisabled(value: ((date: Date) => boolean) | undefined) {
+    this.pendingDisabled = value;
+    this.hasPendingDisabled = true;
     if (this.control) this.control.isDateDisabled = value;
   }
   open() {

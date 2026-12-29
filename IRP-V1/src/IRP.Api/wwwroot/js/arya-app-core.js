@@ -232,7 +232,7 @@ const createUtcDate=(year,month,day)=>{
 };
 const toIsoDate=date=>date.getUTCFullYear()+'-'+String(date.getUTCMonth()+1).padStart(2,'0')+'-'+String(date.getUTCDate()).padStart(2,'0');
 const fromIsoDate=value=>{
- const match=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(value||''));
+ const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value||''));
  if(!match)return null;
  const date=createUtcDate(Number(match[1]),Number(match[2])-1,Number(match[3]));
  return date.getUTCFullYear()===Number(match[1])&&date.getUTCMonth()===Number(match[2])-1&&date.getUTCDate()===Number(match[3])?date:null;
@@ -303,13 +303,13 @@ function parseConfiguredCalendarDate(value,calendar=calendarName()){
  const raw=String(value??'').replace(/[۰-۹٠-٩]/g,char=>{
   const code=char.charCodeAt(0);
   return String(code>=0x660&&code<=0x669?code-0x660:code-0x6f0);
- }).replace(/[\\s\\u200e\\u200f]/g,'');
+ }).replace(/[\s\u200e\u200f]/g,'');
  if(!raw)return null;
  let year,month,day;
- if(/^\\d{8}$/.test(raw)){year=Number(raw.slice(0,4));month=Number(raw.slice(4,6));day=Number(raw.slice(6,8))}
+ if(/^\d{8}$/.test(raw)){year=Number(raw.slice(0,4));month=Number(raw.slice(4,6));day=Number(raw.slice(6,8))}
  else{
   const parts=raw.split(/[\\/.-]/);
-  if(parts.length<1||parts.length>3||parts.some(part=>!/^\\d{1,4}$/.test(part)))return null;
+  if(parts.length<1||parts.length>3||parts.some(part=>!/^\d{1,4}$/.test(part)))return null;
   const current=getCalendarParts(fromIsoDate(localTodayIso()),calendar);
   if(parts.length===1){year=current.year;month=current.month;day=Number(parts[0])}
   else if(parts.length===2){year=current.year;day=Number(parts[0]);month=Number(parts[1])}

@@ -1,24 +1,24 @@
-/* وضعیت: توکن‌های عمومی کنترل‌های جدید آریا؛ پوستهٔ Kashi فقط از طریق این قرارداد و بدون وابستگی به Modern Controls بارگذاری می‌شود. */
+/* وضعیت: توکن‌های معنایی پوستهٔ کنترل‌های جدید آریا؛ وابستگی به Modern Controls وجود ندارد. */
 :root {
   --k-font-sans: var(--arya-font-family, Tahoma, Arial, sans-serif);
   --k-type-body-family: var(--arya-font-family, Tahoma, Arial, sans-serif);
   --k-type-heading-family: var(--arya-font-family, Tahoma, Arial, sans-serif);
-  --k-bg-primary: var(--surface, var(--bg, #f4f6fa));
-  --k-bg-secondary: var(--surface-soft, #f8f9fc);
-  --k-bg-elevated: var(--surface, #fff);
-  --k-bg-raised: var(--surface, #fff);
-  --k-bg-muted: var(--surface-soft, #f8f9fc);
-  --k-text-primary: var(--ink, #17243a);
-  --k-text-secondary: var(--muted, #758198);
-  --k-text-tertiary: var(--muted, #758198);
-  --k-border-primary: var(--line, #e8edf4);
-  --k-border-control: var(--line, #e8edf4);
-  --k-border-input: var(--line, #e8edf4);
-  --k-bg-brand: var(--blue, #4778f5);
-  --k-bg-brand-hover: color-mix(in srgb, var(--blue, #4778f5) 88%, #000);
-  --k-bg-brand-subtle: color-mix(in srgb, var(--blue, #4778f5) 12%, transparent);
-  --k-border-brand: var(--blue, #4778f5);
-  --k-text-on-brand: #fff;
+  --k-bg-primary: var(--surface);
+  --k-bg-secondary: var(--surface-soft);
+  --k-bg-elevated: var(--surface);
+  --k-bg-raised: var(--surface);
+  --k-bg-muted: var(--surface-soft);
+  --k-text-primary: var(--ink);
+  --k-text-secondary: var(--muted);
+  --k-text-tertiary: var(--muted);
+  --k-border-primary: var(--line);
+  --k-border-control: var(--line);
+  --k-border-input: var(--line);
+  --k-bg-brand: var(--blue);
+  --k-bg-brand-hover: var(--blue-hover, var(--blue));
+  --k-bg-brand-subtle: var(--blue-soft, var(--surface-soft));
+  --k-border-brand: var(--blue);
+  --k-text-on-brand: var(--on-brand, #fff);
   --k-control-height-md: 40px;
   --k-control-height-lg: 44px;
   --k-control-height-sm: 34px;
@@ -27,5 +27,5 @@
   --k-radius-control: 8px;
   --k-radius-md: 8px;
 }
-.arya-kashi-scope { direction: inherit; text-align: start; min-width: 0; color: var(--ink, #17243a); font-family: var(--arya-font-family, Tahoma, Arial, sans-serif); }
+.arya-kashi-scope { direction: inherit; text-align: start; min-width: 0; color: var(--ink); font-family: var(--arya-font-family, Tahoma, Arial, sans-serif); }
 .arya-kashi-scope > * { max-width: 100%; }

@@ -128,7 +128,7 @@ button.tool{font:inherit;padding:8px 12px;border:1px solid var(--k-border-contro
     const dateInput = datePicker.querySelector("kashi-date-picker input.k-input__control");
     dateInput.value = "1/1/05";
     dateInput.blur();
-    check("ورود سریع تاریخ ۱/۱/۰۵ معتبر است", /^\\d{4}-\\d{2}-\\d{2}$/.test(datePicker.value), datePicker.value);
+    check("ورود سریع تاریخ ۱/۱/۰۵ معتبر است", /^\d{4}-\d{2}-\d{2}$/.test(datePicker.value), datePicker.value);
     const timeInput = timePicker.querySelector("kashi-time-picker input.k-input__control");
     timeInput.value = "093015";
     timeInput.blur();

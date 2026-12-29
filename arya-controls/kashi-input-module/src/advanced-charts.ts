@@ -43,7 +43,8 @@ abstract class AryaAdvancedChart extends HTMLBase {
     if (this.isConnected) this.draw();
   }
   protected get heading() { return this.getAttribute("label") ?? ""; }
-  protected get gradient() { return this.getAttribute("gradient") !== "false"; }
+  get gradient(): boolean { return this.getAttribute("gradient") !== "false"; }
+  set gradient(value: boolean) { this.setAttribute("gradient", String(value)); }
   protected paint(index: number) { return this.gradient ? `url(#${this.gradientKey}-${index})` : palette(index); }
   protected gradientDefs(count: number) {
     if (!this.gradient) return "";
@@ -102,7 +103,7 @@ abstract class AryaAdvancedChart extends HTMLBase {
     const caption = this.heading || legend
       ? `<figcaption class="k-chart__head">${this.heading ? `<p class="k-chart__title">${esc(this.heading)}</p>` : ""}${legend}</figcaption>`
       : "";
-    this.innerHTML = `<figure class="k-chart k-chart--advanced" style="margin:0">${caption}<div class="k-chart__plot" style="block-size:${this.height}px"><svg class="k-chart__svg" viewBox="0 0 640 ${this.height}" role="img" aria-label="${esc(description)}" xmlns="http://www.w3.org/2000/svg"><title>${esc(description)}</title>${this.gradientDefs(seriesNames.length)}${svg}</svg></div></figure>`;
+    this.innerHTML = `<figure class="k-chart k-chart--advanced" style="margin:0">${caption}<div class="k-chart__plot" style="block-size:${this.height}px"><svg class="k-chart__svg" viewBox="0 0 640 ${this.height}" role="img" aria-label="${esc(description)}" xmlns="http://www.w3.org/2000/svg"><title>${esc(description)}</title>${this.gradientDefs(Math.max(seriesNames.length, 8))}${svg}</svg></div></figure>`;
   }
   protected axis(min: number, max: number, left: number, right: number, top: number, bottom: number) {
     const span = max - min || 1;
@@ -165,7 +166,7 @@ export class AryaKashiScatterChart extends AryaAdvancedChart {
     const x = (v: number) => rtl ? right - ((v-minX)/(maxX-minX || 1))*(right-left) : left + ((v-minX)/(maxX-minX || 1))*(right-left);
     let svg = grid;
     points.forEach((point) => {
-      const cx = x(finite(point.x)), cy = y(finite(point.y)), color = palette(point.group);
+      const cx = x(finite(point.x)), cy = y(finite(point.y)), color = this.paint(point.group);
       svg += `<circle class="k-chart__dot" tabindex="0" cx="${cx}" cy="${cy}" r="4" fill="${color}"><title>${esc(point.label ?? point.name ?? "")}: (${numberText(finite(point.x))}, ${numberText(finite(point.y), this.unit)})</title></circle>`;
     });
     this.frame(svg, this.heading, series.map((item) => item.name));

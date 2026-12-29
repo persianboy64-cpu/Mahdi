@@ -235,7 +235,8 @@ try {
       dateInput.max = sampleIso;
       dateInput.click();
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      datePickerRangeWorks = !!popup?.querySelector('[data-date-iso="2026-03-20"]:disabled') &&
+      const nextDayIsoForRange = new Date(Date.parse(sampleIso + "T00:00:00Z") + 86400000).toISOString().slice(0, 10);
+      datePickerRangeWorks = !!popup?.querySelector('[data-date-iso="' + nextDayIsoForRange + '"]:disabled') &&
         !!popup?.querySelector('[data-date-iso="' + sampleIso + '"]:not(:disabled)');
       if (originalMin === null) dateInput.removeAttribute("min"); else dateInput.setAttribute("min", originalMin);
       if (originalMax === null) dateInput.removeAttribute("max"); else dateInput.setAttribute("max", originalMax);

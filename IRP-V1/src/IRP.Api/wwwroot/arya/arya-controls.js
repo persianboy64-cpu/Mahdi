@@ -162,6 +162,8 @@ for (const name of Object.keys(definitions)) {
 const tags = Object.freeze(Object.keys(definitions));
 window.AryaControls = Object.freeze({
   version: "1.0.0",
+  get textbox() { return window.AryaTextBox?.textbox || null; },
+  get text() { return window.AryaTextBox?.text || null; },
   components: tags,
   mount(tag, host, attributes = {}, properties = {}) {
     if (!tags.includes(tag)) throw new TypeError("کنترل در کتابخانهٔ مستقل آریا تعریف نشده است: " + tag);

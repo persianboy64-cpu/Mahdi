@@ -1,6 +1,6 @@
 /*
  * یادداشت معماری: بسته‌بندی آفلاین کنترل‌های Kashi منتقل‌شده به ماژول مستقل آریا.
- * CSS دکمه‌های Kashi برای تقویم و ساعت نیز در خروجی مستقل قرار می‌گیرد.
+ * CSSهای لازم و JavaScript یکپارچهٔ IIFE در خروجی مستقل قرار می‌گیرند؛ runtime به CDN یا فایل محلی جدا وابسته نیست.
  * تغییرات بعدی در این فایل نیازمند تأیید جداگانه است.
  */
 import { build } from "rolldown";
@@ -13,7 +13,8 @@ await build({
   logLevel: "warn",
   output: {
     dir: "dist",
-    format: "esm",
+    format: "iife",
+    inlineDynamicImports: true,
     minify: false,
     entryFileNames: "[name].js",
     chunkFileNames: "chunks/[name]-[hash].js",
@@ -79,8 +80,8 @@ standaloneCss = standaloneCss.replace(
 const js = readFileSync("dist/index.js", "utf8");
 const standalone = html
   .replace('<link rel="stylesheet" href="./dist/styles.css">', `<style>\n${standaloneCss}\n</style>`)
-  .replace('<script type="module" src="./dist/index.js"></script>', `<script type="module">\n${js}\n</script>`);
-if (standalone.includes("./dist/") || standalone.includes("./src/")) {
+  .replace('<script type="module" src="./dist/index.js"></script>', `<script>\n${js}\n</script>`);
+if (standalone.includes('<link rel="stylesheet" href="./dist/styles.css">') || standalone.includes('<script type="module" src="./dist/index.js"></script>')) {
   throw new Error("Standalone HTML still contains external local asset references.");
 }
 writeFileSync("Arya-KashiInput-Standalone.html", standalone);

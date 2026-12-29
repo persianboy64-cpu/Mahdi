@@ -339,7 +339,9 @@ class AryaCalendarPicker extends HTMLElement {
       button.addEventListener("click", action);
       return button;
     };
-    head.append(makeButton("‹", "ماه قبل", () => this.changeMonth(-1)));
+    const previousMonth = makeButton("‹", "ماه قبل", () => this.changeMonth(-1));
+    previousMonth.dataset.dateNav = "-1";
+    head.append(previousMonth);
     const month = document.createElement("select");
     month.className = "date-picker-month";
     month.setAttribute("aria-label", "انتخاب ماه");
@@ -371,7 +373,9 @@ class AryaCalendarPicker extends HTMLElement {
       this._activeDateFocus = null;
       this.render();
     });
-    head.append(year, makeButton("›", "ماه بعد", () => this.changeMonth(1)));
+    const nextMonth = makeButton("›", "ماه بعد", () => this.changeMonth(1));
+    nextMonth.dataset.dateNav = "1";
+    head.append(year, nextMonth);
     popup.append(head);
 
     const grid = document.createElement("div");

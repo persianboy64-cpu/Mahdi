@@ -75,7 +75,7 @@ const css = [
   ".k-listbox .k-option { min-inline-size: 0; }\n",
   ".k-listbox .k-option__body { flex: 1 1 auto; }\n",
   ".k-listbox .k-option__check { flex: 0 0 auto; margin-inline-start: 0; }\n",
-  ".k-listbox .k-option__actions { display: inline-flex; flex: 0 0 auto; align-items: center; gap: var(--k-space-1); margin-inline-start: auto; }\n",
+  ".k-listbox .k-option__actions { display: inline-flex; flex: 0 0 auto; align-items: center; gap: var(--k-space-1); margin-inline-start: auto; margin-inline-end: 4px; }\n",
   ".k-listbox .k-option__actions { flex-direction: row; }\n",
   ".k-option:dir(rtl) .k-option__actions { direction: rtl; }\n",
   ".k-option:dir(ltr) .k-option__actions { direction: ltr; }\n",

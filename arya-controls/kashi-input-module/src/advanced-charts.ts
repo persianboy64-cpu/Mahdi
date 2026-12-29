@@ -52,7 +52,7 @@ abstract class AryaAdvancedChart extends HTMLBase {
     const maxAttr = this.getAttribute("max");
     return { min: minAttr === null ? null : finite(minAttr), max: maxAttr === null ? null : finite(maxAttr) };
   }
-  protected get labels(): string[] {
+  get labels(): string[] {
     const value = this.read<unknown>("labels", []);
     return Array.isArray(value) ? value.map(String) : [];
   }

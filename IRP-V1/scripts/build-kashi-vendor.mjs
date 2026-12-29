@@ -39,6 +39,9 @@ await copyFile(cssSource, join(vendorRoot, "kashi.nofont.css"));
 await copyFile(licenseSource, join(vendorRoot, "LICENSE"));
 
 const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+const legacyAssets = Object.values(manifest.modules?.modernControls ?? {}).filter(value =>
+  typeof value === "string" && value.startsWith("/")
+);
 manifest.version = "1.0.52";
 manifest.modules ??= {};
 manifest.modules.aryaControls = {
@@ -64,6 +67,7 @@ const runtimeAssets = [
 manifest.precache = [
   ...(manifest.precache ?? []).filter(asset =>
     !["/arya/kashi-controls.js", "/arya/kashi-arya.css"].includes(asset) &&
+    !legacyAssets.includes(asset) &&
     !asset.startsWith("/vendor/kashi/") &&
     !asset.startsWith("/arya/arya-controls")
   ),

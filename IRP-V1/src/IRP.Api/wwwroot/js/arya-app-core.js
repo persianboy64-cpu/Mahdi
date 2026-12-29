@@ -218,6 +218,27 @@ const moneyUnit=()=>String(companySettings?.currencyUnit||'rial').toLowerCase()=
 const calendarName=(type=companySettings?.calendarType)=>type==='gregorian'?'gregory':type==='hijri'?'islamic-umalqura':'persian';
 const dateFmt=(iso,options={})=>{if(!iso)return '';const dateOnly=String(iso).length===10,date=dateOnly?fromIsoDate(iso):new Date(iso);return date?new Intl.DateTimeFormat('fa-IR-u-nu-arabext',{calendar:calendarName(),...options,...(dateOnly?{timeZone:'UTC'}:{})}).format(date):''};
 const dateLocale=()=>'fa-IR-u-nu-arabext';
+/*
+ * Derived from Kashi's Persian date conversion (Borkowski / jalaali-js).
+ * Copyright (c) 2026 Kashi contributors
+ *
+ * MIT License
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
 /* وضعیت: تبدیل شمسی با الگوریتم Borkowski/jalaali-js هم‌روش با Kashi انجام می‌شود؛ کد در لایه آریا نگهداری می‌شود و third_party فقط خواندنی است. */
 const JALALI_MONTHS=Object.freeze(['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند']);
 const JALALI_BREAKS=[-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];

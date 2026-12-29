@@ -109,4 +109,16 @@ export const registerAryaKashiCharts = () => {
     if (!customElements.get(name)) customElements.define(name, constructor);
   }
 };
+declare global {
+  interface HTMLElementTagNameMap {
+    "arya-kashi-bar-chart": AryaKashiBarChart;
+    "arya-kashi-line-chart": AryaKashiLineChart;
+    "arya-kashi-pie-chart": AryaKashiPieChart;
+    "arya-kashi-bar-list": AryaKashiBarList;
+    "arya-kashi-proportion-bar": AryaKashiProportionBar;
+    "arya-kashi-sparkline": AryaKashiSparkline;
+    "arya-kashi-activity-heatmap": AryaKashiActivityHeatmap;
+  }
+}
+
 registerAryaKashiCharts();

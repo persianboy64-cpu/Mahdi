@@ -51,6 +51,7 @@ try {
     }
     const switchControl = instances.find(control => control.localName === "arya-switch");
     const checkboxControl = instances.find(control => control.localName === "arya-checkbox");
+    const fileUploadControl = instances.find(control => control.localName === "arya-file-upload");
     switchControl.tabIndex = 0;
     switchControl.focus();
     checkboxControl.checked = false;
@@ -81,6 +82,13 @@ try {
     const formValue = new FormData(form).get("compat-select");
     select.value = "two"; form.reset(); await new Promise(resolve => setTimeout(resolve, 0));
     const resetValue = select.value;
+    const uploadInput = fileUploadControl.firstElementChild.querySelector("input[type=file]");
+    const transfer = new DataTransfer(); transfer.items.add(new File(["sample"], "sample.xlsx", { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    uploadInput.files = transfer.files; uploadInput.dispatchEvent(new Event("change", { bubbles: true }));
+    const fileUploadRead = fileUploadControl.files[0]?.name === "sample.xlsx";
+    fileUploadControl.value = "";
+    const fileUploadCleared = fileUploadControl.files.length === 0;
+
     return {
       count: tags.length,
       allArya: tags.every(tag => tag.startsWith("arya-")),
@@ -95,13 +103,15 @@ try {
       selectChangeForwarded: changeEvents.includes("one"),
       selectFormValue: formValue,
       selectResetValue: resetValue,
+      fileUploadRead,
+      fileUploadCleared,
       textboxStandalone: !!window.AryaTextBox && !window.ModernControls && !window.ModernControlsCore && !window.AryaControlsCore,
       textboxTypes: Object.keys(window.AryaControls.textbox.types).length === 18,
       textboxValue: (() => { const field = window.AryaControls.mount("arya-textbox", host, { type: "integer", value: "123", "aria-label": "ورودی مستقل" }); return field.value; })(),
       textboxParsed: (() => { const fields = host.querySelectorAll("arya-textbox"); return fields[fields.length - 1]?.parse(); })()
     };
   });
-  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.textboxStandalone || !result.textboxTypes || result.textboxValue !== "123" || result.textboxParsed !== 123) {
+  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.fileUploadRead || !result.fileUploadCleared || !result.textboxStandalone || !result.textboxTypes || result.textboxValue !== "123" || result.textboxParsed !== 123) {
     throw new Error("Independent Arya controls contract failed: " + JSON.stringify(result));
   }
   for (const width of [390, 1280]) {

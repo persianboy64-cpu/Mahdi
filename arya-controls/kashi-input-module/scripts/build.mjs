@@ -97,7 +97,6 @@ const dateTimePickerControls = `
   grid-template-columns: repeat(3, minmax(0, var(--k-timepicker-column-width, 5rem)));
   justify-content: center;
   gap: var(--k-timepicker-column-gap, var(--k-space-2));
-  direction: ltr;
 }
 .k-timepicker__column {
   display: grid;

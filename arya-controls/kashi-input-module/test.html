@@ -4,7 +4,7 @@
   این فایل فقط ابزار آزمایش است؛ سورس اصلی Kashi و کدهای دیگر پروژه نباید تغییر کنند.
   تغییرات بعدی این صفحه یا ماژول نیازمند تأیید جداگانه است.
 -->
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="./dist/styles.css">
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; padding: 28px 16px 56px; background: var(--k-bg-canvas, #f5f5f5); color: var(--k-text-primary, #222); font-family: inherit; }
+    body { margin: 0; min-height: 100vh; padding: 28px 16px 56px; background: var(--k-bg-primary); color: var(--k-text-primary); font-family: inherit; color-scheme: light; }
     .page { width: min(1050px, 100%); margin: auto; display: grid; gap: 20px; }
     .intro, .panel, .case { border: 1px solid var(--k-border-subtle, #ddd); border-radius: 12px; background: var(--k-bg-surface, #fff); padding: 18px; }
     .intro h1 { margin: 0 0 8px; font-size: 1.35rem; }
@@ -128,7 +128,7 @@
     $("#toggle-dir").addEventListener("click", () => {
       document.documentElement.dir = document.documentElement.dir === "rtl" ? "ltr" : "rtl";
     });
-    $("#toggle-theme").addEventListener("click", () => document.body.classList.toggle("dark"));
+    $("#toggle-theme").addEventListener("click", () => {\n      const root = document.documentElement;\n      root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";\n      $("#toggle-theme").textContent = root.dataset.theme === "light" ? "تغییر به زمینه تیره" : "تغییر به زمینه روشن";\n      log("theme: " + root.dataset.theme);\n    });
     $("#fill-samples").addEventListener("click", () => {
       $$("arya-kashi-input").forEach((el, i) => {
         const type = el.getAttribute("type") || "text";

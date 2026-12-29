@@ -18,7 +18,7 @@
   --k-bg-brand-hover: var(--blue-hover, var(--blue));
   --k-bg-brand-subtle: var(--blue-soft, var(--surface-soft));
   --k-border-brand: var(--blue);
-  --k-text-on-brand: var(--on-brand, #fff);
+  --k-text-on-brand: var(--on-brand);
   --k-control-height-md: 40px;
   --k-control-height-lg: 44px;
   --k-control-height-sm: 34px;

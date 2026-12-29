@@ -120,7 +120,7 @@ assert.ok(moduleManifest.modules.modernControls.coreStylesheet.includes('v=1.0.9
 assert.ok(moduleManifest.modules.modernControls.dateScript.includes('v=1.0.7'), 'The central manifest must define the current DatePicker script version.');
 assert.equal(moduleManifest.version,'1.0.52','Module manifest cache version must be bumped with the DatePicker rebuild.');
 assert.equal(assetVersions.shellCacheVersion,130,'Service-worker shell cache must be bumped with the DatePicker rebuild.');
-assert.equal(assetVersions.assets['/js/arya-module-loader.js'],'1.0.27','Module loader asset version must match index and service worker.');
+assert.equal(assetVersions.assets['/js/arya-module-loader.js'],'1.0.28','Module loader asset version must match index and service worker.');
 const aryaControls = moduleManifest.modules.aryaControls;
 assert.ok(aryaControls && aryaControls.version === '1.0.0' && aryaControls.script === '/arya/arya-controls.js' && aryaControls.stylesheet === '/vendor/kashi/kashi.nofont.css', 'The independent Arya custom-controls package must be registered outside Modern Controls.');
 assert.equal(moduleManifest.modules.modernControls.kashi, undefined, 'Modern Controls 2 must not own or load the independent Arya custom-controls package.');

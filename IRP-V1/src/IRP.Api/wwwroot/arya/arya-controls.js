@@ -67,7 +67,7 @@ class AryaKashiElement extends HTMLElement {
       control.addEventListener("kashi-" + name, event => {
         const detail = event.detail && typeof event.detail === "object" ? event.detail : { value: this.value };
         this.dispatchEvent(new CustomEvent("arya-" + name, { bubbles: true, composed: true, detail }));
-        if (this.localName === "arya-select" && name === "change") {
+        if (["arya-select", "arya-checkbox"].includes(this.localName) && name === "change") {
           this.dispatchEvent(new Event("input", { bubbles: true }));
           this.dispatchEvent(new Event("change", { bubbles: true }));
         }

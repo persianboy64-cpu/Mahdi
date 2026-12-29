@@ -1,4 +1,4 @@
-/* وضعیت: پوسته چارت‌ساز از توکن‌های مشترک --arya-control-* پیروی می‌کند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: پوسته چارت‌ساز از توکن‌های مشترک --arya-control-* پیروی می‌کند و Arya Select را نیز اندازه‌دهی می‌کند. تغییر بعدی این بخش نیازمند تأیید مالک پروژه است. */
 
 :root{--bg:var(--arya-control-soft);--card:var(--arya-control-bg);--ink:var(--arya-control-ink);--line:var(--arya-control-border);--acc:var(--arya-control-accent)}
 *{box-sizing:border-box}body{margin:0;padding:12px;background:var(--bg);color:var(--ink);font:14px "Segoe UI",Tahoma,sans-serif}

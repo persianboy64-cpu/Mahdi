@@ -2,6 +2,13 @@
 import "/vendor/kashi/elements/kashi-elements.js";
 
 const definitions = Object.freeze({
+  "arya-combobox": "kashi-combobox",
+  "arya-select": "kashi-select",
+  "arya-date-picker": "kashi-date-picker",
+  "arya-time-picker": "kashi-time-picker",
+  "arya-button": "kashi-button",
+  "arya-checkbox": "kashi-checkbox",
+  "arya-radio-group": "kashi-radio-group",
   "arya-multi-select": "kashi-multi-select",
   "arya-tree-select": "kashi-tree-select",
   "arya-cascader": "kashi-cascader",
@@ -31,7 +38,16 @@ const eventNames = ["change","input","invalid","submit","open","close","select",
 const pendingValues = new WeakMap();
 
 class AryaKashiElement extends HTMLElement {
-  static get observedAttributes() { return ["disabled","readonly","required","name","value","label","placeholder","dir","id","title","role","tabindex","aria-label","aria-labelledby","aria-describedby","multiple","accept","min","max","step","rows","cols","size","autocomplete","inputmode","pattern"]; }
+  static get observedAttributes() {
+    return [
+      "disabled","readonly","required","name","value","label","placeholder","dir","id","title","role","tabindex",
+      "aria-label","aria-labelledby","aria-describedby","aria-controls","aria-expanded","aria-haspopup","aria-pressed",
+      "multiple","accept","min","max","step","rows","cols","size","autocomplete","inputmode","pattern",
+      "checked","indeterminate","variant","digits","hint","error","description","label-position","native","empty-message",
+      "loading","loading-label","type","href","block","icon-only","target","rel","download","form",
+      "max-size","max-files","preview","max-dimension","quality","min-length","max-length"
+    ];
+  }
 
   constructor() {
     super();
@@ -54,6 +70,9 @@ class AryaKashiElement extends HTMLElement {
       });
     }
     this.classList.add("arya-kashi-scope");
+    const contentNodes = document.createDocumentFragment();
+    while (this.firstChild) contentNodes.append(this.firstChild);
+    control.append(contentNodes);
     this.append(control);
     customElements.whenDefined(tag).then(() => {
       if (this._control !== control || !this.isConnected) return;
@@ -86,6 +105,32 @@ class AryaKashiElement extends HTMLElement {
       if (value === null || value === undefined) this.removeAttribute("value");
       else if (typeof value !== "object") this.setAttribute("value", String(value));
     }
+  }
+
+  get checked() {
+    return this._control && "checked" in this._control ? this._control.checked : this.hasAttribute("checked");
+  }
+
+  set checked(value) {
+    this.setControlProperty("checked", !!value);
+    if (value) this.setAttribute("checked", "");
+    else this.removeAttribute("checked");
+  }
+
+  get date() {
+    return this._control && "date" in this._control ? this._control.date : null;
+  }
+
+  set date(value) {
+    this.setControlProperty("date", value);
+  }
+
+  open() {
+    if (typeof this._control?.open === "function") return this._control.open();
+  }
+
+  close() {
+    if (typeof this._control?.close === "function") return this._control.close();
   }
 
   setControlProperty(name, value) {

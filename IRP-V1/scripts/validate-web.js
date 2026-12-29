@@ -167,7 +167,8 @@ assert.doesNotMatch(aryaControlsSource, /window\.(?:ModernControls|ModernControl
 assert.doesNotMatch(standaloneTextCode, /ModernControls|data-mc-/, 'Standalone TextBox must not use legacy globals or markers.');
 assert.doesNotMatch(appCoreSource, /ModernControlsDateParser|AryaModernControls|AryaControlsCore/, 'Arya date parsing must not depend on legacy control APIs.');
 new Function(chartEngineSource);
-assert.doesNotMatch(chartEngineSource, /AryaModernControls|AryaControlsCore|\.arya-modern-combo|\.mc-modern-/, 'Chart settings must use independent Arya controls without legacy ComboBox selectors.');
+assert.doesNotMatch(chartEngineSource, /AryaModernControls|AryaControlsCore|\.arya-modern-(?:combo|choice|button)|\.mc-modern-/, 'Chart settings must use independent Arya controls without legacy selectors.');
+assert.ok(chartEngineSource.includes("window.AryaChartEngine={version:'1.4.4'"), 'Chart engine public version must match its asset version.');
 assert.doesNotMatch(usersDashboardSource, /AryaControlsCore|\.arya-modern-(?:combo|listbox|date|time)|\.mc-modern-/, 'Custom dialogs must not depend on legacy control APIs or selectors.');
 assert.match(usersDashboardSource, /arya-combobox,arya-select,arya-date-picker,arya-calendar-picker/, 'Custom dialogs must identify their source through public Arya control tags.');
 assert.doesNotMatch(operationsCode, /\.date-display\[data-date-key=/, 'Operations must not reach into the calendar display input.');

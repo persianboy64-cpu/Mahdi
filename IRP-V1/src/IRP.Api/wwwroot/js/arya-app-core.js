@@ -216,10 +216,10 @@ const weightUnit=()=>companySettings?.weightUnit==='kg'?'کیلوگرم':'تن';
 const moneyUnit=()=>String(companySettings?.currencyUnit||'rial').toLowerCase()==='toman'?'تومان':'ریال';
 /* وضعیت: موتور تاریخ آریا سه تقویم شمسی، میلادی و قمری ام‌القری را با مقدار داخلی ISO مدیریت می‌کند؛ قرارداد ورودی‌ها و hidden fieldها حفظ شده است. تغییر بعدی این بخش نیازمند تأیید مالک پروژه است. */
 const calendarName=(type=companySettings?.calendarType)=>type==='gregorian'?'gregory':type==='hijri'?'islamic-umalqura':'persian';
-const dateFmt=(iso,options={})=>{if(!iso)return '';const date=String(iso).length===10?fromIsoDate(iso):new Date(iso);return date?new Intl.DateTimeFormat('fa-IR-u-nu-arabext',{calendar:calendarName(),...options}).format(date):''};
+const dateFmt=(iso,options={})=>{if(!iso)return '';const dateOnly=String(iso).length===10,date=dateOnly?fromIsoDate(iso):new Date(iso);return date?new Intl.DateTimeFormat('fa-IR-u-nu-arabext',{calendar:calendarName(),...options,...(dateOnly?{timeZone:'UTC'}:{})}).format(date):''};
 const dateLocale=()=>'fa-IR-u-nu-arabext';
 const calendarFormatters=new Map();
-const calendarFormatter=(calendar=calendarName())=>{if(!calendarFormatters.has(calendar))calendarFormatters.set(calendar,new Intl.DateTimeFormat('en-US-u-ca-'+calendar+'-nu-latn',{year:'numeric',month:'numeric',day:'numeric'}));return calendarFormatters.get(calendar)};
+const calendarFormatter=(calendar=calendarName())=>{if(!calendarFormatters.has(calendar))calendarFormatters.set(calendar,new Intl.DateTimeFormat('en-US-u-ca-'+calendar+'-nu-latn',{year:'numeric',month:'numeric',day:'numeric',timeZone:'UTC'}));return calendarFormatters.get(calendar)};
 const getCalendarParts=(date,calendar=calendarName())=>{
  const parts=calendarFormatter(calendar).formatToParts(date);
  return {year:Number(parts.find(part=>part.type==='year')?.value),month:Number(parts.find(part=>part.type==='month')?.value),day:Number(parts.find(part=>part.type==='day')?.value)};
@@ -383,7 +383,7 @@ window.AryaDateAdapter={parse:parseConfiguredCalendarDate,
 };
 function calendarMonthLabel(year,month,calendar=calendarName()){
  const iso=calendarDateToIso(year,month,1,calendar),date=fromIsoDate(iso);
- return date?new Intl.DateTimeFormat(dateLocale(),{calendar,month:'long'}).format(date):String(month);
+ return date?new Intl.DateTimeFormat(dateLocale(),{calendar,month:'long',timeZone:'UTC'}).format(date):String(month);
 }
 function renderDatePicker(){
  if(!activeDateInput||!activeDateMonth)return;
@@ -408,7 +408,7 @@ function renderDatePicker(){
  }
  const current=getCalendarParts(activeDateMonth,calendar),years=Array.from({length:31},(_,index)=>current.year+15-index);
  const months=Array.from({length:12},(_,index)=>'<option value="'+(index+1)+'" '+(index+1===current.month?'selected':'')+'>'+calendarMonthLabel(current.year,index+1,calendar)+'</option>').join('');
- const title=new Intl.DateTimeFormat(dateLocale(),{calendar,month:'long',year:'numeric'}).format(activeDateMonth);
+ const title=new Intl.DateTimeFormat(dateLocale(),{calendar,month:'long',year:'numeric',timeZone:'UTC'}).format(activeDateMonth);
  datePopup.innerHTML='<div class="date-picker-head" aria-label="'+title+'"><button type="button" data-date-nav="-1" aria-label="ماه قبل">‹</button><select class="date-picker-month" aria-label="انتخاب ماه">'+months+'</select><select class="date-picker-year" aria-label="انتخاب سال">'+years.map(year=>'<option value="'+year+'" '+(year===current.year?'selected':'')+'>'+new Intl.NumberFormat(dateLocale(),{useGrouping:false}).format(year)+'</option>').join('')+'</select><button type="button" data-date-nav="1" aria-label="ماه بعد">›</button></div><div class="date-picker-grid" role="grid" aria-label="'+title+'">'+week.map(label=>'<span class="date-picker-weekday" role="columnheader">'+label+'</span>').join('')+cells+'</div><div class="date-picker-foot"><button type="button" data-date-today>امروز</button><button type="button" data-date-clear>پاک کردن</button></div>';
  datePopup.querySelectorAll('[data-date-nav]').forEach(button=>button.addEventListener('click',()=>{
   activeDateMonth=addCalendarMonths(activeDateMonth,Number(button.dataset.dateNav),calendar);

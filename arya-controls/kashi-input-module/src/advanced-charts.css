@@ -20,3 +20,14 @@
   .k-chart--advanced .k-chart__grid-line,
   .k-chart--advanced .k-chart__dot { stroke: CanvasText; }
 }
+
+.k-chart--advanced .k-chart__legend li:nth-child(1) { --_c: var(--k-chart-1); }
+.k-chart--advanced .k-chart__legend li:nth-child(2) { --_c: var(--k-chart-2); }
+.k-chart--advanced .k-chart__legend li:nth-child(3) { --_c: var(--k-chart-3); }
+.k-chart--advanced .k-chart__legend li:nth-child(4) { --_c: var(--k-chart-4); }
+.k-chart--advanced .k-chart__legend li:nth-child(5) { --_c: var(--k-chart-5); }
+.k-chart--advanced .k-chart__legend li:nth-child(6) { --_c: var(--k-chart-6); }
+.k-chart--advanced .k-chart__legend li:nth-child(7) { --_c: var(--k-chart-7); }
+.k-chart--advanced .k-chart__legend li:nth-child(8) { --_c: var(--k-chart-8); }
+.k-chart--advanced .k-chart__legend .k-chart__key { background: var(--_c); }
+.k-chart--advanced .k-chart__dot:focus-visible { stroke: var(--k-ring-brand); stroke-width: 3; }

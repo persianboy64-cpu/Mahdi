@@ -2,7 +2,7 @@
 <!--
   یادداشت نسخه: صفحهٔ بررسی مستقل کمبوباکس عمومی آریا، انتقال از Kashi 2.44.0.
   این فایل صرفاً تست است؛ فقط arya-kashi-combobox را بررسی می‌کند.
-  دکمه Clear با clearable و مطابق سازوکار KashiInput نیز در نمونهٔ اصلی بررسی می‌شود.
+  دکمه Clear در همهٔ نمونه‌های قابل‌استفاده فعال است و از نوار ابزار می‌توان آن را برای همه روشن/خاموش کرد.
   تغییرات بعدی این صفحه یا کنترل نیازمند تأیید جداگانه است.
 -->
 <html lang="fa" dir="rtl" data-theme="light">
@@ -21,7 +21,7 @@ pre{white-space:pre-wrap;overflow:auto;max-height:200px;background:var(--k-bg-se
 </style></head>
 <body class="k-root"><main>
 <section class="panel"><h1>آزمایش کمبوباکس عمومی Kashi آریا</h1><p class="muted">جستجوی فارسی، گروه‌بندی، توضیحات، گزینهٔ غیرفعال، انتخاب با صفحه‌کلید، مقداردهی برنامه‌ای و تم روشن/تیره را بررسی کنید.</p>
-<div class="toolbar"><button class="tool" id="theme">تغییر تم</button><button class="tool" id="dir">تغییر جهت</button><button class="tool" id="set">تنظیم مقدار برنامه‌ای</button><button class="tool" id="clear">پاک‌کردن مقدار</button></div></section>
+<div class="toolbar"><button class="tool" id="theme">تغییر تم</button><button class="tool" id="dir">تغییر جهت</button><button class="tool" id="set">تنظیم مقدار برنامه‌ای</button><button class="tool" id="clear">پاک‌کردن مقدار</button><button class="tool" id="toggle-clear" type="button" aria-pressed="true">غیرفعال‌کردن Clear در همه</button></div></section>
 <section class="panel"><h2>نمونه‌های کمبوباکس</h2><div class="grid">
 <div class="case"><h3>عمومی با گزینه‌های گروه‌بندی‌شده</h3>
 <arya-kashi-combobox id="basic" label="انتخاب شهر" name="city" clearable placeholder="نام شهر را جستجو کنید" hint="مثلاً «تهران»، «mashhad» یا «ياسوج»" required>
@@ -29,17 +29,17 @@ pre{white-space:pre-wrap;overflow:auto;max-height:200px;background:var(--k-bg-se
 <optgroup label="استان خراسان رضوی"><option value="mashhad" data-description="مرکز استان" data-keywords="مشهد، mashhad">مشهد</option><option value="neyshabur" data-description="شهر فیروزه" data-keywords="نیشابور، neyshabur">نیشابور</option></optgroup>
 <optgroup label="سایر"><option value="yasuj" data-keywords="یاسوج، yasuj">یاسوج</option><option value="kish" data-description="جزیره">کیش</option><option value="disabled" disabled>گزینه غیرفعال</option></optgroup>
 </arya-kashi-combobox></div>
-<div class="case"><h3>بدون برچسب، با aria-label</h3><arya-kashi-combobox id="nolabel" aria-label="انتخاب واحد" placeholder="واحد را انتخاب کنید">
+<div class="case"><h3>بدون برچسب، با aria-label</h3><arya-kashi-combobox id="nolabel" clearable aria-label="انتخاب واحد" placeholder="واحد را انتخاب کنید">
 <option value="kg">کیلوگرم</option><option value="g">گرم</option><option value="ton">تن</option></arya-kashi-combobox></div>
-<div class="case"><h3>پیام خطا و فهرست خالی</h3><arya-kashi-combobox label="انتخاب کالا" placeholder="عبارت ناموجود وارد کنید" empty-message="موردی پیدا نشد" error="این فیلد نیازمند بررسی است">
+<div class="case"><h3>پیام خطا و فهرست خالی</h3><arya-kashi-combobox clearable label="انتخاب کالا" placeholder="عبارت ناموجود وارد کنید" empty-message="موردی پیدا نشد" error="این فیلد نیازمند بررسی است">
 <option value="a">کالای اول</option><option value="b">کالای دوم</option></arya-kashi-combobox></div>
-<div class="case"><h3>غیرفعال</h3><arya-kashi-combobox label="وضعیت" value="active" disabled><option value="active">فعال</option><option value="inactive">غیرفعال</option></arya-kashi-combobox></div>
+<div class="case"><h3>غیرفعال</h3><arya-kashi-combobox clearable label="وضعیت" value="active" disabled><option value="active">فعال</option><option value="inactive">غیرفعال</option></arya-kashi-combobox></div>
 </div></section>
 <section class="panel"><h2>رویدادها و مقدار</h2><p class="muted">انتخاب گزینه باید رویداد kashi-change را با value و option ارسال کند. مقدار فرم نیز از طریق name همگام می‌شود.</p><pre id="log">در انتظار تعامل…</pre></section>
 </main>
 <script type="module" src="./dist/index.js"></script>
 <script>
-const log=document.querySelector("#log"),combo=document.querySelector("#basic");
+const log=document.querySelector("#log"),combo=document.querySelector("#basic");\nconst clearToggle=document.querySelector("#toggle-clear");\nconst allCombos=()=>[...document.querySelectorAll("arya-kashi-combobox")];\nlet clearEnabled=true;\nfunction syncClear(){allCombos().forEach(el=>el.toggleAttribute("clearable",clearEnabled));clearToggle.setAttribute("aria-pressed",String(clearEnabled));clearToggle.textContent=clearEnabled?"غیرفعال‌کردن Clear در همه":"فعال‌کردن Clear در همه";}\nclearToggle.addEventListener("click",()=>{clearEnabled=!clearEnabled;syncClear();});\nsyncClear();
 document.addEventListener("kashi-change",e=>{log.textContent=JSON.stringify({event:e.type,detail:e.detail,value:combo.value,selectedOption:combo.selectedOption},null,2)});
 document.querySelector("#theme").addEventListener("click",()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==="light"?"dark":"light";});
 document.querySelector("#dir").addEventListener("click",()=>{const r=document.documentElement;r.dir=r.dir==="rtl"?"ltr":"rtl";});

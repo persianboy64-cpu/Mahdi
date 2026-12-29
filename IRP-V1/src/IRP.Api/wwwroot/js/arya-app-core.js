@@ -358,9 +358,8 @@ function refreshDateControls(){
  });
  ensureDatePopup().classList.add('hidden');
 }
-window.AryaDateAdapter={
+window.AryaDateAdapter={parse:parseConfiguredCalendarDate,
  calendars:Object.freeze({jalali:'persian',gregorian:'gregory',hijri:'islamic-umalqura'}),
- parse:parseConfiguredCalendarDate,
  format:formatConfiguredCalendarDate,
  toISO:calendarDateToIso,
  parts(iso,calendar=calendarName()){const date=fromIsoDate(iso);return date?getCalendarParts(date,calendar):null},

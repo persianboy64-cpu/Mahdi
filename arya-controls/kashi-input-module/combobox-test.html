@@ -2,6 +2,7 @@
 <!--
   یادداشت نسخه: صفحهٔ بررسی مستقل کمبوباکس عمومی آریا، انتقال از Kashi 2.44.0.
   این فایل صرفاً تست است؛ فقط arya-kashi-combobox را بررسی می‌کند.
+  دکمه Clear با clearable و مطابق سازوکار KashiInput نیز در نمونهٔ اصلی بررسی می‌شود.
   تغییرات بعدی این صفحه یا کنترل نیازمند تأیید جداگانه است.
 -->
 <html lang="fa" dir="rtl" data-theme="light">
@@ -23,7 +24,7 @@ pre{white-space:pre-wrap;overflow:auto;max-height:200px;background:var(--k-bg-se
 <div class="toolbar"><button class="tool" id="theme">تغییر تم</button><button class="tool" id="dir">تغییر جهت</button><button class="tool" id="set">تنظیم مقدار برنامه‌ای</button><button class="tool" id="clear">پاک‌کردن مقدار</button></div></section>
 <section class="panel"><h2>نمونه‌های کمبوباکس</h2><div class="grid">
 <div class="case"><h3>عمومی با گزینه‌های گروه‌بندی‌شده</h3>
-<arya-kashi-combobox id="basic" label="انتخاب شهر" name="city" placeholder="نام شهر را جستجو کنید" hint="مثلاً «تهران»، «mashhad» یا «ياسوج»" required>
+<arya-kashi-combobox id="basic" label="انتخاب شهر" name="city" clearable placeholder="نام شهر را جستجو کنید" hint="مثلاً «تهران»، «mashhad» یا «ياسوج»" required>
 <optgroup label="استان تهران"><option value="tehran" data-description="پایتخت ایران" data-keywords="تهران، tehran">تهران</option><option value="rey" data-description="شهر تاریخی" data-keywords="ری، rey">ری</option></optgroup>
 <optgroup label="استان خراسان رضوی"><option value="mashhad" data-description="مرکز استان" data-keywords="مشهد، mashhad">مشهد</option><option value="neyshabur" data-description="شهر فیروزه" data-keywords="نیشابور، neyshabur">نیشابور</option></optgroup>
 <optgroup label="سایر"><option value="yasuj" data-keywords="یاسوج، yasuj">یاسوج</option><option value="kish" data-description="جزیره">کیش</option><option value="disabled" disabled>گزینه غیرفعال</option></optgroup>

@@ -569,7 +569,7 @@ registerControl("file",'input[type="file"]:not([data-mc-modern]):not([data-mc-in
 
 /* وضعیت مهاجرت: عناصر داخلی کنترل‌های مستقل Arya/Kashi نباید دوباره توسط enhancer قدیمی پردازش شوند. این محافظ موقت تا پایان مرحلهٔ اول لازم است. */
 function scan(root=document){
- const outsideArya=element=>!element.closest?.(".arya-kashi-scope");
+ const outsideArya=element=>!element.closest?.(".arya-kashi-scope")&&!element.matches?.(".date-display")&&!element.hasAttribute?.("data-mc-internal");
  for(const module of controlModules.values())root.querySelectorAll(module.selector).forEach(element=>{if(outsideArya(element))module.enhance(element)});
  if(root.matches?.("input,textarea,select,button,.date-display")&&!root.hasAttribute(mark)&&outsideArya(root)){
   for(const module of controlModules.values())if(root.matches(module.selector)){module.enhance(root);break}

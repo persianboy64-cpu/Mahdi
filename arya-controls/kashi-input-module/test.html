@@ -137,7 +137,12 @@
     $("#toggle-dir").addEventListener("click", () => {
       document.documentElement.dir = document.documentElement.dir === "rtl" ? "ltr" : "rtl";
     });
-    $("#toggle-theme").addEventListener("click", () => {\n      const root = document.documentElement;\n      root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";\n      $("#toggle-theme").textContent = root.dataset.theme === "light" ? "تغییر به زمینه تیره" : "تغییر به زمینه روشن";\n      log("theme: " + root.dataset.theme);\n    });
+    $("#toggle-theme").addEventListener("click", () => {
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";
+      $("#toggle-theme").textContent = root.dataset.theme === "light" ? "تغییر به زمینه تیره" : "تغییر به زمینه روشن";
+      log("theme: " + root.dataset.theme);
+    });
     $("#fill-samples").addEventListener("click", () => {
       $$("arya-kashi-input").forEach((el, i) => {
         const type = el.getAttribute("type") || "text";

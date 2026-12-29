@@ -199,6 +199,7 @@ jobs:
         if: success()
         working-directory: arya-controls/kashi-input-module
         run: |
+          python3 -m http.server 4174 --bind 127.0.0.1 > /tmp/arya-kashi-combobox-http.log 2>&1 &
           node --input-type=module <<'NODE'
           import { chromium } from "playwright";
           const browser = await chromium.launch({ headless: true });
@@ -206,11 +207,11 @@ jobs:
             const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
             const errors = [];
             page.on("pageerror", error => errors.push(error.message));
-            const response = await page.goto("http://127.0.0.1:4173/combobox-test.html", { waitUntil: "networkidle" });
+            const response = await page.goto("http://127.0.0.1:4174/combobox-test.html", { waitUntil: "networkidle" });
             if (!response?.ok()) throw new Error("combobox-test.html did not load");
             await page.waitForFunction(() => {
               const el = document.querySelector("#managed");
-              return customElements.get("arya-kashi-combobox") && el?.dataProvider;
+              return customElements.get("arya-kashi-combobox") && el?.dataProvider && el.options.length === 4;
             });
             const result = await page.evaluate(async () => {
               const el = document.querySelector("#managed");

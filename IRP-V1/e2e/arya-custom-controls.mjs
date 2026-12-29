@@ -114,6 +114,18 @@ try {
     const fileUploadRead = fileUploadControl.files[0]?.name === "sample.xlsx";
     fileUploadControl.value = "";
     const fileUploadCleared = fileUploadControl.files.length === 0;
+    const timeControl = document.createElement("arya-time-picker");
+    timeControl.setAttribute("name", "sample-time");
+    timeControl.setAttribute("value", "13:45");
+    timeControl.setAttribute("step", "1");
+    const timeForm = document.createElement("form"); timeForm.append(timeControl); host.append(timeForm);
+    await new Promise(resolve => timeControl.addEventListener("arya-ready", resolve, { once: true }));
+    const timeValue = timeControl.value;
+    const timeFormValue = new FormData(timeForm).get("sample-time");
+    timeControl.value = "14:20";
+    const timeSetWorks = timeControl.value === "14:20";
+    timeForm.reset(); await new Promise(resolve => setTimeout(resolve, 0));
+    const timeResetWorks = timeControl.value === "13:45";
 
     return {
       count: tags.length,
@@ -131,6 +143,10 @@ try {
       selectResetValue: resetValue,
       fileUploadRead,
       fileUploadCleared,
+      timeValue,
+      timeFormValue,
+      timeSetWorks,
+      timeResetWorks,
       managedOptionsLoaded,
       managedAddWorks,
       managedActionsVisible,
@@ -140,7 +156,7 @@ try {
       textboxParsed: (() => { const fields = host.querySelectorAll("arya-textbox"); return fields[fields.length - 1]?.parse(); })()
     };
   });
-  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.fileUploadRead || !result.fileUploadCleared || !result.managedOptionsLoaded || !result.managedAddWorks || !result.managedActionsVisible || !result.textboxStandalone || !result.textboxTypes || result.textboxValue !== "123" || result.textboxParsed !== 123) {
+  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.fileUploadRead || !result.fileUploadCleared || result.timeValue !== "13:45" || result.timeFormValue !== "13:45" || !result.timeSetWorks || !result.timeResetWorks || !result.managedOptionsLoaded || !result.managedAddWorks || !result.managedActionsVisible || !result.textboxStandalone || !result.textboxTypes || result.textboxValue !== "123" || result.textboxParsed !== 123) {
     throw new Error("Independent Arya controls contract failed: " + JSON.stringify(result));
   }
   for (const width of [390, 1280]) {

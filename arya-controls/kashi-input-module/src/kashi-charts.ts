@@ -92,6 +92,9 @@ abstract class Chart extends HTMLBase {
   protected get heading() {
     return this.getAttribute("label") ?? "";
   }
+  /** گرادیانت در همهٔ نمودارها پیش‌فرض روشن است؛ با gradient="false" خاموش می‌شود. */
+  protected get gradient() { return this.getAttribute("gradient") !== "false"; }
+  protected get gradientAttr() { return `data-gradient="${this.gradient}"`; }
 
   /** بدون داده: عنوان می‌ماند و پیام «داده‌ای برای نمایش نیست» جای نمودار می‌آید، مثل نسخهٔ React */
   protected blank(empty: boolean) {
@@ -140,7 +143,7 @@ function barLabelStep(bars: Element | null): number {
 }
 
 export class KashiBarChart extends Chart {
-  static observedAttributes = ["label", "data", "labels", "series", "unit", "label-max", "height"];
+  static observedAttributes = ["label", "data", "labels", "series", "unit", "label-max", "height", "gradient"];
   private ro: ResizeObserver | null = null;
   connectedCallback() {
     super.connectedCallback();
@@ -180,7 +183,7 @@ export class KashiBarChart extends Chart {
     const labelMax = this.getAttribute("label-max") !== "false";
     const describe = (i: number) => (stacked ? `${cats[i]}: ${stacked.map((s) => `${s.name} ${f(s.values[i] ?? 0)}`).join(msg().common.list)}${msg().common.list}${msg().common.total} ${f(totals[i])}` : `${cats[i]}: ${f(totals[i])}`);
     const height = this.getAttribute("height");
-    this.innerHTML = `<figure class="k-chart k-chart--bar" aria-labelledby="${this.key}-t" style="margin: 0${height ? `; --k-chart-height: ${esc(height)}` : ""}"><figcaption class="k-chart__head"><p class="k-chart__title" id="${this.key}-t">${esc(this.heading)}</p>${stacked && stacked.length > 1 ? `<ul class="k-chart__legend" aria-hidden="true">${stacked.map((s, i) => `<li style="--_c: ${chartColor(i)}"><span class="k-chart__key k-chart__key--box"></span>${esc(s.name)}</li>`).join("")}</ul>` : ""}</figcaption><div class="k-chart__plot"><div class="k-bars__grid" aria-hidden="true">${ticks.map((t) => `<span data-v="${esc(compact(t))}"></span>`).join("")}</div><div class="k-bars" role="list" aria-label="${esc(this.heading)}">${cats.map((label, i) => `<div class="k-bars__col" role="listitem" tabindex="0" data-i="${i}" aria-label="${esc(describe(i))}" style="--_d: ${i * 40}ms">${labelMax && i === maxI ? `<span class="k-bars__value" aria-hidden="true">${esc(f(totals[i]))}</span>` : ""}${stacked ? `<span class="k-bars__stack" style="block-size: ${(totals[i] / top) * 100}%" aria-hidden="true">${stacked.map((s, si) => `<span class="k-bars__seg" style="--_c: ${chartColor(si)}; flex-grow: ${s.values[i] ?? 0}"></span>`).join("")}</span>` : `<span class="k-bars__bar" style="block-size: ${(totals[i] / top) * 100}%" aria-hidden="true"></span>`}<span class="k-bars__label" aria-hidden="true">${esc(label)}</span></div>`).join("")}</div></div></figure>`;
+    this.innerHTML = `<figure class="k-chart k-chart--bar" ${this.gradientAttr} aria-labelledby="${this.key}-t" style="margin: 0${height ? `; --k-chart-height: ${esc(height)}` : ""}"><figcaption class="k-chart__head"><p class="k-chart__title" id="${this.key}-t">${esc(this.heading)}</p>${stacked && stacked.length > 1 ? `<ul class="k-chart__legend" aria-hidden="true">${stacked.map((s, i) => `<li style="--_c: ${chartColor(i)}"><span class="k-chart__key k-chart__key--box"></span>${esc(s.name)}</li>`).join("")}</ul>` : ""}</figcaption><div class="k-chart__plot"><div class="k-bars__grid" aria-hidden="true">${ticks.map((t) => `<span data-v="${esc(compact(t))}"></span>`).join("")}</div><div class="k-bars" role="list" aria-label="${esc(this.heading)}">${cats.map((label, i) => `<div class="k-bars__col" role="listitem" tabindex="0" data-i="${i}" aria-label="${esc(describe(i))}" style="--_d: ${i * 40}ms">${labelMax && i === maxI ? `<span class="k-bars__value" aria-hidden="true">${esc(f(totals[i]))}</span>` : ""}${stacked ? `<span class="k-bars__stack" style="block-size: ${(totals[i] / top) * 100}%" aria-hidden="true">${stacked.map((s, si) => `<span class="k-bars__seg" style="--_c: ${chartColor(si)}; flex-grow: ${s.values[i] ?? 0}"></span>`).join("")}</span>` : `<span class="k-bars__bar" style="--_c: ${chartColor(0)}; block-size: ${(totals[i] / top) * 100}%" aria-hidden="true"></span>`}<span class="k-bars__label" aria-hidden="true">${esc(label)}</span></div>`).join("")}</div></div></figure>`;
     const plot = this.querySelector<HTMLElement>(".k-chart__plot")!;
     const show = (col: HTMLElement) => {
       const i = Number(col.dataset.i);
@@ -207,7 +210,7 @@ export class KashiBarChart extends Chart {
 
 /** میله‌های افقی برای رتبه‌بندی: data='[{"label":"…","value":…,"href":"…"}]' */
 export class KashiBarList extends Chart {
-  static observedAttributes = ["label", "data", "unit"];
+  static observedAttributes = ["label", "data", "unit", "gradient"];
   get data() { return cleanPoints(this.read<Point[]>("data", [])); }
   set data(v: Point[]) { this.write("data", v); }
 
@@ -217,7 +220,7 @@ export class KashiBarList extends Chart {
     if (this.blank(!data.length)) return;
     const max = Math.max(1, ...data.map((d) => d.value));
     const total = data.reduce((n, d) => n + d.value, 0);
-    this.innerHTML = `<figure class="k-chart" aria-labelledby="${this.key}-t" style="margin: 0"><figcaption class="k-chart__head"><p class="k-chart__title" id="${this.key}-t">${esc(this.heading)}</p></figcaption><ol class="k-barlist" style="position: relative">${data.map((d, i) => `<li class="k-barlist__row" data-i="${i}" style="--_d: ${i * 60}ms"><span class="k-barlist__track"><span class="k-barlist__fill" style="inline-size: ${(d.value / max) * 100}%" aria-hidden="true"></span>${d.href ? `<a class="k-barlist__label" href="${esc(d.href)}">${esc(d.label)}</a>` : `<span class="k-barlist__label">${esc(d.label)}</span>`}</span><span class="k-barlist__value">${esc(f(d.value))} <span class="k-barlist__share">${pctOf(d.value, total)}</span></span></li>`).join("")}</ol></figure>`;
+    this.innerHTML = `<figure class="k-chart" ${this.gradientAttr} aria-labelledby="${this.key}-t" style="margin: 0"><figcaption class="k-chart__head"><p class="k-chart__title" id="${this.key}-t">${esc(this.heading)}</p></figcaption><ol class="k-barlist" style="position: relative">${data.map((d, i) => `<li class="k-barlist__row" data-i="${i}" style="--_d: ${i * 60}ms"><span class="k-barlist__track"><span class="k-barlist__fill" style="--_c: ${chartColor(0)}; inline-size: ${(d.value / max) * 100}%" aria-hidden="true"></span>${d.href ? `<a class="k-barlist__label" href="${esc(d.href)}">${esc(d.label)}</a>` : `<span class="k-barlist__label">${esc(d.label)}</span>`}</span><span class="k-barlist__value">${esc(f(d.value))} <span class="k-barlist__share">${pctOf(d.value, total)}</span></span></li>`).join("")}</ol></figure>`;
     const box = this.querySelector<HTMLElement>(".k-barlist")!;
     box.querySelectorAll<HTMLElement>(".k-barlist__row").forEach((row) => {
       row.addEventListener("pointerenter", () => {
@@ -236,7 +239,7 @@ export class KashiBarList extends Chart {
 
 /** سهم هر بخش از کل در یک میلهٔ افقی (تا چهار بخش): data='[{"label":"…","value":…}]' */
 export class KashiProportionBar extends Chart {
-  static observedAttributes = ["label", "data", "unit", "percent"];
+  static observedAttributes = ["label", "data", "unit", "percent", "gradient"];
   get data() { return cleanPoints(this.read<Point[]>("data", [])); }
   set data(v: Point[]) { this.write("data", v); }
 
@@ -246,7 +249,7 @@ export class KashiProportionBar extends Chart {
     if (this.blank(!parts.length)) return;
     const total = parts.reduce((n, d) => n + d.value, 0);
     const percent = this.getAttribute("percent") !== "false";
-    this.innerHTML = `<figure class="k-chart" aria-labelledby="${this.key}-t" style="margin: 0"><figcaption class="k-chart__head"><p class="k-chart__title" id="${this.key}-t">${esc(this.heading)}</p></figcaption><div class="k-proportion__wrap"><div class="k-proportion" aria-hidden="true">${parts.map((d, i) => `<span class="k-proportion__seg" data-i="${i}" style="--_c: ${chartColor(i)}; flex-grow: ${d.value}"></span>`).join("")}</div></div><ul class="k-proportion__legend">${parts.map((d, i) => `<li data-i="${i}" style="--_c: ${chartColor(i)}"><span class="k-chart__key k-chart__key--box" aria-hidden="true"></span><span>${esc(d.label)}</span><strong>${esc(percent ? pctOf(d.value, total) : f(d.value))}</strong>${percent ? `<span class="k-proportion__abs">${esc(f(d.value))}</span>` : ""}</li>`).join("")}</ul></figure>`;
+    this.innerHTML = `<figure class="k-chart" ${this.gradientAttr} aria-labelledby="${this.key}-t" style="margin: 0"><figcaption class="k-chart__head"><p class="k-chart__title" id="${this.key}-t">${esc(this.heading)}</p></figcaption><div class="k-proportion__wrap"><div class="k-proportion" aria-hidden="true">${parts.map((d, i) => `<span class="k-proportion__seg" data-i="${i}" style="--_c: ${chartColor(i)}; flex-grow: ${d.value}"></span>`).join("")}</div></div><ul class="k-proportion__legend">${parts.map((d, i) => `<li data-i="${i}" style="--_c: ${chartColor(i)}"><span class="k-chart__key k-chart__key--box" aria-hidden="true"></span><span>${esc(d.label)}</span><strong>${esc(percent ? pctOf(d.value, total) : f(d.value))}</strong>${percent ? `<span class="k-proportion__abs">${esc(f(d.value))}</span>` : ""}</li>`).join("")}</ul></figure>`;
     const box = this.querySelector<HTMLElement>(".k-proportion__wrap")!;
     const mark = (i: number | null) => this.querySelectorAll<HTMLElement>("[data-i]").forEach((el) => el.toggleAttribute("data-active", Number(el.dataset.i) === i));
     box.querySelectorAll<HTMLElement>(".k-proportion__seg").forEach((seg) => {
@@ -266,7 +269,7 @@ export class KashiProportionBar extends Chart {
 
 /** نمودار دایره‌ای یا دونات تا پنج بخش (بقیه در «سایر»): data='[{"label":"…","value":…}]'، variant="pie" */
 export class KashiPieChart extends Chart {
-  static observedAttributes = ["label", "data", "unit", "variant", "total-label", "size"];
+  static observedAttributes = ["label", "data", "unit", "variant", "total-label", "size", "gradient"];
   get data() { return cleanPoints(this.read<Point[]>("data", [])); }
   set data(v: Point[]) { this.write("data", v); }
 
@@ -294,7 +297,7 @@ export class KashiPieChart extends Chart {
       acc += len;
       return a;
     });
-    this.innerHTML = `<figure class="k-chart k-pie" aria-labelledby="${this.key}-t" style="margin: 0"><figcaption class="k-chart__head"><p class="k-chart__title" id="${this.key}-t">${esc(this.heading)}</p></figcaption><div class="k-pie__body"><div class="k-pie__plot" style="inline-size: ${size}px; block-size: ${size}px"><svg viewBox="0 0 100 100" class="k-pie__svg" aria-hidden="true">${donut ? `<circle cx="${R}" cy="${R}" r="${r}" fill="none" stroke="var(--k-bg-tertiary)" stroke-width="${w}"></circle>` : ""}${parts.map((d, i) => `<circle class="k-pie__slice" data-i="${i}" cx="${R}" cy="${R}" r="${r}" fill="none" stroke="${slot(i)}" stroke-width="${w}" stroke-dasharray="${Math.max(0, arcs[i].len - gap)} ${C}" stroke-dashoffset="${-arcs[i].start}" transform="rotate(-90 ${R} ${R})" style="--_d: ${i * 80}ms"></circle>`).join("")}</svg>${donut ? `<div class="k-pie__center" aria-hidden="true"><strong>${esc(f(sum))}</strong><span>${esc(totalLabel)}</span></div>` : ""}</div><ul class="k-pie__legend">${parts.map((d, i) => `<li data-i="${i}" style="--_c: ${slot(i)}"><span class="k-chart__key k-chart__key--box" aria-hidden="true"></span><span class="k-pie__name">${esc(d.label)}</span><strong>${pctOf(d.value, total)}</strong><span class="k-pie__abs">${esc(f(d.value))}</span></li>`).join("")}</ul></div></figure>`;
+    this.innerHTML = `<figure class="k-chart k-pie" ${this.gradientAttr} aria-labelledby="${this.key}-t" style="margin: 0"><figcaption class="k-chart__head"><p class="k-chart__title" id="${this.key}-t">${esc(this.heading)}</p></figcaption><div class="k-pie__body"><div class="k-pie__plot" style="inline-size: ${size}px; block-size: ${size}px"><svg viewBox="0 0 100 100" class="k-pie__svg" aria-hidden="true">${this.gradient ? `<defs>${parts.map((_, i) => `<linearGradient id="${this.key}-pie-${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="color-mix(in srgb, ${slot(i)} 55%, var(--k-bg-elevated))"/><stop offset="100%" stop-color="${slot(i)}"/></linearGradient>`).join("")}</defs>` : ""}${donut ? `<circle cx="${R}" cy="${R}" r="${r}" fill="none" stroke="var(--k-bg-tertiary)" stroke-width="${w}"></circle>` : ""}${parts.map((d, i) => `<circle class="k-pie__slice" data-i="${i}" cx="${R}" cy="${R}" r="${r}" fill="none" stroke="${this.gradient ? `url(#${this.key}-pie-${i})` : slot(i)}" stroke-width="${w}" stroke-dasharray="${Math.max(0, arcs[i].len - gap)} ${C}" stroke-dashoffset="${-arcs[i].start}" transform="rotate(-90 ${R} ${R})" style="--_d: ${i * 80}ms"></circle>`).join("")}</svg>${donut ? `<div class="k-pie__center" aria-hidden="true"><strong>${esc(f(sum))}</strong><span>${esc(totalLabel)}</span></div>` : ""}</div><ul class="k-pie__legend">${parts.map((d, i) => `<li data-i="${i}" style="--_c: ${slot(i)}"><span class="k-chart__key k-chart__key--box" aria-hidden="true"></span><span class="k-pie__name">${esc(d.label)}</span><strong>${pctOf(d.value, total)}</strong><span class="k-pie__abs">${esc(f(d.value))}</span></li>`).join("")}</ul></div></figure>`;
     const plot = this.querySelector<HTMLElement>(".k-pie__plot")!;
     const center = this.querySelector(".k-pie__center");
     const mid = (i: number) => {
@@ -318,7 +321,7 @@ export class KashiPieChart extends Chart {
 
 /** خط روند کوچک برای کارت آمار و جدول: values="12, 18, 15, 22" */
 export class KashiSparkline extends Chart {
-  static observedAttributes = ["values", "tone", "area", "label"];
+  static observedAttributes = ["values", "tone", "area", "label", "gradient"];
   get values(): number[] {
     const v = this.props.values as number[] | undefined;
     return v ?? (this.getAttribute("values") ?? "").split(/[,،\s]+/).filter(Boolean).map(Number).filter((n) => !Number.isNaN(n));
@@ -339,7 +342,7 @@ export class KashiSparkline extends Chart {
     const tone = this.getAttribute("tone") ?? "brand";
     const c = tone === "neutral" ? "var(--k-text-tertiary)" : tone === "brand" ? "var(--k-text-brand)" : `var(--k-text-${tone})`;
     const label = this.getAttribute("label");
-    this.innerHTML = `<svg class="k-sparkline" viewBox="0 0 100 30" preserveAspectRatio="none"${label ? ` role="img" aria-label="${esc(label)}"` : ' aria-hidden="true"'} style="color: ${c}">${this.getAttribute("area") !== "false" ? `<path d="${d} L100,30 L0,30 Z" fill="currentColor" opacity="0.1"></path>` : ""}<path d="${d}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"></path></svg>`;
+    this.innerHTML = `<svg class="k-sparkline" viewBox="0 0 100 30" preserveAspectRatio="none"${label ? ` role="img" aria-label="${esc(label)}"` : ' aria-hidden="true"'} style="color: ${c}">${this.gradient ? `<defs><linearGradient id="${this.key}-spark" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="currentColor" stop-opacity=".42"/><stop offset="100%" stop-color="currentColor" stop-opacity=".04"/></linearGradient></defs>` : ""}${this.getAttribute("area") !== "false" ? `<path d="${d} L100,30 L0,30 Z" fill="${this.gradient ? `url(#${this.key}-spark)` : "currentColor"}" opacity="${this.gradient ? 1 : .1}"></path>` : ""}<path d="${d}" fill="none" stroke="${this.gradient ? `url(#${this.key}-spark)` : "currentColor"}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"></path></svg>`;
   }
 }
 
@@ -348,7 +351,7 @@ export class KashiSparkline extends Chart {
  * راهنمای عمودی با موس و ←→ روی کیبورد؛ محور زمان در RTL از راست شروع می‌شود.
  */
 export class KashiLineChart extends Chart {
-  static observedAttributes = ["label", "labels", "series", "unit", "area", "height"];
+  static observedAttributes = ["label", "labels", "series", "unit", "area", "height", "gradient"];
   private ro: ResizeObserver | null = null;
   private active: number | null = null;
   get labels() { return this.read<string[]>("labels", []); }
@@ -381,7 +384,7 @@ export class KashiLineChart extends Chart {
     const labels = this.labels;
     if (this.blank(!labels.length || !shown.length)) return;
     const height = this.getAttribute("height");
-    this.innerHTML = `<figure class="k-chart" aria-labelledby="${this.key}-t" style="margin: 0${height ? `; --k-chart-height: ${esc(height)}` : ""}"><figcaption class="k-chart__head"><p class="k-chart__title" id="${this.key}-t">${esc(this.heading)}</p>${shown.length > 1 ? `<ul class="k-chart__legend" aria-hidden="true">${shown.map((s, i) => `<li style="--_c: ${chartColor(i)}"><span class="k-chart__key"></span>${esc(s.name)}</li>`).join("")}</ul>` : ""}</figcaption><div class="k-chart__plot" tabindex="0" role="img" aria-label="${esc(msg().chart.keyboard(this.heading))}" aria-describedby="${this.key}-live"><svg class="k-chart__svg" aria-hidden="true" direction="ltr"></svg></div><span class="k-sr-only" aria-live="polite" id="${this.key}-live"></span><div class="k-sr-only"><table><caption>${esc(this.heading)}</caption><thead><tr><th scope="col">${esc(msg().chart.period)}</th>${shown.map((s) => `<th scope="col">${esc(s.name)}</th>`).join("")}</tr></thead><tbody>${labels.map((l, i) => `<tr><th scope="row">${esc(l)}</th>${shown.map((s) => `<td>${esc(f(s.values[i]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div></figure>`;
+    this.innerHTML = `<figure class="k-chart" ${this.gradientAttr} aria-labelledby="${this.key}-t" style="margin: 0${height ? `; --k-chart-height: ${esc(height)}` : ""}"><figcaption class="k-chart__head"><p class="k-chart__title" id="${this.key}-t">${esc(this.heading)}</p>${shown.length > 1 ? `<ul class="k-chart__legend" aria-hidden="true">${shown.map((s, i) => `<li style="--_c: ${chartColor(i)}"><span class="k-chart__key"></span>${esc(s.name)}</li>`).join("")}</ul>` : ""}</figcaption><div class="k-chart__plot" tabindex="0" role="img" aria-label="${esc(msg().chart.keyboard(this.heading))}" aria-describedby="${this.key}-live"><svg class="k-chart__svg" aria-hidden="true" direction="ltr"></svg></div><span class="k-sr-only" aria-live="polite" id="${this.key}-live"></span><div class="k-sr-only"><table><caption>${esc(this.heading)}</caption><thead><tr><th scope="col">${esc(msg().chart.period)}</th>${shown.map((s) => `<th scope="col">${esc(s.name)}</th>`).join("")}</tr></thead><tbody>${labels.map((l, i) => `<tr><th scope="row">${esc(l)}</th>${shown.map((s) => `<td>${esc(f(s.values[i]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div></figure>`;
     const plot = this.querySelector<HTMLElement>(".k-chart__plot")!;
     plot.addEventListener("pointermove", (e) => this.pick(e.clientX));
     plot.addEventListener("pointerleave", () => this.setActive(null));
@@ -435,7 +438,7 @@ export class KashiLineChart extends Chart {
     const step = Math.max(1, Math.ceil(labels.length / Math.max(2, Math.floor(innerW / 64))));
     const fade = `${this.key}-fade`;
     const a = this.active;
-    svg.innerHTML = `<g class="k-chart__grid">${ticks.map((t) => `<line x1="${pad.start}" x2="${w - pad.end}" y1="${y(t)}" y2="${y(t)}"${rtl ? ` transform="translate(${pad.end - pad.start} 0)"` : ""}></line>`).join("")}</g>${ticks.map((t) => `<text class="k-chart__tick" x="${tickX}" y="${y(t) + 4}" text-anchor="${anchor}">${esc(compact(t))}</text>`).join("")}${labels.map((l, i) => (i % step === 0 || i === last ? `<text class="k-chart__tick" x="${x(i)}" y="${h - 6}" text-anchor="middle">${esc(l)}</text>` : "")).join("")}<defs><linearGradient id="${fade}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color: var(--k-chart-1); stop-opacity: 0.28"></stop><stop offset="1" style="stop-color: var(--k-chart-1); stop-opacity: 0"></stop></linearGradient></defs>${shown.length === 1 && shown[0].values.length && this.getAttribute("area") !== "false" ? `<path class="k-chart__area" fill="url(#${fade})" d="M${x(0)},${y(0)} ${shown[0].values.map((v, i) => `L${x(i)},${y(v)}`).join(" ")} L${x(shown[0].values.length - 1)},${y(0)} Z"></path>` : ""}${a !== null ? `<line class="k-chart__cross" x1="${x(a)}" x2="${x(a)}" y1="${pad.top}" y2="${pad.top + innerH}"></line>` : ""}${shown.map((s, si) => `<g style="--_c: ${chartColor(si)}">${s.values.length ? `<path class="k-chart__line" pathLength="1" d="${s.values.map((v, i) => `${i ? "L" : "M"}${x(i)},${y(v)}`).join(" ")}"></path>` : ""}${s.values.length ? `<circle class="k-chart__dot" cx="${x(s.values.length - 1)}" cy="${y(s.values.at(-1)!)}" r="4"></circle>` : ""}${shown.length > 1 ? `<text class="k-chart__end" x="${x(last) + (rtl ? -8 : 8)}" y="${endY[si] + 4}" text-anchor="${rtl ? "end" : "start"}">${esc(s.name)}</text>` : ""}${a !== null && s.values[a] !== undefined ? `<circle class="k-chart__dot" cx="${x(a)}" cy="${y(s.values[a])}" r="4.5"></circle>` : ""}</g>`).join("")}`;
+    svg.innerHTML = `<g class="k-chart__grid">${ticks.map((t) => `<line x1="${pad.start}" x2="${w - pad.end}" y1="${y(t)}" y2="${y(t)}"${rtl ? ` transform="translate(${pad.end - pad.start} 0)"` : ""}></line>`).join("")}</g>${ticks.map((t) => `<text class="k-chart__tick" x="${tickX}" y="${y(t) + 4}" text-anchor="${anchor}">${esc(compact(t))}</text>`).join("")}${labels.map((l, i) => (i % step === 0 || i === last ? `<text class="k-chart__tick" x="${x(i)}" y="${h - 6}" text-anchor="middle">${esc(l)}</text>` : "")).join("")}<defs>${this.gradient ? `<linearGradient id="${fade}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color: var(--k-chart-1); stop-opacity: 0.32"></stop><stop offset="1" style="stop-color: var(--k-chart-1); stop-opacity: 0"></stop></linearGradient>${shown.map((_, si) => `<linearGradient id="${this.key}-line-${si}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="color-mix(in srgb, ${chartColor(si)} 55%, var(--k-bg-elevated))"/><stop offset="100%" stop-color="${chartColor(si)}"/></linearGradient>`).join("")}` : ""}</defs>${shown.length === 1 && shown[0].values.length && this.getAttribute("area") !== "false" ? `<path class="k-chart__area" fill="${this.gradient ? `url(#${fade})` : "var(--k-chart-1)"}" fill-opacity="${this.gradient ? 1 : .12}" d="M${x(0)},${y(0)} ${shown[0].values.map((v, i) => `L${x(i)},${y(v)}`).join(" ")} L${x(shown[0].values.length - 1)},${y(0)} Z"></path>` : ""}${a !== null ? `<line class="k-chart__cross" x1="${x(a)}" x2="${x(a)}" y1="${pad.top}" y2="${pad.top + innerH}"></line>` : ""}${shown.map((s, si) => `<g style="--_c: ${this.gradient ? `url(#${this.key}-line-${si})` : chartColor(si)}">${s.values.length ? `<path class="k-chart__line" pathLength="1" d="${s.values.map((v, i) => `${i ? "L" : "M"}${x(i)},${y(v)}`).join(" ")}"></path>` : ""}${s.values.length ? `<circle class="k-chart__dot" cx="${x(s.values.length - 1)}" cy="${y(s.values.at(-1)!)}" r="4"></circle>` : ""}${shown.length > 1 ? `<text class="k-chart__end" x="${x(last) + (rtl ? -8 : 8)}" y="${endY[si] + 4}" text-anchor="${rtl ? "end" : "start"}">${esc(s.name)}</text>` : ""}${a !== null && s.values[a] !== undefined ? `<circle class="k-chart__dot" cx="${x(a)}" cy="${y(s.values[a])}" r="4.5"></circle>` : ""}</g>`).join("")}`;
     const f = this.format;
     if (a === null) this.tip(plot, null);
     else this.tip(plot, x(a), Math.min(y(0), ...shown.flatMap((s) => (s.values[a] === undefined ? [] : [y(s.values[a])]))) - 6, labels[a], shown.map((s, si) => ({ name: s.name, value: s.values[a] === undefined ? "—" : f(s.values[a]), color: chartColor(si) })));
@@ -460,7 +463,7 @@ export class KashiLineChart extends Chart {
 
 /** نقشهٔ فعالیت سالانه با ماه‌های شمسی: data='{"2026-03-21": 3, …}'، year="1405"، unit="فعالیت" */
 export class KashiActivityHeatmap extends Chart {
-  static observedAttributes = ["data", "year", "unit", "label"];
+  static observedAttributes = ["data", "year", "unit", "label", "gradient"];
   get data() { return this.read<Record<string, number>>("data", {}); }
   set data(v: Record<string, number>) { this.write("data", v); }
 
@@ -486,7 +489,7 @@ export class KashiActivityHeatmap extends Chart {
     const monthly = calendarNames().months.map((name, m) => ({ name, sum: days.filter((d) => toJalali(d.date).jm === m + 1).reduce((s, d) => s + d.value, 0) }));
     const yearText = formatNumber(year).replace(/[٬,]/g, "");
     const name = this.getAttribute("label") ?? H.inYear(unit, yearText);
-    this.innerHTML = `<figure class="k-heatmap" style="margin: 0"><div class="k-heatmap__scroll" tabindex="0" role="region" aria-label="${esc(name)}"><div role="img" aria-label="${esc(`${name}: ${formatNumber(total)} ${unit}`)}"><div class="k-heatmap__months" aria-hidden="true">${months.map((m) => `<span style="grid-column: ${m.col + 1}">${m.name}</span>`).join("")}</div><div class="k-heatmap__body" aria-hidden="true"><div class="k-heatmap__days">${H.weekdays.map((w) => `<span>${w}</span>`).join("")}</div><div class="k-heatmap__grid">${'<span class="k-heatmap__cell" data-empty=""></span>'.repeat(offset)}${days.map((d, i) => `<span class="k-heatmap__cell" data-l="${level(d.value)}" data-i="${i}"></span>`).join("")}</div></div></div></div><figcaption class="k-heatmap__foot"><span>${esc(H.total(formatNumber(total), unit, yearText))}</span><span class="k-heatmap__scale" aria-hidden="true">${esc(H.less)} ${[0, 1, 2, 3, 4].map((l) => `<span class="k-heatmap__cell" data-l="${l}"></span>`).join("")} ${esc(H.more)}</span></figcaption><div class="k-sr-only"><table><caption>${esc(H.byMonth(name))}</caption><tbody>${monthly.map((m) => `<tr><th scope="row">${m.name}</th><td>${formatNumber(m.sum)}</td></tr>`).join("")}</tbody></table></div></figure>`;
+    this.innerHTML = `<figure class="k-heatmap k-chart" ${this.gradientAttr} style="margin: 0"><div class="k-heatmap__scroll" tabindex="0" role="region" aria-label="${esc(name)}"><div role="img" aria-label="${esc(`${name}: ${formatNumber(total)} ${unit}`)}"><div class="k-heatmap__months" aria-hidden="true">${months.map((m) => `<span style="grid-column: ${m.col + 1}">${m.name}</span>`).join("")}</div><div class="k-heatmap__body" aria-hidden="true"><div class="k-heatmap__days">${H.weekdays.map((w) => `<span>${w}</span>`).join("")}</div><div class="k-heatmap__grid">${'<span class="k-heatmap__cell" data-empty=""></span>'.repeat(offset)}${days.map((d, i) => `<span class="k-heatmap__cell" data-l="${level(d.value)}" data-i="${i}"></span>`).join("")}</div></div></div></div><figcaption class="k-heatmap__foot"><span>${esc(H.total(formatNumber(total), unit, yearText))}</span><span class="k-heatmap__scale" aria-hidden="true">${esc(H.less)} ${[0, 1, 2, 3, 4].map((l) => `<span class="k-heatmap__cell" data-l="${l}"></span>`).join("")} ${esc(H.more)}</span></figcaption><div class="k-sr-only"><table><caption>${esc(H.byMonth(name))}</caption><tbody>${monthly.map((m) => `<tr><th scope="row">${m.name}</th><td>${formatNumber(m.sum)}</td></tr>`).join("")}</tbody></table></div></figure>`;
     const fig = this.querySelector<HTMLElement>("figure")!;
     this.querySelector(".k-heatmap__grid")!.addEventListener("pointerover", (e) => {
       const cell = (e.target as HTMLElement).closest<HTMLElement>("[data-i]");

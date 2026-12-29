@@ -124,7 +124,7 @@ assert.doesNotMatch(moduleLoaderCode, /legacy\.textScript/, 'The application loa
 assert.ok(!html.includes('data-mc-list'), 'Application lists must not retain legacy Modern Controls list attributes.');
 assert.ok(html.includes('/js/arya-module-loader.js'), 'The central loader must load independent Arya controls.');
 const pageModules = [
-  { page: 'chart-builder.html', js: 'js/arya-chart-builder.js?v=1.0.0', css: 'css/arya-chart-builder.css?v=1.0.1' },
+  { page: 'chart-builder.html', js: 'js/arya-chart-builder.js?v=1.0.1', css: 'css/arya-chart-builder.css?v=1.0.2' },
   { page: 'desktop-dialog.html', js: 'js/arya-desktop-dialog.js?v=1.0.0', css: 'css/arya-desktop-dialog.css?v=1.0.0' },
   { page: 'online-setup.html', js: 'js/arya-online-setup.js?v=1.0.0', css: 'css/arya-online-setup.css?v=1.0.0' },
   { page: 'update-manager.html', js: 'js/arya-update-manager.js?v=1.0.0', css: 'css/arya-update-manager.css?v=1.0.0' }

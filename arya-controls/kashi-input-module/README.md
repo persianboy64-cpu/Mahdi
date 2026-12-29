@@ -81,6 +81,31 @@ document.querySelector("#fuel").labels = ["خودرو ۱", "خودرو ۲"];
 document.querySelector("#fuel").values = [88, 42];
 ```
 
+## کمبوباکس عمومی
+
+- تگ مستقل: `arya-kashi-combobox`؛ منطق کنترل از `kashi-combobox` نسخهٔ Kashi 2.44.0 منتقل شده است.
+- قابلیت‌ها: جستجوی زنده و هوشمند فارسی، یکسان‌سازی حروف و ارقام، تطبیق فینگلیش/چیدمان صفحه‌کلید، گروه‌بندی، توضیحات، کلمات کلیدی، گزینهٔ غیرفعال، انتخاب با صفحه‌کلید، پیام نتیجهٔ جستجو و پشتیبانی فرم.
+- Propertyهای `options`، `value` و `selectedOption` و رویدادهای `kashi-input` و `kashi-change` مطابق رفتار Kashi حفظ شده‌اند.
+- انتخاب‌گرهای استان و شهر منتقل نشده‌اند.
+- CSS اختصاصی `combobox.css` به خروجی محلی افزوده شده و فایل تست `combobox-test.html` برای مرورگر دسکتاپ/موبایل در نظر گرفته شده است.
+- خروجی تک‌فایلی آفلاین: `Arya-KashiCombobox-Standalone.html`.
+
+نمونه:
+
+```html
+<arya-kashi-combobox label="انتخاب شهر" name="city" placeholder="جستجو کنید">
+  <option value="tehran" data-keywords="تهران، tehran">تهران</option>
+  <option value="mashhad" data-keywords="مشهد، mashhad">مشهد</option>
+</arya-kashi-combobox>
+```
+
+```js
+const combo = document.querySelector("arya-kashi-combobox");
+combo.options = [{ value: "a", label: "گزینه الف", description: "توضیحات" }];
+combo.value = "a";
+combo.addEventListener("kashi-change", (event) => console.log(event.detail));
+```
+
 ## قرارداد Action
 
 - هیچ دکمهٔ عمومی ثابتی مثل `+` وجود ندارد.

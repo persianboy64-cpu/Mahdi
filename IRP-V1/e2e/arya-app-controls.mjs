@@ -158,6 +158,48 @@ try {
       fileUploadCleared = upload.files.length === 0;
     }
 
+    const dateDisplays = [...document.querySelectorAll(".date-display")];
+    const dateHiddenFields = [...document.querySelectorAll("[data-date-value]")];
+    const dateAdapter = window.AryaDateAdapter;
+    const dateCalendarChecks = Object.entries(dateAdapter?.calendars ?? {}).map(([type, calendar]) => {
+      const sampleIso = "2026-03-21";
+      const parts = dateAdapter.parts(sampleIso, calendar);
+      const formatted = dateAdapter.format(sampleIso, calendar);
+      return {
+        type,
+        calendar,
+        formatted,
+        parsedIso: dateAdapter.parse(formatted, calendar),
+        roundTripIso: dateAdapter.toISO(parts.year, parts.month, parts.day, calendar),
+        monthLength: dateAdapter.monthLength(parts.year, parts.month, calendar)
+      };
+    });
+    let datePickerConnected = false;
+    let datePickerSelectionSynced = false;
+    const dateInput = dateDisplays.find(input => input.dataset.dateKey &&
+      document.querySelector('[data-date-value="' + input.dataset.dateKey + '"]'));
+    if (dateInput && dateAdapter) {
+      const hidden = document.querySelector('[data-date-value="' + dateInput.dataset.dateKey + '"]');
+      const originalDisplay = dateInput.value;
+      const originalHidden = hidden.value;
+      const sampleIso = "2026-03-21";
+      hidden.value = sampleIso;
+      dateInput.value = dateAdapter.format(sampleIso);
+      dateInput.click();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const popup = document.getElementById("datePickerPopup");
+      datePickerConnected = !!popup && !popup.classList.contains("hidden") &&
+        dateInput.getAttribute("aria-expanded") === "true" &&
+        !!popup.querySelector('[data-date-iso="' + sampleIso + '"]');
+      popup?.querySelector('[data-date-iso="' + sampleIso + '"]')?.click();
+      datePickerSelectionSynced = hidden.value === sampleIso &&
+        dateInput.value === dateAdapter.format(sampleIso) &&
+        dateInput.getAttribute("aria-expanded") === "false";
+      hidden.value = originalHidden;
+      dateInput.value = originalDisplay;
+      dateInput.setCustomValidity("");
+    }
+
     return {
       manifestAryaEnabled: manifest.modules?.aryaControls?.enabled === true,
       manifestLegacyDisabled: manifest.modules?.modernControls?.enabled === false,

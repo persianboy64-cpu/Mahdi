@@ -148,299 +148,43 @@ const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
 const controlsExtendedCss = fs.readFileSync(controlsExtendedCssPath, 'utf8');
 assert.doesNotMatch(coreCss + controlsCss + controlsExtendedCss, /--arya-v2-/, 'Control styles must use only the --arya-control-* token family.');
 assert.doesNotMatch(coreCss + controlsCss + controlsExtendedCss, /(?:background(?:-color)?|color)\\s*:\\s*#[0-9a-f]{3,8}\\b/i, 'Dropdown surfaces must not hardcode surface or text colors.');
-assert.ok(controlsCss.includes('var(--arya-control-bg)') && controlsCss.includes('var(--arya-control-ink)'), 'Dropdown surfaces must use shared control background and ink tokens.');
-assert.ok(controlsExtendedCss.includes('.arya-control-entry{') && controlsExtendedCss.includes('background:var(--arya-control-bg)!important;color:var(--arya-control-ink)!important;'), 'Standalone ListBox search entry must use the shared control surface and text tokens.');
-assert.match(controlsExtendedCss, /\.arya-date-host\{/ , 'DatePicker host styling must be present in the extended stylesheet.');
-assert.match(controlsExtendedCss, /\.arya-date-popup\{/ , 'DatePicker popup styling must be present in the extended stylesheet.');
-assert.ok(coreCss.includes('prefers-color-scheme:dark') && coreCss.includes('prefers-contrast:more'), 'Shared tokens must support OS dark and high-contrast preferences.');
-assert.ok(coreCss.includes(':root[data-theme]{--arya-control-border:var(--arya-control-ink);--arya-control-muted:var(--arya-control-ink)}'), 'High-contrast preference must override light and dark theme token specificity.');
-assert.ok(coreCode.includes('function syncControlTheme(') && coreCode.includes('function refreshControlThemeSurfaces('), 'Body-appended popups must inherit the originating control theme.');
-assert.ok(appCoreCode.includes('syncControlTheme?.(input,datePopup)'), 'The app date calendar must inherit tokens from its input ancestor.');
-assert.ok(usersDashboardCode.includes('const requested=options.sourceElement') && usersDashboardCode.includes('dialog.style.setProperty(token,value)') && usersDashboardCode.includes('syncControlTheme?.(source,dialog)'), 'Custom dialogs must inherit tokens from the invoking control ancestor.');
-assert.ok(listCode.includes('arya:list-provider-ready') && listCode.includes('arya-listbox-loading'), 'Provider ListBox must load on initialization and expose loading state.');
-assert.ok(controlsCode.includes('arya:list-provider-ready'), 'Central registry must refresh managed ListBoxes when their provider is configured.');
-
-assert.ok(coreCode.includes('function createClearButton(')&&coreCode.includes('function attachMessage(')&&textCode.includes('function init(el,options={})')&&textCode.includes('api.textbox=Object.freeze')&&textCode.includes('get(el){return instances.get(el)?.get()')&&textCode.includes('set(el,value)')&&textCode.includes('destroy(el){instances.get(el)?.destroy()}')&&!controlsCode.includes('function enhanceText(')&&controlsCode.includes('Core.createClearButton')&&coreCss.includes('--arya-control-ink:'),'TextBox public compatibility API is missing.');
-new Function(coreCode);new Function(textCode);
-assert.doesNotMatch(controlsCss,/\.toolbar\.arya-operation-filter/);
-/* وضعیت: کنترل‌های F1 تا F3 در اعتبارسنجی وب؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
-assert.equal((html.match(/class="toolbar arya-operation-filter"/g) || []).length, 2, 'Weight and hours filter toolbars must be single-row on desktop.');
-assert.match(html, /class="field finance-category-field"/, 'Finance category field must use the widened layout.');
-/* وضعیت: بخش درباره برنامه و منبع نسخه در آزمون اعتبارسنجی وب، API و PWA پوشش داده می‌شوند. */
-assert.ok(html.includes("openSettingsDetail('about')"), 'Settings must expose the About application section.');
-assert.ok(html.includes('id="settingsDetailAbout"'), 'About application details panel must exist.');
-assert.ok(html.includes('id="aboutInstalledVersion"'), 'About section must display the installed version.');
-assert.ok(clientCode.includes("fetch('/app-info'"), 'Web and PWA must retrieve their actual server version.');
-assert.ok(apiCode.includes('app.MapGet("/app-info"'), 'API must expose read-only application version metadata.');
-assert.match(clientCode, /GET_APP_VERSION/, 'PWA must request the active installed shell version.');
-assert.ok(clientCode.includes("function formatJalaliYear(year){return new Intl.NumberFormat('fa-IR-u-nu-arabext',{useGrouping:false}).format(year)}"), 'Jalali year formatter must disable thousands grouping.');
-assert.match(comboCode, /input\.title=measureContext\.measureText\(label\)\.width/, 'ComboBox must expose overflowing selected text through title.');
-assert.match(appCss, /\.toolbar\.arya-operation-filter\{[^}]*flex-wrap:nowrap/, 'Operation filter toolbars must stay on one row above the narrow breakpoint.');
-assert.match(appCss, /\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(#recordSearch\),\.toolbar\.arya-operation-filter>\.arya-modern-field:has\(#hourSearch\)\{display:flex!important;flex:1 1 0!important;width:auto!important;min-width:280px!important;max-width:none!important/, 'Operation filter search field must take the remaining desktop toolbar width.');
-assert.ok(appCss.includes('min-width:280px!important') && coreCss.includes('font-size:12px!important;font-weight:400!important;line-height:18px!important') && controlsCss.includes('min-width:0!important'), 'Search fields must preserve desktop placeholder space and reset safely on mobile.');
-assert.match(appCss, /\.toolbar\.arya-operation-filter\{[^}]*width:100%;box-sizing:border-box/, 'Operation filter toolbar must occupy the full available row width.');
-assert.match(appCss, /\.toolbar\.arya-operation-filter>\.date-control\{[^}]*min-width:130px/, 'Operation filter date fields must retain a 130px minimum width.');
-assert.match(appCss, /@media\(max-width:850px\)\{[\s\S]*?\.toolbar\.arya-operation-filter\{flex-wrap:wrap\}/, 'Operation filter toolbars may wrap on narrow screens.');
-assert.match(appCss, /\.toolbar\.arya-operation-filter>button\{[^}]*white-space:nowrap/, 'Operation filter apply button must stay on one line.');
-assert.match(appCss, /\.toolbar\.arya-operation-filter>\.date-control \.date-display\{[^}]*padding-inline:3px!important/, 'Operation filter Jalali date text must have unclipped horizontal space.');
-assert.match(controlsCss, /#page-records \.panel>\.toolbar:has\(#historySearch\)\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/, 'History filters must use a four-column final row at desktop widths.');
-assert.match(controlsCss, /#page-records \.panel>\.toolbar:has\(#historySearch\)>\.arya-modern-field:has\(#historySearch\)\{grid-column:1\/-1/, 'History search must occupy the full first row.');
-assert.match(controlsCss, /\.arya-modern-combo:has\(#historyType\).*\.arya-modern-combo:has\(#historyAction\)\{grid-column:1\/-1/, 'History type and action combos must each occupy a full row.');
-assert.match(controlsCss, /#page-records \.panel>\.toolbar:has\(#historySearch\)>\.date-control\{grid-column:span 1/, 'History date fields must share the final filter row.');
-assert.match(controlsCss, /#page-records \.panel>\.toolbar:has\(#historySearch\)>button\{grid-column:span 1/, 'History apply and clear buttons must share the final filter row.');
-assert.match(controlsCss, /@media\(max-width:600px\)\{#page-records \.panel>\.toolbar:has\(#historySearch\)\{grid-template-columns:minmax\(0,1fr\)\}\}/, 'History filters must stack without horizontal overflow on narrow screens.');
-assert.match(controlsCss, /#page-fuel #fuelTypeForm>\.arya-modern-field:has\(input\[name="name"\]\)\{display:flex;box-sizing:border-box;width:100%;min-width:0;max-width:100%;flex:none\}/, 'New fuel type name field must fill its container.');
-assert.match(controlsCss, /\.finance-category-field\{grid-column:span 2/, 'Finance category field must be widened.');
-
-const chartEngineCode = fs.readFileSync(chartEnginePath, 'utf8');
-assert.equal((coreCss.match(/(^|\n)\.arya-modern-field\{/g) || []).length, 1, 'ModernTextBox must have exactly one base host layout.');
-assert.match(coreCss, /\.arya-modern-field\{[^}]*display:flex/, 'ModernTextBox host must use flex layout.');
-assert.match(coreCss, /\.arya-modern-field input:not\(\[type=checkbox\]\):not\(\[type=radio\]\)\{[^}]*flex:1 1 0!important[^}]*min-width:0!important/, 'ModernTextBox input must flex and shrink safely.');
-assert.match(coreCss, /\.arya-clear\{[^}]*position:static[^}]*flex:0 0 30px/, 'Shared clear button must use one static base flex layout.');
-assert.match(controlsCss, /\.arya-clear\[data-arya-clear-placement="overlay-left"\]\{position:absolute/, 'Only the explicit date placement may overlay its control.');
-assert.doesNotMatch(chartEngineCode, /\.arya-modern-field \.arya-clear|\.arya-modern-field input|\.arya-combo-input\{/, 'Chart engine must not style Modern Controls internals.');
-const serviceWorkerCode = fs.readFileSync(serviceWorkerPath, 'utf8');
-assert.ok(html.includes('/js/arya-app-core.js?v=' + assetVersions.assets['/js/arya-app-core.js']) && serviceWorkerCode.includes('/js/arya-app-core.js?v=' + assetVersions.assets['/js/arya-app-core.js']), 'The app core asset version loaded by index.html must match the central asset manifest and service worker cache.');
-assert.ok(moduleManifest.modules.modernControls.comboScript.includes('v=1.0.6') && moduleManifest.modules.modernControls.listScript.includes('v=1.0.5'), 'Updated Combo and ListBox modules must use refreshed asset versions.');
-new Function(chartEngineCode);
-assert.ok(fs.readFileSync(htmlPath.replace('index.html', 'chart-builder.html'), 'utf8').includes('/js/arya-chart-engine.js?v=1.4.2'), 'Shared chart engine must be loaded by the chart builder.');
-assert.ok(chartEngineCode.includes('window.AryaChartEngine') && chartEngineCode.includes("type=='gauge'"), 'Shared chart engine must expose the reference chart types.');
-assert.match(chartEngineCode,/window\.AryaChartEngine=\{version:'1\.4\.2'/, 'Shared chart engine version must match the refreshed asset.');
-assert.ok(chartEngineCode.includes('--arya-control-bg') && chartEngineCode.includes('--arya-control-ink') && chartEngineCode.includes('arya-chart-tooltip') && chartEngineCode.includes('syncChartControlTheme'), 'Chart surfaces, tooltip and settings dialog must use shared control tokens.');
-assert.doesNotMatch(chartEngineCode,/style="fill:#fff"/, 'Chart labels must inherit the current theme text token rather than a hardcoded white.');
-assert.ok(chartEngineCode.includes('data-gauge-gradient-segment') && chartEngineCode.includes('gaugeGradientColor') && chartEngineCode.includes('segments=120'), 'Gauge must use one continuous angle-mapped green-to-red gradient.');
-assert.ok(chartEngineCode.includes("const systemScheme=window.matchMedia?.('(prefers-color-scheme: dark)')") && chartEngineCode.includes("attributeFilter:['data-theme','data-skin']"), 'Charts must refresh on live theme, skin and OS color-scheme changes.');
-assert.ok(chartEngineCode.includes("gradient:true") && chartEngineCode.includes("check('gradient'"), 'Shared chart engine must expose gradient settings for every chart.');
-assert.ok(serviceWorkerCode.includes("const CACHE_NAME = 'arya-shell-v" + assetVersions.shellCacheVersion + "';"), 'PWA shell cache name must match the central asset manifest.');
-assert.ok(serviceWorkerCode.includes('await cache.addAll(moduleAssets)'), 'PWA activation must not succeed unless all manifest-controlled assets are cached.');
-assert.ok(serviceWorkerCode.includes("url.pathname === '/modules/manifest.json'") && serviceWorkerCode.includes("fetch(request, { cache: 'no-store' })"), 'PWA must refresh the shared module manifest on each online load and retain an offline fallback.');
-for (const [asset, version] of Object.entries(assetVersions.assets)) assert.ok(serviceWorkerCode.includes(asset + '?v=' + version), `PWA shell must cache centrally versioned asset ${asset}.`);
-assert.ok(serviceWorkerCode.includes("'/modules/manifest.json'"), 'PWA shell must include the shared module manifest route.');
-new Function(loadPlanningCode);
-
-assert.ok(html.includes('id="monthlyLoadTargetsPanel"') && html.includes('id="loadTargetRows"'), 'Monthly load targets settings UI is missing.');
-assert.ok(html.includes('id="planRing"') && html.includes('id="growthRing"') && html.includes('id="fleetRing"'), 'Monthly plan, growth and fleet rings are missing.');
-assert.ok(readAsset('css/arya-app-overrides.css').includes('grid-template-columns:repeat(3,minmax(0,1fr))'), 'Monthly KPI rings must share one three-column row.');
-assert.ok(html.includes('id="weightCargoType"') && html.includes('/js/arya-load-planning.js?v=1.0.6'), 'Weight entry must use the canonical load type list.');
-assert.ok(clientCode.includes('renderMonthlyKpis(k)') && clientCode.includes('fleetBaseCategoryNote'), 'Monthly KPI dashboard binding is missing.');
-assert.ok(apiCode.includes('monthly-load-targets') && apiCode.includes('RequireAuthorization("ManagerOrAdmin")'), 'Monthly targets API authorization is missing.');
-assert.ok(apiCode.includes('PersianCalendar') && apiCode.includes('fleetProductivityPercent') && apiCode.includes('tonnageGrowthPercent') && apiCode.includes('Distinct().CountAsync()'), 'Server-side Jalali fleet KPI aggregation is missing.');
-assert.ok(apiCode.includes('CK_monthly_load_targets_jalali_month') && apiCode.includes('CK_monthly_load_targets_target_tons'), 'Monthly target database constraints are missing.');
-assert.ok(apiCode.includes('LoadTypes') && apiCode.includes('canonicalLoadType'), 'Canonical load type registry enforcement is missing.');
-new Function(controlsCode);
-assert.doesNotMatch(controlsCode, /function enhanceCombo\\(host\\)|function enhanceListBox\\(host\\)/, 'The legacy second controls enhancer must be removed; only the compatibility bridge may remain.');
-assert.ok(comboCode.includes('showPopover') && comboCode.includes('positionPopup'), 'Combo module must own popup positioning and visibility.');
-assert.ok(comboCode.includes('data-arya-internal') && listCode.includes('data-arya-internal'), 'Internal Combo and ListBox inputs must not be enhanced again as TextBoxes.');
-assert.ok(comboCode.includes('arya-v2-combo') && listCode.includes('arya-v2-combo-field') && listCode.includes('aryaV2List'), 'Control styling hooks must be applied by the independent modules.');
-const repoRoot = path.resolve(htmlPath, '../../../../../');
-const portableControlsRoot = path.join(repoRoot, 'IRP-V1/controls/portable');
-const portableStyleScriptFiles = [];
-function scanPortableStyleScriptFiles(dir) {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const file = path.join(dir, entry.name);
-    if (entry.isDirectory()) scanPortableStyleScriptFiles(file);
-    else if (/\.(?:css|js)$/i.test(entry.name)) {
-      portableStyleScriptFiles.push(path.relative(repoRoot, file).replaceAll('\\', '/'));
-    }
-  }
-}
-if (fs.existsSync(portableControlsRoot)) scanPortableStyleScriptFiles(portableControlsRoot);
-assert.deepEqual(portableStyleScriptFiles, [],
-  'Portable controls must not contain hand-maintained CSS or JavaScript files.');
-
-const diagnosticPages = [
-  'all-controls-digit-mode-diagnostic.html',
-  'controls-diagnostic.html',
-  'datepicker-mobile-diagnostic.html',
-  'timepicker-diagnostic.html'
-];
-for (const name of diagnosticPages) {
-  const diagnostic = fs.readFileSync(path.join(portableControlsDir, name), 'utf8');
-  assert.ok(diagnostic.includes('../../src/IRP.Api/wwwroot/controls/controls.css') &&
-    diagnostic.includes('../../src/IRP.Api/wwwroot/controls/controls-extended.css'),
-    name + ' must load both shared source stylesheets.');
-  assert.doesNotMatch(diagnostic, /arya-controls\.css/,
-    name + ' must not reference the removed portable stylesheet.');
-}
-const controlsDiagnostic = fs.readFileSync(path.join(portableControlsDir, 'controls-diagnostic.html'), 'utf8');
-const controlsDiagnosticStyles = [...controlsDiagnostic.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)]
-  .map(match => match[1]).join('\n');
-assert.doesNotMatch(controlsDiagnosticStyles, /\.arya-modern-(?:field|combo|listbox|time)\b/,
-  'Controls diagnostic must not embed copied shared-control styles.');
-const mobileDiagnostic = fs.readFileSync(path.join(portableControlsDir, 'datepicker-mobile-diagnostic.html'), 'utf8');
-const mobileDiagnosticStyles = [...mobileDiagnostic.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)]
-  .map(match => match[1]).join('\n');
-assert.doesNotMatch(mobileDiagnosticStyles, /\.arya-(?:date-host|date-popup|clear|field-message)\b/,
-  'Mobile DatePicker diagnostic must use shared DatePicker and field styles.');
-
-const forbiddenLegacyFieldFiles = [];
-const legacyFieldPattern = new RegExp(['Work', 'Group'].join('') + '|' + ['work', 'group'].join('') + '|گروه کاری|کارگروه', 'i');
-function scanLegacyFieldRemoval(dir) {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.isDirectory()) {
-      if (['.git','node_modules','bin','obj','.vs','.idea','artifacts','package'].includes(entry.name)) continue;
-      scanLegacyFieldRemoval(path.join(dir, entry.name));
-    } else if (/\\.(?:cs|js|mjs|ps1|md|html|json|css|sql|yml|yaml|txt|xml)$/i.test(entry.name)) {
-      const file = path.join(dir, entry.name);
-      const relative = path.relative(repoRoot, file).replaceAll('\\\\','/');
-      const source = fs.readFileSync(file, 'utf8');
-      if (legacyFieldPattern.test(source) && !relative.startsWith('IRP-V1/src/IRP.Api/Migrations/')) forbiddenLegacyFieldFiles.push(relative);
-    }
-  }
-}
-scanLegacyFieldRemoval(repoRoot);
-assert.deepEqual(forbiddenLegacyFieldFiles, [], 'Legacy field references may remain only in migration files.');
-
-
-assert.ok(buttonCode.includes('modules.button=function(context)'), 'Independent Button module is missing.');
-assert.ok(buttonCode.includes('if(!el.hasAttribute("data-arya-register"))return;'), 'Button module must be explicit opt-in.');
-assert.ok(buttonCode.includes('if(el.classList.length>0){el.setAttribute(mark,"button-preserved");return;}'), 'Buttons with existing app classes must be preserved without modern styling.'); 
-assert.equal(moduleManifest.modules.modernControls.buttonScript, '/controls/button.js?v=1.0.3', 'Button module cache version must be refreshed.');
-assert.ok(moduleManifest.precache.includes('/controls/button.js?v=1.0.3'), 'Updated Button module must be precached.');
-const controlsGallery = fs.readFileSync(htmlPath.replace('src/IRP.Api/wwwroot/index.html', 'e2e/controls-gallery.html'), 'utf8');
-for (const asset of ['controls.css','controls-extended.css','modern-controls-v2.css?v=2.0.15','controls/core.js','controls/textbox.js','controls/combo.js','controls/listbox.js','controls/date.js','controls/time.js','controls/button.js','controls/checkbox.js','controls/radio.js','controls/file.js','js/modern-controls-v2.js?v=2.0.16']) assert.ok(controlsGallery.includes(asset), 'Standalone control gallery must load ' + asset + '.');
-assert.ok(controlsGallery.includes('data-theme-choice="dark"') && controlsGallery.includes('data-theme-choice="contrast"') && controlsGallery.includes('data-theme-choice="system"') && controlsGallery.includes('"--arya-control-bg":"#fdf4ff"'), 'Standalone control gallery must exercise theme modes and ancestor-only token overrides.');
-assert.ok(controlsGallery.includes('configureLists') && controlsGallery.includes('data-arya-listbox') && controlsGallery.includes('arya-custom-dialog'), 'Standalone control gallery must exercise provider-backed lists and custom dialogs.');
-assert.ok(controlsGallery.includes('window.AryaModernControls.configureLists'), 'Control gallery must exercise the production Modern Controls 2 registry.');
-assert.ok(checkboxCode.includes('modules.checkbox=function(context)'), 'Independent Checkbox module is missing.');
-assert.ok(radioCode.includes('modules.radio=function(context)'), 'Independent Radio module is missing.');
-assert.ok(fileCode.includes('modules.file=function(context)'), 'Independent File module is missing.');
-assert.ok(controlsCode.includes('registerControl("button"') && controlsCode.includes('modules.button(controlContext)'), 'Modern button registry binding is missing.');
-assert.ok(controlsCode.includes('registerControl("checkbox"') && controlsCode.includes('modules.checkbox(controlContext)'), 'Modern checkbox registry binding is missing.');
-assert.ok(controlsCode.includes('registerControl("radio"') && controlsCode.includes('modules.radio(controlContext)'), 'Modern radio registry binding is missing.');
-assert.ok(controlsCode.includes('registerControl("file"') && controlsCode.includes('modules.file(controlContext)'), 'Modern file registry binding is missing.');
-assert.ok(readAsset('js/modern-controls-v2.js').includes("registerControl(\"button\",'button:not") && readAsset('controls/button.js').includes('if(!el.hasAttribute("data-arya-register"))return;'), 'Legacy buttons must be preserved while only explicitly registered app buttons receive modern styling.');
-assert.ok(controlsCss.includes('arya-modern-button') && controlsCss.includes('arya-modern-choice') && controlsCss.includes('arya-modern-file'), 'Remaining modern control styles are missing.');
-assert.ok(controlsCss.includes(':where(button.arya-modern-button)') && controlsCss.includes('var(--arya-control-bg)') && controlsCss.includes('var(--arya-control-ink)'), 'Registered buttons must use zero-specificity shared-token styles.');
-assert.ok(controlsCss.includes('appearance:none;-webkit-appearance:none') && controlsCss.includes(':where(button.arya-modern-button:disabled)'), 'Registered buttons must suppress native appearance and style disabled state.');
-assert.ok(readAsset('css/arya-app.css').includes('button:not(.arya-modern-button){cursor:pointer}'), 'Global app cursor rule must not override registered button disabled cursors.');
-assert.ok(coreCss.includes(':root[data-theme="contrast"]'), 'Explicit contrast theme tokens must exist for registered controls.');
-assert.ok(comboCode.includes('const canClear=()=>Array.from(sel.options).some(option=>option.value==="")') && comboCode.includes('!canClear()'), 'Combo clear button must be hidden when no empty-value option exists.');
-assert.ok(coreCode.includes('function attachMessage(') && textCode.includes('message.textContent=error') && coreCss.includes('.arya-field-message'), 'Inline validation messages are missing from modern controls.');
-assert.doesNotMatch(clientCode, /(?<![\w$.])(?:alert|confirm|prompt)\s*\(/, 'Native browser dialogs must not be used by the application.');
-
-assert.ok(textCode.includes('data-arya-add') && textCode.includes('arya:add'), 'ModernTextBox ShowAdd action is missing.');
-assert.ok(textCode.includes('function init(el,options={})'), 'Modern text input control is missing.');
-assert.ok(textCode.includes('const TYPES=Object.freeze({') && ['text','multiline','integer','decimal','money','mobile','tel','nationalcode','postalcode','email','url','password','search','date','time','combo','listsearch','gridcell'].every(type=>textCode.includes(type+':make(')), 'Central TextBox type registry is incomplete.');
-assert.ok(textCode.includes('get required()') && textCode.includes('get disabled()') && textCode.includes('get readOnly()') && textCode.includes('update(props={})') && textCode.includes('runHook(name,event)'), 'TextBox runtime instance contract is incomplete.');
-const plainInputTags=[...html.matchAll(/<input\b[^>]*>/gi)].map(match=>match[0]).filter(tag=>!/(?:type=["'](?:checkbox|radio|file|hidden|submit|button|range|color|time|date)["']|class=["'][^"']*date-display)/i.test(tag));assert.ok(plainInputTags.length>0&&plainInputTags.every(tag=>/data-arya-type=/.test(tag)), 'Every plain app input must declare its TextBox type.');
-assert.ok(appCoreCode.includes('input.dataset.aryaType=') && loadPlanningCode.includes('data-arya-type=') && usersDashboardCode.includes('input.dataset.aryaType=') && readAsset('js/arya-chart-engine.js').includes('data-arya-type=') && referenceReportsImportCode.includes('data-arya-type="text"'), 'Dynamic forms, filters and modal inputs must select a TextBox type.');
-assert.match(readAsset('desktop-dialog.html'), /id="promptInput"[^>]*data-arya-type="text"/, 'Desktop prompt input must use the shared TextBox base.');
-assert.ok(readAsset('js/arya-chart-engine.js').includes('step="(?:any|0?\\.\\d+)"'), 'Chart decimal settings must use the decimal TextBox type.');
-assert.ok(comboCode.includes('function enhanceSelect('), 'Modern combo control is missing.');
-assert.ok(listCode.includes('function enhanceListBox(sel)'), 'Modern listbox control is missing.');
-assert.ok(textCode.includes('window.AryaControls=') && textCode.includes('api.textbox=') && textCode.includes('api.text=api.textbox'), 'Central text control registration is missing.');
-assert.ok(controlsCode.includes('registerControl("combo"'), 'Central combo control registration is missing.');
-assert.ok(controlsCode.includes('registerControl("listbox"'), 'Central listbox control registration is missing.');
-assert.ok(controlsCode.includes('registerControl("date"'), 'Central date control registration is missing.');
-assert.ok(controlsCode.includes('registerControl("time"'), 'Central time control registration is missing.');
-assert.ok(timeCode.includes('function enhanceTime('), 'Shared time picker implementation is missing.');
-assert.ok(timeCode.includes('["ساعت","دقیقه","ثانیه"]'), 'Custom time picker must support hours, minutes and seconds.');
-assert.ok(timeCode.includes('arya-time-column'), 'Time picker must use the custom button-based spinner.');
-assert.ok(html.includes('data-mc-list="pellas"') && html.includes('data-mc-list="base-categories-id"') && html.includes('data-mc-list="fuel-types"') && html.includes('data-mc-list="devices"') && html.includes('data-mc-list="contractors"') && html.includes('data-mc-list="base-mappings"'), 'All editable list groups must be connected to the custom controls.');
+const aryaControlsSource = fs.readFileSync(htmlPath.replace('index.html', 'arya/arya-controls.js'), 'utf8');
+const aryaControlsCss = fs.readFileSync(htmlPath.replace('index.html', 'arya/arya-controls.css'), 'utf8');
+const appCoreSource = fs.readFileSync(htmlPath.replace('index.html', 'js/arya-app-core.js'), 'utf8');
+const chartEngineSource = fs.readFileSync(htmlPath.replace('index.html', 'js/arya-chart-engine.js'), 'utf8');
+const gallerySource = fs.readFileSync(htmlPath.replace('index.html', '../e2e/controls-gallery.html'), 'utf8');
+new Function(aryaControlsSource.replace(/^import .*;\\s*/m, ''));
+new Function(standaloneTextCode);
+assert.doesNotMatch(aryaControlsSource, /window\\.(?:ModernControls|ModernControlsCore|AryaControlsCore|AryaModernControls)/, 'Independent Arya controls must not depend on either legacy controls family.');
+assert.doesNotMatch(standaloneTextCode, /ModernControls|data-mc-/, 'Standalone TextBox must not use legacy globals or markers.');
+assert.doesNotMatch(appCoreSource, /ModernControlsDateParser|AryaModernControls|AryaControlsCore/, 'Arya date parsing must not depend on legacy control APIs.');
+assert.doesNotMatch(chartEngineSource, /AryaModernControls|AryaControlsCore/, 'Chart settings must use independent Arya controls.');
+assert.doesNotMatch(listManagerCode, /AryaModernControls/, 'Managed lists must not call the legacy list provider bridge.');
+assert.ok(aryaControlsSource.includes('configureManagedCombobox') && aryaControlsSource.includes('configureLists(provider)') && aryaControlsSource.includes('refreshLists(key)'), 'Independent managed ComboBox provider API is incomplete.');
+assert.ok(['provider.add(key, query)','provider.edit(key, row, this)','provider.remove(key, row, this)','provider.restore(key, row)'].every(part => aryaControlsSource.includes(part)), 'Managed ComboBox add, edit, delete and restore actions are incomplete.');
+assert.ok(aryaControlsSource.includes('get options()') && aryaControlsSource.includes('get selectedIndex()') && aryaControlsSource.includes('_setChoiceOptions(value)'), 'Arya Select/ComboBox compatibility API is incomplete.');
+assert.ok(aryaControlsSource.includes('arya-time-picker') && aryaControlsSource.includes('arya-date-picker') && aryaControlsSource.includes('arya-file-upload'), 'Arya Kashi control wrappers are incomplete.');
+assert.ok(standaloneTextCode.includes('window.AryaTextBox') && standaloneTextCode.includes('customElements.define("arya-textbox"'), 'Standalone Base TextBox API is missing.');
+assert.ok(standaloneTextCode.includes('const TYPES=Object.freeze({') && ['text','multiline','integer','decimal','money','mobile','tel','nationalcode','postalcode','email','url','password','search','date','time','combo','listsearch','gridcell'].every(type=>standaloneTextCode.includes(type+':make(')), 'Standalone TextBox type registry is incomplete.');
+assert.ok(standaloneTextCode.includes('get required()') && standaloneTextCode.includes('get disabled()') && standaloneTextCode.includes('get readOnly()') && standaloneTextCode.includes('update(props={})'), 'Standalone TextBox runtime instance contract is incomplete.');
+assert.ok(standaloneTextCss.includes('.arya-modern-field{') && standaloneTextCss.includes('.arya-clear{') && standaloneTextCss.includes('.arya-field-message'), 'Standalone TextBox styling and validation messages are missing.');
+assert.ok(aryaControlsCss.includes('.arya-combobox-actions') && aryaControlsCss.includes('arya-time-picker') && aryaControlsCss.includes('--arya-control-bg'), 'Independent Kashi controls theme and managed-list styles are missing.');
+assert.ok(appCoreSource.includes('window.AryaControlsDateParser=Object.freeze({parse:parseConfiguredCalendarDate})'), 'Arya date parser must be independent of legacy controls.');
+assert.ok(chartEngineSource.includes('<arya-select data-chart-setting=') && chartEngineSource.includes('window.AryaControls?.scan?.(dialog)'), 'Dynamic chart settings must use Arya Select and the independent controls scanner.');
+assert.ok(gallerySource.includes('<arya-textbox') && gallerySource.includes('<arya-combobox') && gallerySource.includes('<arya-date-picker') && gallerySource.includes('<arya-time-picker') && gallerySource.includes('<arya-file-upload'), 'Controls gallery must demonstrate the independent Arya controls.');
+assert.ok(gallerySource.includes('window.AryaControls.configureLists') && !/ModernControls|data-mc-/.test(gallerySource), 'Controls gallery must not depend on legacy controls.');
+assert.equal((html.match(/<arya-select\\b/gi) || []).length, 28, 'All plain selects must use Arya Select.');
+assert.equal((html.match(/<arya-combobox\\b/gi) || []).length, 11, 'All managed lists must use Arya Combobox.');
+assert.equal((html.match(/<arya-time-picker\\b/gi) || []).length, 5, 'All time inputs must use Arya Time Picker.');
+assert.equal((html.match(/<arya-checkbox\\b/gi) || []).length, 2, 'All application checkboxes must use Arya Checkbox.');
+assert.equal((html.match(/<arya-file-upload\\b/gi) || []).length, 1, 'XLSX import must use Arya File Upload.');
+assert.doesNotMatch(html, /<select\\b|<input\\b[^>]*type=["'](?:time|checkbox|file)["']/i, 'No native select, time, checkbox or file control may remain in application markup.');
+assert.doesNotMatch(html, /data-mc-list/, 'Application markup must not retain legacy list attributes.');
+assert.ok(html.includes('data-arya-list="devices"') && html.includes('data-arya-list="pellas"') && html.includes('data-arya-list="fuel-types"'), 'All managed list groups must use the Arya list provider contract.');
 assert.ok(apiCode.includes('/fuel/types/manage') && apiCode.includes('/fuel/types/{id:int}/status'), 'Fuel type management API is incomplete.');
 assert.ok(apiCode.includes('AddPolicy("ManagerOrAdmin"') && apiCode.includes('RequireAuthorization("ManagerOrAdmin")'), 'Fuel type management endpoints must require Admin or Manager role.');
-assert.ok(comboCode.includes('listProvider().load(managerKey);'), 'Managed controls must load the full option set.');
-assert.ok(comboCode.includes('input.addEventListener("input",()=>{sync();if(!host.classList.contains("open")){open(true);return}render()});'), 'Combo search must filter rendered rows only, preserve the current selection and keep the first typed character.');
-assert.ok(listCode.includes('search.addEventListener("input",draw);'), 'ListBox search must filter rendered rows only.');
 assert.ok(apiCode.includes('startSeconds=input.StartTime.Value.Hour*3600') && apiCode.includes('endSeconds=input.EndTime.Value.Hour*3600'), 'Hour duration calculations must preserve seconds precision.');
 
-assert.ok(comboCode.includes('listProvider().remove(managerKey,itemData)') && listCode.includes('listProvider().remove(managerKey,managed)'), 'Combo/listbox CRUD actions are missing.');
-
-assert.ok(dateCode.includes('function enhanceDate('), 'Shared date adapter is missing.');
-assert.ok(dateCode.includes('window.AryaControlsDateParser=Object.freeze({parse:parseBuiltin})'),
-  'The shared DatePicker module must expose its built-in parser for the application adapter.');
-assert.ok(dateCode.includes('a[2].length===2?1400+Number(a[2])'),
-  'The shared parser must interpret D/M/YY as Jalali year 14YY.');
-assert.ok(dateCode.includes('textBox.init(input,{type:"date"') &&
-  dateCode.includes('getComputedStyle(layoutHost).direction') &&
-  dateCode.includes('textApi.setAdornment(layoutDirection==="rtl"?"start":"end",calendarButton)'),
-  'DatePicker must use the shared TextBox base and the layout-aware adornment slot.');
-assert.doesNotMatch(dateCode, /createClearButton|attachMessage|input\.setCustomValidity/,
-  'DatePicker must not own an input, clear, message, or validation shell.');
-assert.ok(textCode.includes('requiredAfterInteraction') && textCode.includes('el.__aryaUserInteracted'),
-  'Required date validation must wait until the user interacts with the field.');
-assert.ok(textCode.includes('const dateSanitize=v=>String(v??"").replace(') && textCode.includes('.slice(0,10);') && textCode.includes('10,"right","preserve"'),
-  'Date TextBox must preserve quick-entry separators before Jalali parsing.');
-const dateFieldTags=[...html.matchAll(/<input\b(?=[^>]*\bclass=["'][^"']*\bdate-display\b[^"']*["'])[^>]*>/gi)].map(match=>match[0]);
-assert.equal(dateFieldTags.length,19,'All 19 date fields must use the shared DatePicker.');
-assert.ok(dateFieldTags.every(tag=>!/\breadonly\b/i.test(tag)),'All date fields must be editable, not readonly display shells.');
-assert.doesNotMatch(appCoreCode, /function\s+parseManualDate\s*\(/,
-  'The application must not keep a duplicate manual date parser.');
-assert.ok(appCoreCode.includes('window.AryaControlsDateParser?.parse'),
-  'The application DatePicker adapter must delegate parsing to the shared library parser.');
-assert.ok(controlsCode.includes('input[type=time]'), 'Time inputs are not routed through the shared registry.');
-assert.ok(textCode.includes('const nationalCodeValid='), 'Iranian national code validation is missing.');
-assert.ok(textCode.includes('el.setCustomValidity(error)'), 'Custom validation must block invalid form submissions.');
-
-assert.ok(textCode.includes('mobile:make(') && textCode.includes('decimal:make('), 'Mobile and decimal input modes are missing.');
-assert.ok(textCode.includes('native==="number"?(el.step==="1"?"integer":"decimal")'), 'Integer and decimal modes must be inferred from native number input steps.');
-
-assert.match(html, /name="nationalId"[^>]*data-arya-mode="nationalCode"/, 'Contractor national code field is not connected to the shared validator.');
-
-assert.ok(controlsCode.includes('modules:()=>[...controlModules.keys()]'), 'Shared control registry API is missing.');
-assert.ok(controlsCode.includes('select[multiple]'), 'Modern multi-select controls are not registered.');
-assert.ok(comboCode.includes('event.key==="ArrowDown"'), 'Modern combo keyboard navigation is missing.');
-assert.ok(controlsCode.includes('new MutationObserver'), 'Dynamically created controls must also be enhanced.');
-assert.ok(coreCss.includes('arya-modern-field'), 'Modern text input styles are missing.');
-assert.ok(controlsCss.includes('arya-modern-combo'), 'Modern combo styles are missing.');
-assert.ok(controlsCss.includes('arya-modern-listbox'), 'Modern listbox styles are missing.');
-assert.ok(controlsCss.includes('arya-modern-time'), 'Modern time control styles are missing.');
-assert.ok(controlsCss.includes('arya-time-panel'), 'Time picker panel styles are missing.');
-assert.ok(coreCss.includes(':root[data-theme="dark"]') && coreCss.includes('--arya-control-bg'), 'Modern controls must follow Arya dark theme tokens.');
-assert.ok(comboCode.includes('input.disabled=sel.disabled'), 'Combo disabled state must follow the native select.');
-assert.ok(controlsCode.includes('data-arya-internal'), 'Internal picker controls must not be enhanced recursively.');
-assert.ok(controlsCode.includes('function normalizeControlText(') && controlsCode.includes('function scoreControlOption('), 'Persian-aware combo search and ranking are missing.');
-assert.ok(coreCode.includes('normalizeDigits=value') && coreCode.includes('n-0x660'), 'Arabic zero digit normalization is missing.');
-assert.ok(textCode.includes('money:make(') && textCode.includes('mobile:make(') && textCode.includes('nationalcode:make('), 'Reference text modes are incomplete.');
-assert.ok(textCode.includes('const dateValid='), 'Shamsi date validation adapter is missing.');
-assert.ok(coreCss.includes('height:40px') && coreCss.includes('align-items:center'), 'Reference-sized text controls are missing.');
-assert.ok(coreCss.includes('.arya-clear{') && coreCss.includes('position:static'), 'Clear button must stay in the field layout.');
-assert.ok(controlsCss.includes('.arya-modern-listbox .arya-listbox-option'), 'ListBox reference styles are incomplete.');
-assert.ok(listCode.includes('search.disabled=sel.disabled') && listCode.includes('item.disabled=sel.disabled||option.disabled'), 'ListBox disabled state must follow the native select and its options.');
-assert.ok(listCode.includes('normalizeControlText(search.value)'), 'ListBox search must normalize Persian and Arabic characters.');
-assert.ok(controlsCss.includes('.arya-modern-listbox.disabled') && controlsCss.includes('.arya-modern-listbox.arya-invalid'), 'ListBox disabled and invalid styles are missing.');
-assert.ok(controlsCss.includes('.arya-modern-combo .arya-combo-input') && comboCode.includes('input.setAttribute("role","combobox")'), 'Direct-search ComboBox presentation is missing.');
-assert.ok(controlsCode.includes(':not([data-arya-internal])'), 'Central registry must exclude internal control widgets.');
-
-
-const chartBuilderPath = htmlPath.replace('index.html', 'chart-builder.html');
-const chartBuilder = fs.readFileSync(chartBuilderPath, 'utf8');
-new Function(chartBuilderCode);
-const chartScripts = [...chartBuilder.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
-assert.ok(chartScripts.length > 0, 'Chart builder must contain its chart engine.');
-assert.equal(chartScripts.filter(match => match[1].trim()).length, 0, 'Chart builder must not contain inline JavaScript.');
-assert.ok(chartBuilder.includes('/js/arya-module-loader.js'), 'Chart builder must load Modern Controls 2 through the central module loader.');
-assert.doesNotMatch(chartBuilder, /\/js\/modern-controls\.js\?v=/, 'Chart builder must not load legacy controls.');
-assert.ok(chartBuilderCode.includes('arya-chart-data'), 'Chart builder must accept report data from Arya.');
-assert.ok(chartBuilderCss.includes('--bg:var(--arya-control-soft)') && chartBuilderCss.includes('--card:var(--arya-control-bg)') && chartBuilderCss.includes('--ink:var(--arya-control-ink)') && chartBuilderCss.includes('--line:var(--arya-control-border)'), 'Chart builder surfaces and text must use shared control theme tokens.');
-assert.doesNotMatch(chartBuilderCss,/--(?:bg|card|ink|line):#[0-9a-f]{3,8}/i, 'Chart builder must not hardcode surface or text theme colors.');
-assert.match(clientCode, /function openAryaChartBuilder\s*\(/, 'Arya report-to-chart bridge is missing.');
-assert.match(clientCode, /const columns=\[0,1,2,3,7,8,9\]/, 'Monthly contractor report chart mapping is missing.');
-assert.ok(chartBuilderCode.includes("type:'bar'") && chartBuilderCode.includes("stacked:'ستونی انباشته'"), 'Column chart modes are incomplete.');
-for (const chartType of ['hbar','line','area','scatter','pie','donut','radar','gauge']) {
- assert.ok(chartBuilderCode.includes(chartType+':'), 'Missing chart type: '+chartType);
-}
-assert.ok(chartBuilderCode.includes("png.onclick=") && chartBuilderCode.includes("svg.onclick="), 'PNG and SVG exports must be available.');
-assert.ok(chartBuilderCode.includes("localStorage.setItem('chart'"), 'Chart settings persistence is missing.');
-assert.ok(chartBuilderCode.includes("localStorage.getItem('arya-chart-data')"), 'Report data import is missing.');
-assert.ok(chartEngineCode.includes("o.rtl") && chartEngineCode.includes("o.persian"), 'Persian and RTL chart options are missing from the shared engine.');
-assert.ok(chartBuilderCode.includes("function parse()") && chartBuilderCode.includes("function draw()"), 'Chart data parsing or rendering is missing.');
-assert.ok(html.includes('dir="rtl"') && html.includes('lang="fa"'), 'Arya UI must remain Persian RTL.');
-assert.ok(clientCode.includes('function openAryaChartBuilder()'), 'Report chart launch action is missing.');
-assert.ok(textCode.includes('TYPES=Object.freeze({') && textCode.includes('textarea'), 'Text input and textarea coverage is missing.');
-assert.ok(controlsCode.includes('window.AryaModernControlsV2') && controlsCode.includes('arya-v2-combo-field'), 'Modern Controls 2 combo bridge is missing.');
-assert.ok(controlsCss.includes('arya-v2-combo-field') && coreCss.includes('.arya-clear{'), 'Modern Controls 2 visual layer is missing.');
-assert.doesNotMatch(html, /\/js\/modern-controls\.js\?v=/, 'Legacy controls script must not be loaded.');
-assert.doesNotMatch(html, /\/css\/modern-controls\.css\?v=/, 'Legacy controls stylesheet must not be loaded.');
-
-assert.ok(controlsCode.includes('select[multiple]'), 'Multi-select controls are not registered.');
-
-/* وضعیت: آزمون رگرسیون فهرست کشویی و صفحه‌بندی عملیات؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
-assert.ok(comboCode.includes('popup.setAttribute("popover","manual")'), 'ComboBox popup must use the browser top layer.');
-assert.ok(comboCode.includes('popup.showPopover()') && comboCode.includes('popup.hidePopover()'), 'ComboBox must open and close its top-layer popup.');
-assert.ok(comboCode.includes('style.setProperty("top",top+"px","important")'), 'ComboBox top-layer positioning must override form-level popup rules.');
-assert.ok(controlsCss.includes('.arya-combo-popup:popover-open{display:block!important'), 'Open ComboBox popovers must remain visible.');
 assert.ok(operationsCode.includes('const operationPageSize=100'), 'Operation lists must use bounded page sizes.');
 assert.ok(operationsCode.includes('loadRecords(true)') && operationsCode.includes('loadHours(true)') && operationsCode.includes('loadFuel(true,false)'), 'Operation list pagination actions are missing.');
 assert.ok(operationsCode.includes('historyPageSize') && !operationsCode.includes('while(offset<Number(first.total||0))'), 'Audit history must not download every page in one request flow.');

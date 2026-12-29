@@ -171,6 +171,8 @@ try {
         /window\.AryaDateAdapter\s*=|datePickerPopup|renderDatePicker|openDatePicker|closeDatePicker/.test(appCoreSource) ||
         !datePickerSource.includes("window.AryaDateAdapter=") ||
         !datePickerSource.includes("class AryaCalendarPicker") ||
+        !datePickerSource.includes('createElement("kashi-calendar")') ||
+        /\.style\.|innerHTML/.test(datePickerSource) ||
         !datePickerSource.includes('previousMonth.dataset.dateNav = "-1"') ||
         !datePickerSource.includes('nextMonth.dataset.dateNav = "1"') ||
         !datePickerSource.includes("render()") || !datePickerSource.includes("open()")) {
@@ -216,6 +218,8 @@ try {
     let datePickerChangeDateIso = null;
     let datePickerInputEvent = false;
     let dateFormValue = null;
+    let datePickerComposedWithKashi = false;
+    let calendarModeChecks = [];
     document.getElementById("shell")?.classList.remove("hidden");
     document.getElementById("loginScreen")?.classList.add("hidden");
     document.querySelectorAll(".page").forEach(page => page.classList.remove("active"));
@@ -250,10 +254,11 @@ try {
       const selectedDaySelector = kashiCalendar
         ? '[data-day="' + sampleIso + '"]'
         : '[data-date-iso="' + sampleIso + '"]';
+      datePickerComposedWithKashi = !!kashiCalendar;
       datePickerConnected = !!popup && !popup.classList.contains("hidden") &&
         dateInput.getAttribute("aria-expanded") === "true" &&
-        !!popup.querySelector(selectedDaySelector) &&
-        (!kashiCalendar || kashiCalendar.value === sampleIso);
+        !!kashiCalendar && kashiCalendar.value === sampleIso &&
+        !!popup.querySelector(selectedDaySelector);
 
       const currentParts = dateAdapter.parts(sampleIso);
       const expectedMonth = currentParts.month === 12 ? 1 : currentParts.month + 1;
@@ -315,6 +320,26 @@ try {
       hidden.value = originalHidden;
       dateInput.value = originalDisplay;
       dateInput.setCustomValidity("");
+
+      const originalCalendarSettings = window.AryaCalendarSettings;
+      const control = dateInput.parentElement;
+      for (const mode of ["gregorian", "hijri"]) {
+        window.AryaCalendarSettings = () => mode;
+        control.refresh();
+        control.open();
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const modePopup = document.getElementById("datePickerPopup");
+        const grid = modePopup?.querySelector(".date-picker-grid");
+        calendarModeChecks.push({
+          mode,
+          customGrid: !!grid,
+          usesKashiCalendar: !!modePopup?.querySelector("kashi-calendar"),
+          dayCount: grid?.querySelectorAll(".date-picker-day:not(.empty)").length || 0
+        });
+        control.close(false);
+      }
+      window.AryaCalendarSettings = originalCalendarSettings;
+      control.refresh();
     }
 
     return {
@@ -347,6 +372,8 @@ try {
       dateShortYearChecks,
       jalaliLeapChecks,
       datePickerConnected,
+      datePickerComposedWithKashi,
+      calendarModeChecks,
       datePickerMonthNavigationWorks,
       datePickerKeyboardWorks,
       datePickerEscapeWorks,
@@ -429,8 +456,10 @@ try {
         check.monthLength < 29 || check.monthLength > 31 ||
         !check.nextMonthParts ||
         check.nextMonthParts.month !== (check.type === "jalali" ? 2 : check.type === "gregorian" ? 4 : 11)
-      ) || !result.datePickerConnected || !result.datePickerMonthNavigationWorks ||
-      !result.datePickerKeyboardWorks || !result.datePickerEscapeWorks ||
+      ) || !result.datePickerConnected || !result.datePickerComposedWithKashi ||
+      result.calendarModeChecks?.length !== 2 ||
+      result.calendarModeChecks.some(item => !item.customGrid || item.usesKashiCalendar || item.dayCount < 28) ||
+      !result.datePickerMonthNavigationWorks || !result.datePickerKeyboardWorks || !result.datePickerEscapeWorks ||
       !result.datePickerRangeWorks || !result.datePickerSelectionSynced ||
       result.datePickerChangeValue !== "2026-03-21" ||
       result.datePickerChangeDateIso !== "2026-03-21" ||

@@ -1,6 +1,11 @@
-import { toList } from "./parts.js";
 import { normalizePersian, persianMatch, matchRange } from "@kashi-ui/persian";
 import { afterParse, define, emit, esc, fieldHTML, HTMLBase, msg, num, setMessages, syncHidden, uid } from "./base.js";
+
+/** فهرست از آرایه یا iterable؛ مقدار نامعتبر به فهرست خالی تبدیل می‌شود. */
+const toList = <T>(value: unknown): T[] =>
+  value && typeof value === "object" && Symbol.iterator in value
+    ? [...(value as Iterable<T>)].filter((item) => item != null)
+    : [];
 
 export interface ComboboxOption {
   value: string;

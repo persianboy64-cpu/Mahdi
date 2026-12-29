@@ -388,7 +388,7 @@ export class AryaKashiFuelGauge extends AryaAdvancedChart {
         { name: "درصد بازه", value: `${Math.round(ratio * 100)}٪` },
         { name: "وضعیت", value: band },
       ];
-      svg += `<circle class="k-chart__dot" cx="${cx}" cy="${cy}" r="${radius*1.08}" fill="transparent" stroke="none" data-tip-title="${esc(label)}" data-tip-rows="${esc(JSON.stringify(reportRows))}"/>`;
+      svg += `<circle class="k-chart__dot" cx="${cx}" cy="${cy}" r="${radius*1.08}" fill="transparent" stroke="none" data-tip-title="${esc(label)}" data-tip-rows="${esc(JSON.stringify(reportRows))}" style="fill:transparent;stroke:none;pointer-events:all"/>`;
     }
     this.frame(svg, this.heading, [], {
       headers: ["مورد", "مصرف کل", "روز فعال", "میانگین روزانه", "درصد بازه"],

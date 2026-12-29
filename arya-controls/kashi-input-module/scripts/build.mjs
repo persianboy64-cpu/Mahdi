@@ -34,6 +34,13 @@ const cssFiles = [
   "components/button.css",
   "components/calendar.css",
   "components/time-picker.css",
+  "components/month-picker.css",
+  "components/date-time-picker.css",
+  "components/event-calendar.css",
+  "components/appointment.css",
+  "components/hours.css",
+  "components/countdown.css",
+  "components/wheel-picker.css",
   "components/chart.css",
   "components/heatmap.css",
 ];
@@ -56,6 +63,13 @@ const combobox = read("components/combobox.css");
 const button = read("components/button.css");
 const calendar = read("components/calendar.css");
 const timePicker = read("components/time-picker.css");
+const monthPicker = read("components/month-picker.css");
+const dateTimePicker = read("components/date-time-picker.css");
+const eventCalendar = read("components/event-calendar.css");
+const appointment = read("components/appointment.css");
+const hours = read("components/hours.css");
+const countdown = read("components/countdown.css");
+const wheelPicker = read("components/wheel-picker.css");
 const chart = read("components/chart.css");
 const heatmap = read("components/heatmap.css");
 const advancedCharts = readFileSync("src/advanced-charts.css", "utf8");
@@ -65,7 +79,7 @@ const css = [
   font,
   layer("tokens", tokens),
   layer("base", base),
-  layer("components", `${field}\n${input}\n${combobox}\n${button}\n${calendar}\n${timePicker}\n${chart}\n${heatmap}\n${advancedCharts}`),
+  layer("components", `${field}\n${input}\n${combobox}\n${button}\n${calendar}\n${timePicker}\n${monthPicker}\n${dateTimePicker}\n${eventCalendar}\n${appointment}\n${hours}\n${countdown}\n${wheelPicker}\n${chart}\n${heatmap}\n${advancedCharts}`),
   "/* Arya-only layout: Clear → Input → Action; both buttons use the same Kashi action class. */\n",
   ".k-input__start, .k-input__end { display: contents; }\n",
   "/* تأیید کاربر: ترتیب بصری دکمه‌ها در هر دو جهت RTL و LTR نسبت به حالت قبل معکوس شود. */\n",
@@ -114,6 +128,14 @@ if (chartsStandalone.includes('<link rel="stylesheet" href="./dist/styles.css">'
 }
 writeFileSync("dist/Arya-KashiCharts-Standalone.html", chartsStandalone);
 
+
+// صفحهٔ مستقل تاریخ و ساعت: CSS، JavaScript و فونت‌ها داخل یک HTML قرار می‌گیرند.
+const dateTimeHtml = readFileSync("date-time-test.html", "utf8");
+const dateTimeStandalone = dateTimeHtml
+  .replace('<link rel="stylesheet" href="./dist/styles.css">', () => `<style>\\n${standaloneCss}\\n</style>`)
+  .replace('<script type="module" src="./dist/index.js"></script>', () => `<script>\\n${js}\\n</script>`);
+if (dateTimeStandalone.includes('<link rel="stylesheet" href="./dist/styles.css">') || dateTimeStandalone.includes('<script type="module" src="./dist/index.js"></script>')) throw new Error("Standalone date/time HTML still has external assets.");
+writeFileSync("Arya-KashiDateTime-Standalone.html", dateTimeStandalone);
 
 // صفحهٔ مستقل کمبوباکس: CSS، JavaScript و فونت‌ها داخل یک HTML قرار می‌گیرند.
 const comboboxHtml = readFileSync("combobox-test.html", "utf8");

@@ -1,6 +1,6 @@
 /* مرجع واحد اندازه و جای دکمه‌های داخل کادر؛ فقط همین سه متغیر را تغییر دهید */
 :root{--arya-field-height:40px;--arya-btn-size:30px;--arya-btn-gap:4px}
-html body :not(#_):is(.date-control,.arya-modern-field,.mc-modern-field,.mc-control-entry,.arya-control-entry){position:relative!important;box-sizing:border-box!important;min-height:var(--arya-field-height)!important;height:var(--arya-field-height)!important}
+html body :not(#_):is(.arya-modern-field,.mc-modern-field,.mc-control-entry,.arya-control-entry){position:relative!important;box-sizing:border-box!important;min-height:var(--arya-field-height)!important;height:var(--arya-field-height)!important}
 html body :not(#_):is(.date-control,.arya-modern-field,.mc-modern-field,.mc-control-entry,.arya-control-entry) :is(.date-open-btn,.arya-date-trigger,.mc-time-trigger,.arya-time-trigger,.mc-control-add,.arya-control-add,.arya-text-add,.mc-clear,.arya-clear):not([class*=popup] *){position:absolute!important;top:var(--arya-btn-gap)!important;bottom:auto!important;box-sizing:border-box!important;width:var(--arya-btn-size)!important;height:var(--arya-btn-size)!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;transform:none!important}
 /* دکمهٔ اصلی سمت راست */
 html body :not(#_) :is(.date-open-btn,.arya-date-trigger,.mc-time-trigger,.arya-time-trigger,.mc-control-add,.arya-control-add,.arya-text-add):not([class*=popup] *){right:var(--arya-btn-gap)!important;left:auto!important}

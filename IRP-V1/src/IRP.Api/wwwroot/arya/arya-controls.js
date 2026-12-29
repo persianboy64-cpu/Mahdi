@@ -67,6 +67,10 @@ class AryaKashiElement extends HTMLElement {
       control.addEventListener("kashi-" + name, event => {
         const detail = event.detail && typeof event.detail === "object" ? event.detail : { value: this.value };
         this.dispatchEvent(new CustomEvent("arya-" + name, { bubbles: true, composed: true, detail }));
+        if (this.localName === "arya-select" && name === "change") {
+          this.dispatchEvent(new Event("input", { bubbles: true }));
+          this.dispatchEvent(new Event("change", { bubbles: true }));
+        }
       });
     }
     this.classList.add("arya-kashi-scope");
@@ -74,6 +78,13 @@ class AryaKashiElement extends HTMLElement {
     while (this.firstChild) contentNodes.append(this.firstChild);
     control.append(contentNodes);
     this.append(control);
+    if (this.localName === "arya-select") {
+      this.addEventListener("change", event => {
+        if (event.target !== this || !this._control) return;
+        const native = this._control.querySelector("select.k-select__native, select.k-select__control");
+        if (native) this._control.value = native.value;
+      });
+    }
     customElements.whenDefined(tag).then(() => {
       if (this._control !== control || !this.isConnected) return;
       this._ready = true;
@@ -126,16 +137,94 @@ class AryaKashiElement extends HTMLElement {
   }
 
   get options() {
-    return this._control && "options" in this._control ? this._control.options : [];
+    if (this.localName !== "arya-select") return this._control && "options" in this._control ? this._control.options : [];
+    return (this._control?.options ?? []).map((item, index) => {
+      const option = { value: String(item.value ?? ""), label: String(item.label ?? item.value ?? ""), disabled: !!item.disabled, group: item.group, index };
+      Object.defineProperties(option, {
+        text: { get: () => option.label, set: value => { option.label = String(value); this._setSelectOptions(this.options); } },
+        textContent: { get: () => option.label, set: value => { option.label = String(value); this._setSelectOptions(this.options); } },
+        selected: { get: () => this.value === option.value, set: value => { if (value) this.value = option.value; else if (this.value === option.value) this.value = ""; } }
+      });
+      return option;
+    });
   }
 
   set options(value) {
-    this.setControlProperty("options", value);
+    if (this.localName !== "arya-select") { this.setControlProperty("options", value); return; }
+    this._setSelectOptions(value);
+  }
+
+  _setSelectOptions(value) {
+    const options = Array.from(value || []).map(item => ({
+      value: String(item.value ?? ""),
+      label: String(item.label ?? item.textContent ?? item.text ?? item.value ?? ""),
+      disabled: !!item.disabled,
+      ...(item.group ? { group: String(item.group) } : {})
+    }));
+    this.setControlProperty("options", options);
+  }
+
+  get selectedIndex() {
+    if (this.localName !== "arya-select") return -1;
+    return this.options.findIndex(option => option.value === this.value);
+  }
+
+  set selectedIndex(index) {
+    if (this.localName !== "arya-select") return;
+    const option = this.options[Number(index)];
+    this.value = option ? option.value : "";
+  }
+
+  get length() { return this.localName === "arya-select" ? this.options.length : undefined; }
+
+  add(option, index) {
+    if (this.localName !== "arya-select") throw new TypeError("add فقط برای Arya Select پشتیبانی می‌شود.");
+    const items = this.options.map(item => ({ value: item.value, label: item.label, disabled: item.disabled, group: item.group }));
+    const next = { value: String(option?.value ?? ""), label: String(option?.textContent ?? option?.text ?? option?.label ?? option?.value ?? ""), disabled: !!option?.disabled };
+    if (index === undefined || index === null) items.push(next);
+    else items.splice(Math.max(0, Math.min(items.length, Number(index))), 0, next);
+    this._setSelectOptions(items);
+  }
+
+  remove(index) {
+    if (this.localName !== "arya-select") return;
+    const items = this.options.map(item => ({ value: item.value, label: item.label, disabled: item.disabled, group: item.group }));
+    items.splice(Number(index), 1);
+    this._setSelectOptions(items);
+  }
+
+  get innerHTML() {
+    if (this.localName !== "arya-select") return super.innerHTML;
+    return this.options.map(option => `<option value="${String(option.value).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}">${String(option.label).replace(/&/g,"&amp;").replace(/</g,"&lt;")}</option>`).join("");
+  }
+
+  set innerHTML(markup) {
+    if (this.localName !== "arya-select") { super.innerHTML = markup; return; }
+    const template = document.createElement("template");
+    template.innerHTML = String(markup ?? "");
+    const options = [...template.content.querySelectorAll("option")].map(option => ({
+      value: option.value,
+      label: option.textContent?.trim() ?? option.value,
+      disabled: option.disabled,
+      group: option.parentElement?.tagName === "OPTGROUP" ? option.parentElement.getAttribute("label") : undefined
+    }));
+    this._setSelectOptions(options);
   }
 
   get selectedOption() {
     return this._control?.selectedOption ?? null;
   }
+
+  get disabled() { return this.hasAttribute("disabled"); }
+  set disabled(value) { this.toggleAttribute("disabled", !!value); }
+  get required() { return this.hasAttribute("required"); }
+  set required(value) { this.toggleAttribute("required", !!value); }
+  get name() { return this.getAttribute("name") ?? ""; }
+  set name(value) { this.setAttribute("name", String(value ?? "")); }
+  get multiple() { return this.hasAttribute("multiple"); }
+  set multiple(value) { this.toggleAttribute("multiple", !!value); }
+  get form() { return this.closest("form"); }
+  get selectedOptions() { return this.options.filter(option => option.selected); }
 
   open() {
     if (typeof this._control?.open === "function") return this._control.open();

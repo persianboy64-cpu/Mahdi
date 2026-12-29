@@ -82,6 +82,31 @@ try {
     const formValue = new FormData(form).get("compat-select");
     select.value = "two"; form.reset(); await new Promise(resolve => setTimeout(resolve, 0));
     const resetValue = select.value;
+    const managedRows = [{ value: "one", label: "One", canEdit: true, canDelete: true }];
+    const managedCalls = [];
+    window.AryaControls.configureLists({
+      canManage: () => true,
+      async load(key) { managedCalls.push("load:" + key); return managedRows.slice(); },
+      async add(key, name) { managedCalls.push("add:" + key + ":" + name); managedRows.push({ value: "two", label: name || "Two", canEdit: true, canDelete: true }); },
+      async edit(key) { managedCalls.push("edit:" + key); },
+      async remove(key) { managedCalls.push("remove:" + key); },
+      async restore(key) { managedCalls.push("restore:" + key); },
+      error(error) { throw error; }
+    });
+    const managed = document.createElement("arya-combobox");
+    managed.setAttribute("data-arya-list", "sample-list");
+    host.append(managed);
+    await new Promise(resolve => managed.addEventListener("arya-ready", resolve, { once: true }));
+    await new Promise(resolve => setTimeout(resolve, 20));
+    const managedInput = managed.firstElementChild.querySelector("input");
+    managedInput.value = "Two";
+    managedInput.dispatchEvent(new Event("input", { bubbles: true }));
+    const managedAddButton = managed.querySelector(".arya-combobox-actions button");
+    managedAddButton.click();
+    await new Promise(resolve => setTimeout(resolve, 20));
+    const managedOptionsLoaded = managed.options.some(option => option.value === "one");
+    const managedAddWorks = managed.options.some(option => option.value === "two") && managedCalls.includes("add:sample-list:Two");
+    const managedActionsVisible = !managed._listEditButton.hidden && !managed._listDeleteButton.hidden;
     const uploadInput = fileUploadControl.firstElementChild.querySelector("input[type=file]");
     const transfer = new DataTransfer(); transfer.items.add(new File(["sample"], "sample.xlsx", { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     uploadInput.files = transfer.files; uploadInput.dispatchEvent(new Event("change", { bubbles: true }));
@@ -105,13 +130,16 @@ try {
       selectResetValue: resetValue,
       fileUploadRead,
       fileUploadCleared,
+      managedOptionsLoaded,
+      managedAddWorks,
+      managedActionsVisible,
       textboxStandalone: !!window.AryaTextBox && !window.ModernControls && !window.ModernControlsCore && !window.AryaControlsCore,
       textboxTypes: Object.keys(window.AryaControls.textbox.types).length === 18,
       textboxValue: (() => { const field = window.AryaControls.mount("arya-textbox", host, { type: "integer", value: "123", "aria-label": "ورودی مستقل" }); return field.value; })(),
       textboxParsed: (() => { const fields = host.querySelectorAll("arya-textbox"); return fields[fields.length - 1]?.parse(); })()
     };
   });
-  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.fileUploadRead || !result.fileUploadCleared || !result.textboxStandalone || !result.textboxTypes || result.textboxValue !== "123" || result.textboxParsed !== 123) {
+  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.fileUploadRead || !result.fileUploadCleared || !result.managedOptionsLoaded || !result.managedAddWorks || !result.managedActionsVisible || !result.textboxStandalone || !result.textboxTypes || result.textboxValue !== "123" || result.textboxParsed !== 123) {
     throw new Error("Independent Arya controls contract failed: " + JSON.stringify(result));
   }
   for (const width of [390, 1280]) {

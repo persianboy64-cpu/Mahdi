@@ -4,7 +4,8 @@
  * این ماژول فقط primitiveهای SVG لازم را با توکن‌ها و الگوی دسترس‌پذیری Kashi پیاده می‌کند؛
  * هیچ کد یا وابستگی runtime از ModernControls وارد نمی‌شود.
  * API عمومی: labels/series برای Area و Radar، points یا series برای Scatter،
- * و labels/values برای Fuel Gauge؛ attributeهای JSON و propertyهای JS هر دو پشتیبانی می‌شوند.
+ * و total-consumption/active-days برای Fuel Gauge؛ حالت مقدار کل یا میانگین روزانه داخل گیج انتخاب می‌شود.
+ * attributeهای HTML و propertyهای JavaScript هر دو پشتیبانی می‌شوند.
  * تغییرات بعدی این قرارداد نیازمند تأیید جداگانه است.
  */
 import { formatNumber as fmtNumber } from "@kashi-ui/persian";
@@ -232,6 +233,11 @@ export class AryaKashiFuelGauge extends AryaAdvancedChart {
   protected readonly kind = "fuel" as const;
   private selectedMode: "total" | "daily-average" = "total";
   private modeTouched = false;
+
+  attributeChangedCallback(name: string) {
+    if (name === "display-mode") this.modeTouched = false;
+    super.attributeChangedCallback();
+  }
 
   protected draw() {
     if (!this.modeTouched) {

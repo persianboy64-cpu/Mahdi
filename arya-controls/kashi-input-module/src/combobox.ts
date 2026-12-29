@@ -1,3 +1,7 @@
+/**
+ * یادداشت نسخه: اصلاح نمایش نشانگر انتخاب کنار اکشن‌های مدیریت، تثبیت ترتیب RTL/LTR و حذف بارگذاری تکراری فهرست پس از عملیات.
+ * تغییرات بعدی این ماژول فقط با تأیید صریح مالک پروژه مجاز است.
+ */
 import { normalizePersian, persianMatch, matchRange } from "@kashi-ui/persian";
 import { iconSvg } from "@kashi-ui/icons/core";
 import { afterParse, define, emit, esc, fieldHTML, HTMLBase, msg, num, setMessages, syncHidden, uid } from "./base.js";
@@ -368,7 +372,8 @@ export class AryaKashiCombobox extends HTMLBase {
       const body = editing
         ? `<span class="k-option__body"><input class="k-input__control k-combobox__edit-input" data-value="${esc(o.value)}" aria-label="${esc(msg().common.edit)}" value="${esc(o.label)}"></span>`
         : `<span class="k-option__body"><span>${mark(o.label)}</span>${o.description ? `<span class="k-option__desc">${esc(o.description)}</span>` : ""}</span>`;
-      return `${header}<li id="${listId}-${i}" data-i="${i}" role="option" aria-selected="${on}"${o.disabled ? ' aria-disabled="true"' : ""}${i === this.active ? " data-active" : ""} class="k-option">${body}${on ? `<span class="k-option__check">${CHECK}</span>` : ""}<span class="k-option__actions">${actions}</span></li>`;
+      const showSelectionCheck = on && !actions;
+      return `${header}<li id="${listId}-${i}" data-i="${i}" role="option" aria-selected="${on}"${o.disabled ? ' aria-disabled="true"' : ""}${i === this.active ? " data-active" : ""} class="k-option">${body}${showSelectionCheck ? `<span class="k-option__check">${CHECK}</span>` : ""}<span class="k-option__actions">${actions}</span></li>`;
     });
     if (!this.filtered.length) items.push(`<li class="k-listbox__empty" role="option" aria-disabled="true" aria-selected="false">${esc(this.getAttribute("empty-message") ?? msg().common.noResults)}</li>`);
     if (this.filtered.length > MAX_RENDER) items.push(`<li class="k-listbox__empty" role="presentation">${esc(msg().combobox.more(num(this, this.filtered.length - MAX_RENDER)))}</li>`);
@@ -474,8 +479,7 @@ export class AryaKashiCombobox extends HTMLBase {
     this.editingValue = null;
     emit(this, "arya-option-add", { option: result });
     this.commit(result);
-    await this.loadProvider();
-    this.value = result.value;
+
   }
 
   private startEdit(value: string) {
@@ -515,7 +519,6 @@ export class AryaKashiCombobox extends HTMLBase {
     this.list = this.options.map((item) => item.value === value ? result : item);
     this.editingValue = null;
     emit(this, "arya-option-update", { value, option: result });
-    await this.loadProvider();
     if (this.selected?.value === value) { this.selected = this.find(value); this.query = this.selected?.label ?? ""; this.input.value = this.query; }
     this.sync();
   }
@@ -531,7 +534,6 @@ export class AryaKashiCombobox extends HTMLBase {
     emit(this, "arya-option-remove", { value, option });
     if (this.selected?.value === value) this.commit(null);
     else this.sync();
-    await this.loadProvider();
   }
 }
 

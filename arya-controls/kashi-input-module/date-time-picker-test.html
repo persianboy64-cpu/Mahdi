@@ -114,17 +114,23 @@ button.tool{font:inherit;padding:8px 12px;border:1px solid var(--k-border-contro
   document.querySelector("#run-checks").addEventListener("click", () => {
     checks.replaceChildren();
     datePicker.open();
-    timePicker.open();
     const calendar = datePicker.querySelector(".k-datepicker__popover .k-calendar");
-    const timePopup = timePicker.querySelector(".k-timepicker__popover");
+    const datePopup = datePicker.querySelector(".k-datepicker__popover");
     check("DatePicker راه‌اندازی شده", !!calendar);
     check("انتخابگر ماه مستقل وجود دارد", !!calendar?.querySelector('.k-calendar__select[data-part="month"]'));
     check("انتخابگر سال مستقل وجود دارد", !!calendar?.querySelector('.k-calendar__select[data-part="year"]'));
     check("دکمه Clear تاریخ داخل قاب وجود دارد", !!datePicker.querySelector("kashi-date-picker .k-input__action[data-act='clear']"));
+    check("تقویم فشرده است", !!datePopup && datePopup.getBoundingClientRect().width < 380, datePopup ? Math.round(datePopup.getBoundingClientRect().width) + "px" : "");
+    datePicker.close(false);
+
+    timePicker.open();
+    const timePopup = timePicker.querySelector(".k-timepicker__popover");
     check("TimePicker راه‌اندازی شده", !!timePopup);
     check("پنل ساعت سه ستون مستقل دارد", timePopup?.querySelectorAll(".k-timepicker__column").length === 3);
     check("دکمه Clear ساعت داخل قاب وجود دارد", !!timePicker.querySelector("kashi-time-picker .k-input__action[data-act='clear']"));
     check("مقدار عمومی ساعت ثانیه را نگه می‌دارد", timePicker.value.split(":").length === 3, timePicker.value);
+    timePicker.close(false);
+
     const dateInput = datePicker.querySelector("kashi-date-picker input.k-input__control");
     dateInput.value = "1/1/05";
     dateInput.focus();
@@ -135,10 +141,6 @@ button.tool{font:inherit;padding:8px 12px;border:1px solid var(--k-border-contro
     timeInput.focus();
     timeInput.blur();
     check("ورود سریع ساعت ۰۹۳۰۱۵ به HH:MM:SS تبدیل می‌شود", timePicker.value === "09:30:15", timePicker.value);
-    const popup = datePicker.querySelector(".k-datepicker__popover");
-    check("تقویم فشرده است", !!popup && popup.getBoundingClientRect().width < 380, popup ? Math.round(popup.getBoundingClientRect().width) + "px" : "");
-    datePicker.close(false);
-    timePicker.close(false);
   });
 })();
 </script>

@@ -6,6 +6,14 @@
  */
 import { fromISODate } from "@kashi-ui/persian";
 
+/** داده باید هم‌شکل fallback باشد؛ برای جلوگیری از map روی مقدار نامعتبر. */
+export function shaped<T>(value: unknown, fallback: T): T {
+  if (value === undefined || value === null) return fallback;
+  if (Array.isArray(fallback)) return (Array.isArray(value) ? (value.some((item) => item == null) ? value.filter((item) => item != null) : value) : fallback) as T;
+  if (fallback === null || typeof fallback === "object") return (typeof value === "object" && !Array.isArray(value) ? value : fallback) as T;
+  return (typeof value === typeof fallback ? value : fallback) as T;
+}
+
 /** عدد از ویژگی؛ خالی یا نامعتبر یعنی fallback */
 export function numAttr(el: Element, name: string, fallback: number): number;
 export function numAttr(el: Element, name: string, fallback?: number): number | undefined;

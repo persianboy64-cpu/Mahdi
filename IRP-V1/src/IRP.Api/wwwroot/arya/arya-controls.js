@@ -63,16 +63,7 @@ class AryaKashiElement extends HTMLElement {
     for (const name of this.constructor.observedAttributes) {
       if (this.hasAttribute(name)) control.setAttribute(name, this.getAttribute(name) ?? "");
     }
-    for (const name of eventNames) {
-      control.addEventListener("kashi-" + name, event => {
-        const detail = event.detail && typeof event.detail === "object" ? event.detail : { value: this.value };
-        this.dispatchEvent(new CustomEvent("arya-" + name, { bubbles: true, composed: true, detail }));
-        if (["arya-select", "arya-checkbox"].includes(this.localName) && name === "change") {
-          this.dispatchEvent(new Event("input", { bubbles: true }));
-          this.dispatchEvent(new Event("change", { bubbles: true }));
-        }
-      });
-    }
+    this.wireControlEvents(control);
     this.classList.add("arya-kashi-scope");
     if (this.localName === "arya-select" && this.id) {
       const label = [...document.querySelectorAll("label[for]")].find(item => item.htmlFor === this.id);
@@ -119,6 +110,19 @@ class AryaKashiElement extends HTMLElement {
     });
   }
 
+  wireControlEvents(control) {
+    for (const name of eventNames) {
+      control.addEventListener("kashi-" + name, event => {
+        const detail = event.detail && typeof event.detail === "object" ? event.detail : { value: this.value };
+        this.dispatchEvent(new CustomEvent("arya-" + name, { bubbles: true, composed: true, detail }));
+        if (["arya-select", "arya-checkbox", "arya-file-upload"].includes(this.localName) && name === "change") {
+          this.dispatchEvent(new Event("input", { bubbles: true }));
+          this.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      });
+    }
+  }
+
   disconnectedCallback() {
     if (this._associatedLabel && this._focusFromLabel) this._associatedLabel.removeEventListener("click", this._focusFromLabel);
     if (this._selectForm && this._resetSelect) this._selectForm.removeEventListener("reset", this._resetSelect);
@@ -135,11 +139,17 @@ class AryaKashiElement extends HTMLElement {
   }
 
   get value() {
+    if (this.localName === "arya-file-upload") return this.files.map(file => file.name).join(", ");
     if (this._control && "value" in this._control) return this._control.value;
     return this.getAttribute("value") ?? "";
   }
 
   set value(value) {
+    if (this.localName === "arya-file-upload") {
+      if (value === "" || value === null || value === undefined) this.clear();
+      else throw new TypeError("مقدار فایل فقط از طریق انتخاب فایل قابل تنظیم است.");
+      return;
+    }
     if (this._control && this._ready && "value" in this._control) this._control.value = value;
     else {
       const values = pendingValues.get(this) || {};
@@ -148,6 +158,28 @@ class AryaKashiElement extends HTMLElement {
       if (value === null || value === undefined) this.removeAttribute("value");
       else if (typeof value !== "object") this.setAttribute("value", String(value));
     }
+  }
+
+  get files() { return this.localName === "arya-file-upload" ? (this._control?.files ?? []) : undefined; }
+
+  clear() {
+    if (this.localName !== "arya-file-upload") throw new TypeError("clear فقط برای Arya File Upload پشتیبانی می‌شود.");
+    const previous = this._control;
+    const tag = definitions[this.localName];
+    const next = document.createElement(tag);
+    for (const name of this.constructor.observedAttributes) {
+      if (this.hasAttribute(name)) next.setAttribute(name, this.getAttribute(name) ?? "");
+    }
+    this._control = next;
+    this._ready = false;
+    this.wireControlEvents(next);
+    previous.replaceWith(next);
+    customElements.whenDefined(tag).then(() => {
+      if (this._control !== next || !this.isConnected) return;
+      this._ready = true;
+      this.dispatchEvent(new CustomEvent("arya-ready", { bubbles: true, detail: { tag: this.localName } }));
+    });
+    return this;
   }
 
   get checked() {
@@ -268,6 +300,12 @@ class AryaKashiElement extends HTMLElement {
   get selectedOptions() { return this.options.filter(option => option.selected); }
   get defaultValue() { return this._selectInitialValue ?? this.getAttribute("value") ?? ""; }
   set defaultValue(value) { this._selectInitialValue = String(value ?? ""); }
+
+  focus(options) {
+    if (typeof this._control?.focus === "function") return this._control.focus(options);
+    const target = this._control?.querySelector("button, input:not([type=hidden])");
+    target?.focus(options);
+  }
 
   open() {
     if (typeof this._control?.open === "function") return this._control.open();

@@ -1,5 +1,5 @@
 {
-  "version": "1.0.47",
+  "version": "1.0.48",
   "modules": {
     "modernControls": {
       "version": "2.3.12",
@@ -19,14 +19,15 @@
       "extendedStylesheet": "/controls/controls-extended.css?v=1.0.1",
       "textStylesheet": "/controls/controls.css?v=1.0.9",
       "themeStylesheet": "/css/arya-modern-controls-theme.css?v=1.0.1",
-      "compatScript": "/js/arya-modern-controls-compat.js?v=1.0.1",
-      "kashi": {
-        "version": "2.44.0",
-        "script": "/arya/kashi-controls.js",
-        "stylesheet": "/vendor/kashi/kashi.nofont.css",
-        "themeStylesheet": "/arya/kashi-arya.css",
-        "enabled": false
-      }
+      "compatScript": "/js/arya-modern-controls-compat.js?v=1.0.1"
+    },
+    "aryaControls": {
+      "enabled": false,
+      "version": "1.0.0",
+      "engineVersion": "2.44.0",
+      "script": "/arya/arya-controls.js",
+      "stylesheet": "/vendor/kashi/kashi.nofont.css",
+      "themeStylesheet": "/arya/arya-controls.css"
     }
   },
   "precache": [
@@ -47,8 +48,6 @@
     "/lib/modern-controls/modern-controls.js?v=2.3.12",
     "/lib/modern-controls/modern-controls.css?v=2.3.11",
     "/js/arya-modern-controls-compat.js?v=1.0.1",
-    "/css/arya-modern-controls-theme.css?v=1.0.1",
-    "/arya/kashi-controls.js",
-    "/arya/kashi-arya.css"
+    "/css/arya-modern-controls-theme.css?v=1.0.1"
   ]
 }

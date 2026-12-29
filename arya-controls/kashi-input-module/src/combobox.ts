@@ -45,7 +45,7 @@ const CHECK = icon("check");
  * فقط تگ عمومی arya-kashi-combobox ثبت می‌شود؛ انتخاب‌گرهای استان و شهر عمداً خارج از این ماژول‌اند.
  * Clear با clearable و همان کلاس/الگوی دکمهٔ پاک‌سازی KashiInput در جایگاه شروع فیلد نمایش داده می‌شود.
  * افزودن/ویرایش/حذف فقط از طریق dataProvider تزریقی و مجوزهای هر گزینه انجام می‌شود؛ حذف پس از تأیید ردیفی اجرا می‌شود.
- * دکمه‌های Edit/Delete و Confirm/Cancel از الگوی k-input__action استفاده می‌کنند و با جهت متن آینه می‌شوند.
+ * دکمه‌های Edit/Delete و Confirm/Cancel از الگوی k-input__action استفاده می‌کنند؛ گروه در انتهای منطقی ردیف است و ترتیب با RTL/LTR آینه می‌شود.
  * آیکون‌ها از @kashi-ui/icons/core و build آفلاین محلی استفاده می‌کنند.
  * وابستگی‌های base.ts و @kashi-ui/persian و CSS محلی در build آفلاین بسته‌بندی می‌شوند.
  * تغییرات بعدی این کنترل نیازمند تأیید جداگانه است.
@@ -368,7 +368,7 @@ export class AryaKashiCombobox extends HTMLBase {
       const body = editing
         ? `<span class="k-option__body"><input class="k-input__control k-combobox__edit-input" data-value="${esc(o.value)}" aria-label="${esc(msg().common.edit)}" value="${esc(o.label)}"></span>`
         : `<span class="k-option__body"><span>${mark(o.label)}</span>${o.description ? `<span class="k-option__desc">${esc(o.description)}</span>` : ""}</span>`;
-      return `${header}<li id="${listId}-${i}" data-i="${i}" role="option" aria-selected="${on}"${o.disabled ? ' aria-disabled="true"' : ""}${i === this.active ? " data-active" : ""} class="k-option">${body}<span class="k-option__actions">${actions}</span>${on ? `<span class="k-option__check">${CHECK}</span>` : ""}</li>`;
+      return `${header}<li id="${listId}-${i}" data-i="${i}" role="option" aria-selected="${on}"${o.disabled ? ' aria-disabled="true"' : ""}${i === this.active ? " data-active" : ""} class="k-option">${body}${on ? `<span class="k-option__check">${CHECK}</span>` : ""}<span class="k-option__actions">${actions}</span></li>`;
     });
     if (!this.filtered.length) items.push(`<li class="k-listbox__empty" role="option" aria-disabled="true" aria-selected="false">${esc(this.getAttribute("empty-message") ?? msg().common.noResults)}</li>`);
     if (this.filtered.length > MAX_RENDER) items.push(`<li class="k-listbox__empty" role="presentation">${esc(msg().combobox.more(num(this, this.filtered.length - MAX_RENDER)))}</li>`);

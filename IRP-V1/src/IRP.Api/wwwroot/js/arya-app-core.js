@@ -18,7 +18,7 @@ function resolveAppearanceMode(){
 function applyAppearance(){
  const root=document.documentElement,mode=resolveAppearanceMode();
  root.dataset.theme=mode;root.dataset.skin=appearanceState.skin;
- root.style.colorScheme=mode;window.AryaControlsCore?.refreshControlThemeSurfaces?.();
+ root.style.colorScheme=mode;
  if(typeof updateTopbarThemeButton==='function')updateTopbarThemeButton();
  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=mode==='dark'?'#111a28':getComputedStyle(root).getPropertyValue('--navy').trim()||'#101c33';
  document.querySelectorAll('[data-theme-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.themeMode===appearanceState.mode)));

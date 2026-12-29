@@ -11,13 +11,12 @@
   var textBox = modules.aryaTextBox;
   function valid(path) { return typeof path === "string" && path.charAt(0) === "/" && !/[<>"']/.test(path); }
   if (legacy) {
-    if (![legacy.textStylesheet,legacy.stylesheet,legacy.themeStylesheet,legacy.script,legacy.compatScript,legacy.textScript].every(valid)) throw new Error("تعریف کنترل‌های قدیمی آریا معتبر نیست.");
+    if (![legacy.textStylesheet,legacy.stylesheet,legacy.themeStylesheet,legacy.script,legacy.compatScript].every(valid)) throw new Error("تعریف کنترل‌های قدیمی آریا معتبر نیست.");
     document.write('<link rel="stylesheet" href="'+legacy.textStylesheet+'">');
     document.write('<link rel="stylesheet" href="'+legacy.stylesheet+'">');
     document.write('<link rel="stylesheet" href="'+legacy.themeStylesheet+'">');
     document.write('<script src="'+legacy.script+'" defer><'+'/script>');
     document.write('<script src="'+legacy.compatScript+'" defer><'+'/script>');
-    document.write('<script src="'+legacy.textScript+'" defer><'+'/script>');
   }
   if (textBox && textBox.enabled !== false) {
     if (![textBox.script, textBox.stylesheet].every(valid)) throw new Error("تعریف TextBox مستقل آریا معتبر نیست.");

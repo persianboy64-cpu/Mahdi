@@ -56,6 +56,7 @@ const calendar = read("components/calendar.css");
 const timePicker = read("components/time-picker.css");
 const chart = read("components/chart.css");
 const heatmap = read("components/heatmap.css");
+const advancedCharts = readFileSync("src/advanced-charts.css", "utf8");
 const layer = (name, css) => `@layer kashi.${name} {\n${css}\n}\n`;
 const css = [
   "@layer kashi.elements, kashi.tokens, kashi.base, kashi.components;\n",
@@ -69,7 +70,7 @@ const css = [
   ".k-input { flex-direction: row-reverse; }\n",
   ".k-input__action { margin-inline: -2px; }\n",
   "/* Wrapperهای نمودار آریا؛ خود نمودار داخلی، CSS اصلی Kashi را نگه می‌دارد. */\n",
-  ":where(arya-kashi-bar-chart, arya-kashi-line-chart, arya-kashi-pie-chart, arya-kashi-bar-list, arya-kashi-proportion-bar, arya-kashi-sparkline, arya-kashi-activity-heatmap) { display: block; min-inline-size: 0; }\n",
+  ":where(arya-kashi-bar-chart, arya-kashi-line-chart, arya-kashi-pie-chart, arya-kashi-bar-list, arya-kashi-proportion-bar, arya-kashi-sparkline, arya-kashi-activity-heatmap, arya-kashi-area-chart, arya-kashi-scatter-chart, arya-kashi-radar-chart, arya-kashi-fuel-gauge) { display: block; min-inline-size: 0; }\n",
 ].join("\n");
 writeFileSync("dist/styles.css", css);
 

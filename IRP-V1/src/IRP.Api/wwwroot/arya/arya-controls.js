@@ -37,14 +37,6 @@ const definitions = Object.freeze({
 const eventNames = ["change","input","invalid","submit","open","close","select","remove","add","update","delete","page-change","sort-change","filter-change","upload","success","error"];
 const pendingValues = new WeakMap();
 let configuredListProvider = null;
-function compactComboboxToggle(control) {
-  const button = control?.querySelector?.("button.k-input__action.k-combobox__toggle");
-  if (!button) return;
-  for (const [property, value] of [["box-sizing","border-box"],["width","28px"],["min-width","28px"],["max-width","28px"],["margin-inline","0"],["padding","0"]]) {
-    button.style.setProperty(property, value, "important");
-  }
-}
-
 class AryaKashiElement extends HTMLElement {
   static get observedAttributes() {
     return [
@@ -123,8 +115,6 @@ class AryaKashiElement extends HTMLElement {
       }
       this.dispatchEvent(new CustomEvent("arya-ready", { bubbles: true, detail: { tag: this.localName } }));
       if (this.localName === "arya-combobox") {
-        compactComboboxToggle(control);
-        requestAnimationFrame(() => compactComboboxToggle(control));
         if (this.hasAttribute("data-arya-list")) setTimeout(() => this.configureManagedCombobox(control), 0);
       }
     });

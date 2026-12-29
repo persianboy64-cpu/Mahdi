@@ -6,6 +6,12 @@ on:
     paths:
       - "IRP-V1/src/IRP.Api/wwwroot/arya/**"
       - "IRP-V1/src/IRP.Api/wwwroot/modules/manifest.json"
+      - "IRP-V1/src/IRP.Api/wwwroot/js/arya-module-loader.js"
+      - "IRP-V1/src/IRP.Api/wwwroot/sw.js"
+      - "IRP-V1/src/IRP.Api/wwwroot/asset-versions.json"
+      - "IRP-V1/scripts/validate-web.js"
+      - "IRP-V1/scripts/sync-asset-versions.js"
+      - "IRP-V1/scripts/validate-offline-queue.js"
       - "IRP-V1/scripts/build-kashi-vendor.mjs"
       - "IRP-V1/e2e/arya-custom-controls.mjs"
       - "third_party/kashi/**"
@@ -48,3 +54,7 @@ jobs:
           node --check IRP-V1/src/IRP.Api/wwwroot/arya/arya-controls.js
           node --check IRP-V1/src/IRP.Api/wwwroot/arya/arya-textbox.js
           node --check IRP-V1/scripts/build-kashi-vendor.mjs
+          node IRP-V1/scripts/sync-asset-versions.js --check
+          node IRP-V1/scripts/validate-web.js IRP-V1/src/IRP.Api/wwwroot/index.html
+          node --check IRP-V1/src/IRP.Api/wwwroot/sw.js
+          node IRP-V1/scripts/validate-offline-queue.js IRP-V1/src/IRP.Api/wwwroot/sw.js

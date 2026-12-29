@@ -1,4 +1,4 @@
-/* وضعیت: منطق صفحه arya-chart-builder؛ انتقال از HTML بدون تغییر رفتار. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: تنظیمات انتخابی نمودار با Arya Select ساخته می‌شوند؛ سایر ورودی‌ها و منطق نمودار دست‌نخورده‌اند. تغییر بعدی این بخش نیازمند تأیید مالک پروژه است. */
 'use strict';
 
 const defaults={type:'bar',title:'گزارش کارکرد',xTitle:'',yTitle:'',width:640,height:400,font:13,
@@ -23,7 +23,7 @@ function buildOptions(){
       if(choices)for(const [v,t] of Object.entries(choices)){const option=document.createElement('option');option.value=v;option.textContent=t;i.append(option)}
       else i.type=typeof defaults[k]=='boolean'?'checkbox':typeof defaults[k]=='number'?'number':/^#/.test(defaults[k])?'color':'text';
       const checkbox=!choices&&i.type=='checkbox';
-      if(checkbox)i.checked=o[k];else i.value=o[k];
+      if(checkbox)i.checked=o[k];else if(choices)i.setAttribute('value',String(o[k]??''));else i.value=o[k];
       i.oninput=()=>{o[k]=checkbox?i.checked:typeof defaults[k]=='number'?+i.value||0:i.value;draw()};
       l.append(i);d.append(l);
     }

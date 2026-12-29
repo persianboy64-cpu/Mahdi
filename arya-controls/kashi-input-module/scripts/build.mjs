@@ -33,6 +33,8 @@ const cssFiles = [
   "components/button.css",
   "components/calendar.css",
   "components/time-picker.css",
+  "components/chart.css",
+  "components/heatmap.css",
 ];
 for (const file of cssFiles) {
   const target = `dist/kashi/${file}`;
@@ -52,13 +54,15 @@ const input = read("components/input.css");
 const button = read("components/button.css");
 const calendar = read("components/calendar.css");
 const timePicker = read("components/time-picker.css");
+const chart = read("components/chart.css");
+const heatmap = read("components/heatmap.css");
 const layer = (name, css) => `@layer kashi.${name} {\n${css}\n}\n`;
 const css = [
   "@layer kashi.elements, kashi.tokens, kashi.base, kashi.components;\n",
   font,
   layer("tokens", tokens),
   layer("base", base),
-  layer("components", `${field}\n${input}\n${button}\n${calendar}\n${timePicker}`),
+  layer("components", `${field}\n${input}\n${button}\n${calendar}\n${timePicker}\n${chart}\n${heatmap}`),
   "/* Arya-only layout: Clear → Input → Action; both buttons use the same Kashi action class. */\n",
   ".k-input__start, .k-input__end { display: contents; }\n",
   "/* تأیید کاربر: ترتیب بصری دکمه‌ها در هر دو جهت RTL و LTR نسبت به حالت قبل معکوس شود. */\n",

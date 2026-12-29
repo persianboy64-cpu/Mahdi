@@ -132,8 +132,8 @@ writeFileSync("dist/Arya-KashiCharts-Standalone.html", chartsStandalone);
 // صفحهٔ مستقل تاریخ و ساعت: CSS، JavaScript و فونت‌ها داخل یک HTML قرار می‌گیرند.
 const dateTimeHtml = readFileSync("date-time-test.html", "utf8");
 const dateTimeStandalone = dateTimeHtml
-  .replace('<link rel="stylesheet" href="./dist/styles.css">', () => `<style>\\n${standaloneCss}\\n</style>`)
-  .replace('<script type="module" src="./dist/index.js"></script>', () => `<script>\\n${js}\\n</script>`);
+  .replace('<link rel="stylesheet" href="./dist/styles.css">', () => `<style>\n${standaloneCss}\n</style>`)
+  .replace('<script type="module" src="./dist/index.js"></script>', () => `<script>\n${js}\n</script>`);
 if (dateTimeStandalone.includes('<link rel="stylesheet" href="./dist/styles.css">') || dateTimeStandalone.includes('<script type="module" src="./dist/index.js"></script>')) throw new Error("Standalone date/time HTML still has external assets.");
 writeFileSync("Arya-KashiDateTime-Standalone.html", dateTimeStandalone);
 

@@ -36,7 +36,7 @@ pre{white-space:pre-wrap;overflow:auto;max-height:200px;background:var(--k-bg-se
 <option value="a">کالای اول</option><option value="b">کالای دوم</option></arya-kashi-combobox></div>
 <div class="case"><h3>غیرفعال</h3><arya-kashi-combobox clearable label="وضعیت" value="active" disabled><option value="active">فعال</option><option value="inactive">غیرفعال</option></arya-kashi-combobox></div>
 </div></section>
-<section class="panel"><h2>مدیریت گزینه‌ها با مجوز مستقل</h2><p class="muted">یک نام جدید تایپ کنید و از فیلد خارج شوید تا + ظاهر شود. سپس آن را اضافه کنید. گزینه‌های نمونه مجوزهای متفاوت ویرایش و حذف دارند؛ ویرایش با Enter ذخیره و با Escape لغو می‌شود.</p><div class="grid"><div class="case"><arya-kashi-combobox id="managed" label="فهرست قابل مدیریت" clearable actionable placeholder="گزینه جدید را تایپ کنید"><option value="seed">در حال آماده‌سازی…</option></arya-kashi-combobox></div></div></section>
+<section class="panel"><h2>مدیریت گزینه‌ها با مجوز مستقل</h2><p class="muted">نام یک شهر جدید را تایپ کنید؛ با باز بودن فهرست هم باید + کنار فیلد دیده شود. شهرهای نمونه مجوزهای متفاوت ویرایش و حذف دارند؛ ویرایش با Enter ذخیره و با Escape لغو می‌شود.</p><div class="grid"><div class="case"><arya-kashi-combobox id="managed" label="فهرست قابل مدیریت" clearable actionable placeholder="گزینه جدید را تایپ کنید"><option value="seed">در حال آماده‌سازی…</option></arya-kashi-combobox></div></div></section>
 <section class="panel"><h2>رویدادها و مقدار</h2><p class="muted">انتخاب گزینه باید رویداد kashi-change را با value و option ارسال کند. مقدار فرم نیز از طریق name همگام می‌شود.</p><pre id="log">در انتظار تعامل…</pre></section>
 </main>
 <script type="module" src="./dist/index.js"></script>
@@ -51,10 +51,10 @@ syncClear();
 customElements.whenDefined("arya-kashi-combobox").then(()=>{
   const managed=document.querySelector("#managed");
   let records=[
-    {value:"both",label:"ویرایش و حذف مجاز",editable:true,deletable:true},
-    {value:"edit",label:"فقط ویرایش مجاز",editable:true},
-    {value:"delete",label:"فقط حذف مجاز",deletable:true},
-    {value:"readonly",label:"بدون مجوز ویرایش و حذف"}
+    {value:"tehran",label:"تهران",editable:true,deletable:true},
+    {value:"mashhad",label:"مشهد",editable:true},
+    {value:"shiraz",label:"شیراز",deletable:true},
+    {value:"tabriz",label:"تبریز"}
   ];
   managed.dataProvider={
     list:()=>records.map(item=>({...item})),

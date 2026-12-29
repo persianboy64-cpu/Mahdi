@@ -3,12 +3,14 @@ name: Arya Windows Offline Desktop
 # Build and publish the Windows package from the standalone repository.
 on:
   push:
-    branches: ["main", "database-postgresql-unification", "feat/arya-controls"]
+    branches: ["main", "database-postgresql-unification", "feat/arya-controls", "feat/kashi-base"]
     paths:
       - "IRP-V1/src/IRP.Desktop/**"
       - "IRP-V1/src/IRP.Updater/**"
       - "IRP-V1/src/IRP.OnlineSetup/**"
       - "IRP-V1/src/IRP.Api/**"
+      - "IRP-V1/scripts/build-kashi-vendor.mjs"
+      - "third_party/kashi/**"
       - "IRP-V1/assets/arya.ico"
       - "scripts/**"
       - ".github/workflows/arya-windows.yml"
@@ -33,10 +35,25 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Setup Node.js for offline Kashi controls
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Setup .NET 10
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
+      - name: Build offline Kashi controls
+        run: |
+          npm ci --ignore-scripts --prefix third_party/kashi
+          npm run build -w @kashi-ui/tokens --prefix third_party/kashi
+          npm run build -w @kashi-ui/persian --prefix third_party/kashi
+          npm run build -w @kashi-ui/schemas --prefix third_party/kashi
+          npm run build -w @kashi-ui/bank-logos --prefix third_party/kashi
+          npm run build -w @kashi-ui/icons --prefix third_party/kashi
+          npm run build -w @kashi-ui/css --prefix third_party/kashi
+          npm run build -w @kashi-ui/elements --prefix third_party/kashi
+          node IRP-V1/scripts/build-kashi-vendor.mjs
       - name: Setup Python for local font assets
         uses: actions/setup-python@v5
         with:

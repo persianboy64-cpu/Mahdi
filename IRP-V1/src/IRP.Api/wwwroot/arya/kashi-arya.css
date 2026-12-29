@@ -1,0 +1,36 @@
+/* وضعیت: پوستهٔ Kashi برای هماهنگی با تم روشن/تیره و ابعاد کنترل‌های آریا؛ فقط توکن‌های عمومی Kashi بازتعریف می‌شوند. */
+:root {
+  --k-font-sans: Tahoma, Arial, sans-serif;
+  --k-type-body-family: Tahoma, Arial, sans-serif;
+  --k-type-heading-family: Tahoma, Arial, sans-serif;
+  --k-bg-primary: var(--surface, var(--bg, #f4f6fa));
+  --k-bg-secondary: var(--surface-soft, #f8f9fc);
+  --k-bg-elevated: var(--surface, #fff);
+  --k-bg-raised: var(--surface, #fff);
+  --k-bg-muted: var(--surface-soft, #f8f9fc);
+  --k-text-primary: var(--ink, #17243a);
+  --k-text-secondary: var(--muted, #758198);
+  --k-text-tertiary: var(--muted, #758198);
+  --k-border-primary: var(--line, #e8edf4);
+  --k-border-control: var(--line, #e8edf4);
+  --k-border-input: var(--line, #e8edf4);
+  --k-bg-brand: var(--blue, #4778f5);
+  --k-bg-brand-hover: color-mix(in srgb, var(--blue, #4778f5) 88%, #000);
+  --k-bg-brand-subtle: color-mix(in srgb, var(--blue, #4778f5) 12%, transparent);
+  --k-border-brand: var(--blue, #4778f5);
+  --k-text-on-brand: #fff;
+  --k-control-height-md: 40px;
+  --k-control-height-lg: 44px;
+  --k-control-height-sm: 34px;
+  --k-control-field-gap: 4px;
+  --k-control-action-icon-size: 16px;
+  --k-radius-control: 8px;
+  --k-radius-md: 8px;
+}
+.arya-kashi-scope {
+  direction: rtl;
+  text-align: right;
+  min-width: 0;
+  color: var(--ink, #17243a);
+  font-family: Tahoma, Arial, sans-serif;
+}

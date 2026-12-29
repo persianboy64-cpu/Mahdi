@@ -2,7 +2,7 @@ name: Arya Modern Controls 2 validation
 # وضعیت: اعتبارسنجی مستقل نسخه ۲ کنترل‌ها؛ فقط Build و آزمون است و هیچ انتشار یا استقرار انجام نمی‌دهد.
 on:
   push:
-    branches: ["integration/modern-controls-v2-arya", "feat/arya-controls"]
+    branches: ["integration/modern-controls-v2-arya", "feat/arya-controls", "feat/kashi-base"]
     paths:
       - "IRP-V1/src/IRP.Api/wwwroot/**"
       - "IRP-V1/e2e/**"
@@ -10,6 +10,8 @@ on:
       - "IRP-V1/src/IRP.Updater/**"
       - "IRP-V1/src/IRP.OnlineSetup/**"
       - "IRP-V1/scripts/validate-web.js"
+      - "IRP-V1/scripts/build-kashi-vendor.mjs"
+      - "third_party/kashi/**"
       - ".github/workflows/arya-modern-controls-v2.yml"
   pull_request:
     paths:
@@ -32,6 +34,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Build offline Kashi controls
+        run: |
+          npm ci --ignore-scripts --prefix third_party/kashi
+          npm run build -w @kashi-ui/tokens --prefix third_party/kashi
+          npm run build -w @kashi-ui/persian --prefix third_party/kashi
+          npm run build -w @kashi-ui/schemas --prefix third_party/kashi
+          npm run build -w @kashi-ui/bank-logos --prefix third_party/kashi
+          npm run build -w @kashi-ui/icons --prefix third_party/kashi
+          npm run build -w @kashi-ui/css --prefix third_party/kashi
+          npm run build -w @kashi-ui/elements --prefix third_party/kashi
+          node IRP-V1/scripts/build-kashi-vendor.mjs
       - name: Install Playwright and test standalone controls
         run: |
           npm install --no-save playwright
@@ -53,6 +66,8 @@ jobs:
         run: node IRP-V1/scripts/validate-web.js IRP-V1/src/IRP.Api/wwwroot/index.html
       - name: Validate Modern Controls 2 bundle and PWA worker syntax
         run: |
+          node --check IRP-V1/src/IRP.Api/wwwroot/arya/kashi-controls.js
+          node --check IRP-V1/scripts/build-kashi-vendor.mjs
           node --check IRP-V1/src/IRP.Api/wwwroot/js/modern-controls-v2.js
           node --check IRP-V1/src/IRP.Api/wwwroot/sw.js
           node IRP-V1/scripts/validate-offline-queue.js IRP-V1/src/IRP.Api/wwwroot/sw.js

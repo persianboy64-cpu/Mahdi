@@ -12,7 +12,8 @@
     "rolldown": "^1.2.15",
     "@kashi-ui/persian": "file:../../third_party/kashi/packages/persian",
     "@kashi-ui/css": "file:../../third_party/kashi/packages/css",
-    "@kashi-ui/tokens": "file:../../third_party/kashi/packages/tokens"
+    "@kashi-ui/tokens": "file:../../third_party/kashi/packages/tokens",
+    "@kashi-ui/icons": "file:../../third_party/kashi/packages/icons"
   },
   "style": "./dist/styles.css",
   "exports": {

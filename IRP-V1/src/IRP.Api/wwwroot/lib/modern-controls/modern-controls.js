@@ -567,9 +567,11 @@ registerControl("checkbox",'input[type="checkbox"]:not([data-mc-modern]):not([da
 registerControl("radio",'input[type="radio"]:not([data-mc-modern]):not([data-mc-internal])',modules.radio(controlContext));
 registerControl("file",'input[type="file"]:not([data-mc-modern]):not([data-mc-internal])',modules.file(controlContext));
 
+/* وضعیت مهاجرت: عناصر داخلی کنترل‌های مستقل Arya/Kashi نباید دوباره توسط enhancer قدیمی پردازش شوند. این محافظ موقت تا پایان مرحلهٔ اول لازم است. */
 function scan(root=document){
- for(const module of controlModules.values())root.querySelectorAll(module.selector).forEach(module.enhance);
- if(root.matches?.("input,textarea,select,button,.date-display")&&!root.hasAttribute(mark)){
+ const outsideArya=element=>!element.closest?.(".arya-kashi-scope");
+ for(const module of controlModules.values())root.querySelectorAll(module.selector).forEach(element=>{if(outsideArya(element))module.enhance(element)});
+ if(root.matches?.("input,textarea,select,button,.date-display")&&!root.hasAttribute(mark)&&outsideArya(root)){
   for(const module of controlModules.values())if(root.matches(module.selector)){module.enhance(root);break}
  }
 }

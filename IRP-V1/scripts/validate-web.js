@@ -150,7 +150,8 @@ assert.doesNotMatch(coreCss + controlsCss + controlsExtendedCss, /--arya-v2-/, '
 assert.doesNotMatch(coreCss + controlsCss + controlsExtendedCss, /(?:background(?:-color)?|color)\s*:\s*#[0-9a-f]{3,8}\b/i, 'Dropdown surfaces must not hardcode surface or text colors.');
 const aryaControlsCss = fs.readFileSync(htmlPath.replace('index.html', 'arya/arya-controls.css'), 'utf8');
 const chartEngineSource = fs.readFileSync(htmlPath.replace('index.html', 'js/arya-chart-engine.js'), 'utf8');
-const gallerySource = fs.readFileSync(htmlPath.replace('index.html', '../e2e/controls-gallery.html'), 'utf8');
+// وضعیت: مسیر گالری تست از ریشهٔ اسکریپت resolve می‌شود و به IRP-V1/e2e/controls-gallery.html می‌رسد.
+const gallerySource = fs.readFileSync(path.resolve(__dirname, '../e2e/controls-gallery.html'), 'utf8');
 new Function(aryaControlsSource.replace(/^import .*;\s*/m, ''));
 new Function(standaloneTextCode);
 assert.doesNotMatch(aryaControlsSource, /window\.(?:ModernControls|ModernControlsCore|AryaControlsCore|AryaModernControls)/, 'Independent Arya controls must not depend on either legacy controls family.');

@@ -5,6 +5,7 @@
  * هیچ کد یا وابستگی runtime از ModernControls وارد نمی‌شود.
  * API عمومی: labels/series برای Area و Radar، points یا series برای Scatter،
  * و total-consumption/active-days برای Fuel Gauge؛ حالت مقدار کل یا میانگین روزانه داخل گیج انتخاب می‌شود.
+ * گزارش شناور، ناوبری صفحه‌کلید، خروجی جدولی صفحه‌خوان و formatter سفارشی مطابق الگوی Kashi هستند.
  * attributeهای HTML و propertyهای JavaScript هر دو پشتیبانی می‌شوند.
  * تغییرات بعدی این قرارداد نیازمند تأیید جداگانه است.
  */

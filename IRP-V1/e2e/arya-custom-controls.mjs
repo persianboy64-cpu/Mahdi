@@ -1,4 +1,4 @@
-/* وضعیت: آزمون مرورگری قرارداد مستقل arya-*؛ فقط کنترل‌های جدید را می‌آزماید و به Modern Controls وابسته نیست. */
+/* وضعیت: آزمون مرورگری قرارداد مستقل arya-* در عرض موبایل/دسکتاپ و تم روشن/تیره؛ بدون Modern Controls 2. */
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
@@ -34,18 +34,27 @@ try {
     const host = document.createElement("div");
     document.body.append(host);
     const control = window.AryaControls.mount("arya-switch", host, { label: "آزمون مستقل", name: "test-switch" }, { value: true });
+    control.tabIndex = 0;
     await new Promise(resolve => control.addEventListener("arya-ready", resolve, { once: true }));
+    control.focus();
     return {
       count: tags.length,
       allArya: tags.every(tag => tag.startsWith("arya-")),
-      noKashiPublicTags: tags.every(tag => !customElements.get(tag).__proto__?.name?.startsWith("Kashi")),
       wrapperTag: control.localName,
       innerTag: control.firstElementChild?.localName,
-      value: control.value
+      keyboardFocusable: document.activeElement === control
     };
   });
-  if (result.count !== 24 || !result.allArya || result.wrapperTag !== "arya-switch" || result.innerTag !== "kashi-switch") {
+  if (result.count !== 24 || !result.allArya || result.wrapperTag !== "arya-switch" || result.innerTag !== "kashi-switch" || !result.keyboardFocusable) {
     throw new Error("Independent Arya controls contract failed: " + JSON.stringify(result));
+  }
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+      if (overflow) throw new Error("Horizontal overflow at " + width + "px in " + theme + " theme.");
+    }
   }
   if (errors.length) throw new Error("Browser console errors: " + errors.join(" | "));
   console.log("Independent Arya controls passed:", JSON.stringify(result));

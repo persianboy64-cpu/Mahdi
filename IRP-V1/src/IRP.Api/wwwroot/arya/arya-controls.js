@@ -125,6 +125,18 @@ class AryaKashiElement extends HTMLElement {
     this.setControlProperty("date", value);
   }
 
+  get options() {
+    return this._control && "options" in this._control ? this._control.options : [];
+  }
+
+  set options(value) {
+    this.setControlProperty("options", value);
+  }
+
+  get selectedOption() {
+    return this._control?.selectedOption ?? null;
+  }
+
   open() {
     if (typeof this._control?.open === "function") return this._control.open();
   }

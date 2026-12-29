@@ -201,6 +201,8 @@ jobs:
           from pathlib import Path
           with ZipFile("arya-kashi-input-test.zip", "w", ZIP_DEFLATED) as z:
               z.write("Arya-KashiInput-Standalone.html", "Arya-KashiInput-Standalone.html")
+              z.write("Arya-KashiCombobox-Standalone.html", "Arya-KashiCombobox-Standalone.html")
+              z.write("combobox-test.html", "combobox-test.html")
               for p in Path("dist").rglob("*"):
                   if p.is_file():
                       z.write(p, str(Path("dist") / p.relative_to("dist")))
@@ -216,6 +218,8 @@ jobs:
             arya-controls/kashi-input-module/dist/
             arya-controls/kashi-input-module/test.html
             arya-controls/kashi-input-module/Arya-KashiInput-Standalone.html
+            arya-controls/kashi-input-module/Arya-KashiCombobox-Standalone.html
+            arya-controls/kashi-input-module/combobox-test.html
             arya-controls/kashi-input-module/arya-kashi-input-test.zip
             arya-controls/kashi-input-module/kashi-input-test.png
             /tmp/arya-kashi-http.log

@@ -160,6 +160,18 @@ try {
 
     const dateDisplays = [...document.querySelectorAll(".date-display")];
     const dateHiddenFields = [...document.querySelectorAll("[data-date-value]")];
+    const dateComponents = [...document.querySelectorAll("arya-calendar-picker")];
+    const appCoreSource = await (await fetch("/js/arya-app-core.js", { cache: "no-store" })).text();
+    const datePickerSource = await (await fetch("/arya/arya-calendar-picker.js", { cache: "no-store" })).text();
+    if (dateComponents.length !== 19 ||
+        !dateComponents.every(control => typeof control.open === "function" &&
+          typeof control.render === "function" && typeof control.commit === "function" &&
+          typeof control.refresh === "function" && control.input?.classList.contains("date-display")) ||
+        /datePickerPopup|renderDatePicker|openDatePicker|closeDatePicker/.test(appCoreSource) ||
+        !datePickerSource.includes("class AryaCalendarPicker") ||
+        !datePickerSource.includes("render()") || !datePickerSource.includes("open()")) {
+      throw new Error("Date picker behavior must be owned by the independent Arya calendar component.");
+    }
     const dateAdapter = window.AryaDateAdapter;
     const dateCalendarChecks = Object.entries(dateAdapter?.calendars ?? {}).map(([type, calendar]) => {
       const sampleIso = "2026-03-21";

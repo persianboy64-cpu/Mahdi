@@ -93,3 +93,17 @@ if (standalone.includes('<link rel="stylesheet" href="./dist/styles.css">') || s
   throw new Error("Standalone HTML still contains external local asset references.");
 }
 writeFileSync("Arya-KashiInput-Standalone.html", standalone);
+
+// صفحهٔ مستقل نمودارها: CSS، فونت‌ها و موتور نمودارها در خود HTML قرار می‌گیرند.
+const chartsHtml = readFileSync("charts-test.html", "utf8");
+const chartsScriptMatch = chartsHtml.match(/<script type="module">([\\s\\S]*?)<\\/script>/);
+if (!chartsScriptMatch) throw new Error("Charts test module script was not found.");
+const chartsInit = chartsScriptMatch[1].replace('await import("./dist/index.js");', "");
+const chartsStandalone = chartsHtml
+  .replace('<link rel="stylesheet" href="./dist/styles.css">', () => `<style>\\n${standaloneCss}\\n</style>`)
+  .replace(chartsScriptMatch[0], () => `<script>\\n${js}\\n${chartsInit}\\n</script>`);
+if (chartsStandalone.includes('<link rel="stylesheet" href="./dist/styles.css">') ||
+    chartsStandalone.includes('await import("./dist/index.js")')) {
+  throw new Error("Standalone charts HTML still contains external local asset references.");
+}
+writeFileSync("dist/Arya-KashiCharts-Standalone.html", chartsStandalone);

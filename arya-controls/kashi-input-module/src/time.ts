@@ -289,11 +289,13 @@ export class KashiTimePicker extends HTMLBase {
 
   /** ساعت به شکل HH:MM، یا رشتهٔ خالی */
   get value() {
-    return this.current === null ? "" : fmt(this.current);
+    return this.current === null ? "" : `${fmt(this.current)}:${pad(this.seconds)}`;
   }
   set value(v: string) {
     this.valueSet = true;
-    this.current = toMin(v);
+    const parsed = parseTimeParts(v ?? "");
+    this.current = parsed?.minutes ?? null;
+    this.seconds = parsed?.seconds ?? 0;
     this.invalid = false;
     if (this.rendered) this.paint();
   }
@@ -343,7 +345,7 @@ export class KashiTimePicker extends HTMLBase {
       const base = toMin(this.input.value) ?? this.current ?? this.lo;
       const s = this.step;
       const next = e.key === "ArrowUp" ? Math.floor(base / s) * s + s : Math.ceil(base / s) * s - s;
-      this.commit(Math.min(this.hi, Math.max(this.lo, next)));
+      this.commit(Math.min(this.hi, Math.max(this.lo, next)), this.seconds);
     });
     this.toggle.addEventListener("click", () => (this.pop ? this.close() : this.open()));
     this.rendered = true;
@@ -406,6 +408,7 @@ export class KashiTimePicker extends HTMLBase {
     const columns = document.createElement("div");
     columns.className = "k-timepicker__columns";
     const outputs: HTMLOutputElement[] = [];
+    let confirm: HTMLButtonElement;
 
     const paintDraft = () => draft.forEach((value, index) => {
       outputs[index].textContent = digitsOf(this) === "latin" ? pad(value) : toFaDigits(pad(value));
@@ -456,7 +459,7 @@ export class KashiTimePicker extends HTMLBase {
     } else {
       footer.append(document.createElement("span"));
     }
-    const confirm = document.createElement("button");
+    confirm = document.createElement("button");
     confirm.type = "button";
     confirm.className = "k-btn k-btn--primary k-btn--sm";
     confirm.textContent = msg().common.confirm;

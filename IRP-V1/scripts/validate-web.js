@@ -99,9 +99,15 @@ assert.ok(moduleManifest.modules.modernControls.extendedStylesheet.includes('con
 assert.ok(moduleManifest.modules.modernControls.coreStylesheet.includes('v=1.0.9'), 'The shared control token stylesheet must use the refreshed version.');
 assert.ok(moduleManifest.modules.modernControls.textScript.includes('textbox.js?v=1.0.2'), 'The TextBox base script must use a refreshed cache version.');
 assert.ok(moduleManifest.modules.modernControls.dateScript.includes('v=1.0.7'), 'The central manifest must define the current DatePicker script version.');
-assert.equal(moduleManifest.version,'1.0.45','Module manifest cache version must be bumped with the DatePicker rebuild.');
-assert.equal(assetVersions.shellCacheVersion,124,'Service-worker shell cache must be bumped with the DatePicker rebuild.');
-assert.equal(assetVersions.assets['/js/arya-module-loader.js'],'1.0.22','Module loader asset version must match index and service worker.');
+assert.equal(moduleManifest.version,'1.0.47','Module manifest cache version must be bumped with the DatePicker rebuild.');
+assert.equal(assetVersions.shellCacheVersion,126,'Service-worker shell cache must be bumped with the DatePicker rebuild.');
+assert.equal(assetVersions.assets['/js/arya-module-loader.js'],'1.0.24','Module loader asset version must match index and service worker.');
+const kashiManifest = moduleManifest.modules.modernControls.kashi;
+assert.ok(kashiManifest && kashiManifest.version === '2.44.0' && kashiManifest.script === '/arya/kashi-controls.js' && kashiManifest.stylesheet === '/vendor/kashi/kashi.nofont.css', 'The offline Kashi package must be registered in the central controls manifest.');
+if (kashiManifest.enabled) {
+  assert.ok(moduleManifest.precache.includes(kashiManifest.script) && moduleManifest.precache.includes(kashiManifest.stylesheet) && moduleManifest.precache.includes(kashiManifest.themeStylesheet), 'Kashi entry, theme and stylesheet must be precached for offline use.');
+  assert.ok(moduleManifest.precache.some(asset => asset.startsWith('/vendor/kashi/elements/') && asset.endsWith('.js')), 'All lazy-loaded Kashi JavaScript chunks must be precached.');
+}
 assert.ok([moduleManifest.modules.modernControls.coreScript,moduleManifest.modules.modernControls.textScript,moduleManifest.modules.modernControls.comboScript,moduleManifest.modules.modernControls.listScript,moduleManifest.modules.modernControls.dateScript,moduleManifest.modules.modernControls.timeScript,moduleManifest.modules.modernControls.buttonScript,moduleManifest.modules.modernControls.checkboxScript,moduleManifest.modules.modernControls.radioScript,moduleManifest.modules.modernControls.fileScript,moduleManifest.modules.modernControls.coreStylesheet,moduleManifest.modules.modernControls.extendedStylesheet,moduleManifest.modules.modernControls.script,moduleManifest.modules.modernControls.stylesheet].every(x=>moduleManifest.precache.includes(x)), 'Manifest precaches all shared controls assets.');
 
 assert.ok(!html.includes('id="scaleCodeSlicer" data-mc-list="devices"'), 'Scale slicer must not be a managed CRUD list.');

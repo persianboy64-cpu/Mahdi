@@ -43,7 +43,7 @@ try {
     document.body.append(host);
     const instances = [];
     for (const tag of tags) {
-      const control = window.AryaControls.mount(tag, host, { name: "test-" + tag });
+      const control = window.AryaControls.mount(tag, host, { name: "test-" + tag, "aria-label": "کنترل آزمایشی" });
       instances.push(control);
       await new Promise(resolve => control.addEventListener("arya-ready", resolve, { once: true }));
     }
@@ -54,10 +54,11 @@ try {
       count: tags.length,
       allArya: tags.every(tag => tag.startsWith("arya-")),
       allComposed: instances.every(control => control.firstElementChild?.localName === control.localName.replace("arya-", "kashi-")),
-      keyboardFocusable: document.activeElement === switchControl
+      keyboardFocusable: document.activeElement === switchControl,
+      ariaLabelForwarded: switchControl.firstElementChild?.getAttribute("aria-label") === "کنترل آزمایشی"
     };
   });
-  if (result.count !== 24 || !result.allArya || !result.allComposed || !result.keyboardFocusable) {
+  if (result.count !== 24 || !result.allArya || !result.allComposed || !result.keyboardFocusable || !result.ariaLabelForwarded) {
     throw new Error("Independent Arya controls contract failed: " + JSON.stringify(result));
   }
   for (const width of [390, 1280]) {

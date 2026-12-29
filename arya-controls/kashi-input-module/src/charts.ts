@@ -12,6 +12,7 @@ type ChartControl = HTMLElement & {
   series?: Array<{ name: string; values: number[] }>;
   values?: number[];
   format?: (value: number) => string;
+  gradient?: boolean;
 };
 
 abstract class AryaChartWrapper<T extends ChartControl> extends HTMLElement {
@@ -63,6 +64,8 @@ abstract class AryaChartWrapper<T extends ChartControl> extends HTMLElement {
     return this.readProperty("format") as ((value: number) => string) | undefined;
   }
   set format(value: ((value: number) => string) | undefined) { this.writeProperty("format", value); }
+  get gradient(): boolean { return this.control ? this.control.getAttribute("gradient") !== "false" : this.getAttribute("gradient") !== "false"; }
+  set gradient(value: boolean) { this.setAttribute("gradient", String(value)); }
 }
 
 class AryaKashiBarChart extends AryaChartWrapper<ChartControl> {

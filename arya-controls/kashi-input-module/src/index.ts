@@ -8,6 +8,7 @@ import { KashiInput } from "./kashi-input.js";
 import "./calendar.js";
 import "./time.js";
 import "./charts.js";
+import "./advanced-charts.js";
 import type { KashiCalendar, KashiDatePicker } from "./calendar.js";
 import type { KashiTimeClock, KashiTimePicker } from "./time.js";
 

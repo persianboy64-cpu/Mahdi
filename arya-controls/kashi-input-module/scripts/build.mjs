@@ -53,7 +53,7 @@ const css = [
   font,
   layer("tokens", tokens),
   layer("base", base),
-  layer("components", `${field}\n${input}`),
+  layer("components", `${field}\n${input}\n${calendar}\n${timePicker}`),
   "/* Arya-only layout: Clear → Input → Action; both buttons use the same Kashi action class. */\n",
   ".k-input__start, .k-input__end { display: contents; }\n",
   "/* تأیید کاربر: ترتیب بصری دکمه‌ها در هر دو جهت RTL و LTR نسبت به حالت قبل معکوس شود. */\n",

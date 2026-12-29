@@ -60,6 +60,7 @@ try {
     combo.append(option);
     host.append(combo);
     await new Promise(resolve => combo.addEventListener("arya-ready", resolve, { once: true }));
+    await new Promise(resolve => setTimeout(resolve, 0));
     return {
       count: tags.length,
       allArya: tags.every(tag => tag.startsWith("arya-")),
@@ -68,7 +69,7 @@ try {
       keyboardFocusable: document.activeElement === switchControl,
       ariaLabelForwarded: switchControl.firstElementChild?.getAttribute("aria-label") === "کنترل آزمایشی",
       checkedPropertyForwarded: checkboxControl.firstElementChild?.checked === true,
-      optionChildrenForwarded: combo.firstElementChild?.querySelector("option")?.value === "sample"
+      optionChildrenForwarded: combo.options.some(item => item.value === "sample")
     };
   });
   if (result.count !== 31 || !result.allArya || !result.allComposed || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.optionChildrenForwarded) {

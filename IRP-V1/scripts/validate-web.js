@@ -6,6 +6,8 @@ const path = require('node:path');
 const htmlPath = process.argv[2];
 if (!htmlPath) throw new Error('Pass the path to index.html.');
 const html = fs.readFileSync(htmlPath, 'utf8');
+const aryaControlsSource = fs.readFileSync(path.join(path.dirname(htmlPath), 'arya/arya-controls.js'), 'utf8');
+const legacyControlsSource = fs.readFileSync(path.join(path.dirname(htmlPath), 'lib/modern-controls/modern-controls.js'), 'utf8');
 const migratedAryaSelects = [...html.matchAll(/<arya-select\b([^>]*)>/gi)];
 const remainingNativeSelects = [...html.matchAll(/<select\b([^>]*)>/gi)];
 assert.equal(migratedAryaSelects.length, 28, 'All non-managed application selects must use the independent Arya Select control.');
@@ -14,8 +16,6 @@ assert.match(html, /<arya-file-upload\b[^>]*id=[\"']xlsxFile[\"']/i, 'XLSX impor
 assert.doesNotMatch(html, /<input\b[^>]*type=[\"']file[\"']/i, 'Native file inputs must not remain in the application markup.');
 assert.ok(aryaControlsSource.includes('get files()') && aryaControlsSource.includes('clear()') && aryaControlsSource.includes('arya-file-upload'), 'Arya File Upload must preserve file access and clear operations.');
 assert.ok(remainingNativeSelects.length > 0 && remainingNativeSelects.every(match => /\bdata-mc-list(?:=|\s|$)/i.test(match[1])), 'Only CRUD-managed lists may remain on the old select control during the first migration batch.');
-const aryaControlsSource = fs.readFileSync(path.join(path.dirname(htmlPath), 'arya/arya-controls.js'), 'utf8');
-const legacyControlsSource = fs.readFileSync(path.join(path.dirname(htmlPath), 'lib/modern-controls/modern-controls.js'), 'utf8');
 assert.ok(aryaControlsSource.includes('get selectedIndex()') && aryaControlsSource.includes('_setSelectOptions(value)') && aryaControlsSource.includes('get selectedOptions()'), 'Arya Select must preserve the native select compatibility API.');
 assert.ok(legacyControlsSource.includes('!element.closest?.(".arya-kashi-scope")'), 'Legacy enhancers must skip all Kashi-owned internal controls.');
 const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];

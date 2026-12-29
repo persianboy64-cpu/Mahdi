@@ -93,7 +93,8 @@ abstract class Chart extends HTMLBase {
     return this.getAttribute("label") ?? "";
   }
   /** گرادیانت در همهٔ نمودارها پیش‌فرض روشن است؛ با gradient="false" خاموش می‌شود. */
-  protected get gradient() { return this.getAttribute("gradient") !== "false"; }
+  get gradient(): boolean { return this.getAttribute("gradient") !== "false"; }
+  set gradient(value: boolean) { this.setAttribute("gradient", String(value)); }
   protected get gradientAttr() { return `data-gradient="${this.gradient}"`; }
 
   /** بدون داده: عنوان می‌ماند و پیام «داده‌ای برای نمایش نیست» جای نمودار می‌آید، مثل نسخهٔ React */

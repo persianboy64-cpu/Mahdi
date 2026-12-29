@@ -40,8 +40,8 @@
 .k-chart[data-gradient="true"] .k-bars__bar,
 .k-chart[data-gradient="true"] .k-bars__seg {
   background: linear-gradient(to top,
-    color-mix(in srgb, var(--_c) var(--_g0, 0%), var(--k-bg-elevated)),
-    color-mix(in srgb, var(--_c) var(--_g1, 100%), var(--k-bg-elevated)));
+    color-mix(in srgb, var(--_c) max(40%, var(--_g0, 0%)), var(--k-bg-elevated)),
+    color-mix(in srgb, var(--_c) max(75%, var(--_g1, 100%)), var(--k-bg-elevated)));
 }
 .k-chart[data-gradient="true"] .k-barlist__fill,
 .k-chart[data-gradient="true"] .k-proportion__seg {
@@ -63,3 +63,24 @@
 .k-chart[data-gradient="true"] .k-heatmap__cell[data-l="2"] { background: linear-gradient(135deg, color-mix(in srgb, var(--k-chart-seq-3) 55%, var(--k-bg-elevated)), var(--k-chart-seq-3)); }
 .k-chart[data-gradient="true"] .k-heatmap__cell[data-l="3"] { background: linear-gradient(135deg, color-mix(in srgb, var(--k-chart-seq-4) 55%, var(--k-bg-elevated)), var(--k-chart-seq-4)); }
 .k-chart[data-gradient="true"] .k-heatmap__cell[data-l="4"] { background: linear-gradient(135deg, color-mix(in srgb, var(--k-chart-seq-5) 55%, var(--k-bg-elevated)), var(--k-chart-seq-5)); }
+
+
+/*
+ * یادداشت معماری: انتخاب‌گر حالت گیج سوخت با توکن‌های کنترل Kashi.
+ * تغییرات بعدی این استایل نیازمند تأیید جداگانه است.
+ */
+.k-chart--advanced .k-chart__fuel-mode {
+  display: block;
+  max-inline-size: 100%;
+  margin-block-start: var(--k-space-2);
+  padding: var(--k-space-1) var(--k-space-2);
+  color: var(--k-text-primary);
+  background: var(--k-bg-elevated);
+  border: 1px solid var(--k-border-control);
+  border-radius: var(--k-radius-control);
+  font: inherit;
+}
+.k-chart--advanced .k-chart__fuel-mode:focus-visible {
+  outline: 2px solid var(--k-ring-brand);
+  outline-offset: 2px;
+}

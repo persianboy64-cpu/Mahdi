@@ -1,5 +1,5 @@
 {
-  "version": "1.0.48",
+  "version": "1.0.49",
   "modules": {
     "modernControls": {
       "version": "2.3.12",
@@ -28,6 +28,12 @@
       "script": "/arya/arya-controls.js",
       "stylesheet": "/vendor/kashi/kashi.nofont.css",
       "themeStylesheet": "/arya/arya-controls.css"
+    },
+    "aryaTextBox": {
+      "enabled": true,
+      "version": "1.0.0",
+      "script": "/arya/arya-textbox.js?v=1.0.0",
+      "stylesheet": "/arya/arya-textbox.css?v=1.0.0"
     }
   },
   "precache": [
@@ -48,6 +54,8 @@
     "/lib/modern-controls/modern-controls.js?v=2.3.12",
     "/lib/modern-controls/modern-controls.css?v=2.3.11",
     "/js/arya-modern-controls-compat.js?v=1.0.1",
-    "/css/arya-modern-controls-theme.css?v=1.0.1"
+    "/css/arya-modern-controls-theme.css?v=1.0.1",
+    "/arya/arya-textbox.js?v=1.0.0",
+    "/arya/arya-textbox.css?v=1.0.0"
   ]
 }

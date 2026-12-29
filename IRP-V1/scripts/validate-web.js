@@ -22,6 +22,10 @@ assert.ok(aryaControlsSource.includes('get files()') && aryaControlsSource.inclu
 assert.ok(aryaControlsSource.includes('configureManagedCombobox') && aryaControlsSource.includes('configureLists(provider)'), 'Arya Combobox must expose independent managed-list actions.');
 assert.ok(aryaControlsSource.includes('get selectedIndex()') && aryaControlsSource.includes('_setChoiceOptions(value)') && aryaControlsSource.includes('get selectedOptions()'), 'Arya Select must preserve the native select compatibility API.');
 assert.ok(legacyControlsSource.includes('!element.closest?.(".arya-kashi-scope")'), 'Legacy enhancers must skip all Kashi-owned internal controls.');
+const appCoreSource = fs.readFileSync(path.join(path.dirname(htmlPath), 'js/arya-app-core.js'), 'utf8');
+assert.doesNotMatch(appCoreSource, /ModernControlsDateParser|AryaModernControls|AryaControlsCore/, 'Arya date parsing and theme behavior must not depend on either legacy controls family.');
+assert.ok(appCoreSource.includes('window.AryaControlsDateParser=Object.freeze({parse:parseConfiguredCalendarDate})'), 'Arya must expose its own standalone calendar parser.');
+assert.ok(legacyControlsSource.includes('!element.matches?.(".date-display")') && legacyControlsSource.includes('!element.hasAttribute?.("data-mc-internal")'), 'Legacy enhancers must skip Arya-owned date inputs and internal popup controls.');
 const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 assert.ok(scripts.length > 0, 'No script elements found in index.html.');
 

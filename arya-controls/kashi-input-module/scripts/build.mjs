@@ -30,6 +30,7 @@ const cssFiles = [
   "base.css",
   "components/field.css",
   "components/input.css",
+  "components/combobox.css",
   "components/button.css",
   "components/calendar.css",
   "components/time-picker.css",
@@ -51,6 +52,7 @@ const font = read("font.css");
 const base = read("base.css");
 const field = read("components/field.css");
 const input = read("components/input.css");
+const combobox = read("components/combobox.css");
 const button = read("components/button.css");
 const calendar = read("components/calendar.css");
 const timePicker = read("components/time-picker.css");
@@ -63,7 +65,7 @@ const css = [
   font,
   layer("tokens", tokens),
   layer("base", base),
-  layer("components", `${field}\n${input}\n${button}\n${calendar}\n${timePicker}\n${chart}\n${heatmap}\n${advancedCharts}`),
+  layer("components", `${field}\n${input}\n${combobox}\n${button}\n${calendar}\n${timePicker}\n${chart}\n${heatmap}\n${advancedCharts}`),
   "/* Arya-only layout: Clear → Input → Action; both buttons use the same Kashi action class. */\n",
   ".k-input__start, .k-input__end { display: contents; }\n",
   "/* تأیید کاربر: ترتیب بصری دکمه‌ها در هر دو جهت RTL و LTR نسبت به حالت قبل معکوس شود. */\n",

@@ -313,7 +313,7 @@ export class AryaKashiFuelGauge extends AryaAdvancedChart {
 
   attributeChangedCallback(name: string) {
     if (name === "display-mode") this.modeTouched = false;
-    super.attributeChangedCallback();
+    super.attributeChangedCallback(name);
   }
 
   protected draw() {

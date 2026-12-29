@@ -330,17 +330,6 @@ const localTodayIso=()=>{
  const date=new Date();
  return toIsoDate(createUtcDate(date.getFullYear(),date.getMonth(),date.getDate()));
 };
-const datePopup=$('datePickerPopup')||(()=>{
- const popup=document.createElement('div');
- popup.id='datePickerPopup';
- popup.className='date-picker-popup hidden';
- popup.setAttribute('role','dialog');
- popup.setAttribute('aria-label','انتخاب تاریخ');
- (document.body||document.documentElement).appendChild(popup);
- return popup;
-})();
-function ensureDatePopup(){if(!datePopup.isConnected)(document.body||document.documentElement).appendChild(datePopup);return datePopup}
-let activeDateInput=null,activeDateMonth=null,activeDateFocus=null;
 function calendarDateToIso(year,month,day,calendar=calendarName()){
  if(![year,month,day].every(Number.isInteger)||year<1||month<1||month>12||day<1||day>31)return null;
  if(calendar==='persian'){
@@ -420,41 +409,14 @@ function parseConfiguredCalendarDate(value,calendar=calendarName()){
  const actual=getCalendarParts(fromIsoDate(iso),calendar);
  return actual.year===year&&actual.month===month&&actual.day===day?iso:null;
 }
-function dateWithinInputRange(input,iso){
- const min=input.getAttribute('min'),max=input.getAttribute('max');
- return (!min||iso>=min)&&(!max||iso<=max);
+function calendarMonthLabel(year,month,calendar=calendarName()){
+ if(calendar==='persian')return JALALI_MONTHS[month-1]||String(month);
+ const iso=calendarDateToIso(year,month,1,calendar),date=fromIsoDate(iso);
+ return date?new Intl.DateTimeFormat(dateLocale(),{calendar,month:'long',timeZone:'UTC'}).format(date):String(month);
 }
-function commitManualDateInput(input){
- const hidden=document.querySelector('[data-date-value="'+input.dataset.dateKey+'"]'),raw=input.value.trim();
- if(!raw){
-  input.setCustomValidity('');
-  if(hidden&&hidden.value){hidden.value='';hidden.dispatchEvent(new Event('change',{bubbles:true}))}
-  return true;
- }
- const iso=parseConfiguredCalendarDate(raw);
- if(!iso||!dateWithinInputRange(input,iso)){
-  input.setCustomValidity('تاریخ معتبر نیست یا خارج از محدوده مجاز است.');
-  input.reportValidity();
-  return false;
- }
- input.setCustomValidity('');
- input.value=formatConfiguredCalendarDate(iso);
- if(hidden&&hidden.value!==iso){hidden.value=iso;hidden.dispatchEvent(new Event('change',{bubbles:true}))}
- return true;
-}
-function refreshDateControls(){
- document.querySelectorAll('.date-display').forEach(input=>{
-  const hidden=document.querySelector('[data-date-value="'+input.dataset.dateKey+'"]');
-  if(hidden?.value){
-   input.value=formatConfiguredCalendarDate(hidden.value);
-   input.setCustomValidity('');
-   input.dispatchEvent(new Event('change',{bubbles:true}));
-  }else if(!input.matches(':focus'))input.value='';
- });
- ensureDatePopup().classList.add('hidden');
-}
-window.AryaDateAdapter={parse:parseConfiguredCalendarDate,
- calendars:Object.freeze({jalali:'persian',gregorian:'gregory',hijri:'islamic-umalqura'}),
+window.AryaDateAdapter={
+ parse:parseConfiguredCalendarDate,
+ calendars:Object.freeze({jalali:"persian",gregorian:"gregory",hijri:"islamic-umalqura"}),
  format:formatConfiguredCalendarDate,
  toISO:calendarDateToIso,
  parts(iso,calendar=calendarName()){const date=fromIsoDate(iso);return date?getCalendarParts(date,calendar):null},
@@ -463,157 +425,17 @@ window.AryaDateAdapter={parse:parseConfiguredCalendarDate,
   const date=fromIsoDate(iso),next=date?addCalendarMonths(date,delta,calendar):null;
   return next?toIsoDate(next):null;
  },
- commit:commitManualDateInput,
- step(input,delta){
-  const hidden=document.querySelector('[data-date-value="'+input.dataset.dateKey+'"]');
-  const iso=hidden?.value||parseConfiguredCalendarDate(input.value);
-  const date=fromIsoDate(iso);
-  if(!date)return null;
-  date.setUTCDate(date.getUTCDate()+delta);
-  const next=toIsoDate(date);
-  if(!dateWithinInputRange(input,next))return null;
-  if(hidden&&hidden.value!==next){hidden.value=next;hidden.dispatchEvent(new Event('change',{bubbles:true}))}
-  return formatConfiguredCalendarDate(next);
- }
+ currentCalendar:()=>calendarName(),
+ today:localTodayIso,
+ fromISODate:fromIsoDate,
+ toIsoDate,
+ monthBounds,
+ monthStart:calendarMonthStart,
+ monthLabel:calendarMonthLabel,
+ commit:input=>input?.closest("arya-calendar-picker")?.commit()??false,
+ step:(input,delta)=>input?.closest("arya-calendar-picker")?.step(delta)??null
 };
-function calendarMonthLabel(year,month,calendar=calendarName()){
- if(calendar==='persian')return JALALI_MONTHS[month-1]||String(month);
- const iso=calendarDateToIso(year,month,1,calendar),date=fromIsoDate(iso);
- return date?new Intl.DateTimeFormat(dateLocale(),{calendar,month:'long',timeZone:'UTC'}).format(date):String(month);
-}
-function renderDatePicker(){
- if(!activeDateInput||!activeDateMonth)return;
- ensureDatePopup();
- const calendar=calendarName(),bounds=monthBounds(activeDateMonth,calendar);
- if(!bounds.first||!bounds.last)return;
- const isGregorian=calendar==='gregory',week=isGregorian?['ی','د','س','چ','پ','ج','ش']:['ش','ی','د','س','چ','پ','ج'];
- const offset=isGregorian?bounds.first.getUTCDay():(bounds.first.getUTCDay()+1)%7;
- const count=Math.round((bounds.last-bounds.first)/86400000)+1;
- const hidden=document.querySelector('[data-date-value="'+activeDateInput.dataset.dateKey+'"]');
- const selected=hidden?.value||'',today=localTodayIso(),min=activeDateInput.getAttribute('min'),max=activeDateInput.getAttribute('max');
- let cells='';
- for(let index=0;index<42;index++){
-  const day=index-offset+1;
-  if(day<1||day>count){cells+='<button type="button" class="date-picker-day empty" tabindex="-1" aria-hidden="true"></button>';continue}
-  const date=new Date(bounds.first.getTime()+(day-1)*86400000),iso=toIsoDate(date),parts=getCalendarParts(date,calendar);
-  const disabled=!!((min&&iso<min)||(max&&iso>max)||activeDateInput.disabled);
-  const current=iso===selected,focused=iso===(activeDateFocus||selected||today);
-  const classes='date-picker-day'+(current?' selected':'')+(iso===today?' today':'');
-  const label=formatConfiguredCalendarDate(iso,calendar);
-  cells+='<button type="button" role="gridcell" class="'+classes+'" data-date-iso="'+iso+'" aria-label="'+label+'" aria-selected="'+current+'" aria-current="'+(iso===today?'date':'false')+'" aria-disabled="'+disabled+'" tabindex="'+(focused&&!disabled?'0':'-1')+'" '+(disabled?'disabled':'')+'>'+new Intl.NumberFormat(dateLocale()).format(parts.day)+'</button>';
- }
- const current=getCalendarParts(activeDateMonth,calendar),years=Array.from({length:31},(_,index)=>current.year+15-index);
- const months=Array.from({length:12},(_,index)=>'<option value="'+(index+1)+'" '+(index+1===current.month?'selected':'')+'>'+calendarMonthLabel(current.year,index+1,calendar)+'</option>').join('');
- const title=calendar==='persian'?calendarMonthLabel(current.year,current.month,calendar)+' '+current.year:new Intl.DateTimeFormat(dateLocale(),{calendar,month:'long',year:'numeric',timeZone:'UTC'}).format(activeDateMonth);
- datePopup.innerHTML='<div class="date-picker-head" aria-label="'+title+'"><button type="button" data-date-nav="-1" aria-label="ماه قبل">‹</button><select class="date-picker-month" aria-label="انتخاب ماه">'+months+'</select><select class="date-picker-year" aria-label="انتخاب سال">'+years.map(year=>'<option value="'+year+'" '+(year===current.year?'selected':'')+'>'+new Intl.NumberFormat(dateLocale(),{useGrouping:false}).format(year)+'</option>').join('')+'</select><button type="button" data-date-nav="1" aria-label="ماه بعد">›</button></div><div class="date-picker-grid" role="grid" aria-label="'+title+'">'+week.map(label=>'<span class="date-picker-weekday" role="columnheader">'+label+'</span>').join('')+cells+'</div><div class="date-picker-foot"><button type="button" data-date-today>امروز</button><button type="button" data-date-clear>پاک کردن</button></div>';
- datePopup.querySelectorAll('[data-date-nav]').forEach(button=>button.addEventListener('click',()=>{
-  activeDateMonth=addCalendarMonths(activeDateMonth,Number(button.dataset.dateNav),calendar);
-  activeDateFocus=null;
-  renderDatePicker();
- }));
- datePopup.querySelector('.date-picker-month').addEventListener('change',event=>{
-  activeDateMonth=calendarMonthStart(current.year,Number(event.target.value),calendar);
-  activeDateFocus=null;
-  renderDatePicker();
- });
- datePopup.querySelector('.date-picker-year').addEventListener('change',event=>{
-  activeDateMonth=calendarMonthStart(Number(event.target.value),current.month,calendar);
-  activeDateFocus=null;
-  renderDatePicker();
- });
- datePopup.querySelectorAll('[data-date-iso]').forEach(button=>button.addEventListener('click',()=>selectDate(button.dataset.dateIso)));
- datePopup.querySelector('[data-date-today]').addEventListener('click',()=>selectDate(today));
- datePopup.querySelector('[data-date-clear]').addEventListener('click',()=>selectDate(''));
- datePopup.classList.remove('hidden');
- const rect=activeDateInput.getBoundingClientRect(),popupHeight=datePopup.offsetHeight,popupWidth=datePopup.offsetWidth;
- const top=rect.bottom+6+popupHeight>window.innerHeight?Math.max(8,rect.top-popupHeight-6):rect.bottom+6;
- const left=Math.max(8,Math.min(window.innerWidth-popupWidth-8,rect.left));
- datePopup.style.top=top+'px';
- datePopup.style.left=left+'px';
- const focusTarget=datePopup.querySelector('[data-date-iso][tabindex="0"]')||datePopup.querySelector('[data-date-iso]:not([disabled])');
- focusTarget?.focus({preventScroll:true});
-}
-function closeDatePicker(restoreFocus=false){
- datePopup.classList.add('hidden');
- if(activeDateInput)activeDateInput.setAttribute('aria-expanded','false');
- const previous=activeDateInput;
- activeDateInput=null;
- activeDateMonth=null;
- activeDateFocus=null;
- if(restoreFocus)previous?.focus({preventScroll:true});
-}
-function selectDate(iso){
- if(!activeDateInput)return;
- const input=activeDateInput,hidden=document.querySelector('[data-date-value="'+input.dataset.dateKey+'"]');
- if(iso&&!dateWithinInputRange(input,iso))return;
- if(hidden){hidden.value=iso;hidden.dispatchEvent(new Event('change',{bubbles:true}))}
- input.value=iso?formatConfiguredCalendarDate(iso):'';
- input.setCustomValidity('');
- input.dispatchEvent(new Event('input',{bubbles:true}));
- input.dispatchEvent(new Event('change',{bubbles:true}));
- closeDatePicker(true);
-}
-function openDatePicker(input){
- if(input.disabled||input.readOnly)return;
- activeDateInput=input;
- input.setAttribute('aria-haspopup','dialog');
- input.setAttribute('aria-controls','datePickerPopup');
- input.setAttribute('aria-expanded','true');
- const hidden=document.querySelector('[data-date-value="'+input.dataset.dateKey+'"]');
- activeDateMonth=fromIsoDate(hidden?.value)||fromIsoDate(localTodayIso());
- activeDateFocus=hidden?.value||localTodayIso();
- const theme=getComputedStyle(input),bg=theme.getPropertyValue('--arya-control-bg').trim(),ink=theme.getPropertyValue('--arya-control-ink').trim(),border=theme.getPropertyValue('--arya-control-border').trim();
- if(bg)datePopup.style.backgroundColor=bg;
- if(ink)datePopup.style.color=ink;
- if(border)datePopup.style.borderColor=border;
- renderDatePicker();
-}
-document.querySelectorAll('.date-display').forEach(input=>{
- input.removeAttribute('readonly');
- input.setAttribute('inputmode','numeric');
- input.setAttribute('placeholder','۱۴۰۵/۰۱/۰۱');
- input.setAttribute('aria-haspopup','dialog');
- input.setAttribute('aria-controls','datePickerPopup');
- input.setAttribute('aria-expanded','false');
- const wrap=input.parentElement;
- if(!wrap.querySelector('.date-open-btn')){
-  const button=document.createElement('button');
-  button.type='button';
-  button.className='date-open-btn';
-  button.textContent='▦';
-  button.setAttribute('aria-label','باز کردن تقویم');
-  button.addEventListener('click',()=>openDatePicker(input));
-  wrap.appendChild(button);
- }
- input.addEventListener('click',()=>openDatePicker(input));
- input.addEventListener('keydown',event=>{
-  if(event.key==='ArrowDown'){event.preventDefault();openDatePicker(input)}
- });
- input.addEventListener('change',()=>commitManualDateInput(input));
- input.addEventListener('blur',()=>commitManualDateInput(input));
-});
-datePopup.addEventListener('keydown',event=>{
- if(event.key==='Escape'){event.preventDefault();closeDatePicker(true);return}
- if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return;
- const current=datePopup.querySelector('[data-date-iso]:focus');
- if(!current)return;
- event.preventDefault();
- const delta=event.key==='ArrowUp'?-7:event.key==='ArrowDown'?7:event.key==='ArrowLeft'?-1:1;
- const date=fromIsoDate(current.dataset.dateIso);
- date.setUTCDate(date.getUTCDate()+delta);
- const next=toIsoDate(date),target=datePopup.querySelector('[data-date-iso="'+next+'"]');
- if(target&&!target.disabled)target.focus();
- else{
-  activeDateFocus=next;
-  activeDateMonth=date;
-  renderDatePicker();
- }
-});
-document.addEventListener('pointerdown',event=>{
- if(!datePopup.contains(event.target)&&!event.target.closest('.date-display')&&!event.target.closest('.date-open-btn'))closeDatePicker(false);
-});
-window.addEventListener('resize',()=>{if(!datePopup.classList.contains('hidden'))renderDatePicker()});
-document.querySelectorAll('form').forEach(form=>form.addEventListener('reset',()=>setTimeout(refreshDateControls,0)));
+window.refreshDateControls=()=>document.querySelectorAll("arya-calendar-picker").forEach(control=>control.refresh());
 FormBase.enhanceAll();
 const formBaseObserver=new MutationObserver(changes=>changes.forEach(change=>change.addedNodes.forEach(node=>{
  if(node.nodeType!==1)return;

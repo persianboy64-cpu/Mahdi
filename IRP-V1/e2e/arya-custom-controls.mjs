@@ -32,6 +32,8 @@ try {
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
   await page.goto(`http://127.0.0.1:${address.port}/__test__`);
+  await page.addStyleTag({ url: "/arya/arya-textbox.css" });
+  await page.addScriptTag({ url: "/arya/arya-textbox.js" });
   await page.addStyleTag({ url: "/vendor/kashi/kashi.nofont.css" });
   await page.addStyleTag({ url: "/arya/arya-controls.css" });
   await page.addScriptTag({ url: "/arya/arya-controls.js", type: "module" });
@@ -64,15 +66,18 @@ try {
     return {
       count: tags.length,
       allArya: tags.every(tag => tag.startsWith("arya-")),
-      allComposed: instances.every(control => control.firstElementChild?.localName === control.localName.replace("arya-", "kashi-")),
-      coreControlsPresent: ["arya-combobox","arya-select","arya-date-picker","arya-time-picker","arya-button","arya-checkbox","arya-radio-group"].every(tag => tags.includes(tag)),
+      allComposed: instances.filter(control => control.localName !== "arya-textbox").every(control => control.firstElementChild?.localName === control.localName.replace("arya-", "kashi-")),
+      coreControlsPresent: ["arya-combobox","arya-select","arya-date-picker","arya-time-picker","arya-button","arya-checkbox","arya-radio-group","arya-textbox"].every(tag => tags.includes(tag)),
       keyboardFocusable: document.activeElement === switchControl,
       ariaLabelForwarded: switchControl.firstElementChild?.getAttribute("aria-label") === "کنترل آزمایشی",
       checkedPropertyForwarded: checkboxControl.firstElementChild?.checked === true,
-      optionChildrenForwarded: combo.options.some(item => item.value === "sample")
+      optionChildrenForwarded: combo.options.some(item => item.value === "sample"),
+      textboxStandalone: !!window.AryaTextBox && !window.ModernControls && !window.ModernControlsCore && !window.AryaControlsCore,
+      textboxTypes: Object.keys(window.AryaControls.textbox.types).length === 17,
+      textboxValue: (() => { const field = window.AryaControls.mount("arya-textbox", host, { type: "integer", value: "123", "aria-label": "ورودی مستقل" }); return field.value; })()
     };
   });
-  if (result.count !== 31 || !result.allArya || !result.allComposed || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.optionChildrenForwarded) {
+  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.optionChildrenForwarded || !result.textboxStandalone || !result.textboxTypes || result.textboxValue !== "123") {
     throw new Error("Independent Arya controls contract failed: " + JSON.stringify(result));
   }
   for (const width of [390, 1280]) {

@@ -163,10 +163,44 @@ try {
     await page.setViewportSize({ width, height: 900 });
     for (const theme of ["light", "dark"]) {
       await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
-      const comboActions = await page.evaluate(() => [...document.querySelectorAll("arya-combobox .k-combobox__toggle")].map(button => {
+      const comboActions = await page.evaluate(() => [...document.querySelectorAll("arya-combobox .k-combobox__toggle")].map((button, index) => {
         const rect = button.getBoundingClientRect();
         const style = getComputedStyle(button);
-        return { width: Math.round(rect.width), height: Math.round(rect.height), flex: style.flex, marginInlineStart: style.marginInlineStart, marginInlineEnd: style.marginInlineEnd };
+        const ancestors = [];
+        for (let node = button; node && node !== document.documentElement; node = node.parentElement) {
+          const computed = getComputedStyle(node);
+          const box = node.getBoundingClientRect();
+          ancestors.push({
+            tag: node.localName,
+            id: node.id || null,
+            className: typeof node.className === "string" ? node.className : "",
+            rect: { width: Number(box.width.toFixed(2)), height: Number(box.height.toFixed(2)), x: Number(box.x.toFixed(2)), y: Number(box.y.toFixed(2)) },
+            offset: { width: node.offsetWidth, height: node.offsetHeight, clientWidth: node.clientWidth, clientHeight: node.clientHeight },
+            display: computed.display,
+            position: computed.position,
+            boxSizing: computed.boxSizing,
+            width: computed.width,
+            minWidth: computed.minWidth,
+            maxWidth: computed.maxWidth,
+            height: computed.height,
+            minHeight: computed.minHeight,
+            maxHeight: computed.maxHeight,
+            flex: computed.flex,
+            alignSelf: computed.alignSelf,
+            lineHeight: computed.lineHeight,
+            padding: computed.padding,
+            border: computed.borderWidth,
+            transform: computed.transform,
+            zoom: computed.zoom,
+            writingMode: computed.writingMode
+          });
+        }
+        return {
+          index,
+          host: button.closest("arya-combobox")?.outerHTML.slice(0, 1800) ?? null,
+          button: { rect: { width: Number(rect.width.toFixed(2)), height: Number(rect.height.toFixed(2)) }, offsetWidth: button.offsetWidth, offsetHeight: button.offsetHeight, computedWidth: style.width, computedHeight: style.height, minWidth: style.minWidth, maxWidth: style.maxWidth, minHeight: style.minHeight, maxHeight: style.maxHeight, boxSizing: style.boxSizing, flex: style.flex, alignSelf: style.alignSelf, lineHeight: style.lineHeight, padding: style.padding, border: style.borderWidth, transform: style.transform, zoom: style.zoom, marginInlineStart: style.marginInlineStart, marginInlineEnd: style.marginInlineEnd },
+          ancestors
+        };
       }));
       if (!comboActions.length || comboActions.some(item => item.width !== 30 || item.height !== 30 || item.marginInlineStart !== "0px" || item.marginInlineEnd !== "0px")) {
         throw new Error("Combobox action sizing failed at " + width + "px in " + theme + " theme: " + JSON.stringify(comboActions));

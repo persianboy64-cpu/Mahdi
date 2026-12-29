@@ -49,7 +49,7 @@
       <article><h2>نمودار ناحیه‌ای</h2><arya-kashi-area-chart id="area" label="روند فروش و هزینه" unit="میلیون تومان"></arya-kashi-area-chart></article>
       <article><h2>نمودار پراکندگی</h2><arya-kashi-scatter-chart id="scatter" label="رابطهٔ زمان و فروش" unit="واحد"></arya-kashi-scatter-chart></article>
       <article><h2>نمودار راداری</h2><arya-kashi-radar-chart id="radar" label="مقایسهٔ عملکرد واحدها"></arya-kashi-radar-chart></article>
-      <article><h2>گیج سوخت</h2><arya-kashi-fuel-gauge id="fuel" label="وضعیت سوخت ناوگان" unit="لیتر" min="0" max="100" low="25" mid="60"></arya-kashi-fuel-gauge></article>
+      <article><h2>گیج سوخت</h2><arya-kashi-fuel-gauge id="fuel" label="وضعیت مصرف ناوگان" unit="لیتر" min="0" max="100" low="25" mid="60"></arya-kashi-fuel-gauge></article>
       <article class="wide"><h2>نقشهٔ فعالیت سالانهٔ شمسی</h2><arya-kashi-activity-heatmap id="heatmap" year="1405" label="فعالیت‌های سال ۱۴۰۵"></arya-kashi-activity-heatmap></article>
     </section>
   </main>
@@ -106,7 +106,8 @@
       { name: "محصول ب", values: [68, 91, 80, 72, 76, 86] }
     ];
     $("fuel").labels = ["خودرو ۱", "خودرو ۲", "خودرو ۳", "خودرو ۴", "خودرو ۵", "خودرو ۶"];
-    $("fuel").values = [88, 64, 42, 21, 76, 53];
+    $("fuel").totalConsumption = [880, 640, 420, 210, 760, 530];
+    $("fuel").activeDays = [10, 8, 7, 5, 10, 10];
     $("heatmap").data = {
       "2026-03-21": 2, "2026-03-22": 4, "2026-03-25": 1,
       "2026-04-02": 3, "2026-04-06": 2, "2026-04-14": 4

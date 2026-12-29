@@ -66,7 +66,7 @@ try {
     const select = document.createElement("arya-select");
     select.setAttribute("name", "compat-select");
     select.options = [{ value: "one", label: "اول" }, { value: "two", label: "دوم" }];
-    host.append(select);
+    const form = document.createElement("form"); form.append(select); host.append(form);
     await new Promise(resolve => select.addEventListener("arya-ready", resolve, { once: true }));
     await new Promise(resolve => setTimeout(resolve, 0));
     select.value = "two";
@@ -75,8 +75,9 @@ try {
     const addWorks = select.options.length === 3;
     const changeEvents = []; select.addEventListener("change", () => changeEvents.push(select.value));
     select.value = "one"; select.dispatchEvent(new Event("change", { bubbles: true }));
-    const form = document.createElement("form"); form.append(select); host.append(form);
     const formValue = new FormData(form).get("compat-select");
+    select.value = "two"; form.reset(); await new Promise(resolve => setTimeout(resolve, 0));
+    const resetValue = select.value;
     return {
       count: tags.length,
       allArya: tags.every(tag => tag.startsWith("arya-")),
@@ -89,13 +90,14 @@ try {
       selectNativeApi: selectedIndexWorks && addWorks,
       selectChangeForwarded: changeEvents.includes("one"),
       selectFormValue: formValue,
+      selectResetValue: resetValue,
       textboxStandalone: !!window.AryaTextBox && !window.ModernControls && !window.ModernControlsCore && !window.AryaControlsCore,
       textboxTypes: Object.keys(window.AryaControls.textbox.types).length === 18,
       textboxValue: (() => { const field = window.AryaControls.mount("arya-textbox", host, { type: "integer", value: "123", "aria-label": "ورودی مستقل" }); return field.value; })(),
       textboxParsed: (() => { const fields = host.querySelectorAll("arya-textbox"); return fields[fields.length - 1]?.parse(); })()
     };
   });
-  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || !result.textboxStandalone || !result.textboxTypes || result.textboxValue !== "123" || result.textboxParsed !== 123) {
+  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.textboxStandalone || !result.textboxTypes || result.textboxValue !== "123" || result.textboxParsed !== 123) {
     throw new Error("Independent Arya controls contract failed: " + JSON.stringify(result));
   }
   for (const width of [390, 1280]) {

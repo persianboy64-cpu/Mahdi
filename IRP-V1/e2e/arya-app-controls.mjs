@@ -343,6 +343,42 @@ try {
     };
   });
 
+  const dateLayoutChecks = [];
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const theme of ["light", "dark"]) {
+      const check = await page.evaluate(async selectedTheme => {
+        document.documentElement.dataset.theme = selectedTheme;
+        const control = document.querySelector("arya-calendar-picker");
+        control?.open();
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const popup = document.getElementById("datePickerPopup");
+        const rect = popup?.getBoundingClientRect();
+        const style = popup ? getComputedStyle(popup) : null;
+        const value = {
+          width: innerWidth,
+          theme: selectedTheme,
+          visible: !!popup && !popup.classList.contains("hidden"),
+          insideViewport: !!rect && rect.left >= 0 && rect.top >= 0 &&
+            rect.right <= innerWidth + 1 && rect.bottom <= innerHeight + 1,
+          background: style?.backgroundColor || null,
+          border: style?.borderColor || null
+        };
+        control?.close(false);
+        return value;
+      }, theme);
+      dateLayoutChecks.push(check);
+    }
+  }
+  const lightBackground = dateLayoutChecks.find(item => item.width === 390 && item.theme === "light")?.background;
+  const darkBackground = dateLayoutChecks.find(item => item.width === 390 && item.theme === "dark")?.background;
+  if (dateLayoutChecks.length !== 4 ||
+      dateLayoutChecks.some(item => !item.visible || !item.insideViewport || !item.background ||
+        item.background === "rgba(0, 0, 0, 0)") ||
+      lightBackground === darkBackground) {
+    throw new Error("Date picker responsive/theme checks failed: " + JSON.stringify(dateLayoutChecks));
+  }
+  result.dateLayoutChecks = dateLayoutChecks;
   result.apiRequests = apiRequests;
   result.browserErrors = errors;
   result.failedResponses = failedResponses;

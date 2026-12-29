@@ -48,17 +48,30 @@ try {
       await new Promise(resolve => control.addEventListener("arya-ready", resolve, { once: true }));
     }
     const switchControl = instances.find(control => control.localName === "arya-switch");
+    const checkboxControl = instances.find(control => control.localName === "arya-checkbox");
     switchControl.tabIndex = 0;
     switchControl.focus();
+    checkboxControl.checked = true;
+    const combo = document.createElement("arya-combobox");
+    combo.setAttribute("label", "فهرست آزمایشی");
+    const option = document.createElement("option");
+    option.value = "sample";
+    option.textContent = "گزینه آزمایشی";
+    combo.append(option);
+    host.append(combo);
+    await new Promise(resolve => combo.addEventListener("arya-ready", resolve, { once: true }));
     return {
       count: tags.length,
       allArya: tags.every(tag => tag.startsWith("arya-")),
       allComposed: instances.every(control => control.firstElementChild?.localName === control.localName.replace("arya-", "kashi-")),
+      coreControlsPresent: ["arya-combobox","arya-select","arya-date-picker","arya-time-picker","arya-button","arya-checkbox","arya-radio-group"].every(tag => tags.includes(tag)),
       keyboardFocusable: document.activeElement === switchControl,
-      ariaLabelForwarded: switchControl.firstElementChild?.getAttribute("aria-label") === "کنترل آزمایشی"
+      ariaLabelForwarded: switchControl.firstElementChild?.getAttribute("aria-label") === "کنترل آزمایشی",
+      checkedPropertyForwarded: checkboxControl.firstElementChild?.checked === true,
+      optionChildrenForwarded: combo.firstElementChild?.querySelector("option")?.value === "sample"
     };
   });
-  if (result.count !== 24 || !result.allArya || !result.allComposed || !result.keyboardFocusable || !result.ariaLabelForwarded) {
+  if (result.count !== 31 || !result.allArya || !result.allComposed || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.optionChildrenForwarded) {
     throw new Error("Independent Arya controls contract failed: " + JSON.stringify(result));
   }
   for (const width of [390, 1280]) {

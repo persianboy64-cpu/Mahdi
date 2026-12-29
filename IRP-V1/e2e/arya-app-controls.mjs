@@ -171,7 +171,9 @@ try {
         formatted,
         parsedIso: dateAdapter.parse(formatted, calendar),
         roundTripIso: dateAdapter.toISO(parts.year, parts.month, parts.day, calendar),
-        monthLength: dateAdapter.monthLength(parts.year, parts.month, calendar)
+        monthLength: dateAdapter.monthLength(parts.year, parts.month, calendar),
+        nextMonthIso: dateAdapter.addMonths(sampleIso, 1, calendar),
+        nextMonthParts: dateAdapter.parts(dateAdapter.addMonths(sampleIso, 1, calendar), calendar)
       };
     });
     const dateShortYearChecks = dateAdapter ? {
@@ -182,6 +184,10 @@ try {
         dateAdapter.parts("2026-02-30", "gregory") === null
     } : null;
     let datePickerConnected = false;
+    let datePickerMonthNavigationWorks = false;
+    let datePickerKeyboardWorks = false;
+    let datePickerEscapeWorks = false;
+    let datePickerRangeWorks = false;
     let datePickerSelectionSynced = false;
     let dateFormValue = null;
     const dateInput = dateDisplays.find(input => input.dataset.dateKey &&
@@ -190,6 +196,8 @@ try {
       const hidden = document.querySelector('[data-date-value="' + dateInput.dataset.dateKey + '"]');
       const originalDisplay = dateInput.value;
       const originalHidden = hidden.value;
+      const originalMin = dateInput.getAttribute("min");
+      const originalMax = dateInput.getAttribute("max");
       const sampleIso = "2026-03-21";
       hidden.value = sampleIso;
       dateInput.value = dateAdapter.format(sampleIso);
@@ -199,6 +207,38 @@ try {
       datePickerConnected = !!popup && !popup.classList.contains("hidden") &&
         dateInput.getAttribute("aria-expanded") === "true" &&
         !!popup.querySelector('[data-date-iso="' + sampleIso + '"]');
+
+      const currentParts = dateAdapter.parts(sampleIso);
+      const expectedMonth = currentParts.month === 12 ? 1 : currentParts.month + 1;
+      const expectedYear = currentParts.month === 12 ? currentParts.year + 1 : currentParts.year;
+      popup?.querySelector('[data-date-nav="1"]')?.click();
+      const nextMonth = Number(popup?.querySelector(".date-picker-month")?.value);
+      const nextYear = Number(popup?.querySelector(".date-picker-year")?.value);
+      datePickerMonthNavigationWorks = nextMonth === expectedMonth && nextYear === expectedYear;
+      popup?.querySelector('[data-date-nav="-1"]')?.click();
+
+      const selectedDay = popup?.querySelector('[data-date-iso="' + sampleIso + '"]');
+      const nextDay = new Date(sampleIso + "T00:00:00Z");
+      nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+      const nextDayIso = nextDay.toISOString().slice(0, 10);
+      selectedDay?.focus();
+      selectedDay?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+      datePickerKeyboardWorks = document.activeElement?.dataset.dateIso === nextDayIso;
+      document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      datePickerEscapeWorks = popup?.classList.contains("hidden") &&
+        dateInput.getAttribute("aria-expanded") === "false" &&
+        document.activeElement === dateInput;
+
+      dateInput.min = sampleIso;
+      dateInput.max = sampleIso;
+      dateInput.click();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      datePickerRangeWorks = !!popup?.querySelector('[data-date-iso="2026-03-20"]:disabled') &&
+        !!popup?.querySelector('[data-date-iso="' + sampleIso + '"]:not(:disabled)');
+      if (originalMin === null) dateInput.removeAttribute("min"); else dateInput.setAttribute("min", originalMin);
+      if (originalMax === null) dateInput.removeAttribute("max"); else dateInput.setAttribute("max", originalMax);
+      dateInput.click();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       popup?.querySelector('[data-date-iso="' + sampleIso + '"]')?.click();
       datePickerSelectionSynced = hidden.value === sampleIso &&
         dateInput.value === dateAdapter.format(sampleIso) &&
@@ -239,6 +279,10 @@ try {
       dateCalendarChecks,
       dateShortYearChecks,
       datePickerConnected,
+      datePickerMonthNavigationWorks,
+      datePickerKeyboardWorks,
+      datePickerEscapeWorks,
+      datePickerRangeWorks,
       datePickerSelectionSynced,
       dateFormValue
     };
@@ -264,8 +308,13 @@ try {
       result.dateCalendarChecks.some(check =>
         check.parsedIso !== "2026-03-21" ||
         check.roundTripIso !== "2026-03-21" ||
-        check.monthLength < 29 || check.monthLength > 31
-      ) || !result.datePickerConnected || !result.datePickerSelectionSynced || result.dateFormValue !== "2026-03-21") {
+        check.monthLength < 29 || check.monthLength > 31 ||
+        !check.nextMonthParts ||
+        check.nextMonthParts.month !== (check.type === "jalali" ? 2 : check.type === "gregorian" ? 4 : 11)
+      ) || !result.datePickerConnected || !result.datePickerMonthNavigationWorks ||
+      !result.datePickerKeyboardWorks || !result.datePickerEscapeWorks ||
+      !result.datePickerRangeWorks || !result.datePickerSelectionSynced ||
+      result.dateFormValue !== "2026-03-21") {
     throw new Error("Application Kashi integration failed: " + JSON.stringify(result));
   }
   if (errors.length) throw new Error("Application browser errors: " + errors.join(" | "));

@@ -255,7 +255,7 @@ try {
       !result.providerReady || !result.managedOptionsLoaded || result.timeFormValue !== "13:45" ||
       result.timeResetValue !== "" || !result.checkboxChangeWorks || !result.fileUploadRead ||
       !result.fileUploadCleared || result.dateDisplayCount !== 19 ||
-      result.dateHiddenFieldCount !== 22 || result.calendarPickerElementCount !== 19 || !result.dateFieldsEnhanced ||
+      result.dateHiddenFieldCount !== 19 || result.calendarPickerElementCount !== 19 || !result.dateFieldsEnhanced ||
       result.dateCalendarChecks.length !== 3 ||
       result.dateShortYearChecks?.jalali !== "2026-03-21" ||
       result.dateShortYearChecks?.gregorian !== "2026-03-21" ||

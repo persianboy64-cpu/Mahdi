@@ -46,8 +46,8 @@
 .k-chart[data-gradient="true"] .k-barlist__fill,
 .k-chart[data-gradient="true"] .k-proportion__seg {
   background: linear-gradient(90deg,
-    color-mix(in srgb, var(--_c) var(--_g0, 0%), var(--k-bg-elevated)),
-    color-mix(in srgb, var(--_c) var(--_g1, 100%), var(--k-bg-elevated)));
+    color-mix(in srgb, var(--_c) max(40%, var(--_g0, 0%)), var(--k-bg-elevated)),
+    color-mix(in srgb, var(--_c) max(75%, var(--_g1, 100%)), var(--k-bg-elevated)));
 }
 .k-chart[data-gradient="true"] .k-heatmap__cell[data-l="1"] { background: color-mix(in srgb, var(--k-chart-seq-2) 25%, var(--k-bg-elevated)); }
 .k-chart[data-gradient="true"] .k-heatmap__cell[data-l="2"] { background: color-mix(in srgb, var(--k-chart-seq-3) 50%, var(--k-bg-elevated)); }
@@ -56,8 +56,8 @@
 :dir(rtl) .k-chart[data-gradient="true"] .k-barlist__fill,
 :dir(rtl) .k-chart[data-gradient="true"] .k-proportion__seg {
   background: linear-gradient(270deg,
-    color-mix(in srgb, var(--_c) var(--_g0, 0%), var(--k-bg-elevated)),
-    color-mix(in srgb, var(--_c) var(--_g1, 100%), var(--k-bg-elevated)));
+    color-mix(in srgb, var(--_c) max(40%, var(--_g0, 0%)), var(--k-bg-elevated)),
+    color-mix(in srgb, var(--_c) max(75%, var(--_g1, 100%)), var(--k-bg-elevated)));
 }
 .k-chart[data-gradient="true"] .k-heatmap__cell[data-l="1"] { background: linear-gradient(135deg, color-mix(in srgb, var(--k-chart-seq-2) 55%, var(--k-bg-elevated)), var(--k-chart-seq-2)); }
 .k-chart[data-gradient="true"] .k-heatmap__cell[data-l="2"] { background: linear-gradient(135deg, color-mix(in srgb, var(--k-chart-seq-3) 55%, var(--k-bg-elevated)), var(--k-chart-seq-3)); }

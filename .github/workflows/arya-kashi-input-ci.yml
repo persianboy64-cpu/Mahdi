@@ -377,6 +377,8 @@ jobs:
           python3 -m http.server 4175 --bind 127.0.0.1 > /tmp/arya-kashi-date-time-http.log 2>&1 &
           node --input-type=module <<'NODE'
           import { chromium } from "playwright";
+          import { resolve } from "node:path";
+          import { pathToFileURL } from "node:url";
           const browser = await chromium.launch({ headless: true });
           try {
             const page = await browser.newPage({ viewport: { width: 390, height: 844 } });

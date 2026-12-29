@@ -112,8 +112,30 @@ try {
     const transfer = new DataTransfer(); transfer.items.add(new File(["sample"], "sample.xlsx", { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     uploadInput.files = transfer.files; uploadInput.dispatchEvent(new Event("change", { bubbles: true }));
     const fileUploadRead = fileUploadControl.files[0]?.name === "sample.xlsx";
+    const uploadCalls = [];
+    const uploader = async file => { uploadCalls.push(file.name); };
+    fileUploadControl.uploader = uploader;
+    let fileClearChange = false;
+    let fileClearInput = false;
+    let fileClearNativeChange = false;
+    fileUploadControl.addEventListener("arya-change", event => {
+      if (Array.isArray(event.detail?.files) && event.detail.files.length === 0) fileClearChange = true;
+    });
+    fileUploadControl.addEventListener("input", () => { fileClearInput = true; });
+    fileUploadControl.addEventListener("change", () => { fileClearNativeChange = true; });
+    const fileClearReady = new Promise(resolve => fileUploadControl.addEventListener("arya-ready", resolve, { once: true }));
     fileUploadControl.value = "";
-    const fileUploadCleared = fileUploadControl.files.length === 0;
+    await fileClearReady;
+    const fileUploadCleared = fileUploadControl.files.length === 0 &&
+      fileClearChange && fileClearInput && fileClearNativeChange &&
+      fileUploadControl.uploader === uploader;
+    const afterClearInput = fileUploadControl.firstElementChild.querySelector("input[type=file]");
+    const afterClearTransfer = new DataTransfer();
+    afterClearTransfer.items.add(new File(["again"], "after-clear.txt", { type: "text/plain" }));
+    afterClearInput.files = afterClearTransfer.files;
+    afterClearInput.dispatchEvent(new Event("change", { bubbles: true }));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const fileUploaderPreserved = uploadCalls.includes("after-clear.txt");
     const timeControl = document.createElement("arya-time-picker");
     timeControl.setAttribute("name", "sample-time");
     timeControl.setAttribute("value", "13:45");
@@ -143,6 +165,7 @@ try {
       selectResetValue: resetValue,
       fileUploadRead,
       fileUploadCleared,
+      fileUploaderPreserved,
       timeValue,
       timeFormValue,
       timeSetWorks,
@@ -156,7 +179,7 @@ try {
       textboxParsed: (() => { const fields = host.querySelectorAll("arya-textbox"); return fields[fields.length - 1]?.parse(); })()
     };
   });
-  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.fileUploadRead || !result.fileUploadCleared || result.timeValue !== "13:45" || result.timeFormValue !== "13:45" || !result.timeSetWorks || !result.timeResetWorks || !result.managedOptionsLoaded || !result.managedAddWorks || !result.managedActionsVisible || !result.textboxStandalone || !result.textboxTypes || result.textboxValue !== "123" || result.textboxParsed !== 123) {
+  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.fileUploadRead || !result.fileUploadCleared || !result.fileUploaderPreserved || result.timeValue !== "13:45" || result.timeFormValue !== "13:45" || !result.timeSetWorks || !result.timeResetWorks || !result.managedOptionsLoaded || !result.managedAddWorks || !result.managedActionsVisible || !result.textboxStandalone || !result.textboxTypes || result.textboxValue !== "123" || result.textboxParsed !== 123) {
     throw new Error("Independent Arya controls contract failed: " + JSON.stringify(result));
   }
   for (const width of [390, 1280]) {

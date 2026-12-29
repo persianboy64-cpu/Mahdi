@@ -172,11 +172,22 @@ class AryaKashiElement extends HTMLElement {
     }
   }
 
+  /* وضعیت: FileUpload هنگام پاک‌سازی callback بارگذاری را حفظ می‌کند و رویداد تغییر را با قرارداد عمومی Kashi منتشر می‌کند. */
   get files() { return this.localName === "arya-file-upload" ? (this._control?.files ?? []) : undefined; }
+
+  get uploader() { return this.localName === "arya-file-upload" ? this._control?.uploader : undefined; }
+
+  set uploader(value) {
+    if (this.localName !== "arya-file-upload") throw new TypeError("uploader فقط برای Arya File Upload پشتیبانی می‌شود.");
+    if (value != null && typeof value !== "function") throw new TypeError("uploader باید تابع باشد.");
+    this.setControlProperty("uploader", value ?? undefined);
+  }
 
   clear() {
     if (this.localName !== "arya-file-upload") throw new TypeError("clear فقط برای Arya File Upload پشتیبانی می‌شود.");
     const previous = this._control;
+    const uploader = previous?.uploader;
+    const hadFiles = (previous?.files?.length ?? 0) > 0;
     const tag = definitions[this.localName];
     const next = document.createElement(tag);
     for (const name of this.constructor.observedAttributes) {
@@ -188,8 +199,16 @@ class AryaKashiElement extends HTMLElement {
     previous.replaceWith(next);
     customElements.whenDefined(tag).then(() => {
       if (this._control !== next || !this.isConnected) return;
+      if (uploader !== undefined) next.uploader = uploader;
       this._ready = true;
       this.dispatchEvent(new CustomEvent("arya-ready", { bubbles: true, detail: { tag: this.localName } }));
+      if (hadFiles) {
+        next.dispatchEvent(new CustomEvent("kashi-change", {
+          bubbles: true,
+          composed: true,
+          detail: { files: [] }
+        }));
+      }
     });
     return this;
   }

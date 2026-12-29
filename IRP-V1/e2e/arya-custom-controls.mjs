@@ -32,6 +32,8 @@ try {
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
   await page.goto(`http://127.0.0.1:${address.port}/__test__`);
+  await page.addStyleTag({ url: "/vendor/kashi/kashi.nofont.css" });
+  await page.addStyleTag({ url: "/arya/arya-controls.css" });
   await page.addScriptTag({ url: "/arya/arya-controls.js", type: "module" });
   await page.waitForFunction(() => !!window.AryaControls);
   const result = await page.evaluate(async () => {
@@ -39,19 +41,23 @@ try {
     await Promise.all(tags.map(tag => window.AryaControls.whenDefined(tag)));
     const host = document.createElement("div");
     document.body.append(host);
-    const control = window.AryaControls.mount("arya-switch", host, { label: "آزمون مستقل", name: "test-switch" }, { value: true });
-    control.tabIndex = 0;
-    await new Promise(resolve => control.addEventListener("arya-ready", resolve, { once: true }));
-    control.focus();
+    const instances = [];
+    for (const tag of tags) {
+      const control = window.AryaControls.mount(tag, host, { name: "test-" + tag });
+      instances.push(control);
+      await new Promise(resolve => control.addEventListener("arya-ready", resolve, { once: true }));
+    }
+    const switchControl = instances.find(control => control.localName === "arya-switch");
+    switchControl.tabIndex = 0;
+    switchControl.focus();
     return {
       count: tags.length,
       allArya: tags.every(tag => tag.startsWith("arya-")),
-      wrapperTag: control.localName,
-      innerTag: control.firstElementChild?.localName,
-      keyboardFocusable: document.activeElement === control
+      allComposed: instances.every(control => control.firstElementChild?.localName === control.localName.replace("arya-", "kashi-")),
+      keyboardFocusable: document.activeElement === switchControl
     };
   });
-  if (result.count !== 24 || !result.allArya || result.wrapperTag !== "arya-switch" || result.innerTag !== "kashi-switch" || !result.keyboardFocusable) {
+  if (result.count !== 24 || !result.allArya || !result.allComposed || !result.keyboardFocusable) {
     throw new Error("Independent Arya controls contract failed: " + JSON.stringify(result));
   }
   for (const width of [390, 1280]) {

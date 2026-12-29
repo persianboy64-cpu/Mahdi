@@ -201,12 +201,20 @@ class AryaKashiElement extends HTMLElement {
   }
 
   get options() {
-    if (this.localName !== "arya-select") return this._control && "options" in this._control ? this._control.options : [];
+    if (!["arya-select", "arya-combobox"].includes(this.localName)) return this._control && "options" in this._control ? this._control.options : [];
     return (this._control?.options ?? []).map((item, index) => {
-      const option = { value: String(item.value ?? ""), label: String(item.label ?? item.value ?? ""), disabled: !!item.disabled, group: item.group, index };
+      const option = {
+        value: String(item.value ?? ""),
+        label: String(item.label ?? item.value ?? ""),
+        disabled: !!item.disabled,
+        group: item.group,
+        description: item.description,
+        keywords: item.keywords,
+        index
+      };
       Object.defineProperties(option, {
-        text: { get: () => option.label, set: value => { option.label = String(value); this._setSelectOptions(this.options); } },
-        textContent: { get: () => option.label, set: value => { option.label = String(value); this._setSelectOptions(this.options); } },
+        text: { get: () => option.label, set: value => { option.label = String(value); this._setChoiceOptions(this.options); } },
+        textContent: { get: () => option.label, set: value => { option.label = String(value); this._setChoiceOptions(this.options); } },
         selected: { get: () => this.value === option.value, set: value => { if (value) this.value = option.value; else if (this.value === option.value) this.value = ""; } }
       });
       return option;
@@ -214,64 +222,71 @@ class AryaKashiElement extends HTMLElement {
   }
 
   set options(value) {
-    if (this.localName !== "arya-select") { this.setControlProperty("options", value); return; }
-    this._setSelectOptions(value);
+    if (!["arya-select", "arya-combobox"].includes(this.localName)) { this.setControlProperty("options", value); return; }
+    this._setChoiceOptions(value);
   }
 
-  _setSelectOptions(value) {
+  _setChoiceOptions(value) {
     const items = Array.from(value || []);
-    const options = items.map(item => ({
+    let source = items;
+    if (this.localName === "arya-combobox" && items[0] && String(items[0].value ?? "") === "" && !items[0].selected) {
+      if (!this.hasAttribute("placeholder") && items[0].label) this.setAttribute("placeholder", String(items[0].label));
+      source = items.slice(1);
+    }
+    const options = source.map(item => ({
       value: String(item.value ?? ""),
       label: String(item.label ?? item.textContent ?? item.text ?? item.value ?? ""),
       disabled: !!item.disabled,
-      ...(item.group ? { group: String(item.group) } : {})
+      ...(item.group ? { group: String(item.group) } : {}),
+      ...(item.description ? { description: String(item.description) } : {}),
+      ...(item.keywords ? { keywords: Array.from(item.keywords) } : {})
     }));
     const current = this.value;
     this.setControlProperty("options", options);
-    const explicit = items.find(item => item.selected);
+    const explicit = source.find(item => item.selected);
     const nextValue = explicit ? String(explicit.value ?? "") :
       options.some(item => item.value === current) ? current :
-      (options.find(item => item.value === "")?.value ?? options.find(item => !item.disabled)?.value ?? "");
+      this.localName === "arya-select" ? (options.find(item => item.value === "")?.value ?? options.find(item => !item.disabled)?.value ?? "") : "";
     this.value = nextValue;
     if (!this.hasAttribute("value")) this._selectInitialValue = nextValue;
   }
 
   get selectedIndex() {
-    if (this.localName !== "arya-select") return -1;
+    if (!["arya-select", "arya-combobox"].includes(this.localName)) return -1;
     return this.options.findIndex(option => option.value === this.value);
   }
 
   set selectedIndex(index) {
-    if (this.localName !== "arya-select") return;
+    if (!["arya-select", "arya-combobox"].includes(this.localName)) return;
     const option = this.options[Number(index)];
     this.value = option ? option.value : "";
   }
 
-  get length() { return this.localName === "arya-select" ? this.options.length : undefined; }
+  get length() { return ["arya-select", "arya-combobox"].includes(this.localName) ? this.options.length : undefined; }
 
   add(option, index) {
-    if (this.localName !== "arya-select") throw new TypeError("add فقط برای Arya Select پشتیبانی می‌شود.");
-    const items = this.options.map(item => ({ value: item.value, label: item.label, disabled: item.disabled, group: item.group }));
+    if (!["arya-select", "arya-combobox"].includes(this.localName)) throw new TypeError("add فقط برای کنترل‌های انتخاب آریا پشتیبانی می‌شود.");
+    const items = this.options.map(item => ({ value: item.value, label: item.label, disabled: item.disabled, group: item.group, description: item.description, keywords: item.keywords }));
     const next = { value: String(option?.value ?? ""), label: String(option?.textContent ?? option?.text ?? option?.label ?? option?.value ?? ""), disabled: !!option?.disabled };
     if (index === undefined || index === null) items.push(next);
     else items.splice(Math.max(0, Math.min(items.length, Number(index))), 0, next);
-    this._setSelectOptions(items);
+    this._setChoiceOptions(items);
   }
 
   remove(index) {
-    if (this.localName !== "arya-select") return;
-    const items = this.options.map(item => ({ value: item.value, label: item.label, disabled: item.disabled, group: item.group }));
+    if (!["arya-select", "arya-combobox"].includes(this.localName)) return;
+    const items = this.options.map(item => ({ value: item.value, label: item.label, disabled: item.disabled, group: item.group, description: item.description, keywords: item.keywords }));
     items.splice(Number(index), 1);
-    this._setSelectOptions(items);
+    this._setChoiceOptions(items);
   }
 
   get innerHTML() {
-    if (this.localName !== "arya-select") return super.innerHTML;
+    if (!["arya-select", "arya-combobox"].includes(this.localName)) return super.innerHTML;
     return this.options.map(option => `<option value="${String(option.value).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}">${String(option.label).replace(/&/g,"&amp;").replace(/</g,"&lt;")}</option>`).join("");
   }
 
   set innerHTML(markup) {
-    if (this.localName !== "arya-select") { super.innerHTML = markup; return; }
+    if (!["arya-select", "arya-combobox"].includes(this.localName)) { super.innerHTML = markup; return; }
     const template = document.createElement("template");
     template.innerHTML = String(markup ?? "");
     const options = [...template.content.querySelectorAll("option")].map(option => ({
@@ -279,9 +294,11 @@ class AryaKashiElement extends HTMLElement {
       label: option.textContent?.trim() ?? option.value,
       disabled: option.disabled,
       group: option.parentElement?.tagName === "OPTGROUP" ? option.parentElement.getAttribute("label") : undefined,
-      selected: option.selected
+      description: option.dataset.description,
+      keywords: option.dataset.keywords?.split(/[,،]\\s*/),
+      selected: option.hasAttribute("selected")
     }));
-    this._setSelectOptions(options);
+    this._setChoiceOptions(options);
   }
 
   get selectedOption() {

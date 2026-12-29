@@ -240,8 +240,8 @@ function writeJson(key,value){try{const storage=activeStorage();if(!storage?.set
 function refreshChartControls(dialog){
  if(typeof controlsAdapter?.refresh==='function'){controlsAdapter.refresh(dialog);return}
  if(typeof window!=='undefined'){
-  window.AryaModernControls?.refresh?.(dialog);
-  window.AryaModernControlsV2?.refresh?.(dialog);
+  window.AryaControls?.scan?.(dialog);
+  window.AryaTextBox?.textbox?.scan?.(dialog);
  }
 }
 function chartKey(target){if(target.id)return target.id;if(!target.dataset.aryaChartId)target.dataset.aryaChartId='chart-'+(++generatedChartId);return target.dataset.aryaChartId}

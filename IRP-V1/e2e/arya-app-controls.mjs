@@ -15,6 +15,7 @@ const types = {
   ".woff2": "font/woff2",
   ".svg": "image/svg+xml"
 };
+const apiRequests = [];
 const json = (res, value) => {
   res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
   res.end(JSON.stringify(value));
@@ -22,11 +23,12 @@ const json = (res, value) => {
 const server = createServer(async (req, res) => {
   try {
     const requestPath = (req.url || "/").split("?")[0];
+    if (requestPath.startsWith("/api/")) apiRequests.push(requestPath);
     if (requestPath === "/api/auth/preview-status") {
       json(res, { enabled: false });
       return;
     }
-    if (requestPath === "/api/devices") {
+    if (requestPath.startsWith("/api/devices")) {
       json(res, [{ id: 1, code: "E2E-DEVICE", name: "دستگاه آزمون", isActive: true, canDelete: true }]);
       return;
     }
@@ -85,7 +87,19 @@ try {
 
     const combo = document.querySelector('arya-combobox[data-arya-list="devices"]');
     const providerReady = typeof window.AryaControls.listProvider?.load === "function";
-    if (providerReady && combo) await combo.refreshManagedOptions();
+    if (providerReady && combo) {
+      await combo.refreshManagedOptions();
+      await new Promise(resolve => {
+        const deadline = Date.now() + 5000;
+        const waitForLoad = () => {
+          if (combo.options.some(option => option.value === "E2E-DEVICE") ||
+              (!combo._managedLoading && Date.now() >= deadline)) return resolve();
+          if (!combo._managedLoading && Date.now() < deadline) void combo.refreshManagedOptions();
+          setTimeout(waitForLoad, 10);
+        };
+        waitForLoad();
+      });
+    }
     const managedOptionsLoaded = !!combo?.options.some(option => option.value === "E2E-DEVICE");
 
     const weightForm = document.getElementById("weightForm");
@@ -141,6 +155,7 @@ try {
     };
   });
 
+  result.apiRequests = apiRequests;
   for (const [tag, count] of Object.entries(result.expectedCounts)) {
     if (result.counts[tag] !== count) throw new Error(`Unexpected ${tag} count: ${result.counts[tag]} (expected ${count}).`);
   }

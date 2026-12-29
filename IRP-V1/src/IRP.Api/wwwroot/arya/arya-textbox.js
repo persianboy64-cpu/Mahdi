@@ -158,6 +158,60 @@ function init(el,options={}){
 }
 function scan(root=document){const selector='input:not([data-arya-internal]):not([data-mc-internal]):not([data-mc-modern]):not([data-arya-modern]):not([type=hidden]):not([type=file]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=range]):not([type=color]):not([type=time]):not([type=date]):not(.date-display),textarea:not([hidden]):not([data-arya-internal]):not([data-mc-internal]):not([data-mc-modern]):not([data-arya-modern])';if(root.matches?.(selector)&&!destroyed.has(root))init(root,{type:root.dataset.aryaType||root.dataset.aryaMode});root.querySelectorAll?.(selector).forEach(el=>{if(!destroyed.has(el))init(el,{type:el.dataset.aryaType||el.dataset.aryaMode})})}
 const textboxApi=Object.freeze({init,get(el){return instances.get(el)?.get()??el?.value},set(el,value){const x=instances.get(el);if(x)return x.set(value);if(el)el.value=String(value??"");return el?.value},destroy(el){instances.get(el)?.destroy()},types:TYPES,scan});
+
+class AryaTextBoxElement extends HTMLElement {
+  static get observedAttributes(){return ["value","type","placeholder","required","disabled","readonly","maxlength","dir","digits","clearable","name","autocomplete","inputmode","aria-label","min","max","step"];}
+  constructor(){super();this._input=null;this._api=null;this._pending={};}
+  connectedCallback(){
+    if(this._input)return;
+    const type=this.getAttribute("type")||"text";
+    const multiline=type==="multiline";
+    const input=document.createElement(multiline?"textarea":"input");
+    for(const name of this.constructor.observedAttributes){
+      if(name==="value"||name==="type"||name==="digits"||name==="clearable")continue;
+      if(this.hasAttribute(name))input.setAttribute(name,this.getAttribute(name)??"");
+    }
+    input.dataset.aryaType=type;
+    if(this.hasAttribute("digits"))input.dataset.aryaDigitMode=this.getAttribute("digits");
+    if(this.hasAttribute("clearable"))input.__aryaTextboxClearable=this.getAttribute("clearable")!=="false";
+    this._input=input;
+    this.append(input);
+    this._api=init(input,{type,clearable:this.getAttribute("clearable")!=="false"});
+    for(const [name,value] of Object.entries(this._pending))this.setControlProperty(name,value);
+    if(this.hasAttribute("value"))this.value=this.getAttribute("value");
+    this.dispatchEvent(new CustomEvent("arya-ready",{bubbles:true,detail:{tag:this.localName}}));
+  }
+  attributeChangedCallback(name,oldValue,newValue){
+    if(oldValue===newValue||!this._input)return;
+    if(name==="value"){if(newValue!==null)this.value=newValue;return;}
+    if(name==="type"){this._api?.update({type:newValue||"text"});return;}
+    if(name==="digits"){if(newValue)this._api?.setDigitMode(newValue);return;}
+    if(name==="clearable"){this._api?.update({clearable:newValue!=="false"});return;}
+    if(newValue===null)this._input.removeAttribute(name);else this._input.setAttribute(name,newValue);
+    if(name==="required"||name==="disabled"||name==="readonly")this._api?.update({required:this._input.required,disabled:this._input.disabled,readOnly:this._input.readOnly});
+  }
+  get value(){return this._api?.value??this.getAttribute("value")??"";}
+  set value(value){if(this._api)this._api.set(value);else{this._pending.value=value;if(value===null||value===undefined)this.removeAttribute("value");else this.setAttribute("value",String(value));}}
+  get type(){return this._api?.type??this.getAttribute("type")??"text";}
+  set type(value){this.setControlProperty("type",value);}
+  get inputElement(){return this._input;}
+  focus(){this._input?.focus();}
+  validate(){return this._api?.validate()??false;}
+  setControlProperty(name,value){
+    if(!this._input){this._pending[name]=value;return;}
+    if(name==="value"){this.value=value;return;}
+    if(name==="type"){this.setAttribute("type",String(value));return;}
+    if(name==="digits"){this.setAttribute("digits",String(value));return;}
+    if(name==="clearable"){this.setAttribute("clearable",String(!!value));return;}
+    if(name==="required"||name==="disabled"||name==="readOnly"){this._api?.update({[name]:!!value});return;}
+    if(name==="placeholder"){this._input.placeholder=String(value??"");return;}
+    if(name==="dir"){this._api?.update({dir:String(value)});return;}
+    if(name==="maxLength"){this._api?.update({maxLength:value});return;}
+    throw new TypeError("خاصیت TextBox پشتیبانی نمی‌شود: "+name);
+  }
+}
+if(!customElements.get("arya-textbox"))customElements.define("arya-textbox",AryaTextBoxElement);
+
 window.AryaTextBox=Object.freeze({textbox:textboxApi,text:textboxApi,version:"1.0.0"});
 const api=window.AryaControls=window.AryaControls||{};
 if(!Object.isFrozen(api)){api.textbox=textboxApi;api.text=textboxApi;}

@@ -68,8 +68,8 @@ const css = [
   "/* تأیید کاربر: ترتیب بصری دکمه‌ها در هر دو جهت RTL و LTR نسبت به حالت قبل معکوس شود. */\n",
   ".k-input { flex-direction: row-reverse; }\n",
   ".k-input__action { margin-inline: -2px; }\n",
-  "/* Wrapperهای نمودار آریا؛ خود نمودار داخلی، CSS اصلی Kashi را نگه می‌دارد. */\\n",
-  ":where(arya-kashi-bar-chart, arya-kashi-line-chart, arya-kashi-pie-chart, arya-kashi-bar-list, arya-kashi-proportion-bar, arya-kashi-sparkline, arya-kashi-activity-heatmap) { display: block; min-inline-size: 0; }\\n",
+  "/* Wrapperهای نمودار آریا؛ خود نمودار داخلی، CSS اصلی Kashi را نگه می‌دارد. */\n",
+  ":where(arya-kashi-bar-chart, arya-kashi-line-chart, arya-kashi-pie-chart, arya-kashi-bar-list, arya-kashi-proportion-bar, arya-kashi-sparkline, arya-kashi-activity-heatmap) { display: block; min-inline-size: 0; }\n",
 ].join("\n");
 writeFileSync("dist/styles.css", css);
 

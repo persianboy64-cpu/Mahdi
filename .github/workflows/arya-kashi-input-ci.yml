@@ -388,9 +388,8 @@ jobs:
               return { total: tags.length, registered: tags.filter(t => customElements.get(t)).length, rendered: tags.filter(t => document.querySelector(t)?.firstElementChild).length };
             });
             if (result.registered !== result.total || result.rendered < 10) throw new Error("Date/time controls did not register/render: " + JSON.stringify(result));
+            await page.evaluate(() => { document.documentElement.dir = "ltr"; document.documentElement.dataset.theme = "dark"; });
             await page.screenshot({ path: "date-time-test.png", fullPage: true });
-            document.documentElement.dir = "ltr";
-            document.documentElement.dataset.theme = "dark";
             if (errors.length) throw new Error("Browser errors: " + errors.join(" | "));
             console.log("DATE_TIME_BROWSER_TEST_OK " + JSON.stringify(result));
           } finally { await browser.close(); }

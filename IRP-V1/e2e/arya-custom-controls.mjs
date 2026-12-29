@@ -215,7 +215,8 @@ try {
           button: { rect: { width: Number(rect.width.toFixed(2)), height: Number(rect.height.toFixed(2)) }, offsetWidth: button.offsetWidth, offsetHeight: button.offsetHeight, computedWidth: style.width, computedHeight: style.height, minWidth: style.minWidth, maxWidth: style.maxWidth, minHeight: style.minHeight, maxHeight: style.maxHeight, boxSizing: style.boxSizing, flex: style.flex, alignSelf: style.alignSelf, lineHeight: style.lineHeight, padding: style.padding, border: style.borderWidth, transform: style.transform, scale: style.scale, rotate: style.rotate, translate: style.translate, animationName: style.animationName, animationDuration: style.animationDuration, animationPlayState: style.animationPlayState, transitionProperty: style.transitionProperty, transitionDuration: style.transitionDuration, zoom: style.zoom, matchesActive: button.matches(":active"), matchesHover: button.matches(":hover"), animations: button.getAnimations().map(animation => ({ playState: animation.playState, currentTime: animation.currentTime, effect: animation.effect?.getComputedTiming?.() })), marginInlineStart: style.marginInlineStart, marginInlineEnd: style.marginInlineEnd },
           ancestors
         };
-      }));
+        });
+      });
       if (!comboActions.length || comboActions.some(item => item.button.offsetWidth !== 30 || item.button.offsetHeight !== 30 || item.button.computedWidth !== "30px" || item.button.computedHeight !== "30px" || item.button.marginInlineStart !== "0px" || item.button.marginInlineEnd !== "0px")) {
         throw new Error("Combobox action sizing failed at " + width + "px in " + theme + " theme: " + JSON.stringify(comboActions));
       }

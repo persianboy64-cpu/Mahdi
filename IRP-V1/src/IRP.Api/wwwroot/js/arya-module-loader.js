@@ -8,6 +8,7 @@
   var modules = manifest && manifest.modules || {};
   var legacy = modules.modernControls;
   var custom = modules.aryaControls;
+  var textBox = modules.aryaTextBox;
   function valid(path) { return typeof path === "string" && path.charAt(0) === "/" && !/[<>"']/.test(path); }
   if (legacy) {
     if (![legacy.textStylesheet,legacy.stylesheet,legacy.themeStylesheet,legacy.script,legacy.compatScript,legacy.textScript].every(valid)) throw new Error("تعریف کنترل‌های قدیمی آریا معتبر نیست.");
@@ -17,6 +18,11 @@
     document.write('<script src="'+legacy.script+'" defer><'+'/script>');
     document.write('<script src="'+legacy.compatScript+'" defer><'+'/script>');
     document.write('<script src="'+legacy.textScript+'" defer><'+'/script>');
+  }
+  if (textBox && textBox.enabled !== false) {
+    if (![textBox.script, textBox.stylesheet].every(valid)) throw new Error("تعریف TextBox مستقل آریا معتبر نیست.");
+    document.write('<link rel="stylesheet" href="'+textBox.stylesheet+'">');
+    document.write('<script src="'+textBox.script+'" defer><'+'/script>');
   }
   if (custom && custom.enabled) {
     if (![custom.script,custom.stylesheet,custom.themeStylesheet].every(valid)) throw new Error("تعریف کتابخانهٔ مستقل کنترل‌های آریا معتبر نیست.");

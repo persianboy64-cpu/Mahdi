@@ -45,6 +45,10 @@
       <article><h2>نمودار دونات</h2><arya-kashi-pie-chart id="donut" label="روش پرداخت"></arya-kashi-pie-chart></article>
       <article><h2>نمودار دایره‌ای</h2><arya-kashi-pie-chart id="pie" label="فروش بر اساس استان" variant="pie"></arya-kashi-pie-chart></article>
       <article><h2>خط روند</h2><arya-kashi-sparkline id="spark" label="روند فروش: افزایشی"></arya-kashi-sparkline></article>
+      <article><h2>نمودار ناحیه‌ای</h2><arya-kashi-area-chart id="area" label="روند فروش و هزینه" unit="میلیون تومان"></arya-kashi-area-chart></article>
+      <article><h2>نمودار پراکندگی</h2><arya-kashi-scatter-chart id="scatter" label="رابطهٔ زمان و فروش" unit="واحد"></arya-kashi-scatter-chart></article>
+      <article><h2>نمودار راداری</h2><arya-kashi-radar-chart id="radar" label="مقایسهٔ عملکرد واحدها"></arya-kashi-radar-chart></article>
+      <article><h2>گیج سوخت</h2><arya-kashi-fuel-gauge id="fuel" label="وضعیت سوخت ناوگان" unit="لیتر" min="0" max="100" low="25" mid="60"></arya-kashi-fuel-gauge></article>
       <article class="wide"><h2>نقشهٔ فعالیت سالانهٔ شمسی</h2><arya-kashi-activity-heatmap id="heatmap" year="1405" label="فعالیت‌های سال ۱۴۰۵"></arya-kashi-activity-heatmap></article>
     </section>
   </main>
@@ -84,6 +88,24 @@
     $("donut").data = pieData;
     $("pie").data = pieData;
     $("spark").values = [4, 6, 5, 8, 7, 9, 12, 11, 14];
+    $("area").labels = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور"];
+    $("area").series = [
+      { name: "فروش", values: [42, 58, 51, 74, 83, 96] },
+      { name: "هزینه", values: [24, 31, 28, 39, 43, 48] }
+    ];
+    $("scatter").points = [
+      { x: 1, y: 18, label: "A" }, { x: 2, y: 27, label: "B" },
+      { x: 3, y: 23, label: "C" }, { x: 4, y: 42, label: "D" },
+      { x: 5, y: 51, label: "E" }, { x: 6, y: 47, label: "F" },
+      { x: 7, y: 66, label: "G" }
+    ];
+    $("radar").labels = ["کیفیت", "سرعت", "هزینه", "پشتیبانی", "امنیت", "تجربه"];
+    $("radar").series = [
+      { name: "محصول الف", values: [82, 72, 65, 88, 91, 78] },
+      { name: "محصول ب", values: [68, 91, 80, 72, 76, 86] }
+    ];
+    $("fuel").labels = ["خودرو ۱", "خودرو ۲", "خودرو ۳", "خودرو ۴", "خودرو ۵", "خودرو ۶"];
+    $("fuel").values = [88, 64, 42, 21, 76, 53];
     $("heatmap").data = {
       "2026-03-21": 2, "2026-03-22": 4, "2026-03-25": 1,
       "2026-04-02": 3, "2026-04-06": 2, "2026-04-14": 4

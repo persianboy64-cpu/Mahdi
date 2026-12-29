@@ -213,9 +213,9 @@ export class AryaKashiAreaChart extends AryaAdvancedChart {
       const area = `${path} L${points.at(-1)?.[0] ?? right},${baseline} L${points[0]?.[0] ?? left},${baseline} Z`;
       svg += `<path class="k-chart__area" fill="${this.paint(index)}" fill-opacity=".18" d="${area}"/><path class="k-chart__line" stroke="${this.paint(index)}" d="${path}"/>`;
       points.forEach(([px, py], i) => {
-        const rows = series.map((entry, si) => ({ name: entry.name, value: numberText(entry.values[i] ?? 0, this.unit), color: palette(si) }));
-        if (series.length > 1) rows.push({ name: msg().common.total, value: numberText(series.reduce((sum, entry) => sum + (entry.values[i] ?? 0), 0), this.unit) });
-        svg += `<circle class="k-chart__dot" cx="${px}" cy="${py}" r="3" fill="${this.paint(index)}" data-tip-title="${esc(labels[i])}" data-tip-rows="${esc(JSON.stringify(rows))}"><title>${esc(item.name)} · ${esc(labels[i])}: ${numberText(values[i], this.unit)}</title></circle>`;
+        const rows = series.map((entry, si) => ({ name: entry.name, value: this.format(entry.values[i] ?? 0), color: palette(si) }));
+        if (series.length > 1) rows.push({ name: msg().common.total, value: this.format(series.reduce((sum, entry) => sum + (entry.values[i] ?? 0), 0)), color: "var(--k-text-secondary)" });
+        svg += `<circle class="k-chart__dot" cx="${px}" cy="${py}" r="3" fill="${this.paint(index)}" data-tip-title="${esc(labels[i])}" data-tip-rows="${esc(JSON.stringify(rows))}"><title>${esc(item.name)} · ${esc(labels[i])}: ${this.format(values[i])}</title></circle>`;
       });
     });
     labels.forEach((label, i) => { if (labels.length <= 8 || i % Math.ceil(labels.length/8) === 0) svg += svgText(x(i), bottom + 22, label); });
@@ -248,10 +248,10 @@ export class AryaKashiScatterChart extends AryaAdvancedChart {
     points.forEach((point) => {
       const cx = x(finite(point.x)), cy = y(finite(point.y)), color = this.paint(point.group);
       const rows = [
-        { name: "X", value: numberText(finite(point.x)) },
-        { name: "Y", value: numberText(finite(point.y), this.unit), color },
+        { name: "X", value: this.format(finite(point.x)) },
+        { name: "Y", value: this.format(finite(point.y)), color },
       ];
-      svg += `<circle class="k-chart__dot" cx="${cx}" cy="${cy}" r="4" fill="${color}" data-tip-title="${esc(point.label ?? point.name ?? "نقطه")}" data-tip-rows="${esc(JSON.stringify(rows))}"><title>${esc(point.label ?? point.name ?? "")}: (${numberText(finite(point.x))}, ${numberText(finite(point.y), this.unit)})</title></circle>`;
+      svg += `<circle class="k-chart__dot" cx="${cx}" cy="${cy}" r="4" fill="${color}" data-tip-title="${esc(point.label ?? point.name ?? "نقطه")}" data-tip-rows="${esc(JSON.stringify(rows))}"><title>${esc(point.label ?? point.name ?? "")}: (${this.format(finite(point.x))}, ${this.format(finite(point.y))})</title></circle>`;
     });
     this.frame(svg, this.heading, series.map((item) => item.name), {
       headers: ["سری", "برچسب نقطه", "X", "Y"],
@@ -293,9 +293,9 @@ export class AryaKashiRadarChart extends AryaAdvancedChart {
       labels.forEach((label, i) => {
         const [px, py] = point(i, item.values[i] ?? 0);
         const value = item.values[i] ?? 0;
-        const rows = [{ name: item.name, value: numberText(value, this.unit), color: palette(index) },
+        const rows = [{ name: item.name, value: this.format(value), color: palette(index) },
           { name: "درصد از بازه", value: `${Math.round(Math.max(0, Math.min(1, (value-min)/(max-min || 1))) * 100)}٪` }];
-        svg += `<circle class="k-chart__dot" cx="${px}" cy="${py}" r="3" fill="${this.paint(index)}" data-tip-title="${esc(label)}" data-tip-rows="${esc(JSON.stringify(rows))}"><title>${esc(item.name)} · ${esc(label)}: ${numberText(value, this.unit)}</title></circle>`;
+        svg += `<circle class="k-chart__dot" cx="${px}" cy="${py}" r="3" fill="${this.paint(index)}" data-tip-title="${esc(label)}" data-tip-rows="${esc(JSON.stringify(rows))}"><title>${esc(item.name)} · ${esc(label)}: ${this.format(value)}</title></circle>`;
       });
     });
     this.frame(svg, this.heading, series.map((item) => item.name), {
@@ -381,13 +381,13 @@ export class AryaKashiFuelGauge extends AryaAdvancedChart {
       svg += `<g transform="translate(${cx-7} ${cy-radius*.43})" fill="none" stroke="var(--k-text-secondary)" stroke-width="1.5" stroke-linejoin="round"><path d="M0 0h11v18H0zM2 3h7v5H2zM11 4h3l3 4v8h-3v-6h-3"/></g>`;
       const band = ratio <= low ? "محدودهٔ سبز" : ratio <= mid ? "محدودهٔ زرد" : "محدودهٔ قرمز";
       const reportRows = [
-        { name: msg().common.total, value: numberText(total, this.unit) },
+        { name: msg().common.total, value: this.format(total) },
         { name: "روزهای فعال", value: numberText(activeDays) },
-        { name: msg().pivot.aggregates.avg, value: average === null ? "—" : numberText(average, this.unit) },
+        { name: msg().pivot.aggregates.avg, value: average === null ? "—" : this.format(average) },
         { name: "درصد بازه", value: `${Math.round(ratio * 100)}٪` },
         { name: "وضعیت", value: band },
       ];
-      svg += `<circle class="k-chart__dot" cx="${cx}" cy="${cy}" r="${radius*.52}" fill="transparent" stroke="none" data-tip-title="${esc(label)}" data-tip-rows="${esc(JSON.stringify(reportRows))}"/>`;
+      svg += `<circle class="k-chart__dot" cx="${cx}" cy="${cy}" r="${radius*1.08}" fill="transparent" stroke="none" data-tip-title="${esc(label)}" data-tip-rows="${esc(JSON.stringify(reportRows))}"/>`;
     }
     this.frame(svg, this.heading, [], {
       headers: ["مورد", "مصرف کل", "روز فعال", "میانگین روزانه", "درصد بازه"],

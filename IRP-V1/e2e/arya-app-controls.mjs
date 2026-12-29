@@ -53,8 +53,12 @@ const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const errors = [];
-  page.on("pageerror", error => errors.push(error.message));
+  const failedResponses = [];
+  page.on("pageerror", error => errors.push(error.stack || error.message));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("response", response => {
+    if (response.status() >= 400) failedResponses.push({ status: response.status(), url: response.url() });
+  });
   await page.goto(`http://127.0.0.1:${address.port}/`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() =>
     !!window.AryaControls &&
@@ -163,6 +167,7 @@ try {
 
   result.apiRequests = apiRequests;
   result.browserErrors = errors;
+  result.failedResponses = failedResponses;
   for (const [tag, count] of Object.entries(result.expectedCounts)) {
     if (result.counts[tag] !== count) throw new Error(`Unexpected ${tag} count: ${result.counts[tag]} (expected ${count}).`);
   }

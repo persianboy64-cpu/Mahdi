@@ -34,6 +34,7 @@
       <div class="toolbar">
         <button id="theme" type="button">تغییر روشن / تیره</button>
         <button id="direction" type="button">تغییر RTL / LTR</button>
+        <button id="gradient" type="button">گرادیانت روشن / خاموش</button>
       </div>
     </header>
     <section class="grid">
@@ -112,6 +113,12 @@
     };
     $("theme").addEventListener("click", () => {
       document.documentElement.dataset.theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    });
+    $("gradient").addEventListener("click", () => {
+      const charts = [...document.querySelectorAll("arya-kashi-bar-chart, arya-kashi-line-chart, arya-kashi-pie-chart, arya-kashi-bar-list, arya-kashi-proportion-bar, arya-kashi-sparkline, arya-kashi-activity-heatmap, arya-kashi-area-chart, arya-kashi-scatter-chart, arya-kashi-radar-chart, arya-kashi-fuel-gauge")];
+      const enabled = charts.some((chart) => chart.getAttribute("gradient") === "false");
+      charts.forEach((chart) => chart.setAttribute("gradient", String(enabled)));
+      $("gradient").textContent = enabled ? "خاموش‌کردن گرادیانت" : "روشن‌کردن گرادیانت";
     });
     $("direction").addEventListener("click", () => {
       document.documentElement.dir = document.documentElement.dir === "rtl" ? "ltr" : "rtl";

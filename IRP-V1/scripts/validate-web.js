@@ -109,7 +109,7 @@ assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.2') && listManagerCode.i
 assert.doesNotMatch(html, /modern-controls-v2\.(?:js|css)\?v=/, 'The application must not hardcode legacy control asset versions.');
 assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.2'), 'List manager must load as an independent Arya module.');
 assert.equal(moduleManifest.version, '1.0.53', 'Module manifest cache version must match the Kashi controls build.');
-assert.equal(assetVersions.shellCacheVersion, 141, 'Service-worker shell cache must match the independent controls build.');
+assert.equal(assetVersions.shellCacheVersion, 142, 'Service-worker shell cache must match the independent controls build.');
 assert.equal(assetVersions.assets['/arya/arya.css'], '1.0.0', 'Independent calendar stylesheet must be versioned for offline use.');
 
 assert.equal(assetVersions.assets['/js/modern-controls-v2.js'], undefined, 'Disabled legacy Modern Controls must not be included in the offline shell asset list.');

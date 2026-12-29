@@ -147,8 +147,14 @@ try {
     await page.setViewportSize({ width, height: 900 });
     for (const theme of ["light", "dark"]) {
       await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-      if (overflow) throw new Error("Horizontal overflow at " + width + "px in " + theme + " theme.");
+      const overflow = await page.evaluate(() => {
+        const offenders = [...document.querySelectorAll("body *")].map(element => {
+          const rect = element.getBoundingClientRect();
+          return { tag: element.localName, id: element.id, className: typeof element.className === "string" ? element.className : "", left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), position: getComputedStyle(element).position };
+        }).filter(item => item.right > window.innerWidth + 1 || item.left < -1).slice(0, 20);
+        return { has: document.documentElement.scrollWidth > window.innerWidth, scrollWidth: document.documentElement.scrollWidth, viewport: window.innerWidth, offenders };
+      });
+      if (overflow.has) throw new Error("Horizontal overflow at " + width + "px in " + theme + " theme: " + JSON.stringify(overflow));
     }
   }
   if (errors.length) throw new Error("Browser console errors: " + errors.join(" | "));

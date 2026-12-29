@@ -183,6 +183,12 @@ try {
       invalidDateRejected: dateAdapter.parse("2026/02/30", "gregory") === null &&
         dateAdapter.parts("2026-02-30", "gregory") === null
     } : null;
+    const jalaliLeapChecks = dateAdapter ? {
+      leapMonthLength: dateAdapter.monthLength(1403, 12, "persian"),
+      commonMonthLength: dateAdapter.monthLength(1404, 12, "persian"),
+      leapDateIso: dateAdapter.toISO(1403, 12, 30, "persian"),
+      leapDateParts: dateAdapter.parts("2025-03-20", "persian")
+    } : null;
     let datePickerConnected = false;
     let datePickerMonthNavigationWorks = false;
     let datePickerKeyboardWorks = false;
@@ -308,6 +314,7 @@ try {
       ),
       dateCalendarChecks,
       dateShortYearChecks,
+      jalaliLeapChecks,
       datePickerConnected,
       datePickerMonthNavigationWorks,
       datePickerKeyboardWorks,
@@ -339,6 +346,12 @@ try {
       result.dateShortYearChecks?.gregorian !== "2026-03-21" ||
       result.dateShortYearChecks?.hijri !== "2026-03-21" ||
       !result.dateShortYearChecks?.invalidDateRejected ||
+      result.jalaliLeapChecks?.leapMonthLength !== 30 ||
+      result.jalaliLeapChecks?.commonMonthLength !== 29 ||
+      result.jalaliLeapChecks?.leapDateIso !== "2025-03-20" ||
+      result.jalaliLeapChecks?.leapDateParts?.year !== 1403 ||
+      result.jalaliLeapChecks?.leapDateParts?.month !== 12 ||
+      result.jalaliLeapChecks?.leapDateParts?.day !== 30 ||
       result.dateCalendarChecks.some(check =>
         check.parsedIso !== "2026-03-21" ||
         check.roundTripIso !== "2026-03-21" ||

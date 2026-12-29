@@ -8,7 +8,7 @@
  * تغییرات بعدی این قرارداد نیازمند تأیید جداگانه است.
  */
 import { formatNumber as fmtNumber } from "@kashi-ui/persian";
-import { HTMLBase, esc, localeDigits, msg } from "./base.js";
+import { HTMLBase, esc, localeDigits, msg, uid } from "./base.js";
 
 type AryaSeries = { name: string; values: number[] };
 type ScatterPoint = { x: number; y: number; label?: string };
@@ -27,7 +27,8 @@ const svgText = (x: number, y: number, value: string, anchor = "middle") =>
 
 abstract class AryaAdvancedChart extends HTMLBase {
   protected props: Record<string, unknown> = {};
-  static observedAttributes = ["label", "unit", "height", "labels", "series", "values", "points", "min", "max", "low", "mid"];
+  protected readonly gradientKey = uid("arya-chart-gradient");
+  static observedAttributes = ["label", "unit", "height", "labels", "series", "values", "points", "min", "max", "low", "mid", "gradient"];
   protected abstract readonly kind: "area" | "scatter" | "radar" | "fuel";
   protected abstract draw(): void;
 
@@ -42,6 +43,12 @@ abstract class AryaAdvancedChart extends HTMLBase {
     if (this.isConnected) this.draw();
   }
   protected get heading() { return this.getAttribute("label") ?? ""; }
+  protected get gradient() { return this.getAttribute("gradient") !== "false"; }
+  protected paint(index: number) { return this.gradient ? `url(#${this.gradientKey}-${index})` : palette(index); }
+  protected gradientDefs(count: number) {
+    if (!this.gradient) return "";
+    return `<defs>${Array.from({ length: count }, (_, index) => `<linearGradient id="${this.gradientKey}-${index}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="color-mix(in srgb, ${palette(index)} 55%, var(--k-bg-elevated))"/><stop offset="100%" stop-color="${palette(index)}"/></linearGradient>`).join("")}</defs>`;
+  }
   protected get unit() { return this.getAttribute("unit") ?? ""; }
   protected get height() {
     const value = Number.parseFloat(this.getAttribute("height") ?? "");
@@ -95,7 +102,7 @@ abstract class AryaAdvancedChart extends HTMLBase {
     const caption = this.heading || legend
       ? `<figcaption class="k-chart__head">${this.heading ? `<p class="k-chart__title">${esc(this.heading)}</p>` : ""}${legend}</figcaption>`
       : "";
-    this.innerHTML = `<figure class="k-chart k-chart--advanced" style="margin:0">${caption}<div class="k-chart__plot" style="block-size:${this.height}px"><svg class="k-chart__svg" viewBox="0 0 640 ${this.height}" role="img" aria-label="${esc(description)}" xmlns="http://www.w3.org/2000/svg"><title>${esc(description)}</title>${svg}</svg></div></figure>`;
+    this.innerHTML = `<figure class="k-chart k-chart--advanced" style="margin:0">${caption}<div class="k-chart__plot" style="block-size:${this.height}px"><svg class="k-chart__svg" viewBox="0 0 640 ${this.height}" role="img" aria-label="${esc(description)}" xmlns="http://www.w3.org/2000/svg"><title>${esc(description)}</title>${this.gradientDefs(seriesNames.length)}${svg}</svg></div></figure>`;
   }
   protected axis(min: number, max: number, left: number, right: number, top: number, bottom: number) {
     const span = max - min || 1;
@@ -130,8 +137,8 @@ export class AryaKashiAreaChart extends AryaAdvancedChart {
       const path = points.map(([px, py], i) => `${i ? "L" : "M"}${px},${py}`).join(" ");
       const baseline = y(Math.max(min, Math.min(max, 0)));
       const area = `${path} L${points.at(-1)?.[0] ?? right},${baseline} L${points[0]?.[0] ?? left},${baseline} Z`;
-      svg += `<path class="k-chart__area" fill="${palette(index)}" fill-opacity=".18" d="${area}"/><path class="k-chart__line" stroke="${palette(index)}" d="${path}"/>`;
-      points.forEach(([px, py], i) => { svg += `<circle class="k-chart__dot" tabindex="0" cx="${px}" cy="${py}" r="3" fill="${palette(index)}"><title>${esc(item.name)} · ${esc(labels[i])}: ${numberText(values[i], this.unit)}</title></circle>`; });
+      svg += `<path class="k-chart__area" fill="${this.paint(index)}" fill-opacity=".18" d="${area}"/><path class="k-chart__line" stroke="${this.paint(index)}" d="${path}"/>`;
+      points.forEach(([px, py], i) => { svg += `<circle class="k-chart__dot" tabindex="0" cx="${px}" cy="${py}" r="3" fill="${this.paint(index)}"><title>${esc(item.name)} · ${esc(labels[i])}: ${numberText(values[i], this.unit)}</title></circle>`; });
     });
     labels.forEach((label, i) => { if (labels.length <= 8 || i % Math.ceil(labels.length/8) === 0) svg += svgText(x(i), bottom + 22, label); });
     this.frame(svg, this.heading, series.map((item) => item.name));
@@ -194,10 +201,10 @@ export class AryaKashiRadarChart extends AryaAdvancedChart {
     });
     series.forEach((item, index) => {
       const coords = labels.map((_, i) => point(i, item.values[i] ?? 0).join(",")).join(" ");
-      svg += `<polygon points="${coords}" fill="${palette(index)}" fill-opacity=".16" stroke="${palette(index)}" stroke-width="2"/>`;
+      svg += `<polygon points="${coords}" fill="${this.paint(index)}" fill-opacity=".16" stroke="${this.paint(index)}" stroke-width="2"/>`;
       labels.forEach((label, i) => {
         const [px, py] = point(i, item.values[i] ?? 0);
-        svg += `<circle class="k-chart__dot" tabindex="0" cx="${px}" cy="${py}" r="3" fill="${palette(index)}"><title>${esc(item.name)} · ${esc(label)}: ${numberText(item.values[i] ?? 0, this.unit)}</title></circle>`;
+        svg += `<circle class="k-chart__dot" tabindex="0" cx="${px}" cy="${py}" r="3" fill="${this.paint(index)}"><title>${esc(item.name)} · ${esc(label)}: ${numberText(item.values[i] ?? 0, this.unit)}</title></circle>`;
       });
     });
     this.frame(svg, this.heading, series.map((item) => item.name));
@@ -225,8 +232,21 @@ export class AryaKashiFuelGauge extends AryaAdvancedChart {
         return [cx+Math.sin(angle)*r, cy-Math.cos(angle)*r] as const;
       };
       const arc = (a: number, b: number, color: string) => {
-        const [x1,y1]=pt(a,radius), [x2,y2]=pt(b,radius);
-        return `<path d="M${x1},${y1} A${radius},${radius} 0 ${b-a>.5?1:0} 1 ${x2},${y2}" fill="none" stroke="${color}" stroke-width="${Math.max(5,radius*.13)}" stroke-linecap="round"/>`;
+        const width = Math.max(5, radius * .13);
+        if (!this.gradient) {
+          const [x1,y1]=pt(a,radius), [x2,y2]=pt(b,radius);
+          return `<path d="M${x1},${y1} A${radius},${radius} 0 ${b-a>.5?1:0} 1 ${x2},${y2}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`;
+        }
+        const count = Math.max(1, Math.ceil((b-a)*72));
+        return Array.from({ length: count }, (_, segment) => {
+          const start = a + (b-a)*segment/count, end = a + (b-a)*Math.min(1,(segment+1.12)/count);
+          const t = (start+end)/2;
+          const tone = t <= .5
+            ? `color-mix(in srgb, var(--k-chart-div-1) ${(1-t*2)*100}%, var(--k-chart-div-4))`
+            : `color-mix(in srgb, var(--k-chart-div-4) ${(2-t*2)*100}%, var(--k-chart-3))`;
+          const [x1,y1]=pt(start,radius), [x2,y2]=pt(end,radius);
+          return `<path d="M${x1},${y1} A${radius},${radius} 0 ${(end-start)>.5?1:0} 1 ${x2},${y2}" fill="none" stroke="${tone}" stroke-width="${width}" stroke-linecap="round"/>`;
+        }).join("");
       };
       svg += arc(0,low,"var(--k-chart-div-1)") + arc(low,mid,"var(--k-chart-div-4)") + arc(mid,1,"var(--k-chart-3)");
       for (let tick=0;tick<=8;tick++) {

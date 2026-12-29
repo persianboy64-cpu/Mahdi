@@ -179,7 +179,7 @@ class AryaTextBoxElement extends HTMLElement {
     this._api=init(input,{type,clearable:this.getAttribute("clearable")!=="false"});
     for(const [name,value] of Object.entries(this._pending))this.setControlProperty(name,value);
     if(this.hasAttribute("value"))this.value=this.getAttribute("value");
-    this.dispatchEvent(new CustomEvent("arya-ready",{bubbles:true,detail:{tag:this.localName}}));
+    queueMicrotask(()=>this.dispatchEvent(new CustomEvent("arya-ready",{bubbles:true,detail:{tag:this.localName}})));
   }
   attributeChangedCallback(name,oldValue,newValue){
     if(oldValue===newValue||!this._input)return;

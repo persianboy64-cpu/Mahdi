@@ -28,7 +28,7 @@ assert.ok(legacyControlsSource.includes('!element.closest?.(".arya-kashi-scope")
 const appCoreSource = fs.readFileSync(path.join(path.dirname(htmlPath), 'js/arya-app-core.js'), 'utf8');
 assert.doesNotMatch(appCoreSource, /ModernControlsDateParser|AryaModernControls|AryaControlsCore/, 'Arya date parsing and theme behavior must not depend on either legacy controls family.');
 assert.doesNotMatch(appCoreSource, /window\.AryaDateAdapter\s*=|datePickerPopup|renderDatePicker|openDatePicker|closeDatePicker/, 'The calendar engine and popup must not be owned by app-core.');
-const calendarPickerSource = readAsset('arya/arya-calendar-picker.js');
+const calendarPickerSource = fs.readFileSync(path.join(path.dirname(htmlPath), 'arya/arya-calendar-picker.js'), 'utf8');
 assert.match(calendarPickerSource, /window\.AryaDateAdapter\s*=\s*\{\s*parse:parseConfiguredCalendarDate/, 'The standalone Arya calendar module must own its three-calendar engine.');
 assert.ok(calendarPickerSource.includes('class AryaCalendarPicker') && calendarPickerSource.includes('render()') && calendarPickerSource.includes('open()') && calendarPickerSource.includes('commit()') && calendarPickerSource.includes('window.refreshDateControls') && calendarPickerSource.includes('data-arya-internal'), 'The standalone Arya calendar component must own popup, navigation, input commits, refresh and legacy isolation.');
 assert.ok(legacyControlsSource.includes('!element.matches?.(".date-display")') && legacyControlsSource.includes('!element.hasAttribute?.("data-mc-internal")'), 'Legacy enhancers must skip Arya-owned date inputs and internal popup controls.');

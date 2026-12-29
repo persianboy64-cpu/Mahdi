@@ -1,5 +1,5 @@
 /**
- * یادداشت نسخه: اصلاح نمایش نشانگر انتخاب کنار اکشن‌های مدیریت، تثبیت ترتیب RTL/LTR و حذف بارگذاری تکراری فهرست پس از عملیات.
+ * یادداشت نسخه: ویرایش خوش‌بینانهٔ گزینه؛ متن فهرست بلافاصله به‌روز می‌شود و ذخیره‌سازی provider در پس‌زمینه با بازگردانی مقدار قبلی در خطا انجام می‌گیرد.
  * تغییرات بعدی این ماژول فقط با تأیید صریح مالک پروژه مجاز است.
  */
 import { normalizePersian, persianMatch, matchRange } from "@kashi-ui/persian";
@@ -514,13 +514,42 @@ export class AryaKashiCombobox extends HTMLBase {
     const input = this.listbox.querySelector<HTMLInputElement>(".k-combobox__edit-input");
     const label = input?.value.trim();
     if (!provider || typeof provider.update !== "function" || !option || option.editable !== true || !label) return;
-    const updated = await provider.update(value, { label });
-    const result = updated && typeof updated === "object" ? updated : { ...option, label };
-    this.list = this.options.map((item) => item.value === value ? result : item);
+
+    // ابتدا UI و انتخاب فعلی فوراً به‌روز می‌شوند؛ ذخیره‌سازی provider در پس‌زمینه انجام می‌شود.
+    const optimistic: ComboboxOption = { ...option, label };
+    this.list = this.options.map((item) => item.value === value ? optimistic : item);
     this.editingValue = null;
-    emit(this, "arya-option-update", { value, option: result });
-    if (this.selected?.value === value) { this.selected = this.find(value); this.query = this.selected?.label ?? ""; this.input.value = this.query; }
+    if (this.selected?.value === value) {
+      this.selected = optimistic;
+      this.query = label;
+      this.input.value = label;
+    }
     this.sync();
+
+    try {
+      const updated = await provider.update(value, { label });
+      const result = updated && typeof updated === "object" ? updated : optimistic;
+      this.list = this.options.map((item) => item.value === value ? result : item);
+      if (this.selected?.value === value) {
+        this.selected = result;
+        this.query = result.label;
+        this.input.value = result.label;
+      }
+      emit(this, "arya-option-update", { value, option: result });
+      this.sync();
+    } catch (error) {
+      // فقط همان تغییر خوش‌بینانه rollback می‌شود؛ تغییر جدیدتر کاربر بازنویسی نخواهد شد.
+      if (this.options.find((item) => item.value === value) === optimistic) {
+        this.list = this.options.map((item) => item.value === value ? option : item);
+        if (this.selected?.value === value) {
+          this.selected = option;
+          this.query = option.label;
+          this.input.value = option.label;
+        }
+        this.sync();
+      }
+      emit(this, "arya-option-update-error", { value, option, error });
+    }
   }
 
   private async deleteOption(value: string) {

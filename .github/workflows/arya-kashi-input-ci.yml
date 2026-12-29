@@ -236,13 +236,13 @@ jobs:
               const rtlNoExtraSelectionCheck = !el.querySelector('[data-value="tehran"]')?.closest(".k-option")?.querySelector(".k-option__check");
               const rtlRow = el.querySelector('[data-value="tehran"]')?.closest(".k-option")?.getBoundingClientRect();
               const rtlActions = el.querySelector('[data-value="tehran"]')?.closest(".k-option")?.querySelector(".k-option__actions")?.getBoundingClientRect();
-              const rtlActionsAtLeftEdge = !!rtlRow && !!rtlActions && Math.abs(rtlActions.left - rtlRow.left) < 12;
+              const rtlActionsAtLeftEdge = !!rtlRow && !!rtlActions && Math.abs((rtlActions.left - rtlRow.left) - 4) < 1.5;
               document.documentElement.dir = "ltr";
               const ltrEditLeft = editButton && deleteButton && editButton.getBoundingClientRect().left < deleteButton.getBoundingClientRect().left;
               const ltrNoExtraSelectionCheck = !el.querySelector('[data-value="tehran"]')?.closest(".k-option")?.querySelector(".k-option__check");
               const ltrRow = el.querySelector('[data-value="tehran"]')?.closest(".k-option")?.getBoundingClientRect();
               const ltrActions = el.querySelector('[data-value="tehran"]')?.closest(".k-option")?.querySelector(".k-option__actions")?.getBoundingClientRect();
-              const ltrActionsAtRightEdge = !!ltrRow && !!ltrActions && Math.abs(ltrActions.right - ltrRow.right) < 12;
+              const ltrActionsAtRightEdge = !!ltrRow && !!ltrActions && Math.abs((ltrRow.right - ltrActions.right) - 4) < 1.5;
               document.documentElement.dir = "rtl";
               el.removeAttribute("actionable");
               input.focus();
@@ -275,8 +275,11 @@ jobs:
                 editInput.value = "گزینه ویرایش‌شده";
                 editInput.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
               }
-              for (let i = 0; i < 30 && !el.options.some(o => o.label === "گزینه ویرایش‌شده"); i++) await wait();
+              const editedImmediately = el.options.some(o => o.label === "گزینه ویرایش‌شده") &&
+                el.querySelector('[data-value="tehran"]')?.closest(".k-option")?.textContent.includes("گزینه ویرایش‌شده");
+              for (let i = 0; i < 30 && !(await provider.list()).some(o => o.label === "گزینه ویرایش‌شده"); i++) await wait();
               const edited = el.options.some(o => o.label === "گزینه ویرایش‌شده");
+              const savedInBackground = (await provider.list()).some(o => o.label === "گزینه ویرایش‌شده");
               el.querySelector('button[data-act="edit-option"][data-value="tehran"]')?.click();
               await wait();
               const cancelEditVisible = !!el.querySelector('button[data-act="cancel-option"][data-value="tehran"]');
@@ -297,12 +300,12 @@ jobs:
               el.querySelector('button[data-act="confirm-delete"][data-value="shiraz"]')?.click();
               for (let i = 0; i < 30 && el.options.some(o => o.value === "shiraz"); i++) await wait();
               const deleted = !el.options.some(o => o.value === "shiraz");
-              return { editBefore, deleteBefore, hiddenWithoutAction, addVisibleWhileTypingDisabled, addVisibleDuringTyping, addVisible, addedAndSelected, edited, rtlEditRight, ltrEditLeft, rtlNoExtraSelectionCheck, ltrNoExtraSelectionCheck, rtlActionsAtLeftEdge, ltrActionsAtRightEdge, cancelEditVisible, editRestoredAfterCancel, notRemovedBeforeConfirm, deleteConfirmVisible, deleteCancelVisible, deleteRestoredAfterCancel, deleted, providerListCalls };
+              return { editBefore, deleteBefore, hiddenWithoutAction, addVisibleWhileTypingDisabled, addVisibleDuringTyping, addVisible, addedAndSelected, edited, editedImmediately, savedInBackground, rtlEditRight, ltrEditLeft, rtlNoExtraSelectionCheck, ltrNoExtraSelectionCheck, rtlActionsAtLeftEdge, ltrActionsAtRightEdge, cancelEditVisible, editRestoredAfterCancel, notRemovedBeforeConfirm, deleteConfirmVisible, deleteCancelVisible, deleteRestoredAfterCancel, deleted, providerListCalls };
             });
             if (result.editBefore !== 2 || result.deleteBefore !== 2) throw new Error("Per-option edit/delete permissions are not independent: " + JSON.stringify(result));
             if (!result.hiddenWithoutAction) throw new Error("The + action appeared while actionable=false: " + JSON.stringify(result));
             if (!result.addVisibleDuringTyping || !result.addVisible || !result.addedAndSelected) throw new Error("Actionable + did not add and select the typed option: " + JSON.stringify(result));
-            if (!result.edited || !result.cancelEditVisible || !result.editRestoredAfterCancel) throw new Error("Inline edit save/cancel failed: " + JSON.stringify(result));
+            if (!result.editedImmediately || !result.savedInBackground || !result.edited || !result.cancelEditVisible || !result.editRestoredAfterCancel) throw new Error("Optimistic edit or background provider save failed: " + JSON.stringify(result));
             if (!result.rtlEditRight || !result.ltrEditLeft || !result.rtlActionsAtLeftEdge || !result.ltrActionsAtRightEdge) throw new Error("Edit/Delete actions did not mirror and dock to the row edge in RTL/LTR: " + JSON.stringify(result));
             if (!result.rtlNoExtraSelectionCheck || !result.ltrNoExtraSelectionCheck) throw new Error("Selected-option checkmark remained beside management actions: " + JSON.stringify(result));
             if (result.providerListCalls !== 0) throw new Error("A redundant provider.list reload delayed a completed mutation: " + JSON.stringify(result));

@@ -125,6 +125,14 @@ button.tool{font:inherit;padding:8px 12px;border:1px solid var(--k-border-contro
     check("پنل ساعت سه ستون مستقل دارد", timePopup?.querySelectorAll(".k-timepicker__column").length === 3);
     check("دکمه Clear ساعت داخل قاب وجود دارد", !!timePicker.querySelector("kashi-time-picker .k-input__action[data-act='clear']"));
     check("مقدار عمومی ساعت ثانیه را نگه می‌دارد", timePicker.value.split(":").length === 3, timePicker.value);
+    const dateInput = datePicker.querySelector("kashi-date-picker input.k-input__control");
+    dateInput.value = "1/1/05";
+    dateInput.blur();
+    check("ورود سریع تاریخ ۱/۱/۰۵ معتبر است", /^\\d{4}-\\d{2}-\\d{2}$/.test(datePicker.value), datePicker.value);
+    const timeInput = timePicker.querySelector("kashi-time-picker input.k-input__control");
+    timeInput.value = "093015";
+    timeInput.blur();
+    check("ورود سریع ساعت ۰۹۳۰۱۵ به HH:MM:SS تبدیل می‌شود", timePicker.value === "09:30:15", timePicker.value);
     const popup = datePicker.querySelector(".k-datepicker__popover");
     check("تقویم فشرده است", !!popup && popup.getBoundingClientRect().width < 380, popup ? Math.round(popup.getBoundingClientRect().width) + "px" : "");
     datePicker.close(false);

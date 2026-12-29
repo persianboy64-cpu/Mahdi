@@ -1,5 +1,5 @@
 {
-  "shellCacheVersion": 136,
+  "shellCacheVersion": 137,
   "assets": {
     "/css/arya-app-overrides.css": "1.0.10",
     "/css/arya-app.css": "1.0.2",
@@ -8,7 +8,7 @@
     "/css/arya-online-setup.css": "1.0.0",
     "/css/arya-update-manager.css": "1.0.0",
     "/js/arya-api-runtime.js": "1.0.0",
-    "/js/arya-app-core.js": "1.0.7",
+    "/js/arya-app-core.js": "1.0.8",
     "/js/arya-auth-settings.js": "1.0.0",
     "/js/arya-chart-builder.js": "1.0.1",
     "/js/arya-chart-engine.js": "1.4.2",
@@ -24,6 +24,6 @@
     "/js/arya-update-manager.js": "1.0.0",
     "/js/arya-users-dashboard.js": "1.3.7",
     "/js/modern-controls-v2.js": "2.0.16",
-    "/arya/arya-calendar-picker.js": "1.0.1"
+    "/arya/arya-calendar-picker.js": "1.0.2"
   }
 }

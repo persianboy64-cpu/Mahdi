@@ -3,8 +3,8 @@
   یادداشت نسخه: صفحهٔ بررسی مستقل کمبوباکس عمومی آریا، انتقال از Kashi 2.44.0.
   این فایل صرفاً تست است؛ فقط arya-kashi-combobox را بررسی می‌کند.
   دکمه Clear در همهٔ نمونه‌های قابل‌استفاده فعال است و از نوار ابزار می‌توان آن را برای همه روشن/خاموش کرد.
-  بخش مدیریت گزینه‌ها، افزودن از طریق +، ویرایش با تأیید/لغو و حذف با تأیید ردیفی/لغو را با provider آزمایش می‌کند. ترتیب دکمه‌ها در RTL/LTR آینه می‌شود.
-  ذخیرهٔ ویرایش با تأخیر شبیه‌سازی می‌شود تا به‌روزرسانی فوری متن و ذخیرهٔ پس‌زمینه قابل بررسی باشد؛ فاصلهٔ لبهٔ اکشن‌ها ۴ پیکسل است.
+  بخش مدیریت گزینه‌ها، افزودن از طریق +، ویرایش با تأیید/لغو و حذف با تأیید ردیفی/لغو را با provider آزمایش می‌کند. دکمه‌های ابتدا/انتهای ردیف با Flex بومی Kashi در RTL/LTR آینه می‌شوند.
+  ذخیرهٔ ویرایش و حذف با تأخیر شبیه‌سازی می‌شوند تا تغییر فوری UI و ذخیرهٔ پس‌زمینه قابل بررسی باشد؛ فاصلهٔ دکمه‌ها از لبهٔ ردیف ۴ پیکسل است.
   تغییرات بعدی این صفحه یا کنترل نیازمند تأیید جداگانه است.
 -->
 <html lang="fa" dir="rtl" data-theme="light">
@@ -61,9 +61,9 @@ customElements.whenDefined("arya-kashi-combobox").then(()=>{
     list:()=>records.map(item=>({...item})),
     add:option=>{records.push({...option,editable:true,deletable:true});return {...option,editable:true,deletable:true};},
     update:async(value,changes)=>{await new Promise(resolve=>setTimeout(resolve,300));records=records.map(item=>item.value===value?{...item,...changes}:item);return records.find(item=>item.value===value);},
-    remove:value=>{records=records.filter(item=>item.value!==value);}
+    remove:async value=>{await new Promise(resolve=>setTimeout(resolve,300));records=records.filter(item=>item.value!==value);}
   };
-  for(const name of ["arya-option-add","arya-option-update","arya-option-remove"]){
+  for(const name of ["arya-option-add","arya-option-update","arya-option-remove","arya-option-update-error","arya-option-remove-error"]){
     managed.addEventListener(name,e=>{log.textContent=JSON.stringify({event:name,detail:e.detail,records},null,2);});
   }
 });

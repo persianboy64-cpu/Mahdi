@@ -74,15 +74,6 @@ class AryaKashiElement extends HTMLElement {
       });
     }
     this.classList.add("arya-kashi-scope");
-    if (this.localName === "arya-select" && this.id) {
-      const label = [...document.querySelectorAll("label[for]")].find(item => item.htmlFor === this.id);
-      if (label) {
-        if (!control.hasAttribute("aria-label") && !control.hasAttribute("label")) control.setAttribute("aria-label", label.textContent.trim());
-        this._associatedLabel = label;
-        this._focusFromLabel = () => this.focus();
-        label.addEventListener("click", this._focusFromLabel);
-      }
-    }
     const contentNodes = document.createDocumentFragment();
     while (this.firstChild) contentNodes.append(this.firstChild);
     control.append(contentNodes);
@@ -103,12 +94,6 @@ class AryaKashiElement extends HTMLElement {
       if (this.hasAttribute("value") && "value" in control) control.value = this.getAttribute("value");
       this.dispatchEvent(new CustomEvent("arya-ready", { bubbles: true, detail: { tag: this.localName } }));
     });
-  }
-
-  disconnectedCallback() {
-    if (this._associatedLabel && this._focusFromLabel) this._associatedLabel.removeEventListener("click", this._focusFromLabel);
-    this._associatedLabel = null;
-    this._focusFromLabel = null;
   }
 
   attributeChangedCallback(name, oldValue, newValue) {

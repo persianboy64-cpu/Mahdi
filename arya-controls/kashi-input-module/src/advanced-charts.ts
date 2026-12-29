@@ -120,7 +120,54 @@ abstract class AryaAdvancedChart extends HTMLBase {
     const caption = this.heading || legend
       ? `<figcaption class="k-chart__head">${this.heading ? `<p class="k-chart__title">${esc(this.heading)}</p>` : ""}${legend}</figcaption>`
       : "";
-    this.innerHTML = `<figure class="k-chart k-chart--advanced" style="margin:0">${caption}<div class="k-chart__plot" style="block-size:${this.height}px"><svg class="k-chart__svg" viewBox="0 0 640 ${this.height}" role="img" aria-label="${esc(description)}" xmlns="http://www.w3.org/2000/svg"><title>${esc(description)}</title>${this.gradientDefs(Math.max(seriesNames.length, 8))}${svg}</svg></div></figure>`;
+    this.innerHTML = `<figure class="k-chart k-chart--advanced" style="margin:0">${caption}<div class="k-chart__plot" tabindex="0" style="position:relative;block-size:${this.height}px"><svg class="k-chart__svg" viewBox="0 0 640 ${this.height}" role="img" aria-label="${esc(description)}" xmlns="http://www.w3.org/2000/svg"><title>${esc(description)}</title>${this.gradientDefs(Math.max(seriesNames.length, 8))}${svg}</svg></div><span class="k-sr-only" aria-live="polite"></span></figure>`;
+    this.bindInteractions();
+  }
+  protected tip(box: HTMLElement, x: number | null, y = 0, title?: string, rows: Array<{ name?: string; value: string; color?: string }> = []) {
+    let node = box.querySelector<HTMLElement>(":scope > .k-chart__tip");
+    if (x === null) { node?.remove(); return; }
+    if (!node) {
+      node = document.createElement("div");
+      node.className = "k-chart__tip";
+      node.setAttribute("aria-hidden", "true");
+      box.append(node);
+    }
+    const width = box.clientWidth;
+    node.style.left = `${width ? Math.min(Math.max(x, 80), width - 80) : x}px`;
+    node.style.top = `${y}px`;
+    node.innerHTML = `${title ? `<span class="k-chart__tip-title">${esc(title)}</span>` : ""}${rows.map((row) => `<span class="k-chart__tip-row"${row.color ? ` style="--_c:${row.color}"` : ""}>${row.name !== undefined ? `<span>${row.color ? "<i></i>" : ""}${esc(row.name)}</span>` : ""}<strong>${esc(row.value)}</strong></span>`).join("")}`;
+  }
+  protected bindInteractions() {
+    const plot = this.querySelector<HTMLElement>(".k-chart__plot");
+    if (!plot) return;
+    const dots = [...plot.querySelectorAll<HTMLElement>(".k-chart__dot[data-tip-rows]")];
+    const hide = () => this.tip(plot, null);
+    const show = (dot: HTMLElement) => {
+      let rows: Array<{ name?: string; value: string; color?: string }> = [];
+      try { rows = JSON.parse(dot.dataset.tipRows ?? "[]"); } catch { rows = []; }
+      const rect = dot.getBoundingClientRect(), box = plot.getBoundingClientRect();
+      this.tip(plot, rect.left + rect.width / 2 - box.left, rect.top - box.top - 8, dot.dataset.tipTitle, rows);
+      const live = this.querySelector<HTMLElement>('[aria-live="polite"]');
+      if (live) live.textContent = `${dot.dataset.tipTitle ?? ""}: ${rows.map((row) => `${row.name ?? ""} ${row.value}`).join("، ")}`;
+    };
+    dots.forEach((dot, index) => {
+      dot.setAttribute("tabindex", "0");
+      dot.addEventListener("pointerenter", () => show(dot));
+      dot.addEventListener("focus", () => show(dot));
+      dot.addEventListener("pointerleave", hide);
+      dot.addEventListener("blur", hide);
+      dot.addEventListener("keydown", (event) => {
+        const key = (event as KeyboardEvent).key;
+        if (key === "ArrowRight" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowUp") {
+          event.preventDefault();
+          const delta = key === "ArrowRight" || key === "ArrowDown" ? 1 : -1;
+          dots[(index + delta + dots.length) % dots.length]?.focus();
+        } else if (key === "Home") { event.preventDefault(); dots[0]?.focus(); }
+        else if (key === "End") { event.preventDefault(); dots.at(-1)?.focus(); }
+        else if (key === "Escape") { hide(); dot.blur(); }
+      });
+    });
+    plot.addEventListener("pointerleave", hide);
   }
   protected axis(min: number, max: number, left: number, right: number, top: number, bottom: number) {
     const span = max - min || 1;
@@ -156,7 +203,11 @@ export class AryaKashiAreaChart extends AryaAdvancedChart {
       const baseline = y(Math.max(min, Math.min(max, 0)));
       const area = `${path} L${points.at(-1)?.[0] ?? right},${baseline} L${points[0]?.[0] ?? left},${baseline} Z`;
       svg += `<path class="k-chart__area" fill="${this.paint(index)}" fill-opacity=".18" d="${area}"/><path class="k-chart__line" stroke="${this.paint(index)}" d="${path}"/>`;
-      points.forEach(([px, py], i) => { svg += `<circle class="k-chart__dot" tabindex="0" cx="${px}" cy="${py}" r="3" fill="${this.paint(index)}"><title>${esc(item.name)} · ${esc(labels[i])}: ${numberText(values[i], this.unit)}</title></circle>`; });
+      points.forEach(([px, py], i) => {
+        const rows = series.map((entry, si) => ({ name: entry.name, value: numberText(entry.values[i] ?? 0, this.unit), color: palette(si) }));
+        if (series.length > 1) rows.push({ name: msg().common.total, value: numberText(series.reduce((sum, entry) => sum + (entry.values[i] ?? 0), 0), this.unit) });
+        svg += `<circle class="k-chart__dot" cx="${px}" cy="${py}" r="3" fill="${this.paint(index)}" data-tip-title="${esc(labels[i])}" data-tip-rows="${esc(JSON.stringify(rows))}"><title>${esc(item.name)} · ${esc(labels[i])}: ${numberText(values[i], this.unit)}</title></circle>`;
+      });
     });
     labels.forEach((label, i) => { if (labels.length <= 8 || i % Math.ceil(labels.length/8) === 0) svg += svgText(x(i), bottom + 22, label); });
     this.frame(svg, this.heading, series.map((item) => item.name));
@@ -184,7 +235,11 @@ export class AryaKashiScatterChart extends AryaAdvancedChart {
     let svg = grid;
     points.forEach((point) => {
       const cx = x(finite(point.x)), cy = y(finite(point.y)), color = this.paint(point.group);
-      svg += `<circle class="k-chart__dot" tabindex="0" cx="${cx}" cy="${cy}" r="4" fill="${color}"><title>${esc(point.label ?? point.name ?? "")}: (${numberText(finite(point.x))}, ${numberText(finite(point.y), this.unit)})</title></circle>`;
+      const rows = [
+        { name: "X", value: numberText(finite(point.x)) },
+        { name: "Y", value: numberText(finite(point.y), this.unit), color },
+      ];
+      svg += `<circle class="k-chart__dot" cx="${cx}" cy="${cy}" r="4" fill="${color}" data-tip-title="${esc(point.label ?? point.name ?? "نقطه")}" data-tip-rows="${esc(JSON.stringify(rows))}"><title>${esc(point.label ?? point.name ?? "")}: (${numberText(finite(point.x))}, ${numberText(finite(point.y), this.unit)})</title></circle>`;
     });
     this.frame(svg, this.heading, series.map((item) => item.name));
   }
@@ -222,7 +277,10 @@ export class AryaKashiRadarChart extends AryaAdvancedChart {
       svg += `<polygon points="${coords}" fill="${this.paint(index)}" fill-opacity=".16" stroke="${this.paint(index)}" stroke-width="2"/>`;
       labels.forEach((label, i) => {
         const [px, py] = point(i, item.values[i] ?? 0);
-        svg += `<circle class="k-chart__dot" tabindex="0" cx="${px}" cy="${py}" r="3" fill="${this.paint(index)}"><title>${esc(item.name)} · ${esc(label)}: ${numberText(item.values[i] ?? 0, this.unit)}</title></circle>`;
+        const value = item.values[i] ?? 0;
+        const rows = [{ name: item.name, value: numberText(value, this.unit), color: palette(index) },
+          { name: "درصد از بازه", value: `${Math.round(Math.max(0, Math.min(1, (value-min)/(max-min || 1))) * 100)}٪` }];
+        svg += `<circle class="k-chart__dot" cx="${px}" cy="${py}" r="3" fill="${this.paint(index)}" data-tip-title="${esc(label)}" data-tip-rows="${esc(JSON.stringify(rows))}"><title>${esc(item.name)} · ${esc(label)}: ${numberText(value, this.unit)}</title></circle>`;
       });
     });
     this.frame(svg, this.heading, series.map((item) => item.name));
@@ -303,6 +361,15 @@ export class AryaKashiFuelGauge extends AryaAdvancedChart {
       const shownText = shown === null ? "—" : numberText(shown,this.unit);
       svg += `<text class="k-chart__end" x="${cx}" y="${cy+radius*.78}" text-anchor="middle">${esc(shownText)} · ${numberText(Math.round(ratio*100))}٪</text>`;
       svg += `<g transform="translate(${cx-7} ${cy-radius*.43})" fill="none" stroke="var(--k-text-secondary)" stroke-width="1.5" stroke-linejoin="round"><path d="M0 0h11v18H0zM2 3h7v5H2zM11 4h3l3 4v8h-3v-6h-3"/></g>`;
+      const band = ratio <= low ? "محدودهٔ سبز" : ratio <= mid ? "محدودهٔ زرد" : "محدودهٔ قرمز";
+      const reportRows = [
+        { name: msg().common.total, value: numberText(total, this.unit) },
+        { name: "روزهای فعال", value: numberText(activeDays) },
+        { name: msg().pivot.aggregates.avg, value: average === null ? "—" : numberText(average, this.unit) },
+        { name: "درصد بازه", value: `${Math.round(ratio * 100)}٪` },
+        { name: "وضعیت", value: band },
+      ];
+      svg += `<circle class="k-chart__dot" cx="${cx}" cy="${cy}" r="${radius*.52}" fill="transparent" stroke="none" data-tip-title="${esc(label)}" data-tip-rows="${esc(JSON.stringify(reportRows))}"/>`;
     }
     this.frame(svg, this.heading);
     if (!legacy) {

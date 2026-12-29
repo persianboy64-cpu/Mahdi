@@ -443,9 +443,13 @@ class AryaKashiElement extends HTMLElement {
   set defaultValue(value) { this._selectInitialValue = String(value ?? ""); }
 
   focus(options) {
+    if (this.localName === "arya-file-upload") {
+      const target = this._control?.querySelector("button, input:not([type=hidden])");
+      target?.focus(options);
+      return;
+    }
     if (typeof this._control?.focus === "function") return this._control.focus(options);
-    const target = this._control?.querySelector("button, input:not([type=hidden])");
-    target?.focus(options);
+    return super.focus(options);
   }
 
   open() {

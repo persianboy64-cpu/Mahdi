@@ -71,7 +71,7 @@ class AryaKashiElement extends HTMLElement {
       if (label) {
         if (!control.hasAttribute("aria-label") && !control.hasAttribute("label")) control.setAttribute("aria-label", label.textContent.trim());
         this._associatedLabel = label;
-        this._focusFromLabel = () => this.focus();
+        this._focusFromLabel = () => typeof control.focus === "function" ? control.focus() : this.focus();
         label.addEventListener("click", this._focusFromLabel);
       }
     }
@@ -448,7 +448,9 @@ class AryaKashiElement extends HTMLElement {
       target?.focus(options);
       return;
     }
-    if (typeof this._control?.focus === "function") return this._control.focus(options);
+    if (["arya-select", "arya-combobox", "arya-date-picker", "arya-time-picker"].includes(this.localName) && typeof this._control?.focus === "function") {
+      return this._control.focus(options);
+    }
     return super.focus(options);
   }
 

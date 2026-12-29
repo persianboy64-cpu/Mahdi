@@ -218,7 +218,8 @@ const moneyUnit=()=>String(companySettings?.currencyUnit||'rial').toLowerCase()=
 const calendarName=(type=companySettings?.calendarType)=>type==='gregorian'?'gregory':type==='hijri'?'islamic-umalqura':'persian';
 const dateFmt=(iso,options={})=>{if(!iso)return '';const date=String(iso).length===10?fromIsoDate(iso):new Date(iso);return date?new Intl.DateTimeFormat('fa-IR-u-nu-arabext',{calendar:calendarName(),...options}).format(date):''};
 const dateLocale=()=>'fa-IR-u-nu-arabext';
-const calendarFormatter=(calendar=calendarName())=>new Intl.DateTimeFormat('en-US-u-ca-'+calendar+'-nu-latn',{year:'numeric',month:'numeric',day:'numeric'});
+const calendarFormatters=new Map();
+const calendarFormatter=(calendar=calendarName())=>{if(!calendarFormatters.has(calendar))calendarFormatters.set(calendar,new Intl.DateTimeFormat('en-US-u-ca-'+calendar+'-nu-latn',{year:'numeric',month:'numeric',day:'numeric'}));return calendarFormatters.get(calendar)};
 const getCalendarParts=(date,calendar=calendarName())=>{
  const parts=calendarFormatter(calendar).formatToParts(date);
  return {year:Number(parts.find(part=>part.type==='year')?.value),month:Number(parts.find(part=>part.type==='month')?.value),day:Number(parts.find(part=>part.type==='day')?.value)};

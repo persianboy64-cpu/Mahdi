@@ -29,6 +29,7 @@ const CHECK = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke
 /**
  * یادداشت معماری: انتقال مستقل کمبوباکس عمومی Kashi 2.44.0 به آریا؛ منطق و رفتار مرجع حفظ شده است.
  * فقط تگ عمومی arya-kashi-combobox ثبت می‌شود؛ انتخاب‌گرهای استان و شهر عمداً خارج از این ماژول‌اند.
+ * Clear با clearable و همان کلاس/الگوی دکمهٔ پاک‌سازی KashiInput در جایگاه شروع فیلد نمایش داده می‌شود.
  * وابستگی‌های base.ts و @kashi-ui/persian و CSS محلی در build آفلاین بسته‌بندی می‌شوند.
  * تغییرات بعدی این کنترل نیازمند تأیید جداگانه است.
  */
@@ -39,7 +40,7 @@ const CHECK = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke
  */
 export class AryaKashiCombobox extends HTMLBase {
   static slotted = true;
-  static observedAttributes = ["label", "hint", "error", "placeholder", "required", "disabled", "name", "value", "empty-message", "aria-label"];
+  static observedAttributes = ["label", "hint", "error", "placeholder", "required", "disabled", "clearable", "name", "value", "empty-message", "aria-label"];
   protected selected: ComboboxOption | null = null;
   protected query = "";
   private list: ComboboxOption[] | null = null;
@@ -157,7 +158,7 @@ export class AryaKashiCombobox extends HTMLBase {
     const required = this.hasAttribute("required");
     const disabled = this.hasAttribute("disabled");
     const listId = `${id}-list`;
-    const control = `<div class="k-combobox"><div class="k-input"${disabled ? ' data-state="disabled"' : ""}><input id="${id}" class="k-input__control" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${listId}" autocomplete="off" placeholder="${esc(this.getAttribute("placeholder") ?? this.defaultPlaceholder)}"${required ? " required" : ""}${disabled ? " disabled" : ""}${!label && ariaLabel ? ` aria-label="${esc(ariaLabel)}"` : ""}><button type="button" tabindex="-1" class="k-input__action k-combobox__toggle" aria-label="${esc(msg().combobox.toggle)}"${disabled ? " disabled" : ""}>${CHEVRON}</button></div><ul id="${listId}" role="listbox" class="k-listbox" hidden style="inset-block-start: calc(100% + 6px)"${label ? ` aria-label="${esc(label)}"` : ` aria-labelledby="${id}"`}></ul><span class="k-sr-only" aria-live="polite"></span></div>`;
+    const control = `<div class="k-combobox"><div class="k-input"${disabled ? ' data-state="disabled"' : ""}><span class="k-input__start"></span><input id="${id}" class="k-input__control" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${listId}" autocomplete="off" placeholder="${esc(this.getAttribute("placeholder") ?? this.defaultPlaceholder)}"${required ? " required" : ""}${disabled ? " disabled" : ""}${!label && ariaLabel ? ` aria-label="${esc(ariaLabel)}"` : ""}><button type="button" tabindex="-1" class="k-input__action k-combobox__toggle" aria-label="${esc(msg().combobox.toggle)}"${disabled ? " disabled" : ""}>${CHEVRON}</button></div><ul id="${listId}" role="listbox" class="k-listbox" hidden style="inset-block-start: calc(100% + 6px)"${label ? ` aria-label="${esc(label)}"` : ` aria-labelledby="${id}"`}></ul><span class="k-sr-only" aria-live="polite"></span></div>`;
     this.querySelector(":scope > .k-field")?.remove();
     this.insertAdjacentHTML("afterbegin", fieldHTML({ id, label, required, control }));
     this.input = this.querySelector("input.k-input__control")!;
@@ -165,6 +166,7 @@ export class AryaKashiCombobox extends HTMLBase {
     this.live = this.querySelector(".k-combobox > .k-sr-only")!;
     this.isOpen = false;
     this.input.addEventListener("input", () => {
+      this.paintClear();
       this.query = this.input.value;
       this.typing = true;
       this.active = -1;
@@ -176,6 +178,15 @@ export class AryaKashiCombobox extends HTMLBase {
     this.input.addEventListener("blur", (e) => {
       if (this.contains(e.relatedTarget as Node)) return;
       this.close();
+    });
+    this.querySelector(".k-combobox")!.addEventListener("click", (e) => {
+      const clear = (e.target as Element).closest<HTMLButtonElement>('[data-act="clear"]');
+      if (!clear) return;
+      e.preventDefault();
+      e.stopPropagation();
+      this.commit(null);
+      emit(this, "kashi-clear", {});
+      this.input.focus();
     });
     this.querySelector(".k-combobox__toggle")!.addEventListener("click", () => {
       if (this.isOpen) this.close();
@@ -196,18 +207,31 @@ export class AryaKashiCombobox extends HTMLBase {
       if (li && li.getAttribute("aria-disabled") !== "true" && Number(li.dataset.i) !== this.active) this.setActive(Number(li.dataset.i));
     });
     this.rendered = true;
+    this.paintClear();
     this.sync();
   }
 
   /** متن فیلد، فیلد پنهان، خطا و فهرست را با وضعیت فعلی هماهنگ می‌کند */
   protected sync() {
     if (!this.typing && this.input.value !== this.query) this.input.value = this.query;
+    this.paintClear();
     setMessages(this.querySelector(":scope > .k-field")!, this.input, this.key, this.getAttribute("error"), this.getAttribute("hint"));
     this.syncHidden();
     if (this.isOpen) this.renderList();
   }
   protected syncHidden() {
     syncHidden(this, this.getAttribute("name"), this.value);
+  }
+
+  /** نمایش Clear مطابق قرارداد clearable در KashiInput؛ دکمه فقط هنگام وجود متن و فعال بودن کنترل دیده می‌شود. */
+  private paintClear() {
+    const start = this.querySelector<HTMLElement>(".k-input__start");
+    if (!start) return;
+    const visible = this.hasAttribute("clearable") && !!this.input?.value && !this.hasAttribute("disabled");
+    start.innerHTML = visible
+      ? `<button type="button" class="k-input__action" data-act="clear" aria-label="${esc(msg().input.clear)}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 8 8M14 6l-8 8"/></svg></button>`
+      : "";
+    start.style.display = visible ? "contents" : "none";
   }
 
   private enabled() {
@@ -328,6 +352,7 @@ export class AryaKashiCombobox extends HTMLBase {
     this.query = o?.label ?? "";
     this.typing = false;
     this.input.value = this.query;
+    this.paintClear();
     this.close();
     this.sync();
     if (changed) emit(this, "kashi-change", this.detail());

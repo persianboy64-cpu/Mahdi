@@ -1,0 +1,99 @@
+<!doctype html>
+<!--
+  یادداشت معماری: صفحهٔ آزمایش آفلاین نمودارهای Kashi در Wrapperهای مستقل آریا.
+  برای اجرا ابتدا npm run build را در ماژول اجرا کنید؛ این صفحه فقط از dist محلی استفاده می‌کند.
+  تغییرات بعدی این صفحه نیازمند تأیید جداگانه است.
+-->
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>آزمایش نمودارهای Kashi آریا</title>
+  <link rel="stylesheet" href="./dist/styles.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px 14px 48px; background: var(--k-bg-primary); color: var(--k-text-primary); font-family: inherit; }
+    main { width: min(1100px, 100%); margin: auto; display: grid; gap: 16px; }
+    header, article { padding: 16px; border: 1px solid var(--k-border-secondary); border-radius: var(--k-radius-lg); background: var(--k-bg-elevated); }
+    h1 { margin: 0 0 8px; font-size: 1.25rem; }
+    h2 { margin: 0 0 12px; font-size: 1rem; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    button { padding: 7px 12px; border: 1px solid var(--k-border-control); border-radius: var(--k-radius-md); color: inherit; background: transparent; cursor: pointer; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+    article { min-width: 0; display: grid; align-content: start; gap: 10px; }
+    .wide { grid-column: 1 / -1; }
+    html[data-theme="dark"] { color-scheme: dark; }
+    html[data-theme="light"] { color-scheme: light; }
+  </style>
+</head>
+<body class="k-root">
+  <main>
+    <header>
+      <h1>آزمایش نمودارهای Kashi آریا</h1>
+      <div>تمام نمونه‌ها آفلاین و از فایل‌های محلی ماژول بارگذاری می‌شوند.</div>
+      <div class="toolbar">
+        <button id="theme" type="button">تغییر روشن / تیره</button>
+        <button id="direction" type="button">تغییر RTL / LTR</button>
+      </div>
+    </header>
+    <section class="grid">
+      <article><h2>نمودار ستونی</h2><arya-kashi-bar-chart id="bar" label="فروش ماهانه" unit="میلیون تومان"></arya-kashi-bar-chart></article>
+      <article><h2>نمودار ستونی انباشته</h2><arya-kashi-bar-chart id="stacked" label="سفارش بر اساس کانال"></arya-kashi-bar-chart></article>
+      <article><h2>نمودار خطی</h2><arya-kashi-line-chart id="line" label="کاربران فعال"></arya-kashi-line-chart></article>
+      <article><h2>میله‌ای افقی</h2><arya-kashi-bar-list id="bar-list" label="صفحه‌های پربازدید"></arya-kashi-bar-list></article>
+      <article><h2>سهم از کل</h2><arya-kashi-proportion-bar id="proportion" label="منبع ورود"></arya-kashi-proportion-bar></article>
+      <article><h2>نمودار دونات</h2><arya-kashi-pie-chart id="donut" label="روش پرداخت"></arya-kashi-pie-chart></article>
+      <article><h2>نمودار دایره‌ای</h2><arya-kashi-pie-chart id="pie" label="فروش بر اساس استان" variant="pie"></arya-kashi-pie-chart></article>
+      <article><h2>خط روند</h2><arya-kashi-sparkline id="spark" label="روند فروش: افزایشی"></arya-kashi-sparkline></article>
+      <article class="wide"><h2>نقشهٔ فعالیت سالانهٔ شمسی</h2><arya-kashi-activity-heatmap id="heatmap" year="1405" label="فعالیت‌های سال ۱۴۰۵"></arya-kashi-activity-heatmap></article>
+    </section>
+  </main>
+  <script type="module">
+    await import("./dist/index.js");
+    const $ = (id) => document.getElementById(id);
+    $("bar").data = [
+      { label: "فروردین", value: 82 }, { label: "اردیبهشت", value: 96 },
+      { label: "خرداد", value: 74 }, { label: "تیر", value: 118 },
+      { label: "مرداد", value: 105 }, { label: "شهریور", value: 132 }
+    ];
+    $("stacked").labels = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد"];
+    $("stacked").series = [
+      { name: "وب", values: [42, 48, 39, 61, 58] },
+      { name: "اپ", values: [26, 30, 21, 34, 29] },
+      { name: "حضوری", values: [12, 18, 14, 23, 18] }
+    ];
+    $("line").labels = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور"];
+    $("line").series = [
+      { name: "وب", values: [3200, 3600, 3400, 4100, 4500, 4900] },
+      { name: "اپ", values: [1800, 2300, 2500, 2700, 3100, 3500] }
+    ];
+    $("bar-list").data = [
+      { label: "صفحهٔ اصلی", value: 48210 },
+      { label: "محصولات", value: 21840 },
+      { label: "وبلاگ", value: 15400 },
+      { label: "تماس با ما", value: 8200 }
+    ];
+    $("proportion").data = [
+      { label: "جست‌وجو", value: 46200 }, { label: "مستقیم", value: 21800 },
+      { label: "شبکه اجتماعی", value: 15400 }, { label: "سایر", value: 6100 }
+    ];
+    const pieData = [
+      { label: "تهران", value: 48200 }, { label: "اصفهان", value: 18400 },
+      { label: "فارس", value: 12100 }, { label: "خراسان", value: 8300 }
+    ];
+    $("donut").data = pieData;
+    $("pie").data = pieData;
+    $("spark").values = [4, 6, 5, 8, 7, 9, 12, 11, 14];
+    $("heatmap").data = {
+      "2026-03-21": 2, "2026-03-22": 4, "2026-03-25": 1,
+      "2026-04-02": 3, "2026-04-06": 2, "2026-04-14": 4
+    };
+    $("theme").addEventListener("click", () => {
+      document.documentElement.dataset.theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    });
+    $("direction").addEventListener("click", () => {
+      document.documentElement.dir = document.documentElement.dir === "rtl" ? "ltr" : "rtl";
+    });
+  </script>
+</body>
+</html>

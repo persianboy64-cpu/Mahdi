@@ -453,6 +453,7 @@ function selectDate(iso){
  if(hidden){hidden.value=iso;hidden.dispatchEvent(new Event('change',{bubbles:true}))}
  input.value=iso?formatConfiguredCalendarDate(iso):'';
  input.setCustomValidity('');
+ input.dispatchEvent(new Event('input',{bubbles:true}));
  input.dispatchEvent(new Event('change',{bubbles:true}));
  closeDatePicker(true);
 }

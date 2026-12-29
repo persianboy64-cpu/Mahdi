@@ -1,4 +1,5 @@
 import { normalizePersian, persianMatch, matchRange } from "@kashi-ui/persian";
+import { iconSvg } from "@kashi-ui/icons/core";
 import { afterParse, define, emit, esc, fieldHTML, HTMLBase, msg, num, setMessages, syncHidden, uid } from "./base.js";
 
 /** فهرست از آرایه یا iterable؛ مقدار نامعتبر به فهرست خالی تبدیل می‌شود. */
@@ -16,6 +17,18 @@ export interface ComboboxOption {
   group?: string;
   /** کلمه‌های اضافه برای جستجو، مثل نام انگلیسی */
   keywords?: string[];
+  /** اجازهٔ ویرایش این گزینه؛ فقط همراه provider.update */
+  editable?: boolean;
+  /** اجازهٔ حذف این گزینه؛ فقط همراه provider.remove */
+  deletable?: boolean;
+}
+
+/** منبع دادهٔ تزریقی؛ هیچ درخواست شبکه‌ای از داخل کنترل انجام نمی‌شود. */
+export interface ComboboxDataProvider {
+  list: () => ComboboxOption[] | Promise<ComboboxOption[]>;
+  add?: (option: ComboboxOption) => ComboboxOption | void | Promise<ComboboxOption | void>;
+  update?: (value: string, changes: Partial<ComboboxOption>) => ComboboxOption | void | Promise<ComboboxOption | void>;
+  remove?: (value: string) => void | Promise<void>;
 }
 
 /** متن یکدست برای جستجو: ي/ی، ك/ک، ارقام، حروف کوچک */
@@ -23,13 +36,16 @@ export const searchText = (s: string) => normalizePersian(s, { digits: "latin" }
 
 /** بیشترین تعداد گزینهٔ رسم‌شده؛ برای فهرست‌های بلند مثل ۱۲۰۰ شهر، بقیه با تایپ پیدا می‌شوند */
 const MAX_RENDER = 300;
-const CHEVRON = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>';
-const CHECK = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3.2 3L15 7"/></svg>';
+const icon = (name: string) => iconSvg(name, { size: 16 });
+const CHEVRON = icon("chevron-down");
+const CHECK = icon("check");
 
 /**
  * یادداشت معماری: انتقال مستقل کمبوباکس عمومی Kashi 2.44.0 به آریا؛ منطق و رفتار مرجع حفظ شده است.
  * فقط تگ عمومی arya-kashi-combobox ثبت می‌شود؛ انتخاب‌گرهای استان و شهر عمداً خارج از این ماژول‌اند.
  * Clear با clearable و همان کلاس/الگوی دکمهٔ پاک‌سازی KashiInput در جایگاه شروع فیلد نمایش داده می‌شود.
+ * افزودن/ویرایش/حذف فقط از طریق dataProvider تزریقی و مجوزهای هر گزینه انجام می‌شود؛ رویدادهای arya-option-* منتشر می‌شوند.
+ * آیکون‌ها از @kashi-ui/icons/core و build آفلاین محلی استفاده می‌کنند.
  * وابستگی‌های base.ts و @kashi-ui/persian و CSS محلی در build آفلاین بسته‌بندی می‌شوند.
  * تغییرات بعدی این کنترل نیازمند تأیید جداگانه است.
  */
@@ -44,7 +60,10 @@ export class AryaKashiCombobox extends HTMLBase {
   protected selected: ComboboxOption | null = null;
   protected query = "";
   private list: ComboboxOption[] | null = null;
+  private provider: ComboboxDataProvider | null = null;
   private filtered: ComboboxOption[] = [];
+  private editingValue: string | null = null;
+  private actionButton!: HTMLButtonElement;
   private typing = false;
   private isOpen = false;
   private active = -1;
@@ -109,6 +128,13 @@ export class AryaKashiCombobox extends HTMLBase {
     this.typing = false;
     if (this.rendered) this.sync();
   }
+  /** منبع داده؛ متدهای مفقود، اکشن متناظر را پنهان می‌کنند. */
+  get dataProvider(): ComboboxDataProvider | null { return this.provider; }
+  set dataProvider(provider: ComboboxDataProvider | null) {
+    this.provider = provider;
+    if (provider) void this.loadProvider();
+    else this.paintAction();
+  }
   /** گزینهٔ انتخاب‌شده با همهٔ اطلاعاتش */
   get selectedOption(): ComboboxOption | null {
     return this.selected;
@@ -127,6 +153,8 @@ export class AryaKashiCombobox extends HTMLBase {
         description: el.dataset.description,
         keywords: el.dataset.keywords?.split(/[,،]\s*/),
         disabled: el.disabled,
+        editable: el.dataset.editable === "true",
+        deletable: el.dataset.deletable === "true",
         group,
       });
     }
@@ -164,6 +192,7 @@ export class AryaKashiCombobox extends HTMLBase {
     this.input = this.querySelector("input.k-input__control")!;
     this.listbox = this.querySelector(".k-listbox")!;
     this.live = this.querySelector(".k-combobox > .k-sr-only")!;
+    this.actionButton = this.querySelector(".k-combobox__toggle")!;
     this.isOpen = false;
     this.input.addEventListener("input", () => {
       this.paintClear();
@@ -171,6 +200,7 @@ export class AryaKashiCombobox extends HTMLBase {
       this.typing = true;
       this.active = -1;
       this.open(false);
+      this.paintAction();
       emit(this, "kashi-input", { query: this.query });
     });
     this.input.addEventListener("keydown", (e) => this.onKey(e));
@@ -188,19 +218,34 @@ export class AryaKashiCombobox extends HTMLBase {
       emit(this, "kashi-clear", {});
       this.input.focus();
     });
-    this.querySelector(".k-combobox__toggle")!.addEventListener("click", () => {
+    this.actionButton.addEventListener("click", () => {
+      if (this.actionButton.dataset.act === "add") { void this.addTypedOption(); return; }
       if (this.isOpen) this.close();
-      else {
-        this.typing = false;
-        this.open();
-        this.input.focus();
-      }
+      else { this.typing = false; this.query = this.selected?.label ?? ""; this.open(); this.input.focus(); }
     });
-    this.listbox.addEventListener("pointerdown", (e) => e.preventDefault()); // فوکوس در فیلد بماند
+    this.listbox.addEventListener("pointerdown", (e) => {
+      if (!(e.target as Element).closest("button,input")) e.preventDefault(); // فوکوس فیلد و اکشن‌های داخل گزینه حفظ شود
+    });
     this.listbox.addEventListener("click", (e) => {
+      const button = (e.target as Element).closest<HTMLButtonElement>("button[data-act]");
+      if (button) {
+        e.preventDefault(); e.stopPropagation();
+        const value = button.dataset.value ?? "";
+        if (button.dataset.act === "edit-option") this.startEdit(value);
+        else if (button.dataset.act === "save-option") void this.saveEdit(value);
+        else if (button.dataset.act === "cancel-option") this.cancelEdit();
+        else if (button.dataset.act === "delete-option") void this.deleteOption(value);
+        return;
+      }
       const li = (e.target as Element).closest<HTMLElement>('[role="option"]');
       if (!li || li.getAttribute("aria-disabled") === "true") return;
       this.commit(this.filtered[Number(li.dataset.i)]);
+    });
+    this.listbox.addEventListener("keydown", (e) => {
+      const target = e.target as HTMLInputElement;
+      if (!target.matches(".k-combobox__edit-input")) return;
+      if (e.key === "Enter") { e.preventDefault(); void this.saveEdit(target.dataset.value ?? ""); }
+      else if (e.key === "Escape") { e.preventDefault(); this.cancelEdit(); }
     });
     this.listbox.addEventListener("pointermove", (e) => {
       const li = (e.target as Element).closest<HTMLElement>('[role="option"]');
@@ -208,6 +253,7 @@ export class AryaKashiCombobox extends HTMLBase {
     });
     this.rendered = true;
     this.paintClear();
+    this.paintAction();
     this.sync();
   }
 
@@ -215,6 +261,7 @@ export class AryaKashiCombobox extends HTMLBase {
   protected sync() {
     if (!this.typing && this.input.value !== this.query) this.input.value = this.query;
     this.paintClear();
+    this.paintAction();
     setMessages(this.querySelector(":scope > .k-field")!, this.input, this.key, this.getAttribute("error"), this.getAttribute("hint"));
     this.syncHidden();
     if (this.isOpen) this.renderList();
@@ -252,6 +299,7 @@ export class AryaKashiCombobox extends HTMLBase {
       this.active = at === "last" ? (en.at(-1) ?? -1) : at === "first" || sel < 0 ? (en[0] ?? -1) : sel;
     }
     this.renderList();
+    this.paintAction();
     document.addEventListener("pointerdown", this.onOutside);
   }
 
@@ -264,12 +312,13 @@ export class AryaKashiCombobox extends HTMLBase {
     this.querySelector(".k-combobox")!.removeAttribute("data-open");
     this.live.textContent = "";
     document.removeEventListener("pointerdown", this.onOutside);
-    // متن نیمه‌کاره به گزینهٔ انتخاب‌شده برمی‌گردد
-    if (this.typing) {
+    // متن تازه فقط وقتی حفظ می‌شود که گزینه‌ای هم‌نام وجود نداشته و provider اجازهٔ افزودن بدهد.
+    if (this.typing && !(this.query.trim() && this.canAddQuery())) {
       this.typing = false;
       this.query = this.selected?.label ?? "";
       this.input.value = this.query;
     }
+    this.paintAction();
   }
 
   private onOutside = (e: PointerEvent) => {
@@ -294,13 +343,23 @@ export class AryaKashiCombobox extends HTMLBase {
       const header = o.group && o.group !== last ? `<li role="presentation" class="k-listbox__group">${esc(o.group)}</li>` : "";
       last = o.group;
       const on = o.value === this.selected?.value;
-      return `${header}<li id="${listId}-${i}" data-i="${i}" role="option" aria-selected="${on}"${o.disabled ? ' aria-disabled="true"' : ""}${i === this.active ? " data-active" : ""} class="k-option"><span class="k-option__body"><span>${mark(o.label)}</span>${o.description ? `<span class="k-option__desc">${esc(o.description)}</span>` : ""}</span>${on ? `<span class="k-option__check">${CHECK}</span>` : ""}</li>`;
+      const editing = this.editingValue === o.value;
+      const actions = [
+        o.editable === true && typeof this.provider?.update === "function" ? `<button type="button" class="k-input__action" data-act="edit-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.edit)}">${icon("edit")}</button>` : "",
+        o.deletable === true && typeof this.provider?.remove === "function" ? `<button type="button" class="k-input__action" data-act="delete-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.removeShort)}">${icon("trash")}</button>` : "",
+      ].join("");
+      const body = editing
+        ? `<span class="k-option__body"><input class="k-input__control k-combobox__edit-input" data-value="${esc(o.value)}" aria-label="${esc(msg().common.edit)}" value="${esc(o.label)}"><span><button type="button" class="k-input__action" data-act="save-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.save)}">${icon("check")}</button><button type="button" class="k-input__action" data-act="cancel-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.cancel)}">${icon("close")}</button></span></span>`
+        : `<span class="k-option__body"><span>${mark(o.label)}</span>${o.description ? `<span class="k-option__desc">${esc(o.description)}</span>` : ""}</span>`;
+      return `${header}<li id="${listId}-${i}" data-i="${i}" role="option" aria-selected="${on}"${o.disabled ? ' aria-disabled="true"' : ""}${i === this.active ? " data-active" : ""} class="k-option">${body}${actions}${on ? `<span class="k-option__check">${CHECK}</span>` : ""}</li>`;
     });
     if (!this.filtered.length) items.push(`<li class="k-listbox__empty" role="option" aria-disabled="true" aria-selected="false">${esc(this.getAttribute("empty-message") ?? msg().common.noResults)}</li>`);
     if (this.filtered.length > MAX_RENDER) items.push(`<li class="k-listbox__empty" role="presentation">${esc(msg().combobox.more(num(this, this.filtered.length - MAX_RENDER)))}</li>`);
     this.listbox.innerHTML = items.join("");
     this.live.textContent = this.typing ? msg().common.results(num(this, this.filtered.length)) : "";
     this.setActive(this.active);
+    const edit = this.editingValue ? this.listbox.querySelector<HTMLInputElement>(".k-combobox__edit-input") : null;
+    if (edit) { edit.focus(); edit.select(); }
   }
 
   private setActive(i: number) {
@@ -356,6 +415,89 @@ export class AryaKashiCombobox extends HTMLBase {
     this.close();
     this.sync();
     if (changed) emit(this, "kashi-change", this.detail());
+  }
+
+  private canAddQuery(): boolean {
+    const text = this.query.trim();
+    return !!text && typeof this.provider?.add === "function" &&
+      !this.options.some((option) => searchText(option.label.trim()) === searchText(text));
+  }
+
+  private paintAction() {
+    if (!this.actionButton) return;
+    const add = !this.isOpen && this.typing && this.canAddQuery();
+    this.actionButton.hidden = this.isOpen && this.typing;
+    this.actionButton.dataset.act = add ? "add" : "toggle";
+    this.actionButton.setAttribute("aria-label", add ? msg().common.save : msg().combobox.toggle);
+    this.actionButton.innerHTML = add ? icon("plus") : CHEVRON;
+    this.actionButton.disabled = this.hasAttribute("disabled");
+  }
+
+  private async loadProvider() {
+    const provider = this.provider;
+    if (!provider || typeof provider.list !== "function") return;
+    const items = await provider.list();
+    if (provider !== this.provider || !Array.isArray(items)) return;
+    this.list = toList<ComboboxOption>(items);
+    if (this.selected) this.selected = this.find(this.selected.value);
+    if (this.rendered) this.sync();
+  }
+
+  private async addTypedOption() {
+    const provider = this.provider;
+    const label = this.query.trim();
+    if (!provider || typeof provider.add !== "function" || !label || !this.canAddQuery()) return;
+    const option: ComboboxOption = { value: label, label };
+    const created = await provider.add(option);
+    const result = created && typeof created === "object" ? created : option;
+    if (!this.list) this.list = [];
+    if (!this.list.some((item) => item.value === result.value)) this.list = [...this.list, result];
+    this.editingValue = null;
+    emit(this, "arya-option-add", { option: result });
+    this.commit(result);
+    await this.loadProvider();
+    this.value = result.value;
+  }
+
+  private startEdit(value: string) {
+    const option = this.options.find((item) => item.value === value);
+    if (!option || option.editable !== true || typeof this.provider?.update !== "function") return;
+    this.editingValue = value;
+    this.renderList();
+  }
+
+  private cancelEdit() {
+    this.editingValue = null;
+    if (this.isOpen) this.renderList();
+  }
+
+  private async saveEdit(value: string) {
+    const provider = this.provider;
+    const option = this.options.find((item) => item.value === value);
+    const input = this.listbox.querySelector<HTMLInputElement>(".k-combobox__edit-input");
+    const label = input?.value.trim();
+    if (!provider || typeof provider.update !== "function" || !option || option.editable !== true || !label) return;
+    const updated = await provider.update(value, { label });
+    const result = updated && typeof updated === "object" ? updated : { ...option, label };
+    this.list = this.options.map((item) => item.value === value ? result : item);
+    this.editingValue = null;
+    emit(this, "arya-option-update", { value, option: result });
+    await this.loadProvider();
+    if (this.selected?.value === value) { this.selected = this.find(value); this.query = this.selected?.label ?? ""; this.input.value = this.query; }
+    this.sync();
+  }
+
+  private async deleteOption(value: string) {
+    const provider = this.provider;
+    const option = this.options.find((item) => item.value === value);
+    if (!provider || typeof provider.remove !== "function" || !option || option.deletable !== true) return;
+    await provider.remove(value);
+    this.list = this.options.filter((item) => item.value !== value);
+    this.editingValue = null;
+    emit(this, "arya-option-remove", { value, option });
+    if (this.selected?.value === value) this.commit(null);
+    else this.sync();
+    await this.loadProvider();
   }
 }
 

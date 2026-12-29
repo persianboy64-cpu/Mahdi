@@ -230,12 +230,12 @@ export class AryaKashiRadarChart extends AryaAdvancedChart {
 
 export class AryaKashiFuelGauge extends AryaAdvancedChart {
   protected readonly kind = "fuel" as const;
-  private displayMode: "total" | "daily-average" = "total";
+  private selectedMode: "total" | "daily-average" = "total";
   private modeTouched = false;
 
   protected draw() {
     if (!this.modeTouched) {
-      this.displayMode = this.getAttribute("display-mode") === "daily-average" ? "daily-average" : "total";
+      this.selectedMode = this.getAttribute("display-mode") === "daily-average" ? "daily-average" : "total";
     }
     const rawTotal = this.read<unknown>("total-consumption", null);
     const rawDays = this.read<unknown>("active-days", null);
@@ -258,7 +258,7 @@ export class AryaKashiFuelGauge extends AryaAdvancedChart {
       const total = totals[i];
       const activeDays = days[i] ?? days[0] ?? 0;
       const average = activeDays > 0 ? total / activeDays : null;
-      const value = this.displayMode === "daily-average" && !legacy ? (average ?? 0) : total;
+      const value = this.selectedMode === "daily-average" && !legacy ? (average ?? 0) : total;
       const ratio = Math.max(0, Math.min(1, (value-min)/(safeMax-min)));
       const cx = cellW*(i%cols+.5), cy = cellH*Math.floor(i/cols)+cellH*.58;
       const radius = Math.max(24, Math.min(cellW*.36, cellH*.42));
@@ -310,9 +310,9 @@ export class AryaKashiFuelGauge extends AryaAdvancedChart {
       averageOption.value = "daily-average";
       averageOption.textContent = msg().pivot.aggregates.avg;
       select.append(totalOption, averageOption);
-      select.value = this.displayMode;
+      select.value = this.selectedMode;
       select.addEventListener("change", () => {
-        this.displayMode = select.value === "daily-average" ? "daily-average" : "total";
+        this.selectedMode = select.value === "daily-average" ? "daily-average" : "total";
         this.modeTouched = true;
         this.draw();
       });
@@ -320,11 +320,11 @@ export class AryaKashiFuelGauge extends AryaAdvancedChart {
     }
   }
 
-  get displayModeValue(): "total" | "daily-average" { return this.displayMode; }
-  set displayModeValue(value: "total" | "daily-average") {
-    this.displayMode = value === "daily-average" ? "daily-average" : "total";
+  get displayMode(): "total" | "daily-average" { return this.selectedMode; }
+  set displayMode(value: "total" | "daily-average") {
+    this.selectedMode = value === "daily-average" ? "daily-average" : "total";
     this.modeTouched = false;
-    this.setAttribute("display-mode", this.displayMode);
+    this.setAttribute("display-mode", this.selectedMode);
   }
 }
 export const registerAryaKashiAdvancedCharts = () => {

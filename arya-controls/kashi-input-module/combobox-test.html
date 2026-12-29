@@ -1,0 +1,47 @@
+<!doctype html>
+<!--
+  یادداشت نسخه: صفحهٔ بررسی مستقل کمبوباکس عمومی آریا، انتقال از Kashi 2.44.0.
+  این فایل صرفاً تست است؛ فقط arya-kashi-combobox را بررسی می‌کند.
+  تغییرات بعدی این صفحه یا کنترل نیازمند تأیید جداگانه است.
+-->
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>آزمایش کمبوباکس Kashi آریا</title>
+<link rel="stylesheet" href="./dist/styles.css">
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px 14px 50px;background:var(--k-bg-primary);color:var(--k-text-primary);font-family:var(--k-font-sans);color-scheme:light}
+html[data-theme=dark]{color-scheme:dark}html[data-theme=light]{color-scheme:light}
+main{width:min(980px,100%);margin:auto;display:grid;gap:18px}.panel{padding:18px;border:1px solid var(--k-border-secondary);border-radius:14px;background:var(--k-bg-elevated)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}.case{display:grid;gap:8px;min-width:0}.toolbar{display:flex;gap:8px;flex-wrap:wrap}
+button.tool{padding:8px 12px;border:1px solid var(--k-border-control);border-radius:8px;background:var(--k-bg-secondary);color:inherit;cursor:pointer}
+pre{white-space:pre-wrap;overflow:auto;max-height:200px;background:var(--k-bg-secondary);padding:12px;border-radius:8px;direction:ltr;text-align:left}
+.muted{color:var(--k-text-secondary);line-height:1.8}
+</style></head>
+<body class="k-root"><main>
+<section class="panel"><h1>آزمایش کمبوباکس عمومی Kashi آریا</h1><p class="muted">جستجوی فارسی، گروه‌بندی، توضیحات، گزینهٔ غیرفعال، انتخاب با صفحه‌کلید، مقداردهی برنامه‌ای و تم روشن/تیره را بررسی کنید.</p>
+<div class="toolbar"><button class="tool" id="theme">تغییر تم</button><button class="tool" id="dir">تغییر جهت</button><button class="tool" id="set">تنظیم مقدار برنامه‌ای</button><button class="tool" id="clear">پاک‌کردن مقدار</button></div></section>
+<section class="panel"><h2>نمونه‌های کمبوباکس</h2><div class="grid">
+<div class="case"><h3>عمومی با گزینه‌های گروه‌بندی‌شده</h3>
+<arya-kashi-combobox id="basic" label="انتخاب شهر" name="city" placeholder="نام شهر را جستجو کنید" hint="مثلاً «تهران»، «mashhad» یا «ياسوج»" required>
+<optgroup label="استان تهران"><option value="tehran" data-description="پایتخت ایران" data-keywords="تهران، tehran">تهران</option><option value="rey" data-description="شهر تاریخی" data-keywords="ری، rey">ری</option></optgroup>
+<optgroup label="استان خراسان رضوی"><option value="mashhad" data-description="مرکز استان" data-keywords="مشهد، mashhad">مشهد</option><option value="neyshabur" data-description="شهر فیروزه" data-keywords="نیشابور، neyshabur">نیشابور</option></optgroup>
+<optgroup label="سایر"><option value="yasuj" data-keywords="یاسوج، yasuj">یاسوج</option><option value="kish" data-description="جزیره">کیش</option><option value="disabled" disabled>گزینه غیرفعال</option></optgroup>
+</arya-kashi-combobox></div>
+<div class="case"><h3>بدون برچسب، با aria-label</h3><arya-kashi-combobox id="nolabel" aria-label="انتخاب واحد" placeholder="واحد را انتخاب کنید">
+<option value="kg">کیلوگرم</option><option value="g">گرم</option><option value="ton">تن</option></arya-kashi-combobox></div>
+<div class="case"><h3>پیام خطا و فهرست خالی</h3><arya-kashi-combobox label="انتخاب کالا" placeholder="عبارت ناموجود وارد کنید" empty-message="موردی پیدا نشد" error="این فیلد نیازمند بررسی است">
+<option value="a">کالای اول</option><option value="b">کالای دوم</option></arya-kashi-combobox></div>
+<div class="case"><h3>غیرفعال</h3><arya-kashi-combobox label="وضعیت" value="active" disabled><option value="active">فعال</option><option value="inactive">غیرفعال</option></arya-kashi-combobox></div>
+</div></section>
+<section class="panel"><h2>رویدادها و مقدار</h2><p class="muted">انتخاب گزینه باید رویداد kashi-change را با value و option ارسال کند. مقدار فرم نیز از طریق name همگام می‌شود.</p><pre id="log">در انتظار تعامل…</pre></section>
+</main>
+<script type="module" src="./dist/index.js"></script>
+<script>
+const log=document.querySelector("#log"),combo=document.querySelector("#basic");
+document.addEventListener("kashi-change",e=>{log.textContent=JSON.stringify({event:e.type,detail:e.detail,value:combo.value,selectedOption:combo.selectedOption},null,2)});
+document.querySelector("#theme").addEventListener("click",()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==="light"?"dark":"light";});
+document.querySelector("#dir").addEventListener("click",()=>{const r=document.documentElement;r.dir=r.dir==="rtl"?"ltr":"rtl";});
+document.querySelector("#set").addEventListener("click",()=>{combo.value="mashhad";log.textContent="مقدار برنامه‌ای تنظیم شد: "+combo.value;});
+document.querySelector("#clear").addEventListener("click",()=>{combo.value="";log.textContent="مقدار پاک شد";});
+</script></body></html>

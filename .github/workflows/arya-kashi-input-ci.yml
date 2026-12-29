@@ -50,6 +50,7 @@ jobs:
           npm run build --workspace=@kashi-ui/persian
           npm run build --workspace=@kashi-ui/icons
           npm run build --workspace=@kashi-ui/css
+          npm run build --workspace=@kashi-ui/bank-logos
           npm run build --workspace=@kashi-ui/elements
 
       - name: Install Arya module dependencies

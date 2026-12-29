@@ -15,6 +15,7 @@ on:
       - "third_party/kashi/packages/persian/**"
       - "third_party/kashi/packages/css/**"
       - "third_party/kashi/packages/font/**"
+      - "third_party/kashi/packages/icons/**"
       - ".github/workflows/arya-kashi-input-ci.yml"
 
 permissions:
@@ -47,6 +48,7 @@ jobs:
           npm run build --workspace=@kashi-ui/tokens
           npm run build --workspace=@kashi-ui/persian
           npm run build --workspace=@kashi-ui/css
+          npm run build --workspace=@kashi-ui/icons
 
       - name: Install Arya module dependencies
         working-directory: arya-controls/kashi-input-module

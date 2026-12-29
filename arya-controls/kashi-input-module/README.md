@@ -13,7 +13,7 @@
 
 ## نمودارهای Kashi آریا
 
-هفت کنترل نموداری مستقل با API عمومی آریا ثبت می‌شوند:
+یازده کنترل نموداری مستقل با API عمومی آریا ثبت می‌شوند:
 
 | تگ | کاربرد |
 | --- | --- |
@@ -51,6 +51,36 @@ document.querySelector("#share").data = [
 
 نمودارها از توکن‌های رنگ Kashi استفاده می‌کنند و با `data-theme="light|dark"` و جهت RTL/LTR صفحه هماهنگ می‌شوند. برای آزمایش همهٔ نمونه‌ها، `charts-test.html` را پس از build از طریق وب‌سرور محلی باز کنید.
 
+### چهار نمودار تکمیلی
+
+چهار نمودار زیر در Kashi عنصر هم‌ارز مستقلی نداشتند؛ پیاده‌سازی آن‌ها در `src/advanced-charts.ts` با الگوی داده، توکن‌های CSS، تایپوگرافی و دسترس‌پذیری Kashi انجام شده است. هیچ وابستگی runtime از ModernControls وارد نشده است.
+
+| تگ | داده و ویژگی‌ها |
+| --- | --- |
+| `arya-kashi-area-chart` | `labels` و `series`؛ هر سری دارای `name` و `values` است. |
+| `arya-kashi-scatter-chart` | `points` با نقاط `{ x, y, label? }`؛ یا `series` شامل `{ name, points }`. |
+| `arya-kashi-radar-chart` | `labels` و `series`؛ حداقل سه محور لازم است. |
+| `arya-kashi-fuel-gauge` | `labels` و `values`؛ حداکثر شش گیج، با `min`، `max`، `low` و `mid`. |
+
+نمونه:
+
+```html
+<arya-kashi-area-chart id="area" label="فروش و هزینه"></arya-kashi-area-chart>
+<arya-kashi-scatter-chart id="scatter" label="رابطهٔ زمان و فروش"></arya-kashi-scatter-chart>
+<arya-kashi-radar-chart id="radar" label="مقایسهٔ عملکرد"></arya-kashi-radar-chart>
+<arya-kashi-fuel-gauge id="fuel" label="وضعیت سوخت" min="0" max="100" low="25" mid="60"></arya-kashi-fuel-gauge>
+```
+
+```js
+document.querySelector("#area").labels = ["فروردین", "اردیبهشت", "خرداد"];
+document.querySelector("#area").series = [{ name: "فروش", values: [42, 58, 51] }];
+document.querySelector("#scatter").points = [{ x: 1, y: 18 }, { x: 2, y: 27 }];
+document.querySelector("#radar").labels = ["کیفیت", "سرعت", "هزینه"];
+document.querySelector("#radar").series = [{ name: "الف", values: [82, 72, 65] }];
+document.querySelector("#fuel").labels = ["خودرو ۱", "خودرو ۲"];
+document.querySelector("#fuel").values = [88, 42];
+```
+
 ## قرارداد Action
 
 - هیچ دکمهٔ عمومی ثابتی مثل `+` وجود ندارد.
@@ -86,7 +116,7 @@ field.actionable = false; // تمام دکمه‌های Action، از جمله �
 1. در `third_party/kashi` وابستگی‌های workspace را نصب و build کنید تا بسته‌های محلی Kashi آماده شوند.
 2. در این پوشه `npm install` و سپس `npm run build` را اجرا کنید.
 3. برای آزمایش TextBox، تقویم و ساعت در رایانه، `test.html` را از طریق وب‌سرور محلی باز کنید.
-4. برای آزمایش نمودارها، `charts-test.html` را از طریق همان وب‌سرور باز کنید؛ این صفحه هر هفت نمودار را در تم روشن/تیره و جهت RTL/LTR نشان می‌دهد.
+4. برای آزمایش نمودارها، `charts-test.html` را از طریق همان وب‌سرور باز کنید؛ این صفحه هر یازده نمودار را در تم روشن/تیره و جهت RTL/LTR نشان می‌دهد.
 5. برای آزمایش روی گوشی، فایل مستقل `Arya-KashiInput-Standalone.html` را مستقیماً در مرورگر باز کنید. CSS، JavaScript و فونت‌ها داخل همان فایل قرار دارند و به CDN، اینترنت یا پوشهٔ جانبی نیاز ندارد.
 
 ## خروجی مستقل

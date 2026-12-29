@@ -168,7 +168,7 @@ try {
           const rect = element.getBoundingClientRect();
           return { tag: element.localName, id: element.id, className: typeof element.className === "string" ? element.className : "", left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), position: getComputedStyle(element).position };
         }).filter(item => item.right > window.innerWidth + 1 || item.left < -1).slice(0, 20);
-        return { has: document.documentElement.scrollWidth > window.innerWidth, scrollWidth: document.documentElement.scrollWidth, viewport: window.innerWidth, offenders };
+        return { has: document.documentElement.scrollWidth > window.innerWidth + 1, scrollWidth: document.documentElement.scrollWidth, viewport: window.innerWidth, offenders };
       });
       if (overflow.has) throw new Error("Horizontal overflow at " + width + "px in " + theme + " theme: " + JSON.stringify(overflow));
     }

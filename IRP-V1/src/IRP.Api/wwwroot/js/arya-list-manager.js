@@ -76,5 +76,5 @@ const aryaListManager={
   await this.refresh(key);
  }
 };
-const configureAryaLists=()=>{window.AryaModernControls?.configureLists(aryaListManager);if(window.AryaControls?.configureLists)window.AryaControls.configureLists(aryaListManager);else window.addEventListener('arya-controls-ready',()=>window.AryaControls?.configureLists(aryaListManager),{once:true})};if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',configureAryaLists,{once:true});else configureAryaLists();
+const configureAryaLists=()=>{if(window.AryaControls?.configureLists)window.AryaControls.configureLists(aryaListManager);else window.addEventListener('arya-controls-ready',()=>window.AryaControls?.configureLists(aryaListManager),{once:true})};if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',configureAryaLists,{once:true});else configureAryaLists();
 

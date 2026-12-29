@@ -218,9 +218,77 @@ const moneyUnit=()=>String(companySettings?.currencyUnit||'rial').toLowerCase()=
 const calendarName=(type=companySettings?.calendarType)=>type==='gregorian'?'gregory':type==='hijri'?'islamic-umalqura':'persian';
 const dateFmt=(iso,options={})=>{if(!iso)return '';const dateOnly=String(iso).length===10,date=dateOnly?fromIsoDate(iso):new Date(iso);return date?new Intl.DateTimeFormat('fa-IR-u-nu-arabext',{calendar:calendarName(),...options,...(dateOnly?{timeZone:'UTC'}:{})}).format(date):''};
 const dateLocale=()=>'fa-IR-u-nu-arabext';
+/* وضعیت: تبدیل شمسی با الگوریتم Borkowski/jalaali-js هم‌روش با Kashi انجام می‌شود؛ کد در لایه آریا نگهداری می‌شود و third_party فقط خواندنی است. */
+const JALALI_MONTHS=Object.freeze(['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند']);
+const JALALI_BREAKS=[-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];
+const jalaliDiv=(a,b)=>~~(a/b);
+const jalaliMod=(a,b)=>a-~~(a/b)*b;
+function jalaliCal(year){
+ const gy=year+621;
+ let leapJ=-14,jp=JALALI_BREAKS[0],jump=0;
+ if(year<jp||year>=JALALI_BREAKS[JALALI_BREAKS.length-1])throw new RangeError('Jalali year is outside the supported range.');
+ for(let i=1;i<JALALI_BREAKS.length;i++){
+  const jm=JALALI_BREAKS[i];jump=jm-jp;
+  if(year<jm)break;
+  leapJ+=jalaliDiv(jump,33)*8+jalaliDiv(jalaliMod(jump,33),4);
+  jp=jm;
+ }
+ let n=year-jp;
+ leapJ+=jalaliDiv(n,33)*8+jalaliDiv(jalaliMod(n,33)+3,4);
+ if(jalaliMod(jump,33)===4&&jump-n===4)leapJ++;
+ const leapG=jalaliDiv(gy,4)-jalaliDiv((jalaliDiv(gy,100)+1)*3,4)-150;
+ const march=20+leapJ-leapG;
+ if(jump-n<6)n=n-jump+jalaliDiv(jump+4,33)*33;
+ let leap=jalaliMod(jalaliMod(n+1,33)-1,4);
+ if(leap===-1)leap=4;
+ return {leap,gy,march};
+}
+function jalaliG2d(gy,gm,gd){
+ let day=jalaliDiv((gy+jalaliDiv(gm-8,6)+100100)*1461,4)+jalaliDiv(153*jalaliMod(gm+9,12)+2,5)+gd-34840408;
+ day=day-jalaliDiv(jalaliDiv(gy+100100+jalaliDiv(gm-8,6),100)*3,4)+752;
+ return day;
+}
+function jalaliD2g(jdn){
+ let j=4*jdn+139361631;
+ j=j+jalaliDiv(jalaliDiv(4*jdn+183187720,146097)*3,4)*4-3908;
+ const i=jalaliDiv(jalaliMod(j,1461),4)*5+308;
+ const gd=jalaliDiv(jalaliMod(i,153),5)+1;
+ const gm=jalaliMod(jalaliDiv(i,153),12)+1;
+ const gy=jalaliDiv(j,1461)-100100+jalaliDiv(8-gm,6);
+ return {gy,gm,gd};
+}
+function jalaliJ2d(jy,jm,jd){
+ const rule=jalaliCal(jy);
+ return jalaliG2d(rule.gy,3,rule.march)+(jm-1)*31-jalaliDiv(jm,7)*(jm-7)+jd-1;
+}
+function jalaliD2j(jdn){
+ const {gy}=jalaliD2g(jdn);
+ let jy=gy-621;
+ const rule=jalaliCal(jy);
+ let k=jdn-jalaliG2d(gy,3,rule.march);
+ if(k>=0){
+  if(k<=185)return {year:jy,month:1+jalaliDiv(k,31),day:jalaliMod(k,31)+1};
+  k-=186;
+ }else{
+  jy--;
+  k+=179;
+  if(rule.leap===1)k++;
+ }
+ return {year:jy,month:7+jalaliDiv(k,30),day:jalaliMod(k,30)+1};
+}
+function jalaliMonthLength(year,month){
+ if(month<=6)return 31;
+ if(month<=11)return 30;
+ return jalaliCal(year).leap===0?30:29;
+}
+function isValidJalaliDate(year,month,day){
+ if(![year,month,day].every(Number.isInteger)||year< -61||year>=3178||month<1||month>12||day<1)return false;
+ try{return day<=jalaliMonthLength(year,month)}catch{return false}
+}
 const calendarFormatters=new Map();
 const calendarFormatter=(calendar=calendarName())=>{if(!calendarFormatters.has(calendar))calendarFormatters.set(calendar,new Intl.DateTimeFormat('en-US-u-ca-'+calendar+'-nu-latn',{year:'numeric',month:'numeric',day:'numeric',timeZone:'UTC'}));return calendarFormatters.get(calendar)};
 const getCalendarParts=(date,calendar=calendarName())=>{
+ if(calendar==='persian')return jalaliD2j(jalaliG2d(date.getUTCFullYear(),date.getUTCMonth()+1,date.getUTCDate()));
  const parts=calendarFormatter(calendar).formatToParts(date);
  return {year:Number(parts.find(part=>part.type==='year')?.value),month:Number(parts.find(part=>part.type==='month')?.value),day:Number(parts.find(part=>part.type==='day')?.value)};
 };

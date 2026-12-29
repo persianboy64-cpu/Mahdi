@@ -594,8 +594,6 @@ class AryaCalendarPicker extends HTMLElement {
       foot.append(this.makeButton(this.messages.clear, this.messages.clear, () => this.select("")));
       popup.append(foot);
     }
-    this.positionPopup(popup);
-    calendar.focus();
   }
 
   render() {
@@ -614,6 +612,7 @@ class AryaCalendarPicker extends HTMLElement {
       this.renderKashiCalendar(popup, selected, min, max);
       popup.classList.remove("hidden");
       this.positionPopup(popup);
+      popup.querySelector("kashi-calendar")?.focus();
       return;
     }
 

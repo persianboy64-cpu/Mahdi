@@ -66,31 +66,31 @@ abstract class AryaChartWrapper<T extends ChartControl> extends HTMLElement {
 }
 
 class AryaKashiBarChart extends AryaChartWrapper<ChartControl> {
-  static observedAttributes = ["label", "data", "labels", "series", "unit", "label-max", "height"];
+  static observedAttributes = ["label", "data", "labels", "series", "unit", "label-max", "height", "gradient"];
   protected readonly controlName = "kashi-bar-chart";
 }
 class AryaKashiLineChart extends AryaChartWrapper<ChartControl> {
-  static observedAttributes = ["label", "labels", "series", "unit", "area", "height"];
+  static observedAttributes = ["label", "labels", "series", "unit", "area", "height", "gradient"];
   protected readonly controlName = "kashi-line-chart";
 }
 class AryaKashiPieChart extends AryaChartWrapper<ChartControl> {
-  static observedAttributes = ["label", "data", "unit", "variant", "total-label", "size"];
+  static observedAttributes = ["label", "data", "unit", "variant", "total-label", "size", "gradient"];
   protected readonly controlName = "kashi-pie-chart";
 }
 class AryaKashiBarList extends AryaChartWrapper<ChartControl> {
-  static observedAttributes = ["label", "data", "unit"];
+  static observedAttributes = ["label", "data", "unit", "gradient"];
   protected readonly controlName = "kashi-bar-list";
 }
 class AryaKashiProportionBar extends AryaChartWrapper<ChartControl> {
-  static observedAttributes = ["label", "data", "unit", "percent"];
+  static observedAttributes = ["label", "data", "unit", "percent", "gradient"];
   protected readonly controlName = "kashi-proportion-bar";
 }
 class AryaKashiSparkline extends AryaChartWrapper<ChartControl> {
-  static observedAttributes = ["values", "tone", "area", "label"];
+  static observedAttributes = ["values", "tone", "area", "label", "gradient"];
   protected readonly controlName = "kashi-sparkline";
 }
 class AryaKashiActivityHeatmap extends AryaChartWrapper<ChartControl> {
-  static observedAttributes = ["data", "year", "unit", "label"];
+  static observedAttributes = ["data", "year", "unit", "label", "gradient"];
   protected readonly controlName = "kashi-activity-heatmap";
 }
 

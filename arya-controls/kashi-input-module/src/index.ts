@@ -7,6 +7,7 @@
 import { KashiInput } from "./kashi-input.js";
 import "./calendar.js";
 import "./time.js";
+import "./date-time.js";
 import "./charts.js";
 import "./advanced-charts.js";
 import "./combobox.js";

@@ -20,7 +20,7 @@
 <title>سامانه هوشمند مدیریت پیمانکار آریا</title>
 <link rel="stylesheet" href="/css/arya-app.css?v=1.0.2">
 <!-- وضعیت: اتصال پوسته و منطق کنترل‌های مرکزی آریا؛ تغییر نسخه‌ها باید هماهنگ انجام شود. -->
-<!-- وضعیت: ۲۸ فهرست عمومی به Arya Select منتقل شده‌اند؛ فهرست‌های مدیریت‌شونده تا تکمیل سازگاری عملیات CRUD فعلاً با کنترل فعلی باقی می‌مانند. تغییر بعدی نیازمند تأیید مالک پروژه است. -->
+<!-- وضعیت: ۲۸ فهرست عمومی به Arya Select و ۲ چک‌باکس به Arya Checkbox منتقل شده‌اند؛ فهرست‌های مدیریت‌شونده تا تکمیل سازگاری عملیات CRUD فعلاً با کنترل فعلی باقی می‌مانند. تغییر بعدی نیازمند تأیید مالک پروژه است. -->
 <!-- وضعیت: کتابخانهٔ مستقل کنترل‌های arya-* از بارگذار مرکزی و بستهٔ آفلاین بارگذاری می‌شود؛ مستقل از Modern Controls 2. -->
 <script src="/js/arya-module-loader.js?v=1.0.26"></script>
 <script src="/js/arya-chart-engine.js?v=1.4.2"></script>
@@ -126,7 +126,7 @@
   <button type="button" class="btn" onclick="loadExecutiveDashboard(true)">اعمال فیلترها</button>
   <button class="btn ghost" onclick="resetDashboardFilters()">بازنشانی فیلترها</button>
  </div>
- <div class="arya-side-settings"><b>تنظیمات نمایش</b><label class="arya-motion-toggle"><input type="checkbox" id="dashMotionToggle" checked onchange="toggleDashboardMotion(this.checked)"><span>انیمیشن نمودارها</span></label><button type="button" onclick="go('settings')">⚙ تنظیمات</button></div>
+ <div class="arya-side-settings"><b>تنظیمات نمایش</b><label class="arya-motion-toggle"><arya-checkbox id="dashMotionToggle" checked onchange="toggleDashboardMotion(this.checked)"></arya-checkbox><span>انیمیشن نمودارها</span></label><button type="button" onclick="go('settings')">⚙ تنظیمات</button></div>
  <div class="arya-side-art"><svg viewBox="0 0 220 112" aria-hidden="true"><path d="M15 86h170l-14 13H25z" fill="#243f58"/><path d="M38 81h60l28-38 28-17" fill="none" stroke="#e8a52c" stroke-width="10" stroke-linecap="round"/><path d="m126 43 30 7 26-18 20 9" fill="none" stroke="#e8a52c" stroke-width="8" stroke-linecap="round"/><circle cx="58" cy="100" r="10" fill="#172d43"/><circle cx="160" cy="100" r="10" fill="#172d43"/></svg><b>مدیریت هوشمند عملیات معدن</b><small>آمار دقیق، تصمیم‌گیری سریع</small></div>
 </aside>
 <main class="arya-dashboard-main">
@@ -507,7 +507,7 @@
    <div class="panel" id="desktopUpdateSettings" hidden>
     <div class="panel-head"><div><h3>به‌روزرسانی خودکار و بی‌صدا</h3><p class="muted">در بازه زمانی انتخاب‌شده، نسخه جدید بررسی و فقط فایل‌های تغییرکرده در پس‌زمینه دریافت می‌شود. هنگام دانلود برنامه فعال می‌ماند و نصب پس از خروج عادی انجام خواهد شد.</p></div><span class="badge">ویندوز</span></div>
     <div class="form-grid">
-     <div class="field"><label><input id="updateAutoEnabled" type="checkbox" checked> فعال‌سازی بررسی و دریافت خودکار</label></div>
+     <div class="field"><label><arya-checkbox id="updateAutoEnabled" checked></arya-checkbox> فعال‌سازی بررسی و دریافت خودکار</label></div>
      <div class="field"><label for="updateStartTime">شروع بازه مجاز</label><input id="updateStartTime" type="time" value="02:00"></div>
      <div class="field"><label for="updateEndTime">پایان بازه مجاز</label><input id="updateEndTime" type="time" value="05:00"></div>
      <div class="field"><label for="updateIntervalMinutes">فاصله بررسی در این بازه</label><arya-select id="updateIntervalMinutes"><option value="15">هر ۱۵ دقیقه</option><option value="30">هر ۳۰ دقیقه</option><option value="60" selected>هر ۱ ساعت</option><option value="120">هر ۲ ساعت</option><option value="240">هر ۴ ساعت</option></arya-select></div>

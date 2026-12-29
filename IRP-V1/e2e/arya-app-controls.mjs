@@ -176,6 +176,7 @@ try {
     });
     let datePickerConnected = false;
     let datePickerSelectionSynced = false;
+    let dateFormValue = null;
     const dateInput = dateDisplays.find(input => input.dataset.dateKey &&
       document.querySelector('[data-date-value="' + input.dataset.dateKey + '"]'));
     if (dateInput && dateAdapter) {
@@ -195,6 +196,8 @@ try {
       datePickerSelectionSynced = hidden.value === sampleIso &&
         dateInput.value === dateAdapter.format(sampleIso) &&
         dateInput.getAttribute("aria-expanded") === "false";
+      const fieldName = hidden.name;
+      dateFormValue = fieldName ? new FormData(dateInput.closest("form")).get(fieldName) : null;
       hidden.value = originalHidden;
       dateInput.value = originalDisplay;
       dateInput.setCustomValidity("");
@@ -229,9 +232,7 @@ try {
       dateCalendarChecks,
       datePickerConnected,
       datePickerSelectionSynced,
-      dateFormValue: dateInput?.closest("form") && dateInput.parentElement?.querySelector('input[type="hidden"]')?.name
-        ? new FormData(dateInput.closest("form")).get(dateInput.parentElement.querySelector('input[type="hidden"]').name)
-        : null
+      dateFormValue
     };
   });
 

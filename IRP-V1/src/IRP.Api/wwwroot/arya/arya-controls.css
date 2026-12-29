@@ -45,3 +45,5 @@ arya-combobox.arya-kashi-scope > kashi-combobox { display: block; min-width: 0; 
 .arya-combobox.arya-kashi-scope .k-input__action.k-combobox__toggle { box-sizing: border-box !important; inline-size: 28px !important; width: 28px !important; min-inline-size: 28px !important; min-width: 28px !important; max-width: 28px !important; margin-inline: 0 !important; padding: 0 !important; }
 arya-time-picker.arya-kashi-scope { display: block; min-width: 0; width: 100%; }
 arya-time-picker.arya-kashi-scope > kashi-time-picker { display: block; min-width: 0; width: 100%; }
+
+button.k-input__action.k-combobox__toggle { box-sizing: border-box !important; inline-size: 28px !important; width: 28px !important; min-inline-size: 28px !important; min-width: 28px !important; max-width: 28px !important; margin: 0 !important; padding: 0 !important; }

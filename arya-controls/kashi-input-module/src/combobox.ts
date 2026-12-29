@@ -345,14 +345,16 @@ export class AryaKashiCombobox extends HTMLBase {
       last = o.group;
       const on = o.value === this.selected?.value;
       const editing = this.editingValue === o.value;
-      const actions = [
-        o.editable === true && typeof this.provider?.update === "function" ? `<button type="button" class="k-input__action" data-act="edit-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.edit)}">${icon("edit")}</button>` : "",
-        o.deletable === true && typeof this.provider?.remove === "function" ? `<button type="button" class="k-input__action" data-act="delete-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.removeShort)}">${icon("trash")}</button>` : "",
-      ].join("");
+      const actions = editing
+        ? `<button type="button" class="k-input__action" data-act="save-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.save)}">${icon("check")}</button><button type="button" class="k-input__action" data-act="cancel-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.cancel)}">${icon("close")}</button>`
+        : [
+            o.editable === true && typeof this.provider?.update === "function" ? `<button type="button" class="k-input__action" data-act="edit-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.edit)}">${icon("edit")}</button>` : "",
+            o.deletable === true && typeof this.provider?.remove === "function" ? `<button type="button" class="k-input__action" data-act="delete-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.removeShort)}">${icon("trash")}</button>` : "",
+          ].join("");
       const body = editing
-        ? `<span class="k-option__body"><input class="k-input__control k-combobox__edit-input" data-value="${esc(o.value)}" aria-label="${esc(msg().common.edit)}" value="${esc(o.label)}"><span><button type="button" class="k-input__action" data-act="save-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.save)}">${icon("check")}</button><button type="button" class="k-input__action" data-act="cancel-option" data-value="${esc(o.value)}" aria-label="${esc(msg().common.cancel)}">${icon("close")}</button></span></span>`
+        ? `<span class="k-option__body"><input class="k-input__control k-combobox__edit-input" data-value="${esc(o.value)}" aria-label="${esc(msg().common.edit)}" value="${esc(o.label)}"></span>`
         : `<span class="k-option__body"><span>${mark(o.label)}</span>${o.description ? `<span class="k-option__desc">${esc(o.description)}</span>` : ""}</span>`;
-      return `${header}<li id="${listId}-${i}" data-i="${i}" role="option" aria-selected="${on}"${o.disabled ? ' aria-disabled="true"' : ""}${i === this.active ? " data-active" : ""} class="k-option">${body}${actions}${on ? `<span class="k-option__check">${CHECK}</span>` : ""}</li>`;
+      return `${header}<li id="${listId}-${i}" data-i="${i}" role="option" aria-selected="${on}"${o.disabled ? ' aria-disabled="true"' : ""}${i === this.active ? " data-active" : ""} class="k-option">${body}<span class="k-option__actions">${actions}</span>${on ? `<span class="k-option__check">${CHECK}</span>` : ""}</li>`;
     });
     if (!this.filtered.length) items.push(`<li class="k-listbox__empty" role="option" aria-disabled="true" aria-selected="false">${esc(this.getAttribute("empty-message") ?? msg().common.noResults)}</li>`);
     if (this.filtered.length > MAX_RENDER) items.push(`<li class="k-listbox__empty" role="presentation">${esc(msg().combobox.more(num(this, this.filtered.length - MAX_RENDER)))}</li>`);
@@ -426,8 +428,8 @@ export class AryaKashiCombobox extends HTMLBase {
 
   private paintAction() {
     if (!this.actionButton) return;
-    const add = this.hasAttribute("actionable") && !this.isOpen && this.typing && this.canAddQuery();
-    this.actionButton.hidden = this.isOpen && this.typing;
+    const add = this.hasAttribute("actionable") && this.typing && this.canAddQuery();
+    this.actionButton.hidden = this.isOpen && !add;
     this.actionButton.tabIndex = add ? 0 : -1;
     this.actionButton.dataset.act = add ? "add" : "toggle";
     this.actionButton.setAttribute("aria-label", add ? msg().common.save : msg().combobox.toggle);

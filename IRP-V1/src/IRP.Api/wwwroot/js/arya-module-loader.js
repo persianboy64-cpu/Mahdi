@@ -10,7 +10,7 @@
   var custom = modules.aryaControls;
   var textBox = modules.aryaTextBox;
   function valid(path) { return typeof path === "string" && path.charAt(0) === "/" && !/[<>"']/.test(path); }
-  if (legacy) {
+  if (legacy && legacy.enabled !== false) {
     if (![legacy.textStylesheet,legacy.stylesheet,legacy.themeStylesheet,legacy.script,legacy.compatScript].every(valid)) throw new Error("تعریف کنترل‌های قدیمی آریا معتبر نیست.");
     document.write('<link rel="stylesheet" href="'+legacy.textStylesheet+'">');
     document.write('<link rel="stylesheet" href="'+legacy.stylesheet+'">');

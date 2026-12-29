@@ -363,6 +363,36 @@ jobs:
           $installerInfo = Get-Item -LiteralPath $installer
           if ($installerInfo.Length -lt 1MB) { throw "Installer output is unexpectedly small: $($installerInfo.Length) bytes" }
           Write-Host "Verified installer: $($installerInfo.Name) ($($installerInfo.Length) bytes)"
+      # وضعیت: نصاب کامل ویندوز پس از ساخت، روی Runner نصب و اجرای واقعی برنامه از مسیر نصب‌شده بررسی می‌شود.
+      - name: Install and launch Windows desktop smoke test
+        shell: pwsh
+        run: |
+          $version = "1.1.${{ github.run_number }}"
+          $installer = Join-Path $PWD "Arya-Setup-Windows-x64-v$version.exe"
+          $installDir = Join-Path $env:RUNNER_TEMP "Arya-Install-Smoke"
+          if (!(Test-Path -LiteralPath $installer -PathType Leaf)) { throw "Windows installer is missing: $installer" }
+          $install = Start-Process -FilePath $installer -ArgumentList @(
+            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/DIR=$installDir"
+          ) -PassThru -Wait
+          if ($install.ExitCode -ne 0) { throw "Silent installation failed with exit code $($install.ExitCode)." }
+          $appExe = Join-Path $installDir "AryaContractorManagement.exe"
+          if (!(Test-Path -LiteralPath $appExe -PathType Leaf)) { throw "Installed desktop executable is missing: $appExe" }
+          $deadline = (Get-Date).AddSeconds(45)
+          $appProcess = $null
+          do {
+            $appProcess = Get-CimInstance Win32_Process -Filter "Name='AryaContractorManagement.exe'" |
+              Where-Object { $_.ExecutablePath -ieq $appExe } |
+              Select-Object -First 1
+            if ($appProcess) { break }
+            Start-Sleep -Seconds 2
+          } while ((Get-Date) -lt $deadline)
+          if (-not $appProcess) { throw "Installed Arya desktop process did not start within 45 seconds." }
+          Start-Sleep -Seconds 5
+          $running = Get-Process -Id $appProcess.ProcessId -ErrorAction SilentlyContinue
+          if (-not $running) { throw "Installed Arya desktop process exited during startup." }
+          Write-Host "Installed Arya desktop launched successfully from $appExe (PID $($appProcess.ProcessId))."
+          Stop-Process -Id $appProcess.ProcessId -Force -ErrorAction SilentlyContinue
+
       - name: Build minimal file-level delta package
         shell: pwsh
         run: |

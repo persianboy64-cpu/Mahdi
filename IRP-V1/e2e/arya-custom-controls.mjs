@@ -75,7 +75,7 @@ try {
       textboxStandalone: !!window.AryaTextBox && !window.ModernControls && !window.ModernControlsCore && !window.AryaControlsCore,
       textboxTypes: Object.keys(window.AryaControls.textbox.types).length === 18,
       textboxValue: (() => { const field = window.AryaControls.mount("arya-textbox", host, { type: "integer", value: "123", "aria-label": "ورودی مستقل" }); return field.value; })(),
-      textboxParsed: (() => { const field = host.querySelector("arya-textbox"); return field?.parse(); })()
+      textboxParsed: (() => { const fields = host.querySelectorAll("arya-textbox"); return fields[fields.length - 1]?.parse(); })()
     };
   });
   if (result.count !== 32 || !result.allArya || !result.allComposed || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.optionChildrenForwarded || !result.textboxStandalone || !result.textboxTypes || result.textboxValue !== "123" || result.textboxParsed !== 123) {

@@ -187,6 +187,7 @@ try {
     let datePickerMonthNavigationWorks = false;
     let datePickerKeyboardWorks = false;
     let datePickerEscapeWorks = false;
+    let datePickerEscapeState = null;
     let datePickerRangeWorks = false;
     let datePickerSelectionSynced = false;
     let dateFormValue = null;
@@ -227,9 +228,18 @@ try {
       selectedDay?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
       datePickerKeyboardWorks = document.activeElement?.dataset.dateIso === nextDayIso;
       document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-      datePickerEscapeWorks = popup?.classList.contains("hidden") &&
-        dateInput.getAttribute("aria-expanded") === "false" &&
-        document.activeElement === dateInput;
+      datePickerEscapeState = {
+        popupHidden: popup?.classList.contains("hidden") === true,
+        expanded: dateInput.getAttribute("aria-expanded"),
+        focusRestored: document.activeElement === dateInput,
+        activeElementId: document.activeElement?.id || null,
+        inputVisible: dateInput.getClientRects().length > 0,
+        inputConnected: dateInput.isConnected,
+        inputDisabled: dateInput.disabled
+      };
+      datePickerEscapeWorks = datePickerEscapeState.popupHidden &&
+        datePickerEscapeState.expanded === "false" &&
+        datePickerEscapeState.focusRestored;
 
       dateInput.min = sampleIso;
       dateInput.max = sampleIso;
@@ -285,6 +295,7 @@ try {
       datePickerMonthNavigationWorks,
       datePickerKeyboardWorks,
       datePickerEscapeWorks,
+      datePickerEscapeState,
       datePickerRangeWorks,
       datePickerSelectionSynced,
       dateFormValue

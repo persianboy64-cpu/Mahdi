@@ -109,6 +109,7 @@ export class AryaKashiAreaChart extends AryaAdvancedChart {
   protected readonly kind = "area" as const;
   protected draw() {
     const labels = this.labels, series = this.series.filter((s) => s.values.length);
+    const rtl = getComputedStyle(this).direction === "rtl";
     if (!labels.length || !series.length) return this.empty();
     const all = series.flatMap((s) => s.values.slice(0, labels.length));
     const bounds = this.bounds;
@@ -166,9 +167,10 @@ export class AryaKashiRadarChart extends AryaAdvancedChart {
     const all = series.flatMap((s) => s.values.slice(0, labels.length));
     const bounds = this.bounds;
     const min = bounds.min ?? 0, max = bounds.max ?? Math.max(1, ...all);
+    const rtl = getComputedStyle(this).direction === "rtl";
     const cx = 320, cy = (this.height - 12) / 2, radius = Math.max(30, Math.min(210, this.height * .36));
     const point = (index: number, value: number) => {
-      const angle = -Math.PI/2 + index/labels.length*Math.PI*2;
+      const angle = -Math.PI/2 + (rtl ? -1 : 1)*index/labels.length*Math.PI*2;
       const ratio = Math.max(0, Math.min(1, (value-min)/(max-min || 1)));
       return [cx + Math.cos(angle)*radius*ratio, cy + Math.sin(angle)*radius*ratio] as const;
     };

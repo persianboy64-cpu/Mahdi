@@ -195,6 +195,70 @@ jobs:
         env:
           CI: "true"
 
+      - name: Run combobox add edit delete browser test
+        if: success()
+        working-directory: arya-controls/kashi-input-module
+        run: |
+          node --input-type=module <<'NODE'
+          import { chromium } from "playwright";
+          const browser = await chromium.launch({ headless: true });
+          try {
+            const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+            const errors = [];
+            page.on("pageerror", error => errors.push(error.message));
+            const response = await page.goto("http://127.0.0.1:4173/combobox-test.html", { waitUntil: "networkidle" });
+            if (!response?.ok()) throw new Error("combobox-test.html did not load");
+            await page.waitForFunction(() => {
+              const el = document.querySelector("#managed");
+              return customElements.get("arya-kashi-combobox") && el?.dataProvider;
+            });
+            const result = await page.evaluate(async () => {
+              const el = document.querySelector("#managed");
+              const input = el.querySelector("input.k-input__control");
+              const wait = () => new Promise(resolve => setTimeout(resolve, 30));
+              const count = (selector) => el.querySelectorAll(selector).length;
+              el.open?.();
+              const editBefore = count('button[data-act="edit-option"]');
+              const deleteBefore = count('button[data-act="delete-option"]');
+              input.focus();
+              input.value = "گزینه تازه";
+              input.dispatchEvent(new Event("input", { bubbles: true }));
+              input.blur();
+              await wait();
+              const addButton = el.querySelector('button[data-act="add"]');
+              const addVisible = !!addButton && !addButton.hidden;
+              addButton?.click();
+              for (let i = 0; i < 30 && el.value !== "گزینه تازه"; i++) await wait();
+              const addedAndSelected = el.value === "گزینه تازه";
+              const toggle = el.querySelector('button[data-act="toggle"]');
+              toggle?.click();
+              await wait();
+              const edit = el.querySelector('button[data-act="edit-option"][data-value="both"]');
+              edit?.click();
+              await wait();
+              const editInput = el.querySelector(".k-combobox__edit-input");
+              if (editInput) {
+                editInput.value = "گزینه ویرایش‌شده";
+                editInput.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+              }
+              for (let i = 0; i < 30 && !el.options.some(o => o.label === "گزینه ویرایش‌شده"); i++) await wait();
+              const edited = el.options.some(o => o.label === "گزینه ویرایش‌شده");
+              const del = el.querySelector('button[data-act="delete-option"][data-value="delete"]');
+              del?.click();
+              for (let i = 0; i < 30 && el.options.some(o => o.value === "delete"); i++) await wait();
+              const deleted = !el.options.some(o => o.value === "delete");
+              return { editBefore, deleteBefore, addVisible, addedAndSelected, edited, deleted };
+            });
+            if (result.editBefore !== 2 || result.deleteBefore !== 2) throw new Error("Per-option edit/delete permissions are not independent: " + JSON.stringify(result));
+            if (!result.addVisible || !result.addedAndSelected) throw new Error("Actionable + did not add and select the typed option: " + JSON.stringify(result));
+            if (!result.edited || !result.deleted) throw new Error("Inline edit/delete failed: " + JSON.stringify(result));
+            if (errors.length) throw new Error("Browser errors: " + errors.join(" | "));
+            console.log("COMBOBOX_MANAGEMENT_TEST_OK " + JSON.stringify(result));
+          } finally {
+            await browser.close();
+          }
+          NODE
+
       - name: Package complete mobile test bundle
         if: success()
         working-directory: arya-controls/kashi-input-module

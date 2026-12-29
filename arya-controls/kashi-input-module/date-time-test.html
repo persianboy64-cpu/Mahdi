@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- یادداشت نسخه: تست جامع کنترل‌های تاریخ و ساعت Kashi آریا؛ تغییرات بعدی نیازمند تأیید است. -->
+<html lang="fa" dir="rtl" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تست جامع تاریخ و ساعت Kashi آریا</title><link rel="stylesheet" href="./dist/styles.css">
+<style>
+*{box-sizing:border-box}body{margin:0;padding:20px 12px 40px;background:var(--k-bg-primary);color:var(--k-text-primary);font-family:var(--k-font-sans);color-scheme:inherit}.page{max-width:1180px;margin:auto;display:grid;gap:16px}.panel,.case,.intro{border:1px solid var(--k-border-primary);border-radius:var(--k-radius-lg);background:var(--k-bg-elevated);padding:14px;min-width:0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;align-items:start}.case{display:grid;gap:9px;align-content:start}h1{font-size:1.3rem;margin:0 0 8px}h2{font-size:1.05rem;margin:0 0 12px}h3{font-size:.92rem;margin:0}.muted{color:var(--k-text-secondary);font-size:.88rem;line-height:1.8}.tag{direction:ltr;text-align:left;font: .75rem ui-monospace,monospace;color:var(--k-text-tertiary)}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}button.tool{padding:8px 12px;border:1px solid var(--k-border-control);border-radius:8px;background:var(--k-bg-secondary);color:inherit}.events{direction:ltr;text-align:left;white-space:pre-wrap;max-height:200px;overflow:auto;background:var(--k-bg-secondary);padding:10px;border-radius:8px}html[data-theme=dark]{color-scheme:dark}html[data-theme=light]{color-scheme:light}:where(arya-kashi-date-range-picker,arya-kashi-month-picker,arya-kashi-time-input,arya-kashi-date-time-picker,arya-kashi-event-calendar,arya-kashi-appointment-picker,arya-kashi-business-hours,arya-kashi-date,arya-kashi-relative-time,arya-kashi-countdown,arya-kashi-date-tile,arya-kashi-wheel-picker,arya-kashi-date-wheel-picker,arya-kashi-time-wheel-picker){display:block;min-inline-size:0}@media(max-width:560px){body{padding:10px 8px 28px}.panel,.case,.intro{padding:11px}}
+</style></head><body class="k-root"><main class="page">
+<header class="intro"><h1>آزمایش جامع کنترل‌های تاریخ و ساعت Kashi آریا</h1><p class="muted">تمام کنترل‌ها از Wrapperهای arya-* و موتور محلی Kashi استفاده می‌کنند. جهت و تم را تغییر دهید؛ صفحه مستقل از CDN است.</p><div class="toolbar"><button class="tool" id="dir">RTL / LTR</button><button class="tool" id="theme">روشن / تاریک</button></div></header>
+<section class="panel"><h2>تقویم و تاریخ</h2><div class="grid">
+<article class="case"><h3>تقویم</h3><span class="tag">arya-kashi-calendar</span><arya-kashi-calendar label="تقویم شمسی" value="2026-12-29" holidays></arya-kashi-calendar></article>
+<article class="case"><h3>انتخاب‌گر تاریخ</h3><span class="tag">arya-kashi-date-picker</span><arya-kashi-date-picker label="تاریخ" value="2026-12-29" holidays></arya-kashi-date-picker></article>
+<article class="case"><h3>بازهٔ تاریخ</h3><span class="tag">arya-kashi-date-range-picker</span><arya-kashi-date-range-picker label="بازه تاریخ"></arya-kashi-date-range-picker></article>
+<article class="case"><h3>انتخاب ماه</h3><span class="tag">arya-kashi-month-picker</span><arya-kashi-month-picker label="ماه گزارش"></arya-kashi-month-picker></article>
+<article class="case"><h3>چرخ تاریخ</h3><span class="tag">arya-kashi-date-wheel-picker</span><arya-kashi-date-wheel-picker value="1405/09/08"></arya-kashi-date-wheel-picker></article>
+<article class="case"><h3>کاشی تاریخ</h3><span class="tag">arya-kashi-date-tile</span><arya-kashi-date-tile date="2026-12-29" holidays gregorian></arya-kashi-date-tile></article></div></section>
+<section class="panel"><h2>ساعت و تاریخ‌وساعت</h2><div class="grid">
+<article class="case"><h3>ورودی ساعت</h3><span class="tag">arya-kashi-time-input</span><arya-kashi-time-input label="زمان" value="09:30" step="5"></arya-kashi-time-input></article>
+<article class="case"><h3>صفحه ساعت</h3><span class="tag">arya-kashi-time-clock</span><arya-kashi-time-clock value="14:30"></arya-kashi-time-clock></article>
+<article class="case"><h3>انتخاب‌گر ساعت</h3><span class="tag">arya-kashi-time-picker</span><arya-kashi-time-picker label="زمان جلسه" value="10:30" min="08:00" max="18:00" step="15"></arya-kashi-time-picker></article>
+<article class="case"><h3>چرخ ساعت</h3><span class="tag">arya-kashi-time-wheel-picker</span><arya-kashi-time-wheel-picker value="14:30" step="5"></arya-kashi-time-wheel-picker></article>
+<article class="case"><h3>تاریخ و ساعت ترکیبی</h3><span class="tag">arya-kashi-date-time-picker</span><arya-kashi-date-time-picker label="زمان رویداد"></arya-kashi-date-time-picker></article>
+<article class="case"><h3>چرخ انتخاب عمومی</h3><span class="tag">arya-kashi-wheel-picker</span><arya-kashi-wheel-picker></arya-kashi-wheel-picker></article></div></section>
+<section class="panel"><h2>رویداد، نوبت‌دهی و ساعت کاری</h2><div class="grid">
+<article class="case wide"><h3>تقویم رویداد</h3><span class="tag">arya-kashi-event-calendar</span><arya-kashi-event-calendar></arya-kashi-event-calendar></article>
+<article class="case wide"><h3>انتخاب نوبت</h3><span class="tag">arya-kashi-appointment-picker</span><arya-kashi-appointment-picker label="رزرو نوبت" start="2026-12-29" days="7" from="09:00" to="17:00" step="30"></arya-kashi-appointment-picker></article>
+<article class="case wide"><h3>ساعت کاری</h3><span class="tag">arya-kashi-business-hours</span><arya-kashi-business-hours label="ساعت کاری مجموعه"></arya-kashi-business-hours></article></div></section>
+<section class="panel"><h2>نمایش تاریخ و زمان</h2><div class="grid">
+<article class="case"><h3>تاریخ شمسی</h3><span class="tag">arya-kashi-date</span><arya-kashi-date datetime="2026-12-29" format="full"></arya-kashi-date></article>
+<article class="case"><h3>زمان نسبی</h3><span class="tag">arya-kashi-relative-time</span><arya-kashi-relative-time datetime="2026-12-29T10:00:00+03:30"></arya-kashi-relative-time></article>
+<article class="case"><h3>شمارش معکوس</h3><span class="tag">arya-kashi-countdown</span><arya-kashi-countdown seconds="3600" variant="blocks" label="زمان باقی‌مانده"></arya-kashi-countdown></article></div></section>
+<section class="panel"><h2>رویدادها</h2><p class="muted">رویدادهای arya-change و arya-complete اینجا ثبت می‌شوند.</p><pre class="events" id="events">در انتظار تعامل…</pre></section></main>
+<script type="module" src="./dist/index.js"></script><script>
+document.addEventListener("arya-change",e=>{const p=document.querySelector("#events");p.textContent="arya-change "+JSON.stringify(e.detail)+"\\n"+p.textContent});
+document.addEventListener("arya-complete",e=>{const p=document.querySelector("#events");p.textContent="arya-complete "+JSON.stringify(e.detail)+"\\n"+p.textContent});
+document.querySelector("#dir").onclick=()=>document.documentElement.dir=document.documentElement.dir==="rtl"?"ltr":"rtl";
+document.querySelector("#theme").onclick=()=>document.documentElement.dataset.theme=document.documentElement.dataset.theme==="light"?"dark":"light";
+</script></body></html>

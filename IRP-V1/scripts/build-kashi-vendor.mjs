@@ -49,7 +49,10 @@ manifest.modules.aryaControls = {
   stylesheet: "/vendor/kashi/kashi.nofont.css",
   themeStylesheet: "/arya/arya-controls.css"
 };
-if (manifest.modules.modernControls) delete manifest.modules.modernControls.kashi;
+if (manifest.modules.modernControls) {
+  manifest.modules.modernControls.enabled = false;
+  delete manifest.modules.modernControls.kashi;
+}
 const runtimeAssets = [
   "/arya/arya-controls.js",
   "/arya/arya-controls.css",

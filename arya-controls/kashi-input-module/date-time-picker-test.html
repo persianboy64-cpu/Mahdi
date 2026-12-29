@@ -89,14 +89,14 @@ button.tool{font:inherit;padding:8px 12px;border:1px solid var(--k-border-contro
     document.documentElement.dataset.theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
   });
   document.querySelector("#apply-date").addEventListener("click", () => {
-    const input = datePicker.querySelector("kashi-date-picker input.k-input__control");
+    const input = datePicker.querySelector(".k-input__control");
     input.value = dateQuick.value;
     input.dispatchEvent(new Event("input", { bubbles: true }));
     input.dispatchEvent(new Event("change", { bubbles: true }));
     input.blur();
   });
   document.querySelector("#apply-time").addEventListener("click", () => {
-    const input = timePicker.querySelector("kashi-time-picker input.k-input__control");
+    const input = timePicker.querySelector(".k-input__control");
     input.value = timeQuick.value;
     input.dispatchEvent(new Event("input", { bubbles: true }));
     input.dispatchEvent(new Event("change", { bubbles: true }));
@@ -175,7 +175,7 @@ button.tool{font:inherit;padding:8px 12px;border:1px solid var(--k-border-contro
     timeInput.focus();
     timeInput.blur();
     check("ورود سریع ساعت ۰۹۳۰۱۵ به HH:MM:SS تبدیل می‌شود", timePicker.value === "09:30:15", timePicker.value);
-  });;
+  });
 })();
 </script>
 </body>

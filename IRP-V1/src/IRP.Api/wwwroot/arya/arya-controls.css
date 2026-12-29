@@ -1,4 +1,4 @@
-/* وضعیت: توکن‌های معنایی پوستهٔ کنترل‌های جدید آریا؛ Arya Select در فرم‌ها تمام‌عرض است و وابستگی به Modern Controls ندارد. */
+/* وضعیت: توکن‌های معنایی پوستهٔ کنترل‌های جدید آریا؛ Arya Select و File Upload در فرم‌ها تمام‌عرض هستند و وابستگی به Modern Controls ندارد. */
 :root {
   --k-font-sans: var(--arya-font-family, Tahoma, Arial, sans-serif);
   --k-type-body-family: var(--arya-font-family, Tahoma, Arial, sans-serif);
@@ -32,3 +32,5 @@
 
 arya-select.arya-kashi-scope { display: block; min-width: 0; width: 100%; }
 arya-select.arya-kashi-scope > kashi-select { display: block; min-width: 0; width: 100%; }
+arya-file-upload.arya-kashi-scope { display: block; min-width: 0; width: 100%; }
+arya-file-upload.arya-kashi-scope > kashi-file-upload { display: block; min-width: 0; width: 100%; }

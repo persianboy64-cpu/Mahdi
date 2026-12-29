@@ -4,6 +4,7 @@
   این فایل صرفاً تست است؛ فقط arya-kashi-combobox را بررسی می‌کند.
   دکمه Clear در همهٔ نمونه‌های قابل‌استفاده فعال است و از نوار ابزار می‌توان آن را برای همه روشن/خاموش کرد.
   بخش مدیریت گزینه‌ها، افزودن از طریق +، ویرایش با تأیید/لغو و حذف با تأیید ردیفی/لغو را با provider آزمایش می‌کند. ترتیب دکمه‌ها در RTL/LTR آینه می‌شود.
+  ذخیرهٔ ویرایش با تأخیر شبیه‌سازی می‌شود تا به‌روزرسانی فوری متن و ذخیرهٔ پس‌زمینه قابل بررسی باشد؛ فاصلهٔ لبهٔ اکشن‌ها ۴ پیکسل است.
   تغییرات بعدی این صفحه یا کنترل نیازمند تأیید جداگانه است.
 -->
 <html lang="fa" dir="rtl" data-theme="light">
@@ -59,7 +60,7 @@ customElements.whenDefined("arya-kashi-combobox").then(()=>{
   managed.dataProvider={
     list:()=>records.map(item=>({...item})),
     add:option=>{records.push({...option,editable:true,deletable:true});return {...option,editable:true,deletable:true};},
-    update:(value,changes)=>{records=records.map(item=>item.value===value?{...item,...changes}:item);return records.find(item=>item.value===value);},
+    update:async(value,changes)=>{await new Promise(resolve=>setTimeout(resolve,300));records=records.map(item=>item.value===value?{...item,...changes}:item);return records.find(item=>item.value===value);},
     remove:value=>{records=records.filter(item=>item.value!==value);}
   };
   for(const name of ["arya-option-add","arya-option-update","arya-option-remove"]){

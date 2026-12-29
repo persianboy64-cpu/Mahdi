@@ -131,7 +131,7 @@ export class AryaKashiAreaChart extends AryaAdvancedChart {
       const baseline = y(Math.max(min, Math.min(max, 0)));
       const area = `${path} L${points.at(-1)?.[0] ?? right},${baseline} L${points[0]?.[0] ?? left},${baseline} Z`;
       svg += `<path class="k-chart__area" fill="${palette(index)}" fill-opacity=".18" d="${area}"/><path class="k-chart__line" stroke="${palette(index)}" d="${path}"/>`;
-      points.forEach(([px, py], i) => { svg += `<circle class="k-chart__dot" cx="${px}" cy="${py}" r="3" fill="${palette(index)}"><title>${esc(item.name)} · ${esc(labels[i])}: ${numberText(values[i], this.unit)}</title></circle>`; });
+      points.forEach(([px, py], i) => { svg += `<circle class="k-chart__dot" tabindex="0" cx="${px}" cy="${py}" r="3" fill="${palette(index)}"><title>${esc(item.name)} · ${esc(labels[i])}: ${numberText(values[i], this.unit)}</title></circle>`; });
     });
     labels.forEach((label, i) => { if (labels.length <= 8 || i % Math.ceil(labels.length/8) === 0) svg += svgText(x(i), bottom + 22, label); });
     this.frame(svg, this.heading, series.map((item) => item.name));
@@ -159,7 +159,7 @@ export class AryaKashiScatterChart extends AryaAdvancedChart {
     let svg = grid;
     points.forEach((point) => {
       const cx = x(finite(point.x)), cy = y(finite(point.y)), color = palette(point.group);
-      svg += `<circle class="k-chart__dot" cx="${cx}" cy="${cy}" r="4" fill="${color}"><title>${esc(point.label ?? point.name ?? "")}: (${numberText(finite(point.x))}, ${numberText(finite(point.y), this.unit)})</title></circle>`;
+      svg += `<circle class="k-chart__dot" tabindex="0" cx="${cx}" cy="${cy}" r="4" fill="${color}"><title>${esc(point.label ?? point.name ?? "")}: (${numberText(finite(point.x))}, ${numberText(finite(point.y), this.unit)})</title></circle>`;
     });
     this.frame(svg, this.heading, series.map((item) => item.name));
   }
@@ -197,7 +197,7 @@ export class AryaKashiRadarChart extends AryaAdvancedChart {
       svg += `<polygon points="${coords}" fill="${palette(index)}" fill-opacity=".16" stroke="${palette(index)}" stroke-width="2"/>`;
       labels.forEach((label, i) => {
         const [px, py] = point(i, item.values[i] ?? 0);
-        svg += `<circle class="k-chart__dot" cx="${px}" cy="${py}" r="3" fill="${palette(index)}"><title>${esc(item.name)} · ${esc(label)}: ${numberText(item.values[i] ?? 0, this.unit)}</title></circle>`;
+        svg += `<circle class="k-chart__dot" tabindex="0" cx="${px}" cy="${py}" r="3" fill="${palette(index)}"><title>${esc(item.name)} · ${esc(label)}: ${numberText(item.values[i] ?? 0, this.unit)}</title></circle>`;
       });
     });
     this.frame(svg, this.heading, series.map((item) => item.name));

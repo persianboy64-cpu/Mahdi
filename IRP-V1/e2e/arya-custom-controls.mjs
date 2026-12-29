@@ -9,7 +9,13 @@ const root = fileURLToPath(new URL("../src/IRP.Api/wwwroot/", import.meta.url));
 const types = { ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2", ".svg": "image/svg+xml" };
 const server = createServer(async (req, res) => {
   try {
-    const path = normalize(decodeURIComponent((req.url || "/").split("?")[0])).replace(/^([.][.][/\\])+/, "");
+    const requestPath = (req.url || "/").split("?")[0];
+    if (requestPath === "/__test__") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end('<!doctype html><html lang="fa" dir="rtl" data-theme="light"><head><meta charset="utf-8"></head><body></body></html>');
+      return;
+    }
+    const path = normalize(decodeURIComponent(requestPath)).replace(/^([.][.][/\\])+/, "");
     const file = join(root, path === "/" ? "index.html" : path);
     if (!file.startsWith(root)) throw new Error("Invalid path");
     const body = await readFile(file);
@@ -25,7 +31,7 @@ try {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
-  await page.goto(`http://127.0.0.1:${address.port}/`);
+  await page.goto(`http://127.0.0.1:${address.port}/__test__`);
   await page.addScriptTag({ url: "/arya/arya-controls.js", type: "module" });
   await page.waitForFunction(() => !!window.AryaControls);
   const result = await page.evaluate(async () => {

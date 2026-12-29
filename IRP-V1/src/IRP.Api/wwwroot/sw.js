@@ -1,5 +1,5 @@
 /* وضعیت: کش پوسته آریا نسخه ۱۳۴؛ منابع کتابخانهٔ مستقل کنترل‌های arya-* از فهرست مرکزی پیش‌کش می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
-const CACHE_NAME = 'arya-shell-v134';
+const CACHE_NAME = 'arya-shell-v135';
 const API_CACHE = 'arya-api-v11';
 const DB_NAME = 'arya-offline-queue';
 const DB_VERSION = 2;
@@ -27,14 +27,14 @@ const APP_SHELL = [
   "/fonts/gandom.css",
   "/css/arya-app-overrides.css?v=1.0.10",
   "/css/arya-app.css?v=1.0.2",
-  "/css/arya-chart-builder.css?v=1.0.1",
+  "/css/arya-chart-builder.css?v=1.0.2",
   "/css/arya-desktop-dialog.css?v=1.0.0",
   "/css/arya-online-setup.css?v=1.0.0",
   "/css/arya-update-manager.css?v=1.0.0",
   "/js/arya-api-runtime.js?v=1.0.0",
   "/js/arya-app-core.js?v=1.0.6",
   "/js/arya-auth-settings.js?v=1.0.0",
-  "/js/arya-chart-builder.js?v=1.0.0",
+  "/js/arya-chart-builder.js?v=1.0.1",
   "/js/arya-chart-engine.js?v=1.4.2",
   "/js/arya-desktop-dialog.js?v=1.0.0",
   "/js/arya-list-manager.js?v=1.0.2",

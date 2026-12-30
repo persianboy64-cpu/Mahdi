@@ -139,6 +139,7 @@ const appCss = fs.readFileSync(appCssPath, 'utf8');
 const appOverridesCss = readAsset('css/arya-app-overrides.css');
 assert.doesNotMatch(appCss, /\.arya-modern-(?:combo|listbox|date|time|button|choice)|\.mc-modern-/, 'Application CSS must not retain retired control selectors.');
 assert.ok(['button:not(.arya-kashi-scope *)','input:not(.arya-kashi-scope *)','select:not(.arya-kashi-scope *)','textarea:not(.arya-kashi-scope *)'].every(selector => appCss.includes(selector)), 'Global application control selectors must exclude Kashi internals.');
+assert.ok(['table:not(.arya-kashi-scope *)','th:not(.arya-kashi-scope *)','td:not(.arya-kashi-scope *)','tr:last-child td:not(.arya-kashi-scope *)'].every(selector => appCss.includes(selector)), 'Global application table rules must exclude the Kashi calendar grid and cells.');
 assert.ok(appCss.includes('.irp-form-base button:not(.date-open-btn):not(.arya-kashi-scope *)') && appOverridesCss.includes('html body button:not([class*="arya-"]):not([class]):not(.arya-kashi-scope *)'), 'Form and override button rules must exclude Kashi popup internals.');
 const adornmentsCss = readAsset('controls/adornments.css');
 const onlineSetupCss = readAsset('css/arya-online-setup.css');

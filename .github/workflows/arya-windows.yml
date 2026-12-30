@@ -1,3 +1,4 @@
+# وضعیت مرحله C: نسخهٔ Kashi از IRP-V1/kashi-version.json خوانده می‌شود؛ منبع third_party فقط ورودی خواندنی ساخت است. تغییر بعدی نیازمند تأیید مالک پروژه است.
 name: Arya Windows Offline Desktop
 # وضعیت: گردش‌کار انتشار مستقل آریا در مخزن Mahdi؛ تغییرات بعدی نیازمند تأیید است.
 # Build and publish the Windows package from the standalone repository.

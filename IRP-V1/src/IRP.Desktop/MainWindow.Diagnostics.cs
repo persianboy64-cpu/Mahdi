@@ -1,4 +1,4 @@
-/* وضعیت: ابزار عیب‌یابی میزبان ویندوز آریا؛ snapshot فقط‌خواندنی از کنترل‌های همان صفحهٔ فعال می‌گیرد و تعداد کل، تعداد ثبت‌شده، تعداد قابل‌رؤیت، زنجیره والدها و منشأ CSS را گزارش می‌کند؛ هیچ استایل یا رفتار محصول را تغییر نمی‌دهد. تغییر این بخش نیازمند تأیید مالک پروژه است. */
+/* وضعیت: ابزار عیب‌یابی میزبان ویندوز آریا؛ پس از DOMContentLoaded از کنترل‌های همان صفحهٔ فعال snapshot فقط‌خواندنی می‌گیرد و تعداد کل، ثبت‌شده و قابل‌رؤیت را گزارش می‌کند؛ هیچ استایل یا رفتار محصول را تغییر نمی‌دهد. تغییر این بخش نیازمند تأیید مالک پروژه است. */
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using System.Diagnostics;
@@ -313,11 +313,15 @@ public sealed partial class MainWindow
             });
             scheduleActivePageSnapshot();
           };
-          document.addEventListener('DOMContentLoaded', () => {
+          const startDiagnostics = () => {
             setTimeout(() => renderSnapshot('dom-content-loaded'), 1000);
             observeActivePages();
-          }, { once: true });
-          if (document.readyState !== 'loading') observeActivePages();
+          };
+          if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', startDiagnostics, { once: true });
+          } else {
+            startDiagnostics();
+          }
           window.addEventListener('load', () => setTimeout(() => renderSnapshot('window-load'), 1500), { once: true });
           document.addEventListener('click', event => {
             const target = event.target?.closest?.('arya-textbox,arya-time-picker,arya-calendar-picker,arya-combobox,arya-select,arya-date-picker,kashi-calendar,kashi-time-picker,button,[role="button"]');

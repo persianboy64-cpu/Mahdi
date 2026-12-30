@@ -1,7 +1,7 @@
 /* وضعیت مرحله C: همگام‌سازی سه‌طرفهٔ کپی‌های سفارشی‌شدهٔ Kashi با حفظ فایل محلی هنگام تعارض؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 import { spawnSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -46,7 +46,7 @@ try {
     }
 
     const localPath = resolve(repoRoot, localFile);
-    const localContent = await readFile(localPath, "utf8");
+    await readFile(localPath, "utf8");
     const baseResult = git(["-C", sourceRoot, "show", baseCommit + ":" + upstreamPath]);
     if (baseResult.status !== 0) {
       throw new Error("Cannot read recorded Kashi base " + baseCommit + ":" + upstreamPath + " for " + localFile);

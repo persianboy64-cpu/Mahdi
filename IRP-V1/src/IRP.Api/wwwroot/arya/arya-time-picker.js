@@ -7,7 +7,7 @@ const toLatin = value => String(value ?? "").replace(/[۰-۹٠-٩]/g, digit => {
   return String(code >= 0x660 && code <= 0x669 ? code - 0x660 : code - 0x6f0);
 });
 const parseTime = value => {
-  const match = toLatin(value).trim().match(/^([01]?[0-9]|2[0-3])(?:([:.])([0-5]?[0-9])(?:\\2([0-5]?[0-9]))?)?$/);
+  const match = toLatin(value).trim().match(/^([01]?[0-9]|2[0-3])(?:([:.])([0-5]?[0-9])(?:[:.]([0-5]?[0-9]))?)?$/);
   if (!match) return null;
   const hours = Number(match[1]);
   const minutes = Number(match[3] ?? 0);
@@ -265,7 +265,7 @@ class AryaTimePicker extends HTMLElement {
     const secondsField = document.createElement("label");
     secondsField.className = "arya-time-seconds-field";
     const secondsLabel = document.createElement("span");
-    secondsLabel.textContent = document.documentElement.dataset.timeSecondsLabel || "";
+    secondsLabel.textContent = this.getAttribute("seconds-label") || "";
     const secondsInput = document.createElement("input");
     secondsInput.type = "number";
     secondsInput.min = "0";

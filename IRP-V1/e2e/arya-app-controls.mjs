@@ -378,7 +378,7 @@ try {
 
     return {
       manifestAryaEnabled: manifest.modules?.aryaControls?.enabled === true,
-      manifestLegacyDisabled: manifest.modules?.modernControls?.enabled === false,
+      manifestLegacyDisabled: manifest.modules?.modernControls === undefined,
       counts,
       expectedCounts: expected,
       allKashi,

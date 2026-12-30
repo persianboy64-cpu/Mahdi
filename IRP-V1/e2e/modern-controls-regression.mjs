@@ -1,4 +1,4 @@
-// وضعیت: آزمون رگرسیون ModernControls؛ مقدار اصلی گزینه‌های native در نگاشت به داده‌های مدیریتی حفظ می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است.
+// وضعیت مرحله A: آزمون رگرسیون ModernControls؛ مقدار اصلی گزینه‌های native حفظ می‌شود و اجرا پس از تولید دارایی‌های Kashi و هش محتوا انجام می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';

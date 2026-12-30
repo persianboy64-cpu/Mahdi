@@ -116,6 +116,79 @@ public sealed partial class MainWindow
             });
           }, true);
           document.addEventListener('visibilitychange', () => send('window.visibility', { state: document.visibilityState, path: location.pathname }));
+          // وضعیت: تشخیص فقط‌خواندنی رندر کنترل‌های Arya/Kashi در WebView2؛ هیچ استایل یا رفتاری اعمال نمی‌کند.
+          const renderSnapshot = reason => {
+            try {
+              const rect = element => {
+                const r = element.getBoundingClientRect();
+                return { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) };
+              };
+              const style = element => {
+                const s = getComputedStyle(element);
+                return {
+                  display: s.display, visibility: s.visibility, opacity: s.opacity,
+                  position: s.position, zIndex: s.zIndex, boxSizing: s.boxSizing,
+                  width: s.width, height: s.height, minWidth: s.minWidth, minHeight: s.minHeight,
+                  fontFamily: s.fontFamily, fontSize: s.fontSize, lineHeight: s.lineHeight,
+                  color: s.color, backgroundColor: s.backgroundColor,
+                  borderColor: s.borderColor, borderRadius: s.borderRadius,
+                  overflow: s.overflow, transform: s.transform
+                };
+              };
+              const describe = element => ({
+                tag: element.tagName.toLowerCase(),
+                id: String(element.id || '').slice(0, 80),
+                className: typeof element.className === 'string' ? element.className.slice(0, 180) : '',
+                rect: rect(element), style: style(element),
+                scrollWidth: element.scrollWidth, scrollHeight: element.scrollHeight,
+                clientWidth: element.clientWidth, clientHeight: element.clientHeight
+              });
+              const controls = [...document.querySelectorAll('body *')]
+                .filter(element => /^(arya|kashi)-/.test(element.localName))
+                .slice(0, 60)
+                .map(element => ({
+                  ...describe(element),
+                  children: [...element.querySelectorAll('input,button,select,textarea,[role="button"]')]
+                    .slice(0, 8).map(describe)
+                }));
+              const popupSelector = '#datePickerPopup,.arya-time-picker-popup,[role="dialog"],[role="listbox],[data-state="open"],.k-popover,.k-calendar';
+              const popups = [...document.querySelectorAll(popupSelector)]
+                .filter(element => {
+                  const r = element.getBoundingClientRect();
+                  const s = getComputedStyle(element);
+                  return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none';
+                }).slice(0, 12).map(describe);
+              const stylesheets = [...document.styleSheets].slice(0, 80).map(sheet => {
+                let ruleCount = null, accessError = false;
+                try { ruleCount = sheet.cssRules?.length ?? 0; } catch { accessError = true; }
+                return { href: sheet.href ? new URL(sheet.href, location.href).pathname : 'inline', disabled: sheet.disabled, ruleCount, accessError };
+              });
+              send('webview.control-render-snapshot', {
+                reason, path: location.pathname,
+                runtime: { userAgent: navigator.userAgent, devicePixelRatio: window.devicePixelRatio,
+                  viewport: { width: innerWidth, height: innerHeight },
+                  visualViewport: window.visualViewport ? { width: Math.round(visualViewport.width), height: Math.round(visualViewport.height), scale: visualViewport.scale } : null,
+                  fontsStatus: document.fonts?.status ?? 'unknown' },
+                document: { readyState: document.readyState, html: describe(document.documentElement), body: document.body ? describe(document.body) : null },
+                stylesheets, controlCount: controls.length, controls, popups
+              });
+            } catch (error) {
+              send('webview.control-render-snapshot.error', { reason, message: String(error?.message || error).slice(0, 300) });
+            }
+          };
+          let snapshotTimer = 0;
+          const scheduleRenderSnapshot = reason => {
+            clearTimeout(snapshotTimer);
+            snapshotTimer = setTimeout(() => renderSnapshot(reason), 350);
+          };
+          document.addEventListener('DOMContentLoaded', () => setTimeout(() => renderSnapshot('dom-content-loaded'), 1000), { once: true });
+          window.addEventListener('load', () => setTimeout(() => renderSnapshot('window-load'), 1500), { once: true });
+          document.addEventListener('click', event => {
+            const target = event.target?.closest?.('arya-textbox,arya-time-picker,arya-calendar-picker,arya-combobox,arya-select,arya-date-picker,kashi-calendar,kashi-time-picker,button,[role="button"]');
+            if (target) scheduleRenderSnapshot('after-ui-click:' + target.localName);
+          }, true);
+          window.addEventListener('resize', () => scheduleRenderSnapshot('window-resize'), { passive: true });
+
           const originalFetch = window.fetch;
           window.fetch = async function(...args) {
             const input = args[0];

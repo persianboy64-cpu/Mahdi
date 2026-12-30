@@ -298,7 +298,7 @@ try {
     if (dateInput && dateAdapter) {
       const hidden = document.querySelector('[data-date-value="' + dateInput.dataset.dateKey + '"]');
       dateInput.addEventListener("input", () => { datePickerInputEvent = true; });
-      dateInput.parentElement.addEventListener("arya-change", event => {
+      dateInput.closest("arya-calendar-picker").addEventListener("arya-change", event => {
         datePickerChangeValue = event.detail?.value ?? null;
         datePickerChangeDateIso = event.detail?.date instanceof Date
           ? event.detail.date.toISOString().slice(0, 10)
@@ -391,7 +391,7 @@ try {
       dateInput.setCustomValidity("");
 
       const originalCalendarSettings = window.AryaCalendarSettings;
-      const control = dateInput.parentElement;
+      const control = dateInput.closest("arya-calendar-picker");
       for (const mode of ["gregorian", "hijri"]) {
         window.AryaCalendarSettings = () => mode;
         dateInput.value = dateAdapter.format(sampleIso, mode === "gregorian" ? "gregory" : "islamic-umalqura");

@@ -52,6 +52,7 @@ manifest.modules.aryaControls = {
 const runtimeAssets = [
   "/arya/arya-controls.js",
   "/arya/arya-controls.css",
+  "/arya/arya-time-picker.js",
   "/vendor/kashi/kashi.nofont.css",
   ...(await walk(vendorElements))
     .filter(path => path.endsWith(".js"))

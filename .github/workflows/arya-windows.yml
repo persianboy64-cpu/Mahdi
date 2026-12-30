@@ -554,8 +554,8 @@ jobs:
 
           async function run() {
             await connect();
-            fontAudit = await evaluate("(async function(){await document.fonts.ready;const faces=Array.from(document.fonts).filter(face=>face.family==='Kashi').map(face=>({family:face.family,status:face.status,weight:face.weight}));const response=await fetch('/vendor/kashi/fonts/Kashi-Variable.woff2',{method:'HEAD',cache:'no-store'});return {faces,check:document.fonts.check('16px Kashi'),fileStatus:response.status,contentLength:response.headers.get('content-length')};})()");
-            if (fontAudit.fileStatus !== 200 || !fontAudit.check || !fontAudit.faces.some(face => face.status === "loaded")) {
+            fontAudit = await evaluate("(async function(){await document.fonts.ready;const faces=Array.from(document.fonts).filter(face=>face.family==='Kashi').map(face=>({family:face.family,status:face.status,weight:face.weight}));const response=await fetch('/vendor/kashi/fonts/Kashi-Variable.woff2',{method:'HEAD',cache:'no-store'});return {faces,check:document.fonts.check('16px Kashi'),fileStatus:response.status,contentLength:response.headers.get('content-length'),uiFont:getComputedStyle(document.documentElement).getPropertyValue('--ui-font').trim(),bodyFont:getComputedStyle(document.body).fontFamily};})()");
+            if (fontAudit.fileStatus !== 200 || !fontAudit.check || !fontAudit.faces.some(face => face.status === "loaded") || !fontAudit.uiFont.includes("Kashi") || !fontAudit.bodyFont.includes("Kashi")) {
               throw new Error("Kashi font did not load correctly: " + JSON.stringify(fontAudit));
             }
             const discovered = await evaluate("Array.from(new Set(Array.from(document.querySelectorAll('button[data-page]')).map(button => button.getAttribute('data-page')).filter(key => key && document.getElementById('page-' + key))))");

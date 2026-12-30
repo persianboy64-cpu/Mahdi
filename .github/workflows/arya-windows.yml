@@ -628,6 +628,13 @@ jobs:
           # وضعیت: اسکریپت اتوماسیون پیش از اتصال به WebView2 از نظر نحو JavaScript بررسی می‌شود.
           node --check $automationScript
           if ($LASTEXITCODE -ne 0) { throw "WebView2 UI automation script has a JavaScript syntax error." }
+          # وضعیت: پیش از اتصال CDP، آرگومان‌های واقعی فرایند WebView2 و listener پورت تشخیصی ثبت می‌شوند.
+          $webviewProcesses = @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" -ErrorAction SilentlyContinue |
+            Select-Object ProcessId, ParentProcessId, CommandLine)
+          Write-Host ("WebView2 process diagnostics: " + ($webviewProcesses | ConvertTo-Json -Depth 3 -Compress))
+          $debugListeners = @(Get-NetTCPConnection -LocalPort 9222 -State Listen -ErrorAction SilentlyContinue |
+            Select-Object LocalAddress, LocalPort, OwningProcess)
+          Write-Host ("WebView2 DevTools listener diagnostics: " + ($debugListeners | ConvertTo-Json -Depth 3 -Compress))
           $automationReport = Join-Path $env:RUNNER_TEMP "arya-webview2-ui-automation.json"
           node $automationScript $diagnosticsDir $automationReport
           if ($LASTEXITCODE -ne 0) { throw "WebView2 page and popup automation failed; see arya-webview2-ui-automation.json." }

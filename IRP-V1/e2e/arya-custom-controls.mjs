@@ -152,6 +152,13 @@ try {
     managed.updateManagedActions();
     const managedActionsHidden = managed._listToolbar.hidden && managed._listAddButton.hidden &&
       managed._listEditButton.hidden && managed._listDeleteButton.hidden;
+    window.AryaControls.configureLists({
+      canManage: () => true,
+      async load() { return managedRows.slice(); }
+    });
+    await managed.refreshManagedOptions();
+    const unavailableActionsHidden = managed._listToolbar.hidden && managed._listAddButton.hidden &&
+      managed._listEditButton.hidden && managed._listDeleteButton.hidden;
     const uploadInput = fileUploadControl.firstElementChild.querySelector("input[type=file]");
     const transfer = new DataTransfer(); transfer.items.add(new File(["sample"], "sample.xlsx", { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     uploadInput.files = transfer.files; uploadInput.dispatchEvent(new Event("change", { bubbles: true }));
@@ -255,6 +262,7 @@ try {
       managedListOpensOnInput,
       managedActionsVisible,
       managedActionsHidden,
+      unavailableActionsHidden,
       textboxStandalone: !!window.AryaTextBox && !window.ModernControls && !window.ModernControlsCore && !window.AryaControlsCore,
       textboxTypes: Object.keys(window.AryaControls.textbox.types).length === 18,
       textboxLayoutCreated,
@@ -262,7 +270,7 @@ try {
       textboxParsed: (() => { const fields = host.querySelectorAll("arya-textbox"); return fields[fields.length - 1]?.parse(); })()
     };
   });
-  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.timeUsesBaseTextBox || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.fileUploadRead || !result.fileUploadCleared || !result.fileUploaderPreserved || result.timeValue !== "13:45" || result.timeFormValue !== "13:45" || !result.timeSetWorks || !result.timeClearWorks || !Object.values(result.timeQuickEntryChecks || {}).every(Boolean) || !result.timeSecondsPickerWorks || !result.timePopupWorks || !result.timeEscapeWorks || !result.timeResetWorks || !result.managedOptionsLoaded || !result.managedAddWorks || !result.managedEditWorks || !result.managedDeleteWorks || !result.managedListInitiallyClosed || !result.managedListOpensOnInput || !result.managedActionsVisible || !result.managedActionsHidden || !result.textboxStandalone || !result.textboxTypes || !result.textboxLayoutCreated || result.textboxValue !== "123" || result.textboxParsed !== 123) {
+  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.timeUsesBaseTextBox || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.fileUploadRead || !result.fileUploadCleared || !result.fileUploaderPreserved || result.timeValue !== "13:45" || result.timeFormValue !== "13:45" || !result.timeSetWorks || !result.timeClearWorks || !Object.values(result.timeQuickEntryChecks || {}).every(Boolean) || !result.timeSecondsPickerWorks || !result.timePopupWorks || !result.timeEscapeWorks || !result.timeResetWorks || !result.managedOptionsLoaded || !result.managedAddWorks || !result.managedEditWorks || !result.managedDeleteWorks || !result.managedListInitiallyClosed || !result.managedListOpensOnInput || !result.managedActionsVisible || !result.managedActionsHidden || !result.unavailableActionsHidden || !result.textboxStandalone || !result.textboxTypes || !result.textboxLayoutCreated || result.textboxValue !== "123" || result.textboxParsed !== 123) {
     throw new Error("Independent Arya controls contract failed: " + JSON.stringify(result));
   }
   for (const width of [390, 1280]) {

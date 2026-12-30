@@ -167,7 +167,7 @@
    <div class="panel"><div class="notice">نرخ معتبر بر اساس تاریخ عملیات و تعرفه اختصاصی دستگاه یا تعرفه عمومی محاسبه می‌شود.</div>
     <form id="weightForm"><div class="form-grid">
      <div class="field"><label>تاریخ</label><arya-calendar-picker class="date-control" data-date-key="date-field-1" display-id="date-field-1Display" placeholder="انتخاب تاریخ" aria-label="انتخاب تاریخ" name="operationDate" required data-date-required="true"></arya-calendar-picker></div>
-     <div class="field"><label>ساعت</label><arya-time-picker name="operationTime" required step="1"></arya-time-picker></div>
+     <div class="field"><label>ساعت</label><arya-time-picker open-label="باز کردن انتخابگر ساعت" now-label="تنظیم ساعت فعلی" confirm-label="تأیید ساعت" name="operationTime" required step="1"></arya-time-picker></div>
      <div class="field"><label>کد دستگاه</label><arya-combobox name="deviceCode" id="weightDevice" data-arya-list="devices" required><option value="">انتخاب کد دستگاه</option></arya-combobox></div>
      <div class="field"><label>نوع بار</label><arya-select name="cargoType" id="weightCargoType" required><option value="">انتخاب نوع بار</option></arya-select></div>
      <div class="field"><label id="weightInputLabel">وزن (تن)</label><input name="weight" type="number" min="0" step="0.001" required data-arya-type="decimal"></div>
@@ -187,8 +187,8 @@
    <div class="panel"><form id="hoursForm"><div class="form-grid">
     <div class="field"><label>تاریخ</label><arya-calendar-picker class="date-control" data-date-key="date-field-2" display-id="date-field-2Display" placeholder="انتخاب تاریخ" aria-label="انتخاب تاریخ" name="operationDate" required data-date-required="true"></arya-calendar-picker></div>
     <div class="field"><label>کد دستگاه</label><arya-combobox name="deviceCode" id="hoursDevice" data-arya-list="devices" required><option value="">انتخاب دستگاه</option></arya-combobox></div>
-    <div class="field"><label>شروع</label><arya-time-picker name="startTime" required step="1"></arya-time-picker></div>
-    <div class="field"><label>پایان</label><arya-time-picker name="endTime" required step="1"></arya-time-picker></div>
+    <div class="field"><label>شروع</label><arya-time-picker open-label="باز کردن انتخابگر ساعت" now-label="تنظیم ساعت فعلی" confirm-label="تأیید ساعت" name="startTime" required step="1"></arya-time-picker></div>
+    <div class="field"><label>پایان</label><arya-time-picker open-label="باز کردن انتخابگر ساعت" now-label="تنظیم ساعت فعلی" confirm-label="تأیید ساعت" name="endTime" required step="1"></arya-time-picker></div>
     <div class="field"><label>توقف (ساعت)</label><input name="breakHours" type="number" min="0" step="0.25" value="0" required data-arya-type="decimal"></div>
     <div class="field"><label>نوع کارکرد</label><input name="workType" maxlength="100" required placeholder="نوع کارکرد" data-arya-type="text"></div>
     <div class="field"><label>تأیید</label><arya-select name="isApproved"><option value="false">در انتظار تأیید</option><option value="true">تأیید شده</option></arya-select></div>
@@ -509,8 +509,8 @@
     <div class="panel-head"><div><h3>به‌روزرسانی خودکار و بی‌صدا</h3><p class="muted">در بازه زمانی انتخاب‌شده، نسخه جدید بررسی و فقط فایل‌های تغییرکرده در پس‌زمینه دریافت می‌شود. هنگام دانلود برنامه فعال می‌ماند و نصب پس از خروج عادی انجام خواهد شد.</p></div><span class="badge">ویندوز</span></div>
     <div class="form-grid">
      <div class="field"><label><arya-checkbox id="updateAutoEnabled" checked></arya-checkbox> فعال‌سازی بررسی و دریافت خودکار</label></div>
-     <div class="field"><label for="updateStartTime">شروع بازه مجاز</label><arya-time-picker id="updateStartTime" value="02:00" step="1"></arya-time-picker></div>
-     <div class="field"><label for="updateEndTime">پایان بازه مجاز</label><arya-time-picker id="updateEndTime" value="05:00" step="1"></arya-time-picker></div>
+     <div class="field"><label for="updateStartTime">شروع بازه مجاز</label><arya-time-picker open-label="باز کردن انتخابگر ساعت" now-label="تنظیم ساعت فعلی" confirm-label="تأیید ساعت" id="updateStartTime" value="02:00" step="1"></arya-time-picker></div>
+     <div class="field"><label for="updateEndTime">پایان بازه مجاز</label><arya-time-picker open-label="باز کردن انتخابگر ساعت" now-label="تنظیم ساعت فعلی" confirm-label="تأیید ساعت" id="updateEndTime" value="05:00" step="1"></arya-time-picker></div>
      <div class="field"><label for="updateIntervalMinutes">فاصله بررسی در این بازه</label><arya-select id="updateIntervalMinutes"><option value="15">هر ۱۵ دقیقه</option><option value="30">هر ۳۰ دقیقه</option><option value="60" selected>هر ۱ ساعت</option><option value="120">هر ۲ ساعت</option><option value="240">هر ۴ ساعت</option></arya-select></div>
     </div>
     <div class="notice" style="margin-top:14px">بازه‌هایی که از نیمه‌شب عبور می‌کنند نیز پشتیبانی می‌شوند. درصد دانلود، حجم دریافت‌شده و وضعیت نصب در نوار وضعیت پایین پنجره نمایش داده می‌شود.</div>

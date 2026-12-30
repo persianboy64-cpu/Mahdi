@@ -263,6 +263,17 @@ class AryaCalendarPicker extends HTMLElement {
       const active = this._active;
       if (!active) return;
       if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+      const choice = this.popup.querySelector("[data-date-month]:focus,[data-date-year]:focus");
+      if (choice) {
+        const choices = [...this.popup.querySelectorAll("[data-date-month],[data-date-year]")];
+        const index = choices.indexOf(choice);
+        const columns = this.popup.querySelector("[data-mode='month']") ? 3 : 4;
+        const step = event.key === "ArrowUp" ? -columns : event.key === "ArrowDown" ? columns :
+          event.key === "ArrowLeft" ? (getComputedStyle(this.popup).direction === "rtl" ? 1 : -1) :
+          (getComputedStyle(this.popup).direction === "rtl" ? -1 : 1);
+        choices[Math.max(0, Math.min(choices.length - 1, index + step))]?.focus();
+        return;
+      }
       const current = this.popup.querySelector("[data-date-iso]:focus");
       if (!current) return;
       event.preventDefault();
@@ -290,6 +301,7 @@ class AryaCalendarPicker extends HTMLElement {
     this._pickerSession = null;
     this._activeDateMonth = null;
     this._activeDateFocus = null;
+    this._selectionMode = null;
     this._form = null;
     this._resetHandler = null;
   }
@@ -492,6 +504,7 @@ class AryaCalendarPicker extends HTMLElement {
     const iso = this.value || this.adapter.today();
     this._activeDateMonth = this.adapter.fromISODate(iso) || this.adapter.fromISODate(this.adapter.today());
     this._activeDateFocus = this.value || this.adapter.today();
+    this._selectionMode = null;
     this.render();
     const popup = AryaCalendarPicker.popup;
     this._pickerSession = this._textboxApi.openPicker({
@@ -522,6 +535,7 @@ class AryaCalendarPicker extends HTMLElement {
     if (AryaCalendarPicker._active === this) AryaCalendarPicker._active = null;
     this._activeDateMonth = null;
     this._activeDateFocus = null;
+    this._selectionMode = null;
     if (restoreFocus) this._input?.focus({ preventScroll: true });
   }
 
@@ -648,14 +662,6 @@ class AryaCalendarPicker extends HTMLElement {
     const max = this._input.getAttribute("max");
     popup.replaceChildren();
 
-    if (calendar === "persian" && customElements.get("kashi-calendar")) {
-      this.renderKashiCalendar(popup, selected, min, max);
-      popup.classList.remove("hidden");
-      this.positionPopup(popup);
-      popup.querySelector("kashi-calendar")?.focus();
-      return;
-    }
-
     const bounds = adapter.monthBounds(this._activeDateMonth, calendar);
     if (!bounds?.first || !bounds?.last) return;
     const isGregorian = calendar === "gregory";
@@ -674,43 +680,71 @@ class AryaCalendarPicker extends HTMLElement {
     const previousMonth = this.makeButton("‹", this.messages.previous, () => this.changeMonth(-1));
     previousMonth.dataset.dateNav = "-1";
     head.append(previousMonth);
-    const month = document.createElement("select");
+    const month = this.makeButton(adapter.monthLabel(current.year, current.month, calendar), this.messages.month, () => {
+      this._selectionMode = this._selectionMode === "month" ? null : "month";
+      this.render();
+    });
     month.className = "date-picker-month";
+    month.dataset.value = String(current.month);
+    month.setAttribute("aria-haspopup", "grid");
+    month.setAttribute("aria-expanded", String(this._selectionMode === "month"));
     month.setAttribute("data-arya-internal", "true");
-    if (this.messages.month) month.setAttribute("aria-label", this.messages.month);
-    for (let index = 1; index <= 12; index++) {
-      const option = document.createElement("option");
-      option.value = String(index);
-      option.textContent = adapter.monthLabel(current.year, index, calendar);
-      option.selected = index === current.month;
-      month.append(option);
-    }
-    month.addEventListener("change", () => {
-      this._activeDateMonth = adapter.monthStart(current.year, Number(month.value), calendar);
-      this._activeDateFocus = null;
-      this.render();
-    });
     head.append(month);
-    const year = document.createElement("select");
-    year.className = "date-picker-year";
-    year.setAttribute("data-arya-internal", "true");
-    if (this.messages.year) year.setAttribute("aria-label", this.messages.year);
-    for (let value = current.year + 15; value >= current.year - 15; value--) {
-      const option = document.createElement("option");
-      option.value = String(value);
-      option.textContent = new Intl.NumberFormat(dateLocale(), { useGrouping: false }).format(value);
-      option.selected = value === current.year;
-      year.append(option);
-    }
-    year.addEventListener("change", () => {
-      this._activeDateMonth = adapter.monthStart(Number(year.value), current.month, calendar);
-      this._activeDateFocus = null;
+    const year = this.makeButton(new Intl.NumberFormat(dateLocale(), { useGrouping: false }).format(current.year), this.messages.year, () => {
+      this._selectionMode = this._selectionMode === "year" ? null : "year";
       this.render();
     });
+    year.className = "date-picker-year";
+    year.dataset.value = String(current.year);
+    year.setAttribute("aria-haspopup", "grid");
+    year.setAttribute("aria-expanded", String(this._selectionMode === "year"));
+    year.setAttribute("data-arya-internal", "true");
     const nextMonth = this.makeButton("›", this.messages.next, () => this.changeMonth(1));
     nextMonth.dataset.dateNav = "1";
     head.append(year, nextMonth);
     popup.append(head);
+
+    if (this._selectionMode) {
+      const selectionGrid = document.createElement("div");
+      selectionGrid.className = "date-picker-selection-grid";
+      selectionGrid.dataset.mode = this._selectionMode;
+      selectionGrid.id = "date-picker-" + this._selectionMode + "-grid";
+      selectionGrid.setAttribute("role", "grid");
+      selectionGrid.setAttribute("aria-label", this._selectionMode === "month" ? this.messages.month : this.messages.year);
+      const values = this._selectionMode === "month"
+        ? Array.from({ length: 12 }, (_, index) => index + 1)
+        : Array.from({ length: 31 }, (_, index) => current.year - 15 + index);
+      for (const value of values) {
+        const choice = document.createElement("button");
+        choice.type = "button";
+        choice.className = "date-picker-choice";
+        choice.setAttribute("role", "gridcell");
+        choice.setAttribute("data-arya-internal", "true");
+        const selectedChoice = this._selectionMode === "month" ? value === current.month : value === current.year;
+        choice.setAttribute("aria-selected", String(selectedChoice));
+        choice.textContent = this._selectionMode === "month"
+          ? adapter.monthLabel(current.year, value, calendar)
+          : new Intl.NumberFormat(dateLocale(), { useGrouping: false }).format(value);
+        if (this._selectionMode === "month") choice.dataset.dateMonth = String(value);
+        else choice.dataset.dateYear = String(value);
+        choice.addEventListener("click", () => {
+          this._activeDateMonth = adapter.monthStart(
+            this._selectionMode === "year" ? value : current.year,
+            this._selectionMode === "month" ? value : current.month,
+            calendar
+          );
+          this._activeDateFocus = null;
+          this._selectionMode = null;
+          this.render();
+        });
+        selectionGrid.append(choice);
+      }
+      popup.append(selectionGrid);
+      popup.classList.remove("hidden");
+      this.positionPopup(popup);
+      selectionGrid.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
+      return;
+    }
 
     const grid = document.createElement("div");
     grid.className = "date-picker-grid";
@@ -776,6 +810,7 @@ class AryaCalendarPicker extends HTMLElement {
     const next = this.adapter.addMonths(this.adapter.toIsoDate(this._activeDateMonth), delta, this.calendar);
     this._activeDateMonth = next ? this.adapter.fromISODate(next) : null;
     this._activeDateFocus = null;
+    this._selectionMode = null;
     this.render();
   }
 

@@ -1,4 +1,5 @@
 {
+  "description": "Stage C single source of truth for the Kashi repository, package version, upstream tag and exact build commit.",
   "repository": "Sepantapouya/Kashi",
   "package": "@kashi-ui/elements",
   "tag": "@kashi-ui/elements@2.44.0",

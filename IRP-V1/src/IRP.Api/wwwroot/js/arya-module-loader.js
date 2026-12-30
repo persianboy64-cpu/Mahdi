@@ -21,7 +21,7 @@
   if (textBox && textBox.enabled !== false) {
     if (![textBox.script, textBox.stylesheet].every(valid)) throw new Error("تعریف TextBox مستقل آریا معتبر نیست.");
     document.write('<link rel="stylesheet" href="'+textBox.stylesheet+'">');
-    document.write('<script src="'+textBox.script+'" defer><'+'/script>');
+    document.write('<script src="'+textBox.script+'"><'+'/script>');
   }
   if (custom && custom.enabled === true) {
     if (![custom.script,custom.stylesheet,custom.themeStylesheet].every(valid)) throw new Error("تعریف کتابخانهٔ مستقل کنترل‌های آریا معتبر نیست.");

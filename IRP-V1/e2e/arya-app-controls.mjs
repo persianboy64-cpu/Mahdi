@@ -282,6 +282,7 @@ try {
     })();
     let datePickerConnected = false;
     let datePickerMonthNavigationWorks = false;
+    let datePickerSelectionGridsWork = false;
     let datePickerKeyboardWorks = false;
     let datePickerEscapeWorks = false;
     let datePickerEscapeState = null;

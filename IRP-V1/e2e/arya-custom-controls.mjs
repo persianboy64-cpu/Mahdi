@@ -1,4 +1,4 @@
-/* وضعیت: آزمون مرورگری قرارداد مستقل arya-* در عرض موبایل/دسکتاپ و تم روشن/تیره؛ بدون Modern Controls 2. */
+/* وضعیت مرحله A: آزمون مرورگری قرارداد مستقل arya-* در عرض موبایل/دسکتاپ و تم روشن/تیره؛ انتظار رویداد arya-ready پیش از mount ثبت می‌شود تا race نداشته باشد. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
@@ -46,9 +46,22 @@ try {
     document.body.append(host);
     const instances = [];
     for (const tag of tags) {
+      const ready = new Promise((resolve, reject) => {
+        const onReady = event => {
+          if (event.target?.localName !== tag) return;
+          clearTimeout(timer);
+          host.removeEventListener("arya-ready", onReady);
+          resolve(event);
+        };
+        const timer = setTimeout(() => {
+          host.removeEventListener("arya-ready", onReady);
+          reject(new Error("arya-ready timeout: " + tag));
+        }, 5000);
+        host.addEventListener("arya-ready", onReady);
+      });
       const control = window.AryaControls.mount(tag, host, { name: "test-" + tag, "aria-label": "کنترل آزمایشی" });
       instances.push(control);
-      await new Promise(resolve => control.addEventListener("arya-ready", resolve, { once: true }));
+      await ready;
     }
     const switchControl = instances.find(control => control.localName === "arya-switch");
     const checkboxControl = instances.find(control => control.localName === "arya-checkbox");

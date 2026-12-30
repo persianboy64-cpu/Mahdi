@@ -448,7 +448,7 @@ try {
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         await timeControl.open();
         const timePopup = timeInput.parentElement?.querySelector(".arya-time-picker-popup");
-        pickerSwitchWorks = !!timePopup && !document.getElementById("datePickerPopup")?.classList.contains("hidden") === false &&
+        pickerSwitchWorks = !!timePopup && document.getElementById("datePickerPopup")?.classList.contains("hidden") === true &&
           dateInput.getAttribute("aria-expanded") === "false" &&
           timeInput.getAttribute("aria-expanded") === "true";
         timePopup?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));

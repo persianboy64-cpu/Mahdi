@@ -68,6 +68,7 @@
 - `.github/workflows/arya-windows.yml`: ساخت نسخه Windows، آزمون API/PostgreSQL، Desktop، Updater، Online Setup، نصب‌کننده و smoke test نصب و اجرا.
 - `.github/workflows/update-kashi.yml`: بررسی هفتگی tagهای `@kashi-ui/elements@*`، به‌روزرسانی pin، build، تست‌های Kashi و Arya و ایجاد PR بازبینی؛ ادغام خودکار انجام نمی‌شود.
 - `IRP-V1/kashi-customizations.json` نقشهٔ فایل‌های سفارشی‌شده را نگه می‌دارد. `IRP-V1/scripts/merge-kashi-customizations.mjs` با `git merge-file` ادغام سه‌طرفه انجام می‌دهد؛ در تعارض، فایل محلی دست‌نخورده می‌ماند و گزارش در PR ثبت می‌شود.
+- کپی سفارشیِ قابل‌ردیابی فعلی در `wwwroot/arya/arya-calendar-picker.js` است و از `packages/persian/src/jalali.ts` در commit پایهٔ ثبت‌شده اقتباس شده است. پوشهٔ قدیمی `wwwroot/controls` پیاده‌سازی مستقل Arya است و بدون تطبیق مستند با فایل upstream وارد نقشهٔ Kashi نشده است.
 
 تغییر در کد کنترل‌ها باید در هر دو مسیر مرتبط آزموده شود. موفقیت آزمون یک کنترل یا یک workflow به‌تنهایی اثبات نمی‌کند تمام ویژگی‌های تمام کنترل‌ها در همهٔ ترکیب‌ها آزموده شده‌اند.
 

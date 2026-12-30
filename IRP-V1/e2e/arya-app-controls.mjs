@@ -284,6 +284,10 @@ try {
     let dateFormValue = null;
     let datePickerComposedWithKashi = false;
     let calendarModeChecks = [];
+    let pickerLifecycleShared = false;
+    let pickerSwitchWorks = false;
+    let timePickerEscapeWorks = false;
+    let timePickerOutsideWorks = false;
     document.getElementById("shell")?.classList.remove("hidden");
     document.getElementById("loginScreen")?.classList.add("hidden");
     document.querySelectorAll(".page").forEach(page => page.classList.remove("active"));
@@ -434,6 +438,28 @@ try {
       dateInput.value = originalDisplay;
       hidden.value = originalHidden;
       control.refresh();
+
+      const timeControl = document.querySelector("arya-time-picker");
+      const timeInput = timeControl?.inputElement;
+      pickerLifecycleShared = typeof control._textboxApi?.openPicker === "function" &&
+        typeof timeControl?._textboxApi?.openPicker === "function";
+      if (timeControl && timeInput && pickerLifecycleShared) {
+        control.open();
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        await timeControl.open();
+        const timePopup = timeInput.parentElement?.querySelector(".arya-time-picker-popup");
+        pickerSwitchWorks = !!timePopup && !document.getElementById("datePickerPopup")?.classList.contains("hidden") === false &&
+          dateInput.getAttribute("aria-expanded") === "false" &&
+          timeInput.getAttribute("aria-expanded") === "true";
+        timePopup?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        timePickerEscapeWorks = !timeControl._popup &&
+          timeInput.getAttribute("aria-expanded") === "false" &&
+          document.activeElement === timeInput;
+        await timeControl.open();
+        document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true }));
+        timePickerOutsideWorks = !timeControl._popup &&
+          timeInput.getAttribute("aria-expanded") === "false";
+      }
     }
 
     return {
@@ -481,6 +507,10 @@ try {
       datePickerKeyboardWorks,
       datePickerEscapeWorks,
       datePickerEscapeState,
+      pickerLifecycleShared,
+      pickerSwitchWorks,
+      timePickerEscapeWorks,
+      timePickerOutsideWorks,
       datePickerRangeWorks,
       datePickerSelectionSynced,
       datePickerChangeValue,
@@ -615,6 +645,7 @@ try {
       result.calendarModeChecks.some(item => !item.customGrid || item.usesKashiCalendar || item.dayCount < 28 ||
         !item.keyboardWorks || !item.escapeWorks || !item.rangeWorks) ||
       !result.datePickerMonthNavigationWorks || !result.datePickerKeyboardWorks || !result.datePickerEscapeWorks ||
+      !result.pickerLifecycleShared || !result.pickerSwitchWorks || !result.timePickerEscapeWorks || !result.timePickerOutsideWorks ||
       !result.datePickerRangeWorks || !result.datePickerSelectionSynced ||
       result.datePickerChangeValue !== "2026-03-21" ||
       result.datePickerChangeDateIso !== "2026-03-21" ||

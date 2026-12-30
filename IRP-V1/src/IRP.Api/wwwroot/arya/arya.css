@@ -11,58 +11,35 @@
   --k-arya-calendar-z-index: var(--k-z-dropdown, 1000);
 }
 
+/* وضعیت: قاب، اندازه و جایگاه Action/Clear تقویم فقط توسط Base TextBox مدیریت می‌شود؛ این فایل فقط ظاهر اختصاصی Picker را نگه می‌دارد. */
 arya-calendar-picker.date-control {
   position: relative;
-  display: inline-flex;
+  display: block;
   box-sizing: border-box;
-  align-items: center;
-  gap: var(--arya-btn-gap);
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  height: var(--arya-field-height);
-  min-height: var(--arya-field-height);
-  padding: 0 5px;
   overflow: visible;
-  border: 1px solid var(--k-border-control);
-  border-radius: var(--k-radius-control);
-  background: var(--k-bg-primary);
   color: var(--k-text-primary);
 }
 
 .date-control .date-display {
-  box-sizing: border-box;
-  display: block;
-  flex: 1 1 auto;
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  min-height: 0;
-  padding-inline: calc(var(--arya-btn-size) + 8px) 8px;
-  border: 0;
-  border-radius: inherit;
-  background: transparent;
-  color: var(--k-text-primary);
-  font: inherit;
   text-align: center;
   direction: ltr;
-  outline: none;
-  box-shadow: none;
 }
 
 .date-control .date-open-btn {
-  position: absolute;
-  inset-inline-start: 5px;
-  inset-block-start: 50%;
+  position: static;
   display: grid;
   place-items: center;
   box-sizing: border-box;
+  flex: 0 0 var(--arya-btn-size);
   width: var(--arya-btn-size);
   min-width: var(--arya-btn-size);
   height: var(--arya-btn-size);
   min-height: var(--arya-btn-size);
+  margin: 0;
   padding: 0;
-  transform: translateY(-50%);
   border: 1px solid var(--k-border-control);
   border-radius: var(--k-radius-sm);
   background: var(--k-bg-secondary);

@@ -1,4 +1,5 @@
 /* وضعیت: توکن‌های معنایی پوستهٔ کنترل‌های جدید آریا؛ Arya Select، Combobox و File Upload در فرم‌ها تمام‌عرض هستند و وابستگی به Modern Controls ندارد. */
+/* وضعیت: خانوادهٔ فونت کنترل‌های Kashi از --arya-font-family دریافت می‌شود و فایل آن در بستهٔ آفلاین vendor قرار دارد. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 :root {
   --k-font-sans: var(--arya-font-family, Tahoma, Arial, sans-serif);
   --k-type-body-family: var(--arya-font-family, Tahoma, Arial, sans-serif);

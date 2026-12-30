@@ -20,6 +20,8 @@ on:
       - "IRP-V1/scripts/validate-offline-queue.js"
       - "IRP-V1/scripts/build-kashi-vendor.mjs"
       - "IRP-V1/kashi-version.json"
+      - "IRP-V1/kashi-customizations.json"
+      - "IRP-V1/scripts/merge-kashi-customizations.mjs"
       - "IRP-V1/e2e/arya-custom-controls.mjs"
       - "IRP-V1/e2e/arya-app-controls.mjs"
       - "third_party/kashi/**"
@@ -42,6 +44,8 @@ on:
       - "IRP-V1/scripts/validate-offline-queue.js"
       - "IRP-V1/scripts/build-kashi-vendor.mjs"
       - "IRP-V1/kashi-version.json"
+      - "IRP-V1/kashi-customizations.json"
+      - "IRP-V1/scripts/merge-kashi-customizations.mjs"
       - "IRP-V1/e2e/arya-custom-controls.mjs"
       - "IRP-V1/e2e/arya-app-controls.mjs"
       - "third_party/kashi/**"
@@ -107,6 +111,7 @@ jobs:
           node --check IRP-V1/src/IRP.Api/wwwroot/arya/arya-textbox.js
           node --check IRP-V1/src/IRP.Api/wwwroot/arya/arya-time-picker.js
           node --check IRP-V1/scripts/build-kashi-vendor.mjs
+          node --check IRP-V1/scripts/merge-kashi-customizations.mjs
           node IRP-V1/scripts/sync-asset-versions.js --check
           node IRP-V1/scripts/validate-web.js IRP-V1/src/IRP.Api/wwwroot/index.html
           node --check IRP-V1/src/IRP.Api/wwwroot/sw.js

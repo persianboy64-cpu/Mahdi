@@ -19,6 +19,7 @@ on:
       - "IRP-V1/scripts/sync-asset-versions.js"
       - "IRP-V1/scripts/validate-offline-queue.js"
       - "IRP-V1/scripts/build-kashi-vendor.mjs"
+      - "IRP-V1/kashi-version.json"
       - "IRP-V1/e2e/arya-custom-controls.mjs"
       - "IRP-V1/e2e/arya-app-controls.mjs"
       - "third_party/kashi/**"
@@ -40,6 +41,7 @@ on:
       - "IRP-V1/scripts/sync-asset-versions.js"
       - "IRP-V1/scripts/validate-offline-queue.js"
       - "IRP-V1/scripts/build-kashi-vendor.mjs"
+      - "IRP-V1/kashi-version.json"
       - "IRP-V1/e2e/arya-custom-controls.mjs"
       - "IRP-V1/e2e/arya-app-controls.mjs"
       - "third_party/kashi/**"
@@ -50,11 +52,20 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - name: Read the single Kashi version pin
+        id: kashi
+        run: |
+          commit="$(python3 -c 'import json; print(json.load(open("IRP-V1/kashi-version.json"))["commit"])')"
+          case "$commit" in
+            (*[!0-9a-f]*|'') echo "Invalid Kashi commit in version pin." >&2; exit 1 ;;
+          esac
+          if [ "${#commit}" -ne 40 ]; then echo "Invalid Kashi commit length." >&2; exit 1; fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
       - name: Checkout pinned Kashi source (read-only build input)
         uses: actions/checkout@v4
         with:
           repository: Sepantapouya/Kashi
-          ref: 37fc47f9c6519139a68a802e7460c807021ce897
+          ref: ${{ steps.kashi.outputs.commit }}
           path: third_party/kashi
           persist-credentials: false
       - uses: actions/setup-node@v4

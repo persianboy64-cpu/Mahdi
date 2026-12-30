@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- وضعیت: رابط نصب آنلاین با Modern Controls 2 و دارایی‌های تعبیه‌شده؛ تغییر این بخش نیازمند تأیید است. -->
+  <!-- وضعیت: رابط نصب آنلاین مستقل آریا؛ دارایی‌های صفحه بدون Modern Controls و از منابع محلی تعبیه می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <UseWindowsForms>true</UseWindowsForms>
@@ -15,7 +15,7 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="..\IRP.Api\wwwroot\online-setup.html" LogicalName="AryaOnlineSetup.online-setup.html" />
-    <EmbeddedResource Include="..\IRP.Api\wwwroot\css\modern-controls-v2.css" LogicalName="AryaOnlineSetup.modern-controls-v2.css" />
-    <EmbeddedResource Include="..\IRP.Api\wwwroot\js\modern-controls-v2.js" LogicalName="AryaOnlineSetup.modern-controls-v2.js" />
+    <EmbeddedResource Include="..\IRP.Api\wwwroot\css\arya-online-setup.css" LogicalName="AryaOnlineSetup.arya-online-setup.css" />
+    <EmbeddedResource Include="..\IRP.Api\wwwroot\js\arya-online-setup.js" LogicalName="AryaOnlineSetup.arya-online-setup.js" />
   </ItemGroup>
 </Project>

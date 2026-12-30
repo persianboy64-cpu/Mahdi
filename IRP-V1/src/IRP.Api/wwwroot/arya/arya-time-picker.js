@@ -41,12 +41,15 @@ class AryaTimePicker extends HTMLElement {
     input.dir = "ltr";
     input.setAttribute("aria-haspopup", "dialog");
     input.setAttribute("aria-expanded", "false");
-    input.setAttribute("aria-label", this.getAttribute("aria-label") || this.getAttribute("label") || this.getAttribute("open-label") || "");
+    const fieldLabel = this.getAttribute("aria-label") || this.getAttribute("label") || this.previousElementSibling?.textContent?.trim() || "";
+    if (this.id) input.id = this.id;
+    if (fieldLabel) input.setAttribute("aria-label", fieldLabel);
     const button = document.createElement("button");
     button.type = "button";
     button.className = "arya-time-open-btn";
     button.textContent = "◷";
-    button.setAttribute("aria-label", this.getAttribute("open-label") || this.getAttribute("aria-label") || "");
+    const openLabel = this.getAttribute("open-label") || fieldLabel;
+    if (openLabel) button.setAttribute("aria-label", openLabel);
     button.setAttribute("data-arya-internal", "true");
     for (const name of ["name", "required", "disabled", "readonly", "placeholder"]) {
       if (!this.hasAttribute(name)) continue;
@@ -64,7 +67,7 @@ class AryaTimePicker extends HTMLElement {
     if (!textBox?.init) throw new Error("Base TextBox آریا پیش از Time Picker بارگذاری نشده است.");
     this._textboxApi = textBox.init(input, { type: "time", digits: "en", startAdornment: button, clearable: true });
     this._textboxApi.host.dir = document.documentElement.dir || "rtl";
-    button.addEventListener("click", () => this.open());
+    button.addEventListener("click", () => this._popup ? this.close(true) : this.open());
     input.addEventListener("keydown", event => {
       if (event.key === "ArrowDown") {
         event.preventDefault();
@@ -120,7 +123,11 @@ class AryaTimePicker extends HTMLElement {
       else this._input.setAttribute(name, newValue);
       return;
     }
-    if (name === "open-label") this._button?.setAttribute("aria-label", newValue || this.getAttribute("aria-label") || "");
+    if (name === "open-label") {
+      const label = newValue || this.getAttribute("aria-label") || this.previousElementSibling?.textContent?.trim() || "";
+      if (label) this._button?.setAttribute("aria-label", label);
+      else this._button?.removeAttribute("aria-label");
+    }
   }
 
   get inputElement() { return this._input; }

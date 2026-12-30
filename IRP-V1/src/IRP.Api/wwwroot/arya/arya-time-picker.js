@@ -1,4 +1,4 @@
-/* وضعیت مرحله A: Popup ساعت در محدوده استایل مستقل است، آیکون ساعت برداری است و اعتبارسنجی اجباری پس از تعامل/ارسال فرم نمایش داده می‌شود. تغییر این ماژول فقط با تأیید مالک پروژه مجاز است. */
+/* وضعیت مرحله A: Popup ساعت مستقل است، آیکون ساعت SVG است و دکمه ساعت در سمت راست ورودی قرار می‌گیرد؛ اعتبارسنجی required پس از تعامل/ارسال فرم فعال می‌شود. تغییر این ماژول فقط با تأیید مالک پروژه مجاز است. */
 "use strict";
 
 const toLatin = value => String(value ?? "").replace(/[۰-۹٠-٩]/g, digit => {
@@ -80,7 +80,7 @@ class AryaTimePicker extends HTMLElement {
     this.append(input);
     const textBox = window.AryaTextBox?.textbox;
     if (!textBox?.init) throw new Error("Base TextBox آریا پیش از Time Picker بارگذاری نشده است.");
-    this._textboxApi = textBox.init(input, { type: "time", digits: "en", startAdornment: button, clearable: true, requiredAfterInteraction: true });
+    this._textboxApi = textBox.init(input, { type: "time", digits: "en", endAdornment: button, clearable: true, requiredAfterInteraction: true });
     this._textboxApi.host.dir = document.documentElement.dir || "rtl";
     button.addEventListener("click", () => this._popup ? this.close(true) : this.open());
     input.addEventListener("keydown", event => {

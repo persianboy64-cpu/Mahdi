@@ -10,6 +10,7 @@ on:
       - "IRP-V1/src/IRP.OnlineSetup/**"
       - "IRP-V1/src/IRP.Api/**"
       - "IRP-V1/scripts/build-kashi-vendor.mjs"
+      - "IRP-V1/kashi-version.json"
       - "IRP-V1/scripts/**"
       - "third_party/kashi/**"
       - "IRP-V1/assets/arya.ico"
@@ -20,6 +21,7 @@ on:
       - "IRP-V1/src/IRP.Desktop/**"
       - "IRP-V1/src/IRP.Updater/**"
       - "IRP-V1/src/IRP.Api/**"
+      - "IRP-V1/kashi-version.json"
       - "IRP-V1/scripts/**"
       - "IRP-V1/assets/arya.ico"
       - "scripts/**"
@@ -37,11 +39,852 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Read the single Kashi version pin
+        id: kashi
+        shell: pwsh
+        run: |
+          $pin = Get-Content "IRP-V1/kashi-version.json" -Raw | ConvertFrom-Json
+          if ($pin.repository -ne "Sepantapouya/Kashi" -or $pin.package -ne "@kashi-ui/elements") { throw "Kashi version pin repository/package is invalid." }
+          if ($pin.commit -notmatch '^[0-9a-f]{40}
+      - name: Setup Node.js for offline Kashi controls
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build offline Kashi controls
+        run: |
+          npm ci --ignore-scripts --prefix third_party/kashi
+          npm run build -w @kashi-ui/tokens --prefix third_party/kashi
+          npm run build -w @kashi-ui/persian --prefix third_party/kashi
+          npm run build -w @kashi-ui/schemas --prefix third_party/kashi
+          npm run build -w @kashi-ui/bank-logos --prefix third_party/kashi
+          npm run build -w @kashi-ui/icons --prefix third_party/kashi
+          npm run build -w @kashi-ui/css --prefix third_party/kashi
+          npm run build -w @kashi-ui/elements --prefix third_party/kashi
+          node IRP-V1/scripts/build-kashi-vendor.mjs
+      - name: Setup Python for local font assets
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Bundle Persian fonts for offline use
+        run: python IRP-V1/scripts/download-fonts.py IRP-V1/src/IRP.Api/wwwroot/fonts
+      - name: Generate content-hash asset URLs and service-worker cache name
+        run: node IRP-V1/scripts/sync-asset-versions.js
+      - name: Verify generated content-hash asset URLs
+        run: node IRP-V1/scripts/sync-asset-versions.js --check
+      - name: Restore API
+        run: dotnet restore IRP-V1/src/IRP.Api/IRP.Api.csproj
+      - name: Publish local API with PostgreSQL
+        run: dotnet publish IRP-V1/src/IRP.Api/IRP.Api.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=false --output artifacts/local-server
+      - name: Bundle verified PostgreSQL 16 portable runtime
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP "postgresql-16.16-2-windows-x64-binaries.zip"
+          $extract = Join-Path $env:RUNNER_TEMP "arya-postgresql"
+          Invoke-WebRequest -Uri "https://get.enterprisedb.com/postgresql/postgresql-16.16-2-windows-x64-binaries.zip" -OutFile $archive
+          $expected = "ADD1DE261B150E6923266ABEE293F05050795E73F5356158AEE4221A2170C073"
+          $actual = (Get-FileHash $archive -Algorithm SHA256).Hash
+          if ($actual -ne $expected) { throw "PostgreSQL archive SHA256 verification failed: $actual" }
+          Expand-Archive -Path $archive -DestinationPath $extract -Force
+          $source = Join-Path $extract "pgsql"
+          if (!(Test-Path (Join-Path $source "bin/initdb.exe"))) { throw "Portable PostgreSQL archive layout is invalid." }
+          $destination = "artifacts/local-server/PostgreSQL/pgsql"
+          New-Item -ItemType Directory -Force $destination | Out-Null
+          foreach ($folder in @("bin", "lib", "share")) {
+            Copy-Item (Join-Path $source $folder) (Join-Path $destination $folder) -Recurse -Force
+          }
+      - name: Download Microsoft Visual C++ runtime
+        shell: pwsh
+        run: Invoke-WebRequest -Uri "https://aka.ms/vs/17/release/vc_redist.x64.exe" -OutFile "artifacts/vc_redist.x64.exe"
+      - name: Install Microsoft Visual C++ runtime for PostgreSQL smoke test
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "artifacts/vc_redist.x64.exe" -ArgumentList "/install /quiet /norestart" -Wait -PassThru
+          if ($p.ExitCode -notin @(0, 1638, 3010)) { throw "Visual C++ runtime installation failed with exit code $($p.ExitCode)." }
+      - name: Smoke test local PostgreSQL API, RBAC and backup
+        shell: pwsh
+        run: ./scripts/smoke-test-offline.ps1
+      - name: Restore desktop
+        run: dotnet restore IRP-V1/src/IRP.Desktop/IRP.Desktop.csproj
+      - name: Publish Windows desktop
+        run: dotnet publish IRP-V1/src/IRP.Desktop/IRP.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=false -p:Version=1.1.${{ github.run_number }} --output artifacts/desktop
+      - name: Restore standalone update manager
+        run: dotnet restore IRP-V1/src/IRP.Updater/IRP.Updater.csproj
+      - name: Publish standalone update manager
+        run: dotnet publish IRP-V1/src/IRP.Updater/IRP.Updater.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:Version=1.1.${{ github.run_number }} --output artifacts/updater
+      - name: Restore online installer
+        run: dotnet restore IRP-V1/src/IRP.OnlineSetup/IRP.OnlineSetup.csproj
+      - name: Publish online installer
+        run: dotnet publish IRP-V1/src/IRP.OnlineSetup/IRP.OnlineSetup.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:Version=1.1.${{ github.run_number }} --output artifacts/online-setup
+      - name: Stage online installer release asset
+        shell: pwsh
+        run: Copy-Item artifacts/online-setup/AryaOnlineSetup.exe "Arya-Online-Setup-Windows-x64-v1.1.${{ github.run_number }}.exe"
+      - name: Download WebView2 runtime bootstrapper
+        shell: pwsh
+        run: Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile "artifacts/MicrosoftEdgeWebView2RuntimeInstallerX64.exe"
+      - name: Package offline installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force package/LocalServer | Out-Null
+          Copy-Item artifacts/desktop/* package/
+          Copy-Item artifacts/updater/AryaUpdater.exe package/AryaUpdater.exe
+          Get-ChildItem artifacts/local-server | Where-Object { $_.Name -ne 'PostgreSQL' } | Copy-Item -Destination package/LocalServer -Recurse -Force
+          Copy-Item artifacts/local-server/PostgreSQL package/PostgreSQL -Recurse
+          New-Item -ItemType Directory -Force package/Prerequisites | Out-Null
+          Copy-Item artifacts/MicrosoftEdgeWebView2RuntimeInstallerX64.exe package/Prerequisites/
+          Copy-Item artifacts/vc_redist.x64.exe package/Prerequisites/
+          @'
+          سامانه هوشمند مدیریت پیمانکار آریا - نسخه آفلاین ویندوز x64
+
+          نصب و اجرا:
+          1) فایل ZIP را کامل در یک پوشه استخراج کنید.
+          2) AryaContractorManagement.exe را اجرا کنید؛ در صورت نبود WebView2 Runtime، نصب‌کننده به‌صورت خودکار اجرا می‌شود.
+          3) برای دریافت WebView2 Runtime در اولین نصب، اتصال اینترنت لازم است. پس از نصب، اجرای آریا آفلاین خواهد بود.
+          4) برای فعال‌کردن حالت میزبان شبکه محلی، در Command Prompt داخل پوشه برنامه دستور AryaContractorManagement.exe --lan را اجرا کنید. دستگاه‌های دیگر همان شبکه با آدرس نمایش‌داده‌شده و پورت 5187 متصل می‌شوند.
+
+          حالت نسخه آزمایشی:
+          برنامه بدون فرم ورود و مستقیماً وارد محیط می‌شود.
+          مدیریت کاربران و ورود با نام کاربری و رمز عبور در این نسخه غیرفعال است.
+          این محدودیت فقط برای نسخه آزمایشی است؛ نسخه نهایی با مدیریت کاربران و احراز هویت کامل منتشر خواهد شد.
+
+          اطلاعات در PostgreSQL محلی و امن روی همین رایانه ذخیره می‌شود:
+          %LOCALAPPDATA%\AryaContractorManagement\PostgreSQLData
+          اعتبارنامه پایگاه‌داده با DPAPI ویندوز و برای همان حساب کاربری محافظت می‌شود.
+
+          برای پشتیبان‌گیری، از قابلیت پشتیبان‌گیری برنامه استفاده کنید؛ از کپی‌کردن دستی پوشه پایگاه‌داده در زمان اجرای سرویس خودداری کنید.
+          این نسخه مستقل و آفلاین است؛ همگام‌سازی خودکار با سرور آنلاین در این بسته فعال نیست.
+          '@ | Set-Content -Encoding UTF8 package/راهنمای-نصب.txt
+          Compress-Archive -Path package/* -DestinationPath Arya-Offline-Windows-x64.zip -Force
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+      - name: Build Windows EXE installer
+        shell: pwsh
+        run: |
+          $version = "1.1.${{ github.run_number }}"
+          $installer = "Arya-Setup-Windows-x64-v$version.exe"
+          @'
+          #define MyAppVersion "1.1.${{ github.run_number }}"
+          #define SourceDir "package"
+          #define IsDeltaBuild "no"
+          #define BaseVersion ""
+          [Setup]
+          AppId={{A4F5B6E1-5D8C-4D30-9A2C-4A7A20261217}}
+          AppName=Arya Contractor Management
+          AppVersion={#MyAppVersion}
+          AppPublisher=Arya
+          DefaultDirName={autopf}\AryaContractorManagement
+          DefaultGroupName=Arya
+          OutputDir=.
+          OutputBaseFilename=Arya-Setup-Windows-x64-v1.1.${{ github.run_number }}
+          ArchitecturesAllowed=x64
+          ArchitecturesInstallIn64BitMode=x64
+          PrivilegesRequired=admin
+          WizardStyle=modern
+          SetupIconFile=IRP-V1\assets\arya.ico
+          UninstallDisplayIcon={app}\AryaContractorManagement.exe
+          DisableProgramGroupPage=yes
+          CloseApplications=force
+          RestartApplications=no
+          SetupLogging=yes
+          Uninstallable=yes
+          Compression=lzma2
+          SolidCompression=yes
+          [Tasks]
+          Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
+          [Files]
+          Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+          [Icons]
+          Name: "{group}\Arya"; Filename: "{app}\AryaContractorManagement.exe"; Check: not IsExtractOnly
+          Name: "{autodesktop}\Arya"; Filename: "{app}\AryaContractorManagement.exe"; Tasks: desktopicon; Check: not IsExtractOnly
+          [Run]
+          Filename: "{app}\\Prerequisites\\vc_redist.x64.exe"; Parameters: "/install /quiet /norestart"; StatusMsg: "Installing Microsoft Visual C++ runtime..."; Flags: waituntilterminated; Check: not IsExtractOnly
+          Filename: "{app}\AryaContractorManagement.exe"; Description: "Launch Arya"; Parameters: "{code:GetLaunchParameters}"; Check: ShouldLaunchApp; Flags: nowait runasoriginaluser
+          [Registry]
+          Root: HKLM64; Subkey: "Software\Arya\ContractorManagement"; ValueType: string; ValueName: "Version"; ValueData: "{#MyAppVersion}"; Flags: uninsdeletevalue; Check: not IsExtractOnly
+          [Code]
+          var
+            InstallBackupReady: Boolean;
+            InstallCompleted: Boolean;
+            BackupDirectory: String;
+
+          function InitializeSetup(): Boolean;
+          var
+            InstalledVersion: String;
+          begin
+            Result := True;
+            if '{#IsDeltaBuild}' = 'yes' then
+            begin
+              InstalledVersion := '';
+              if not RegQueryStringValue(HKLM64, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{A4F5B6E1-5D8C-4D30-9A2C-4A7A20261217}_is1', 'DisplayVersion', InstalledVersion) then
+                RegQueryStringValue(HKLM, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{A4F5B6E1-5D8C-4D30-9A2C-4A7A20261217}_is1', 'DisplayVersion', InstalledVersion);
+              if InstalledVersion <> '{#BaseVersion}' then
+              begin
+                MsgBox('This delta installer requires version {#BaseVersion}. Detected: ' + InstalledVersion + '. Please install the full setup package instead.', mbError, MB_OK);
+                Result := False;
+              end;
+            end;
+          end;
+
+          procedure CopyDirectoryRecursive(SourceDir, DestDir: String);
+          var
+            FindRec: TFindRec;
+            SourcePath, DestPath: String;
+          begin
+            if not ForceDirectories(DestDir) then
+              RaiseException('Cannot create backup directory: ' + DestDir);
+            if FindFirst(AddBackslash(SourceDir) + '*', FindRec) then
+            try
+              repeat
+                if (FindRec.Name <> '.') and (FindRec.Name <> '..') then
+                begin
+                  SourcePath := AddBackslash(SourceDir) + FindRec.Name;
+                  DestPath := AddBackslash(DestDir) + FindRec.Name;
+                  if (FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
+                    CopyDirectoryRecursive(SourcePath, DestPath)
+                  else if not FileCopy(SourcePath, DestPath, False) then
+                    RaiseException('Cannot back up file: ' + SourcePath);
+                end;
+              until not FindNext(FindRec);
+            finally
+              FindClose(FindRec);
+            end;
+          end;
+
+          procedure CreatePreUpdateBackup();
+          var
+            Root, RollbackDir, TempDir, OldDir, DataDir, DbBackupDir, PreviousVersion, PgCtlPath: String;
+            ResultCode: Integer;
+          begin
+            if not DirExists(ExpandConstant('{app}')) then
+              exit;
+
+            Root := ExpandConstant('{localappdata}\AryaContractorManagement\Updates');
+            if not ForceDirectories(Root) then
+              RaiseException('Cannot create update backup directory.');
+
+            RollbackDir := AddBackslash(Root) + 'PreviousStable';
+            BackupDirectory := RollbackDir;
+            TempDir := RollbackDir + '.new-' + GetDateTimeString('yyyymmddhhnnss', '-', ':');
+            OldDir := RollbackDir + '.old';
+            if DirExists(TempDir) then
+              DelTree(TempDir, True, True, True);
+            if not ForceDirectories(TempDir) then
+              RaiseException('Cannot create temporary rollback directory.');
+
+            CopyDirectoryRecursive(ExpandConstant('{app}'), TempDir);
+            if DirExists(OldDir) then
+              DelTree(OldDir, True, True, True);
+            if DirExists(RollbackDir) then
+              if not RenameFile(RollbackDir, OldDir) then
+                RaiseException('Cannot rotate the previous rollback snapshot.');
+            if not RenameFile(TempDir, RollbackDir) then
+            begin
+              if DirExists(OldDir) then RenameFile(OldDir, RollbackDir);
+              RaiseException('Cannot activate the new rollback snapshot.');
+            end;
+            if DirExists(OldDir) then
+              DelTree(OldDir, True, True, True);
+
+            PreviousVersion := 'unknown';
+            if not RegQueryStringValue(HKLM64, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{A4F5B6E1-5D8C-4D30-9A2C-4A7A20261217}_is1', 'DisplayVersion', PreviousVersion) then
+              RegQueryStringValue(HKLM64, 'Software\Arya\ContractorManagement', 'Version', PreviousVersion);
+            if not SaveStringToFile(AddBackslash(Root) + 'PreviousStable.version', PreviousVersion, False) then
+              RaiseException('Cannot save the previous version number.');
+
+            DataDir := ExpandConstant('{localappdata}\\AryaContractorManagement\\PostgreSQLData');
+            PgCtlPath := ExpandConstant('{app}\\PostgreSQL\\pgsql\\bin\\pg_ctl.exe');
+            if FileExists(AddBackslash(DataDir) + 'PG_VERSION') then
+            begin
+              if not FileExists(PgCtlPath) then
+                RaiseException('PostgreSQL control utility is missing; cannot create a safe database backup.');
+              if not Exec(PgCtlPath, '-D "' + DataDir + '" status', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+                RaiseException('Cannot inspect PostgreSQL before update backup.');
+              if ResultCode = 0 then
+              begin
+                if (not Exec(PgCtlPath, '-D "' + DataDir + '" -m fast -w stop', '', SW_HIDE, ewWaitUntilTerminated, ResultCode)) or (ResultCode <> 0) then
+                  RaiseException('Cannot stop PostgreSQL safely before update backup.');
+              end
+              else if ResultCode <> 3 then
+                RaiseException('PostgreSQL status is unknown; refusing an unsafe database backup.');
+              DbBackupDir := AddBackslash(Root) + 'PostgreSQL-' + GetDateTimeString('yyyymmddhhnnss', '-', ':');
+              if not ForceDirectories(DbBackupDir) then
+                RaiseException('Cannot create PostgreSQL backup directory.');
+              CopyDirectoryRecursive(DataDir, DbBackupDir);
+            end;
+            InstallBackupReady := True;
+          end;
+
+          function IsExtractOnly(): Boolean;
+          begin
+            Result := Pos('/EXTRACTONLY', Uppercase(GetCmdTail)) > 0;
+          end;
+
+          function ShouldLaunchApp(): Boolean;
+          begin
+            Result := not IsExtractOnly();
+          end;
+
+          function GetLaunchParameters(Param: String): String;
+          begin
+            if Pos('/LANMODE', Uppercase(GetCmdTail)) > 0 then
+              Result := '--lan'
+            else
+              Result := '';
+          end;
+
+          procedure CurStepChanged(CurStep: TSetupStep);
+          begin
+            if (CurStep = ssInstall) and not IsExtractOnly() then
+              CreatePreUpdateBackup();
+            if CurStep = ssPostInstall then
+              InstallCompleted := True;
+          end;
+
+          procedure DeinitializeSetup();
+          var
+            ResultCode: Integer;
+            RestoreSucceeded: Boolean;
+          begin
+            ResultCode := -1;
+            if InstallBackupReady and not InstallCompleted then
+            begin
+              RestoreSucceeded := Exec(
+                ExpandConstant('{sys}\robocopy.exe'),
+                '"' + BackupDirectory + '" "' + ExpandConstant('{app}') + '" /MIR /R:2 /W:1',
+                '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode <= 7);
+
+              if RestoreSucceeded then
+              begin
+                if FileExists(ExpandConstant('{app}\AryaContractorManagement.exe')) then
+                  Exec(ExpandConstant('{app}\AryaContractorManagement.exe'), '',
+                    ExpandConstant('{app}'), SW_SHOWNORMAL, ewNoWait, ResultCode);
+              end
+              else
+                SaveStringToFile(
+                  ExpandConstant('{localappdata}\AryaContractorManagement\Updates\installer-recovery-error.log'),
+                  'Automatic file rollback failed. Robocopy exit code: ' + IntToStr(ResultCode), False);
+            end;
+          end;
+          '@ | Set-Content -Encoding UTF8 AryaSetup.iss
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
+          & $iscc AryaSetup.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed: $LASTEXITCODE" }
+          if (!(Test-Path -LiteralPath $installer -PathType Leaf)) { throw "Installer output missing: $installer" }
+          $installerInfo = Get-Item -LiteralPath $installer
+          if ($installerInfo.Length -lt 1MB) { throw "Installer output is unexpectedly small: $($installerInfo.Length) bytes" }
+          Write-Host "Verified installer: $($installerInfo.Name) ($($installerInfo.Length) bytes)"
+      # وضعیت: نصاب کامل ویندوز پس از ساخت، روی Runner نصب و اجرای واقعی برنامه از مسیر نصب‌شده بررسی می‌شود.
+      - name: Install and launch Windows desktop smoke test
+        shell: pwsh
+        run: |
+          $version = "1.1.${{ github.run_number }}"
+          $installer = Join-Path $PWD "Arya-Setup-Windows-x64-v$version.exe"
+          $installDir = Join-Path $env:RUNNER_TEMP "Arya-Install-Smoke"
+          if (!(Test-Path -LiteralPath $installer -PathType Leaf)) { throw "Windows installer is missing: $installer" }
+          # وضعیت: smoke test رضایت حریم خصوصی را فقط در پروفایل موقت Runner از قبل رد می‌کند تا پنجره تعاملی مانع راه‌اندازی نشود؛ ارسال ابری خاموش می‌ماند.
+          $localAppData = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
+          $env:LOCALAPPDATA = $localAppData
+          $diagnosticsDir = Join-Path $localAppData "AryaContractorManagement\Diagnostics"
+          $postgresDataDir = Join-Path $localAppData "AryaContractorManagement\PostgreSQLData"
+          New-Item -ItemType Directory -Force $diagnosticsDir | Out-Null
+          '{"enabled":false}' | Set-Content -LiteralPath (Join-Path $diagnosticsDir "cloud-consent.json") -Encoding utf8
+          $env:ARYA_DIAGNOSTICS_DIR = $diagnosticsDir
+          $env:ARYA_POSTGRES_DATA_DIR = $postgresDataDir
+          "ARYA_DIAGNOSTICS_DIR=$diagnosticsDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "ARYA_POSTGRES_DATA_DIR=$postgresDataDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          # وضعیت: WebView2 فقط در همین Runner برای کنترل خودکار رابط، درگاه DevTools موقت می‌گیرد؛ برنامه و رفتار محصول تغییر نمی‌کند.
+          # وضعیت: تنظیم DevTools برای این میزبان از طریق policy مخصوص Arya اعمال می‌شود تا هنگام CreateAsync قابل‌خواندن باشد.
+          $install = Start-Process -FilePath $installer -ArgumentList @(
+            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/DIR=$installDir"
+          ) -PassThru
+          if (-not $install.WaitForExit(240000)) {
+            Stop-Process -Id $install.Id -Force -ErrorAction SilentlyContinue
+            throw "Silent installation did not finish within 240 seconds."
+          }
+          if ($install.ExitCode -ne 0) { throw "Silent installation failed with exit code $($install.ExitCode)." }
+          $appExe = Join-Path $installDir "AryaContractorManagement.exe"
+          if (!(Test-Path -LiteralPath $appExe -PathType Leaf)) { throw "Installed desktop executable is missing: $appExe" }
+          $deadline = (Get-Date).AddSeconds(45)
+          $appProcess = $null
+          do {
+            $appProcess = Get-CimInstance Win32_Process -Filter "Name='AryaContractorManagement.exe'" |
+              Where-Object { $_.ExecutablePath -ieq $appExe } |
+              Select-Object -First 1
+            if ($appProcess) { break }
+            Start-Sleep -Seconds 2
+          } while ((Get-Date) -lt $deadline)
+          if (-not $appProcess) { throw "Installed Arya desktop process did not start within 45 seconds." }
+          # وضعیت: برنامه نصب‌شده با runasoriginaluser اجرا شده است؛ برای انتقال قطعی متغیر DevTools، نمونه نصب‌کننده بسته و از Runner دوباره اجرا می‌شود.
+          & taskkill.exe /PID $appProcess.ProcessId /T /F | Out-Null
+          Start-Sleep -Seconds 2
+          Remove-Item Env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS -ErrorAction SilentlyContinue
+          $webView2Policy = "HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+          New-Item -Path $webView2Policy -Force | Out-Null
+          New-ItemProperty -Path $webView2Policy -Name "AryaContractorManagement.exe" -Value "--remote-debugging-port=9222 --remote-allow-origins=*" -PropertyType String -Force | Out-Null
+          $machineWebView2Policy = "HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+          New-Item -Path $machineWebView2Policy -Force | Out-Null
+          New-ItemProperty -Path $machineWebView2Policy -Name "AryaContractorManagement.exe" -Value "--remote-debugging-port=9222 --remote-allow-origins=*" -PropertyType String -Force | Out-Null
+          Write-Host ("WebView2 user policy: " + (Get-ItemProperty -Path $webView2Policy -Name "AryaContractorManagement.exe")."AryaContractorManagement.exe")
+          Write-Host ("WebView2 machine policy: " + (Get-ItemProperty -Path $machineWebView2Policy -Name "AryaContractorManagement.exe")."AryaContractorManagement.exe")
+          $launchedApp = Start-Process -FilePath $appExe -PassThru
+          $appProcess = [pscustomobject]@{ ProcessId = $launchedApp.Id }
+          Start-Sleep -Seconds 5
+          $running = Get-Process -Id $appProcess.ProcessId -ErrorAction SilentlyContinue
+          if (-not $running) { throw "Installed Arya desktop process exited during startup." }
+
+          # وضعیت: آزمون WebView2 فقط‌خواندنی؛ وجود snapshot واقعی موتور و اطلاعات layout را تأیید می‌کند.
+          # وضعیت: snapshot فقط از پوشه‌ای خوانده می‌شود که پیش از اجرای برنامه برای گزارش‌های محلی آماده شده است.
+          Write-Host "WebView2 diagnostics directory: $diagnosticsDir"
+          # وضعیت: مهلت انتظار snapshot باید زمان مجاز initdb و راه‌اندازی PostgreSQL محلی را نیز پوشش دهد.
+          $diagnosticDeadline = (Get-Date).AddSeconds(420)
+          $renderSnapshot = $null
+          do {
+            if (Test-Path -LiteralPath $diagnosticsDir) {
+              $renderSnapshot = Get-ChildItem -LiteralPath $diagnosticsDir -Filter "*.jsonl" -File |
+                Sort-Object LastWriteTime |
+                ForEach-Object {
+                  Get-Content -LiteralPath $_.FullName -ErrorAction SilentlyContinue |
+                    ForEach-Object { try { $_ | ConvertFrom-Json -ErrorAction Stop } catch { $null } }
+                } |
+                Where-Object { $_ -and $_.eventName -eq "web.webview.control-render-snapshot" } |
+                Select-Object -Last 1
+            }
+            if (-not $renderSnapshot) { Start-Sleep -Seconds 2 }
+          } while (-not $renderSnapshot -and (Get-Date) -lt $diagnosticDeadline)
+
+          if (-not $renderSnapshot) { throw "WebView2 did not emit a control rendering snapshot within 420 seconds; inspect the retained application and PostgreSQL logs." }
+          if ($renderSnapshot.details.runtime.userAgent -notmatch "Edg/") { throw "Rendering snapshot does not identify the WebView2 Edge engine." }
+          if ($renderSnapshot.details.runtime.viewport.width -lt 1 -or $renderSnapshot.details.runtime.viewport.height -lt 1) {
+            throw "WebView2 rendering snapshot has an invalid viewport."
+          }
+          if (@($renderSnapshot.details.stylesheets).Count -lt 1) { throw "WebView2 rendering snapshot did not report stylesheets." }
+          # وضعیت: پیمایش صفحات و بازکردن Popupها فقط از طریق کلیک DOM در WebView2 آزمایش می‌شود؛ هیچ فایل برنامه یا منطق محصول تغییر نمی‌کند.
+          $automationScript = Join-Path $env:RUNNER_TEMP "arya-webview2-ui-automation.mjs"
+          @'
+          import fs from "node:fs";
+          import path from "node:path";
+
+          const diagnosticsDir = process.argv[2];
+          const reportPath = process.argv[3];
+          const pages = [];
+          const popupResults = [];
+          const pageResults = [];
+          let fontAudit = null;
+          let socket;
+          let nextId = 0;
+          const pending = new Map();
+
+          function saveReport(status, error = null) {
+            fs.writeFileSync(reportPath, JSON.stringify({
+              status, pages, pageResults, popupResults, fontAudit,
+              error: error ? String(error.stack || error) : null,
+              generatedAt: new Date().toISOString()
+            }, null, 2));
+          }
+
+          function readSnapshots() {
+            if (!fs.existsSync(diagnosticsDir)) return [];
+            return fs.readdirSync(diagnosticsDir)
+              .filter(name => name.endsWith(".jsonl"))
+              .flatMap(name => fs.readFileSync(path.join(diagnosticsDir, name), "utf8")
+                .split(/\r?\n/)
+                .filter(Boolean)
+                .flatMap(line => { try { return [JSON.parse(line)]; } catch { return []; } }))
+              .filter(item => item.eventName === "web.webview.control-render-snapshot");
+          }
+
+          async function connect() {
+            let response = null;
+            let lastError = null;
+            const deadline = Date.now() + 30000;
+            while (!response && Date.now() < deadline) {
+              try {
+                response = await fetch("http://127.0.0.1:9222/json");
+              } catch (error) {
+                lastError = error;
+                await new Promise(resolve => setTimeout(resolve, 500));
+              }
+            }
+            if (!response) {
+              throw new Error("WebView2 DevTools endpoint was not available after 30 seconds: " + (lastError?.message || "unknown connection error"));
+            }
+            if (!response.ok) throw new Error("WebView2 DevTools endpoint returned HTTP " + response.status);
+            const targets = await response.json();
+            const target = targets.find(item => item.type === "page" && item.webSocketDebuggerUrl);
+            if (!target) throw new Error("No WebView2 page target was exposed on DevTools.");
+            socket = new WebSocket(target.webSocketDebuggerUrl);
+            await new Promise((resolve, reject) => {
+              const timer = setTimeout(() => reject(new Error("Timed out connecting to WebView2 DevTools.")), 15000);
+              socket.addEventListener("open", () => { clearTimeout(timer); resolve(); }, { once: true });
+              socket.addEventListener("error", () => { clearTimeout(timer); reject(new Error("WebView2 DevTools WebSocket connection failed.")); }, { once: true });
+            });
+            socket.addEventListener("message", event => {
+              let message;
+              try { message = JSON.parse(String(event.data)); } catch { return; }
+              if (!message.id || !pending.has(message.id)) return;
+              const entry = pending.get(message.id);
+              pending.delete(message.id);
+              clearTimeout(entry.timer);
+              if (message.error) entry.reject(new Error(message.error.message || JSON.stringify(message.error)));
+              else entry.resolve(message.result || {});
+            });
+            await command("Runtime.enable");
+          }
+
+          function command(method, params = {}) {
+            const id = ++nextId;
+            return new Promise((resolve, reject) => {
+              const timer = setTimeout(() => {
+                pending.delete(id);
+                reject(new Error("DevTools command timed out: " + method));
+              }, 15000);
+              pending.set(id, { resolve, reject, timer });
+              socket.send(JSON.stringify({ id, method, params }));
+            });
+          }
+
+          async function evaluate(expression) {
+            const result = await command("Runtime.evaluate", {
+              expression, returnByValue: true, awaitPromise: true
+            });
+            if (result.exceptionDetails) {
+              throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text || "WebView2 evaluation failed.");
+            }
+            return result.result?.value;
+          }
+
+          async function waitFor(check, timeoutMs, description) {
+            const deadline = Date.now() + timeoutMs;
+            while (Date.now() < deadline) {
+              if (await check()) return;
+              await new Promise(resolve => setTimeout(resolve, 300));
+            }
+            throw new Error("Timed out waiting for " + description);
+          }
+
+          async function run() {
+            await connect();
+            fontAudit = await evaluate("(async function(){await document.fonts.ready;const faces=Array.from(document.fonts).filter(face=>face.family==='Kashi').map(face=>({family:face.family,status:face.status,weight:face.weight}));const response=await fetch('/vendor/kashi/fonts/Main/Kashi/Webfonts/Kashi-Variable.woff2',{method:'HEAD',cache:'no-store'});return {faces,check:document.fonts.check('16px Kashi'),fileStatus:response.status,contentLength:response.headers.get('content-length'),uiFont:getComputedStyle(document.documentElement).getPropertyValue('--ui-font').trim(),bodyFont:getComputedStyle(document.body).fontFamily};})()");
+            if (fontAudit.fileStatus !== 200 || !fontAudit.check || !fontAudit.faces.some(face => face.status === "loaded") || !fontAudit.uiFont.includes("Kashi") || !fontAudit.bodyFont.includes("Kashi")) {
+              throw new Error("Kashi font did not load correctly: " + JSON.stringify(fontAudit));
+            }
+            const discovered = await evaluate("Array.from(new Set(Array.from(document.querySelectorAll('button[data-page]')).map(button => button.getAttribute('data-page')).filter(key => key && document.getElementById('page-' + key))))");
+            pages.push(...(discovered || []));
+            if (pages.length < 8) throw new Error("Expected at least 8 navigable content pages; found " + pages.length);
+
+            for (const key of pages) {
+              const pageId = "page-" + key;
+              await evaluate("(function(){const button=document.querySelector('button[data-page=\"" + key + "\"]');if(!button)throw new Error('Navigation button missing: " + key + "');button.click();return true;})()");
+              await waitFor(async () => {
+                const activeId = await evaluate("document.querySelector('.page.active')?.id || ''");
+                if (activeId !== pageId) return false;
+                return readSnapshots().some(item =>
+                  item.details?.reason === "page-activated:" + pageId &&
+                  item.details?.activePage?.id === pageId
+                );
+              }, 20000, "active-page snapshot for " + pageId);
+              const snapshot = readSnapshots().filter(item =>
+                item.details?.reason === "page-activated:" + pageId
+              ).at(-1);
+              pageResults.push({
+                page: pageId,
+                snapshot: true,
+                controlCount: snapshot?.details?.controlCount ?? null,
+                viewport: snapshot?.details?.runtime?.viewport ?? null
+              });
+
+              const categories = [
+                {
+                  name: "calendar",
+                  selector: "arya-calendar-picker button.date-open-btn",
+                  popup: "#datePickerPopup[role='dialog']",
+                  close: "button.date-open-btn",
+                  expanded: "input.date-display"
+                },
+                {
+                  name: "time",
+                  selector: "arya-time-picker button.arya-time-open-btn",
+                  popup: ".arya-time-picker-popup[role='dialog']",
+                  close: "button.k-datepicker__toggle",
+                  expanded: "input[aria-haspopup='dialog']"
+                },
+                {
+                  name: "combobox",
+                  selector: "arya-combobox input[role='combobox']",
+                  popup: "arya-combobox [role='listbox']",
+                  close: "button.k-combobox__toggle",
+                  expanded: "input[role='combobox']"
+                },
+                {
+                  name: "select",
+                  selector: "arya-select button[role='combobox']",
+                  popup: "arya-select [role='listbox']",
+                  close: "button.k-select__control",
+                  expanded: "button.k-select__control"
+                }
+              ];
+
+              for (const category of categories) {
+                const result = await evaluate("(async function(){const page=document.getElementById('" + pageId + "');const controls=Array.from(page.querySelectorAll(" + JSON.stringify(category.selector) + ")).filter(element=>{const rect=element.getBoundingClientRect();return rect.width>0&&rect.height>0&&getComputedStyle(element).visibility!=='hidden'&&!element.disabled;});if(!controls.length)return {state:'not-present'};const control=controls[0];const host=control.closest('arya-calendar-picker,arya-time-picker,arya-combobox,arya-select');const isTime=" + JSON.stringify(category.name) + "==='time';const popupSelector=" + JSON.stringify(category.popup) + ";const expandedSelector=" + JSON.stringify(category.expanded) + ";control.click();let popup=null;let rect=null;let expanded=false;const deadline=Date.now()+4000;while(Date.now()<deadline){popup=host?.querySelector(popupSelector);rect=popup?.getBoundingClientRect();expanded=host?.querySelector(expandedSelector)?.getAttribute('aria-expanded')==='true';const clockReady=!isTime||(!!popup?.querySelector('kashi-time-clock .k-clock__dial')&&!!popup?.querySelector('.arya-time-picker-footer'));if(popup&&expanded&&clockReady&&rect&&rect.width>0&&rect.height>=(isTime?100:1))break;await new Promise(resolve=>setTimeout(resolve,50));}rect=popup?.getBoundingClientRect();expanded=host?.querySelector(expandedSelector)?.getAttribute('aria-expanded')==='true';const minHeight=isTime?100:1;const visible=!!popup&&!popup.hidden&&getComputedStyle(popup).display!=='none'&&getComputedStyle(popup).visibility!=='hidden'&&!!rect&&rect.width>0&&rect.height>=minHeight;const clockReady=!isTime||(!!popup?.querySelector('kashi-time-clock .k-clock__dial')&&!!popup?.querySelector('.arya-time-picker-footer'));const details={state:expanded&&visible&&clockReady?'opened':'failed',expanded,visible,clockReady,minPopupHeight:minHeight,control:{tag:control.tagName.toLowerCase(),className:String(control.className||'').slice(0,100),rect:{x:Math.round(control.getBoundingClientRect().x),y:Math.round(control.getBoundingClientRect().y),width:Math.round(control.getBoundingClientRect().width),height:Math.round(control.getBoundingClientRect().height)}},popup:popup?{tag:popup.tagName.toLowerCase(),className:String(popup.className||'').slice(0,140),role:popup.getAttribute('role'),rect:{x:Math.round(rect.x),y:Math.round(rect.y),width:Math.round(rect.width),height:Math.round(rect.height)},display:getComputedStyle(popup).display,visibility:getComputedStyle(popup).visibility}:null};control.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));return details;})()");
+                popupResults.push({ page: pageId, category: category.name, ...result });
+              }
+            }
+
+            for (const category of ["calendar", "time", "combobox", "select"]) {
+              const opened = popupResults.filter(item => item.category === category && item.state === "opened").length;
+              if (opened < 1) throw new Error("No " + category + " popup was successfully opened and measured.");
+            }
+            saveReport("passed");
+          }
+
+          try {
+            await run();
+            console.log("WebView2 UI automation passed: " + pages.length + " pages; " +
+              popupResults.filter(item => item.state === "opened").length + " popup openings verified.");
+          } catch (error) {
+            saveReport("failed", error);
+            console.error(error.stack || error);
+            process.exitCode = 1;
+          } finally {
+            try { socket?.close(); } catch {}
+          }
+          '@ | Set-Content -LiteralPath $automationScript -Encoding utf8
+          # وضعیت: اسکریپت اتوماسیون پیش از اتصال به WebView2 از نظر نحو JavaScript بررسی می‌شود.
+          node --check $automationScript
+          if ($LASTEXITCODE -ne 0) { throw "WebView2 UI automation script has a JavaScript syntax error." }
+          # وضعیت: پیش از اتصال CDP، آرگومان‌های واقعی فرایند WebView2 و listener پورت تشخیصی ثبت می‌شوند.
+          $webviewProcesses = @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" -ErrorAction SilentlyContinue |
+            Select-Object ProcessId, ParentProcessId, CommandLine)
+          Write-Host ("WebView2 process diagnostics: " + ($webviewProcesses | ConvertTo-Json -Depth 3 -Compress))
+          $debugListeners = @(Get-NetTCPConnection -LocalPort 9222 -State Listen -ErrorAction SilentlyContinue |
+            Select-Object LocalAddress, LocalPort, OwningProcess)
+          Write-Host ("WebView2 DevTools listener diagnostics: " + ($debugListeners | ConvertTo-Json -Depth 3 -Compress))
+          $automationReport = Join-Path $env:RUNNER_TEMP "arya-webview2-ui-automation.json"
+          node $automationScript $diagnosticsDir $automationReport
+          if ($LASTEXITCODE -ne 0) { throw "WebView2 page and popup automation failed; see arya-webview2-ui-automation.json." }
+          Write-Host "WebView2 page and popup automation report: $automationReport"
+          Write-Host "Installed Arya desktop launched successfully from $appExe (PID $($appProcess.ProcessId))."
+          Stop-Process -Id $appProcess.ProcessId -Force -ErrorAction SilentlyContinue
+
+      # وضعیت: همه گزارش‌ها پیش از آپلود در یک پوشه از volume مربوط به Runner.Temp تجمیع می‌شوند.
+      - name: Stage WebView2 diagnostics artifact
+        if: always()
+        shell: pwsh
+        run: |
+          $staging = Join-Path $env:RUNNER_TEMP "arya-diagnostics"
+          $diagnostics = Join-Path $staging "webview2"
+          $postgres = Join-Path $staging "postgresql"
+          New-Item -ItemType Directory -Force $diagnostics, $postgres | Out-Null
+          if (-not [string]::IsNullOrWhiteSpace($env:ARYA_DIAGNOSTICS_DIR) -and (Test-Path -LiteralPath $env:ARYA_DIAGNOSTICS_DIR)) {
+            Get-ChildItem -LiteralPath $env:ARYA_DIAGNOSTICS_DIR -Filter "*.jsonl" -File -ErrorAction SilentlyContinue |
+              Copy-Item -Destination $diagnostics -Force -ErrorAction SilentlyContinue
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:ARYA_POSTGRES_DATA_DIR) -and (Test-Path -LiteralPath $env:ARYA_POSTGRES_DATA_DIR)) {
+            Get-ChildItem -LiteralPath $env:ARYA_POSTGRES_DATA_DIR -Filter "*.log" -File -ErrorAction SilentlyContinue |
+              Copy-Item -Destination $postgres -Force -ErrorAction SilentlyContinue
+            $postgresLogDir = Join-Path $env:ARYA_POSTGRES_DATA_DIR "log"
+            if (Test-Path -LiteralPath $postgresLogDir) {
+              Get-ChildItem -LiteralPath $postgresLogDir -Filter "*.log" -File -ErrorAction SilentlyContinue |
+                Copy-Item -Destination $postgres -Force -ErrorAction SilentlyContinue
+            }
+          }
+          $automationReport = Join-Path $env:RUNNER_TEMP "arya-webview2-ui-automation.json"
+          if (Test-Path -LiteralPath $automationReport -PathType Leaf) {
+            Copy-Item -LiteralPath $automationReport -Destination $staging -Force
+          }
+
+      # وضعیت: گزارش رندر WebView2 برای بررسی واقعی CSS و ابعاد کنترل‌ها به‌صورت Artifact موقت نگهداری می‌شود.
+      - name: Upload WebView2 control rendering diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Arya-WebView2-Rendering-Diagnostics
+          path: ${{ runner.temp }}/arya-diagnostics/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Build minimal file-level delta package
+        shell: pwsh
+        run: |
+          $version = "1.1.${{ github.run_number }}"
+          $installer = "Arya-Setup-Windows-x64-v$version.exe"
+          $installerHash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          $installerSize = (Get-Item $installer).Length
+          $fullArchive = "Arya-Offline-Windows-x64.zip"
+          $deltaArchive = "Arya-Delta-Windows-x64-v$version.exe"
+          $deltaFromVersion = ""
+          $isDelta = $false
+          $deltaHash = $installerHash
+          $deltaSize = $installerSize
+          try {
+            $previous = Invoke-RestMethod -Uri "https://api.github.com/repos/persianboy64-cpu/Mahdi/releases/latest" -Headers @{ "Accept" = "application/vnd.github+json"; "User-Agent" = "Arya-Release-Builder" }
+            $previousInstaller = $previous.assets | Where-Object { $_.name -match "^Arya-Setup-Windows-x64-v(.+)\.exe$" } | Select-Object -First 1
+            $previousDeltaInstaller = $previous.assets | Where-Object { $_.name -match "^Arya-Delta-Windows-x64-v(.+)\.exe$" } | Select-Object -First 1
+            # One-time migration: legacy clients expect ZIP deltas, so this transition release must use the full EXE.
+            if ($null -ne $previousInstaller -and $null -ne $previousDeltaInstaller -and $previous.tag_name -match "^arya-windows-v(.+)$") {
+              $deltaFromVersion = $Matches[1]
+              $previousRoot = Join-Path $PWD "previous-installed"
+              New-Item -ItemType Directory -Force $previousRoot | Out-Null
+              # The previous installer is large (~114 MB in v1.1.186). Bound network and
+              # installer execution so a stalled download/setup can never block a release.
+              $phase = [Diagnostics.Stopwatch]::StartNew()
+              Write-Host "Downloading previous installer ($([math]::Round($previousInstaller.size / 1MB, 1)) MB) with a 240-second limit."
+              Invoke-WebRequest -Uri $previousInstaller.browser_download_url -OutFile "previous-installer.exe" -TimeoutSec 240
+              Write-Host "Previous installer downloaded in $([math]::Round($phase.Elapsed.TotalSeconds, 1)) seconds."
+              $phase.Restart()
+              $setup = Start-Process -FilePath (Join-Path $PWD "previous-installer.exe") -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/EXTRACTONLY", "/DIR=$previousRoot") -PassThru
+              if (-not $setup.WaitForExit(240000)) {
+                Write-Warning "Previous installer exceeded 240 seconds; terminating it and using the full installer."
+                & taskkill.exe /PID $setup.Id /T /F | Out-Null
+                throw "Previous installer timed out after 240 seconds."
+              }
+              if ($setup.ExitCode -ne 0) { throw "Previous installer failed with exit code $($setup.ExitCode)." }
+              Get-Process -Name "AryaContractorManagement" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+              Write-Host "Previous installer extraction completed in $([math]::Round($phase.Elapsed.TotalSeconds, 1)) seconds."
+              $previousFiles = @{}
+              Get-ChildItem $previousRoot -Recurse -File | ForEach-Object {
+                $rel = $_.FullName.Substring($previousRoot.Length + 1).Replace("\", "/")
+                $previousFiles[$rel] = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+              }
+              $currentRoot = (Resolve-Path "package").Path
+              $currentFiles = @{}
+              $changed = @()
+              New-Item -ItemType Directory -Force "delta-package" | Out-Null
+              Get-ChildItem "package" -Recurse -File | ForEach-Object {
+                $rel = $_.FullName.Substring($currentRoot.Length + 1).Replace("\", "/")
+                $currentFiles[$rel] = $true
+                $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+                if (-not $previousFiles.ContainsKey($rel) -or $previousFiles[$rel] -ne $hash) {
+                  $dest = Join-Path "delta-package" ($rel.Replace("/", [IO.Path]::DirectorySeparatorChar))
+                  New-Item -ItemType Directory -Force (Split-Path $dest) | Out-Null
+                  Copy-Item $_.FullName $dest -Force
+                  $changed += @{ Path = $rel; Sha256 = $hash }
+                }
+              }
+              # Preserve installer-managed files such as Inno Setup uninstaller metadata.
+              $deleted = @()
+              $deltaScript = Get-Content "AryaSetup.iss" -Raw
+              $deltaScript = $deltaScript.Replace('#define SourceDir "package"', '#define SourceDir "delta-package"')
+              $deltaScript = $deltaScript.Replace('#define IsDeltaBuild "no"', '#define IsDeltaBuild "yes"')
+              $deltaScript = $deltaScript.Replace('#define BaseVersion ""', ('#define BaseVersion "' + $deltaFromVersion + '"'))
+              $deltaScript = $deltaScript.Replace('OutputBaseFilename=Arya-Setup-Windows-x64-v1.1.${{ github.run_number }}', 'OutputBaseFilename=Arya-Delta-Windows-x64-v1.1.${{ github.run_number }}')
+              $deltaScript | Set-Content -Encoding UTF8 "AryaDeltaSetup.iss"
+              $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+              if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
+              & $iscc "AryaDeltaSetup.iss"
+              if ($LASTEXITCODE -ne 0) { throw "Delta installer compilation failed: $LASTEXITCODE" }
+              if (!(Test-Path $deltaArchive)) { throw "Delta installer output missing." }
+              $deltaHash = (Get-FileHash $deltaArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+              $deltaSize = (Get-Item $deltaArchive).Length
+              $isDelta = $true
+              Write-Host "Delta: $($changed.Count) changed files, $($deleted.Count) deleted files, $deltaSize bytes."
+            }
+          } catch {
+            Write-Host "Delta build failed; falling back to full installer: $($_.Exception.Message)"
+          }
+          if ($isDelta -and $deltaSize -ge [long]($installerSize * 0.8)) {
+            Write-Host "Delta is too large; using full installer."
+            $isDelta = $false
+            $deltaFromVersion = ""
+          }
+          if (-not $isDelta) { $deltaFromVersion = ""; Copy-Item $installer $deltaArchive -Force; $deltaHash = $installerHash; $deltaSize = $installerSize }
+          "DELTA_FROM_VERSION=$deltaFromVersion" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "IS_DELTA=$($isDelta.ToString().ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "DELTA_SHA256=$deltaHash" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "DELTA_SIZE=$deltaSize" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "FULL_SHA256=$installerHash" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "FULL_SIZE=$installerSize" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Create installer update manifest
+        shell: pwsh
+        run: |
+          $tag = "arya-windows-v1.1.${{ github.run_number }}"
+          $installer = "Arya-Setup-Windows-x64-v1.1.${{ github.run_number }}.exe"
+          $deltaAsset = "Arya-Delta-Windows-x64-v1.1.${{ github.run_number }}.exe"
+          $installerUrl = "https://github.com/persianboy64-cpu/Mahdi/releases/download/$tag/$installer"
+          $deltaUrl = "https://github.com/persianboy64-cpu/Mahdi/releases/download/$tag/$deltaAsset"
+          $deltaFromVersions = [System.Collections.Generic.List[string]]::new()
+          if ($env:IS_DELTA -eq "true" -and -not [string]::IsNullOrWhiteSpace($env:DELTA_FROM_VERSION)) {
+            [void]$deltaFromVersions.Add($env:DELTA_FROM_VERSION)
+          }
+          $manifest = @{
+            version = "1.1.${{ github.run_number }}"
+            downloadUrl = if ($env:IS_DELTA -eq "true") { $deltaUrl } else { $installerUrl }
+            sha256 = $env:DELTA_SHA256
+            sizeBytes = [long]$env:DELTA_SIZE
+            isDelta = ($env:IS_DELTA -eq "true")
+            deltaFromVersion = $env:DELTA_FROM_VERSION
+            deltaFromVersions = $deltaFromVersions
+            fullDownloadUrl = $installerUrl
+            fullSha256 = $env:FULL_SHA256
+            fullSizeBytes = [long]$env:FULL_SIZE
+            releaseNotes = if ($env:IS_DELTA -eq "true") { "فقط فایل‌های تغییرکرده دریافت می‌شوند؛ فایل‌های ثابت و پیش‌نیازها دانلود نمی‌شوند." } else { "نصاب کامل ویندوز برای نصب اولیه یا بازیابی نسخه." }
+            publishedAt = (Get-Date).ToUniversalTime().ToString("o")
+          } | ConvertTo-Json -Depth 4
+          $manifest | Set-Content -Encoding UTF8 arya-update.json
+      - name: Upload Windows installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Arya-Windows-Installer
+          path: |
+            Arya-Setup-Windows-x64-v1.1.${{ github.run_number }}.exe
+            Arya-Delta-Windows-x64-v1.1.${{ github.run_number }}.exe
+            Arya-Online-Setup-Windows-x64-v1.1.${{ github.run_number }}.exe
+            arya-update.json
+          if-no-files-found: error
+          retention-days: 30
+  publish-versioned-release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: publish-windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified Windows package and manifest
+        uses: actions/download-artifact@v4
+        with:
+          name: Arya-Windows-Installer
+          path: release-assets
+      - name: Verify release is for current branch head
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const branch = context.ref.replace("refs/heads/", "");
+            const latest = await github.rest.repos.getBranch({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              branch
+            });
+            if (latest.data.commit.sha !== context.sha) {
+              core.setFailed("This build was superseded by a newer commit; skipping release publication.");
+            }
+      # وضعیت: فقط main مجاز به انتشار Release پایدار است؛ شاخه‌های آزمایشی صرفاً Artifact آزمون تولید می‌کنند.
+      - name: Publish versioned update release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: arya-windows-v1.1.${{ github.run_number }}
+          name: "آریا نسخه 1.1.${{ github.run_number }}"
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          generate_release_notes: true
+          files: |
+            release-assets/Arya-Setup-Windows-x64-v1.1.${{ github.run_number }}.exe
+            release-assets/Arya-Delta-Windows-x64-v1.1.${{ github.run_number }}.exe
+            release-assets/Arya-Online-Setup-Windows-x64-v1.1.${{ github.run_number }}.exe
+            release-assets/arya-update.json
+) { throw "Kashi version pin commit is invalid." }
+          "commit=$($pin.commit)" >> $env:GITHUB_OUTPUT
       - name: Checkout pinned Kashi source (read-only build input)
         uses: actions/checkout@v4
         with:
           repository: Sepantapouya/Kashi
-          ref: 37fc47f9c6519139a68a802e7460c807021ce897
+          ref: ${{ steps.kashi.outputs.commit }}
           path: third_party/kashi
           persist-credentials: false
       - name: Setup Node.js for offline Kashi controls

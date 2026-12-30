@@ -1,4 +1,4 @@
-/* وضعیت: Time Picker مستقل آریا؛ ورودی، قاب، دکمه‌های داخلی و اعتبارسنجی از Base TextBox مشترک استفاده می‌کنند و صفحه ساعت فقط از Kashi TimeClock عمومی ترکیب می‌شود. تغییر قرارداد عمومی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: Time Picker مستقل آریا؛ ورودی، قاب، دکمه‌های داخلی و اعتبارسنجی از Base TextBox مشترک استفاده می‌کنند و صفحه ساعت فقط از Kashi TimeWheelPicker عمومی ترکیب می‌شود. تغییر قرارداد عمومی نیازمند تأیید مالک پروژه است. */
 "use strict";
 
 const toLatin = value => String(value ?? "").replace(/[۰-۹٠-٩]/g, digit => {
@@ -198,7 +198,7 @@ class AryaTimePicker extends HTMLElement {
 
   open() {
     if (!this._input || this.disabled || this._input.readOnly || this._popup) return;
-    if (!customElements.get("kashi-time-clock")) return;
+    if (!customElements.get("kashi-time-wheel-picker")) return;
     const host = this._textboxApi.popupHost;
     host.replaceChildren();
     host.hidden = false;
@@ -207,7 +207,7 @@ class AryaTimePicker extends HTMLElement {
     popup.id = "arya-time-picker-popup-" + (++nextPopupId);
     popup.setAttribute("role", "dialog");
     popup.setAttribute("aria-label", this.getAttribute("open-label") || this.getAttribute("aria-label") || "");
-    const clock = document.createElement("kashi-time-clock");
+    const clock = document.createElement("kashi-time-wheel-picker");
     for (const name of ["min", "max", "step"]) {
       const value = this.getAttribute(name);
       if (value !== null) clock.setAttribute(name, value);
@@ -220,13 +220,11 @@ class AryaTimePicker extends HTMLElement {
     const confirm = this.makeButton("arya-time-confirm", "✓", this.getAttribute("confirm-label"));
     confirm.disabled = !this.value;
     clock.addEventListener("kashi-change", () => { confirm.disabled = false; });
-    clock.addEventListener("kashi-complete", () => confirm.focus());
     now.addEventListener("click", () => {
       const date = new Date();
       const step = this.stepMinutes;
       const minutes = clamp(Math.round((date.getHours() * 60 + date.getMinutes()) / step) * step, this.minMinutes, this.maxMinutes);
       clock.value = formatMinutes(minutes);
-      clock.view = "minute";
       confirm.disabled = false;
       confirm.focus();
     });
@@ -246,7 +244,7 @@ class AryaTimePicker extends HTMLElement {
       }
     });
     document.addEventListener("pointerdown", this._outsideHandler);
-    clock.focus();
+    popup.querySelector('[role="spinbutton"]')?.focus();
   }
 
   close(restoreFocus = false) {

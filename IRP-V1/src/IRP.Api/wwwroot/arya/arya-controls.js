@@ -1,4 +1,4 @@
-/* وضعیت: کتابخانهٔ مستقل کنترل‌های سفارشی آریا؛ تمام کنترل‌ها با قرارداد arya-* و ترکیب کنترل‌های Kashi پیاده‌سازی می‌شوند. تغییر این قرارداد نیازمند تأیید مالک پروژه است. */
+/* وضعیت مرحله B: مدیریت گزینه‌ها فقط با قابلیت‌های مجاز Provider نمایش داده می‌شود؛ فهرست‌ها هنگام تمرکز/تعامل کنترل باز می‌شوند و تغییرات از API می‌گذرند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 import "../vendor/kashi/elements/kashi-elements.js";
 import "./arya-time-picker.js";
 
@@ -267,13 +267,50 @@ class AryaKashiElement extends HTMLElement {
       );
       if (added) { control.value = String(added.value); this.updateManagedActions(); }
     });
-    this._listEditButton = makeButton("✎", "ویرایش گزینه انتخاب‌شده", async () => {
+    this._listEditButton = makeButton("✎", "ویرایش گزینه انتخاب‌شده", () => {
       const provider = configuredListProvider;
       const row = (this._managedRows ?? []).find(item => String(item.value) === String(control.value));
-      if (provider?.canManage?.() && row?.canEdit) {
-        await provider.edit(key, row, this);
-        await this.refreshManagedOptions();
-      }
+      if (!provider?.canManage?.() || typeof provider.edit !== "function" || !row?.canEdit) return;
+      this._listEditInput.value = String(row.label ?? row.name ?? "");
+      this._listEditInput.hidden = false;
+      this._listSaveButton.hidden = false;
+      this._listCancelButton.hidden = false;
+      this._listAddButton.hidden = true;
+      this._listEditButton.hidden = true;
+      this._listDeleteButton.hidden = true;
+      this._listRestoreButton.hidden = true;
+      this._listEditInput.focus();
+      this._listEditInput.select();
+    });
+    this._listEditInput = document.createElement("input");
+    this._listEditInput.type = "text";
+    this._listEditInput.className = "arya-combobox-edit-input";
+    this._listEditInput.hidden = true;
+    this._listEditInput.setAttribute("aria-label", document.documentElement.dataset.listEditInputLabel || "");
+    this._listSaveButton = makeButton("✓", document.documentElement.dataset.listEditSaveLabel || "", async () => {
+      const provider = configuredListProvider;
+      const row = (this._managedRows ?? []).find(item => String(item.value) === String(control.value));
+      const name = this._listEditInput.value.trim();
+      if (!provider?.canManage?.() || typeof provider.edit !== "function" || !row?.canEdit) return;
+      if (!name) return;
+      await provider.edit(key, row, this, name);
+      this._listEditInput.hidden = true;
+      this._listSaveButton.hidden = true;
+      this._listCancelButton.hidden = true;
+      await this.refreshManagedOptions();
+    });
+    this._listCancelButton = makeButton("↶", document.documentElement.dataset.listEditCancelLabel || "", () => {
+      this._listEditInput.hidden = true;
+      this._listSaveButton.hidden = true;
+      this._listCancelButton.hidden = true;
+      this.updateManagedActions();
+    });
+    toolbar.insertBefore(this._listEditInput, this._listSaveButton);
+    this._listSaveButton.hidden = true;
+    this._listCancelButton.hidden = true;
+    this._listEditInput.addEventListener("keydown", event => {
+      if (event.key === "Enter") { event.preventDefault(); this._listSaveButton.click(); }
+      else if (event.key === "Escape") { event.preventDefault(); this._listCancelButton.click(); }
     });
     this._listDeleteButton = makeButton("×", "حذف گزینه انتخاب‌شده", async () => {
       const provider = configuredListProvider;
@@ -309,13 +346,16 @@ class AryaKashiElement extends HTMLElement {
 
   updateManagedActions() {
     if (!this._listToolbar) return;
-    const canManage = !!configuredListProvider?.canManage?.();
+    const provider = configuredListProvider;
+    const canManage = !!provider?.canManage?.();
     const row = (this._managedRows ?? []).find(item => String(item.value) === String(this.value));
-    this._listToolbar.hidden = !canManage;
-    this._listAddButton.hidden = !canManage;
-    this._listEditButton.hidden = !canManage || !row?.canEdit;
-    this._listDeleteButton.hidden = !canManage || !row?.canDelete;
-    this._listRestoreButton.hidden = !canManage || !row?.canRestore;
+    this._listAddButton.hidden = !canManage || typeof provider?.add !== "function";
+    this._listEditButton.hidden = !canManage || typeof provider?.edit !== "function" || !row?.canEdit;
+    this._listDeleteButton.hidden = !canManage || typeof provider?.remove !== "function" || !row?.canDelete;
+    this._listRestoreButton.hidden = !canManage || typeof provider?.restore !== "function" || !row?.canRestore;
+    this._listToolbar.hidden = this._listAddButton.hidden && this._listEditButton.hidden &&
+      this._listDeleteButton.hidden && this._listRestoreButton.hidden &&
+      this._listSaveButton.hidden && this._listCancelButton.hidden;
   }
 
   async refreshManagedOptions() {

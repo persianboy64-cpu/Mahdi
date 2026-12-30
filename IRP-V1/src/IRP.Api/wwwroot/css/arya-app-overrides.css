@@ -107,7 +107,7 @@
 :root[data-theme="contrast"]{--arya-control-border:#000}
 @media(prefers-color-scheme:dark){:root:not([data-theme]){--arya-control-border:#344256}}
 @media(prefers-contrast:more){:root:not([data-theme="dark"]),:root[data-theme="dark"]{--arya-control-border:var(--arya-control-ink)}}
-html body button:not([class*="arya-"]):not([class]){font:inherit}
+html body button:not([class*="arya-"]):not([class]):not(.arya-kashi-scope *){font:inherit}
 #datePickerPopup{background:var(--arya-control-bg);color:var(--arya-control-ink);border-color:var(--arya-control-border)}
 
 /* وضعیت: M0 ـ تطبیق دقیق ظاهر با مرجع cf01799؛ هر تغییر بعدی در این قواعد نیازمند تأیید مالک پروژه است. */

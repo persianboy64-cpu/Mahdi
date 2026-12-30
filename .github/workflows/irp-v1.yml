@@ -1,8 +1,9 @@
+# وضعیت مرحله C: اعتبارسنجی برنامه نسخهٔ Kashi را از فایل مرجع واحد می‌خواند. تغییر بعدی نیازمند تأیید مالک پروژه است.
 name: Arya application validation
  # وضعیت: اعتبارسنجی مستقل آریا؛ تغییرات بعدی نیازمند تأیید است.
 on:
   push:
-    branches: ["main", "feat/arya-controls"]
+    branches: ["main", "feat/arya-controls", "feat/kashi-base", "fix/all-issues"]
     paths: ["IRP-V1/**"]
   pull_request:
     paths: ["IRP-V1/**"]
@@ -15,11 +16,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Read the single Kashi version pin
+        id: kashi
+        shell: bash
+        run: |
+          commit="$(python3 -c 'import json; print(json.load(open("IRP-V1/kashi-version.json"))["commit"])')"
+          if [ "${#commit}" -ne 40 ]; then echo "Invalid Kashi commit in version pin." >&2; exit 1; fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
       - name: Checkout pinned Kashi source (read-only build input)
         uses: actions/checkout@v4
         with:
           repository: Sepantapouya/Kashi
-          ref: 37fc47f9c6519139a68a802e7460c807021ce897
+          ref: ${{ steps.kashi.outputs.commit }}
           path: third_party/kashi
           persist-credentials: false
       - name: Build offline Kashi assets for web validation
@@ -33,6 +41,10 @@ jobs:
           npm run build -w @kashi-ui/css --prefix third_party/kashi
           npm run build -w @kashi-ui/elements --prefix third_party/kashi
           node IRP-V1/scripts/build-kashi-vendor.mjs
+      - name: Generate content-hash asset URLs and service-worker cache name
+        run: node IRP-V1/scripts/sync-asset-versions.js
+      - name: Verify generated content-hash asset URLs
+        run: node IRP-V1/scripts/sync-asset-versions.js --check
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x

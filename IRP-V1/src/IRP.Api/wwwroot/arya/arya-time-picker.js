@@ -1,16 +1,51 @@
-/* وضعیت: Time Picker مستقل آریا؛ ورودی، قاب و اعتبارسنجی از Base TextBox و چرخه‌عمر Picker (تک‌نمونه، Escape، کلیک بیرون، ARIA و فوکوس) از مدیر مشترک آن استفاده می‌کنند؛ صفحه ساعت از Kashi TimeClock عمومی ترکیب می‌شود. تغییر قرارداد عمومی نیازمند تأیید مالک پروژه است. */
+/* وضعیت مرحله B: ورودی ساعت از قالب‌های کوتاه و ثانیه پشتیبانی می‌کند؛ انتخابگر لمسی/ماوس نیز ثانیه را جداگانه تنظیم می‌کند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت مرحله A: Popup ساعت مستقل است، آیکون ساعت SVG است و دکمه ساعت در سمت راست ورودی قرار می‌گیرد؛ اعتبارسنجی required پس از تعامل/ارسال فرم فعال می‌شود. تغییر این ماژول فقط با تأیید مالک پروژه مجاز است. */
 "use strict";
 
 const toLatin = value => String(value ?? "").replace(/[۰-۹٠-٩]/g, digit => {
   const code = digit.charCodeAt(0);
   return String(code >= 0x660 && code <= 0x669 ? code - 0x660 : code - 0x6f0);
 });
-const parseMinutes = value => {
-  const match = toLatin(value).trim().match(/^([01]?[0-9]|2[0-3]):([0-5][0-9])$/);
-  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+const parseTime = value => {
+  const match = toLatin(value).trim().match(/^([01]?[0-9]|2[0-3])(?:([:.])([0-5]?[0-9])(?:[:.]([0-5]?[0-9]))?)?$/);
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[3] ?? 0);
+  const seconds = Number(match[4] ?? 0);
+  return {
+    totalSeconds: hours * 3600 + minutes * 60 + seconds,
+    clockValue: String(hours).padStart(2, "0") + ":" + String(minutes).padStart(2, "0"),
+    seconds,
+    includeSeconds: match[4] !== undefined || match[2] === "." || match[2] === undefined
+  };
 };
+const parseSeconds = value => parseTime(value)?.totalSeconds ?? null;
 const formatMinutes = value => String(Math.floor(value / 60)).padStart(2, "0") + ":" + String(value % 60).padStart(2, "0");
+const formatTime = (value, includeSeconds = true) => {
+  const hours = Math.floor(value / 3600);
+  const minutes = Math.floor(value % 3600 / 60);
+  const seconds = value % 60;
+  const base = String(hours).padStart(2, "0") + ":" + String(minutes).padStart(2, "0");
+  return includeSeconds ? base + ":" + String(seconds).padStart(2, "0") : base;
+};
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const pickerIcon=()=>{
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("viewBox","0 0 24 24");
+  svg.setAttribute("width","18");
+  svg.setAttribute("height","18");
+  svg.setAttribute("fill","none");
+  svg.setAttribute("stroke","currentColor");
+  svg.setAttribute("stroke-width","1.8");
+  svg.setAttribute("stroke-linecap","round");
+  svg.setAttribute("stroke-linejoin","round");
+  svg.setAttribute("aria-hidden","true");
+  svg.setAttribute("focusable","false");
+  const path=document.createElementNS("http://www.w3.org/2000/svg","path");
+  path.setAttribute("d","M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z");
+  svg.append(path);
+  return svg;
+};
 let nextPopupId = 0;
 
 class AryaTimePicker extends HTMLElement {
@@ -45,7 +80,7 @@ class AryaTimePicker extends HTMLElement {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "arya-time-open-btn";
-    button.textContent = "◷";
+    button.append(pickerIcon());
     const openLabel = this.getAttribute("open-label") || fieldLabel;
     if (openLabel) button.setAttribute("aria-label", openLabel);
     button.setAttribute("data-arya-internal", "true");
@@ -63,7 +98,9 @@ class AryaTimePicker extends HTMLElement {
     this.append(input);
     const textBox = window.AryaTextBox?.textbox;
     if (!textBox?.init) throw new Error("Base TextBox آریا پیش از Time Picker بارگذاری نشده است.");
-    this._textboxApi = textBox.init(input, { type: "time", digits: "en", startAdornment: button, clearable: true });
+    this._textboxApi = textBox.init(input, { type: "text", digits: "en", startAdornment: button, clearable: true, requiredAfterInteraction: true });
+    input.inputMode = "numeric";
+    input.dir = "ltr";
     this._textboxApi.host.dir = document.documentElement.dir || "rtl";
     button.addEventListener("click", () => this._popup ? this.close(true) : this.open());
     input.addEventListener("keydown", event => {
@@ -151,8 +188,8 @@ class AryaTimePicker extends HTMLElement {
     else this.setAttribute(name, value === true ? "" : String(value));
   }
 
-  get minMinutes() { return parseMinutes(this.getAttribute("min")) ?? 0; }
-  get maxMinutes() { return parseMinutes(this.getAttribute("max")) ?? 1439; }
+  get minSeconds() { return parseSeconds(this.getAttribute("min")) ?? 0; }
+  get maxSeconds() { return parseSeconds(this.getAttribute("max")) ?? 86399; }
   get stepMinutes() { return Math.max(1, Number(this.getAttribute("step")) || 5); }
 
   commit(value = this._input?.value ?? "") {
@@ -160,22 +197,23 @@ class AryaTimePicker extends HTMLElement {
     const raw = String(value ?? "").trim();
     if (!raw) {
       this._textboxApi.update({ value: "" });
+      if (!this._textboxApi.validate()) return false;
       this._input.setCustomValidity("");
       this.dispatchEvent(new CustomEvent("arya-change", { bubbles: true, detail: { value: "" } }));
       return true;
     }
-    const minutes = parseMinutes(raw);
-    if (minutes === null) {
+    const parsed = parseTime(raw);
+    if (!parsed) {
       this._textboxApi.validate();
       return false;
     }
-    if (minutes < this.minMinutes || minutes > this.maxMinutes) {
+    if (parsed.totalSeconds < this.minSeconds || parsed.totalSeconds > this.maxSeconds) {
       const message = this.getAttribute("invalid-message") || "";
       this._input.setCustomValidity(message);
       if (message) this._input.reportValidity();
       return false;
     }
-    const normalized = formatMinutes(minutes);
+    const normalized = formatTime(parsed.totalSeconds, parsed.includeSeconds);
     this._textboxApi.update({ value: normalized });
     this._input.setCustomValidity("");
     this.dispatchEvent(new CustomEvent("arya-change", { bubbles: true, detail: { value: normalized } }));
@@ -200,7 +238,7 @@ class AryaTimePicker extends HTMLElement {
     host.replaceChildren();
     host.hidden = false;
     const popup = document.createElement("div");
-    popup.className = "arya-time-picker-popup";
+    popup.className = "arya-time-picker-popup arya-kashi-scope";
     popup.id = "arya-time-picker-popup-" + (++nextPopupId);
     popup.setAttribute("role", "dialog");
     popup.setAttribute("aria-label", this.getAttribute("open-label") || this.getAttribute("aria-label") || "");
@@ -220,25 +258,42 @@ class AryaTimePicker extends HTMLElement {
     const step = this.getAttribute("step");
     if (step !== null) clock.setAttribute("step", step);
     clock.setAttribute("digits", "latin");
-    if (this.value) clock.value = this.value;
+    const currentTime = parseTime(this.value);
+    if (currentTime) clock.value = currentTime.clockValue;
     const footer = document.createElement("div");
     footer.className = "arya-time-picker-footer";
     const now = this.makeButton("arya-time-now", "↻", this.getAttribute("now-label"));
     const confirm = this.makeButton("arya-time-confirm", "✓", this.getAttribute("confirm-label"));
+    const secondsField = document.createElement("label");
+    secondsField.className = "arya-time-seconds-field";
+    const secondsLabel = document.createElement("span");
+    secondsLabel.textContent = this.getAttribute("seconds-label") || "";
+    const secondsInput = document.createElement("input");
+    secondsInput.type = "number";
+    secondsInput.min = "0";
+    secondsInput.max = "59";
+    secondsInput.step = "1";
+    secondsInput.inputMode = "numeric";
+    secondsInput.value = String(currentTime?.seconds ?? 0);
+    secondsInput.setAttribute("aria-label", secondsLabel.textContent);
+    secondsField.append(secondsLabel, secondsInput);
     confirm.disabled = !this.value;
     clock.addEventListener("kashi-change", () => { confirm.disabled = false; });
+    secondsInput.addEventListener("input", () => { confirm.disabled = false; });
     now.addEventListener("click", () => {
       const date = new Date();
       const stepMinutes = this.stepMinutes;
-      const minutes = clamp(Math.round((date.getHours() * 60 + date.getMinutes()) / stepMinutes) * stepMinutes, this.minMinutes, this.maxMinutes);
+      const minutes = clamp(Math.round((date.getHours() * 60 + date.getMinutes()) / stepMinutes) * stepMinutes, Math.floor(this.minSeconds / 60), Math.floor(this.maxSeconds / 60));
       clock.value = formatMinutes(minutes);
+      secondsInput.value = String(date.getSeconds());
       confirm.disabled = false;
       confirm.focus();
     });
     confirm.addEventListener("click", () => {
-      if (this.commit(clock.value)) this.close(true);
+      const seconds = clamp(Number(secondsInput.value) || 0, 0, 59);
+      if (this.commit(clock.value + ":" + String(seconds).padStart(2, "0"))) this.close(true);
     });
-    footer.append(now, confirm);
+    footer.append(now, secondsField, confirm);
     popup.append(footer);
     popup.querySelector('[role="spinbutton"]')?.focus();
   }

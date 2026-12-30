@@ -1,8 +1,9 @@
+# وضعیت مرحله C: آزمون‌ها از مرجع واحد نسخهٔ Kashi استفاده می‌کنند و سورس third_party فقط ورودی خواندنی است. تغییر بعدی نیازمند تأیید مالک پروژه است.
 name: Arya Custom Controls (independent)
 # وضعیت: ساخت و آزمون مستقل کتابخانهٔ arya-* و یکپارچگی آن با فرم‌های واقعی برنامه؛ بدون تغییر third_party.
 on:
   push:
-    branches: ["feat/kashi-base"]
+    branches: ["feat/kashi-base", "fix/all-issues"]
     paths:
       - "IRP-V1/src/IRP.Api/wwwroot/arya/**"
       - "IRP-V1/src/IRP.Api/wwwroot/modules/manifest.json"
@@ -19,6 +20,9 @@ on:
       - "IRP-V1/scripts/sync-asset-versions.js"
       - "IRP-V1/scripts/validate-offline-queue.js"
       - "IRP-V1/scripts/build-kashi-vendor.mjs"
+      - "IRP-V1/kashi-version.json"
+      - "IRP-V1/kashi-customizations.json"
+      - "IRP-V1/scripts/merge-kashi-customizations.mjs"
       - "IRP-V1/e2e/arya-custom-controls.mjs"
       - "IRP-V1/e2e/arya-app-controls.mjs"
       - "third_party/kashi/**"
@@ -40,6 +44,9 @@ on:
       - "IRP-V1/scripts/sync-asset-versions.js"
       - "IRP-V1/scripts/validate-offline-queue.js"
       - "IRP-V1/scripts/build-kashi-vendor.mjs"
+      - "IRP-V1/kashi-version.json"
+      - "IRP-V1/kashi-customizations.json"
+      - "IRP-V1/scripts/merge-kashi-customizations.mjs"
       - "IRP-V1/e2e/arya-custom-controls.mjs"
       - "IRP-V1/e2e/arya-app-controls.mjs"
       - "third_party/kashi/**"
@@ -50,11 +57,20 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - name: Read the single Kashi version pin
+        id: kashi
+        run: |
+          commit="$(python3 -c 'import json; print(json.load(open("IRP-V1/kashi-version.json"))["commit"])')"
+          case "$commit" in
+            (*[!0-9a-f]*|'') echo "Invalid Kashi commit in version pin." >&2; exit 1 ;;
+          esac
+          if [ "${#commit}" -ne 40 ]; then echo "Invalid Kashi commit length." >&2; exit 1; fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
       - name: Checkout pinned Kashi source (read-only build input)
         uses: actions/checkout@v4
         with:
           repository: Sepantapouya/Kashi
-          ref: 37fc47f9c6519139a68a802e7460c807021ce897
+          ref: ${{ steps.kashi.outputs.commit }}
           path: third_party/kashi
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -71,6 +87,8 @@ jobs:
           npm run build -w @kashi-ui/css --prefix third_party/kashi
           npm run build -w @kashi-ui/elements --prefix third_party/kashi
           node IRP-V1/scripts/build-kashi-vendor.mjs
+      - name: Verify the recorded Kashi customization base
+        run: node IRP-V1/scripts/merge-kashi-customizations.mjs
       - name: Browser-test independent Arya controls
         run: |
           npm install --no-save playwright
@@ -82,6 +100,10 @@ jobs:
           python-version: "3.x"
       - name: Bundle Persian fonts for application browser test
         run: python IRP-V1/scripts/download-fonts.py IRP-V1/src/IRP.Api/wwwroot/fonts
+      - name: Generate content-hash asset URLs and service-worker cache name
+        run: node IRP-V1/scripts/sync-asset-versions.js
+      - name: Verify generated content-hash asset URLs
+        run: node IRP-V1/scripts/sync-asset-versions.js --check
       - name: Browser-test real application Kashi integration
         run: node IRP-V1/e2e/arya-app-controls.mjs
       - name: Validate independent public contract
@@ -92,6 +114,7 @@ jobs:
           node --check IRP-V1/src/IRP.Api/wwwroot/arya/arya-textbox.js
           node --check IRP-V1/src/IRP.Api/wwwroot/arya/arya-time-picker.js
           node --check IRP-V1/scripts/build-kashi-vendor.mjs
+          node --check IRP-V1/scripts/merge-kashi-customizations.mjs
           node IRP-V1/scripts/sync-asset-versions.js --check
           node IRP-V1/scripts/validate-web.js IRP-V1/src/IRP.Api/wwwroot/index.html
           node --check IRP-V1/src/IRP.Api/wwwroot/sw.js

@@ -1,4 +1,4 @@
-// وضعیت: آزمون رگرسیون ModernControls؛ مقدار اصلی گزینه‌های native در نگاشت به داده‌های مدیریتی حفظ می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است.
+// وضعیت: آزمون قدیمی وابسته به modern-controls-v2.js؛ این دارایی در نسخهٔ فعلی وجود ندارد و آزمون در CI فعال نیست. جایگزین‌های معتبر arya-controls.mjs و arya-app-controls.mjs هستند؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';

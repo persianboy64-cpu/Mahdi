@@ -1,4 +1,4 @@
-/* وضعیت: آزمون مرورگری قرارداد مستقل arya-* در عرض موبایل/دسکتاپ و تم روشن/تیره؛ بدون Modern Controls 2. */
+/* وضعیت مرحله B: آزمون مرورگری قرارداد مستقل arya-*، ورود سریع ساعت و ثانیه، و CRUD درجا برای فهرست ComboBox در عرض‌ها و تم‌های مختلف. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
@@ -46,9 +46,22 @@ try {
     document.body.append(host);
     const instances = [];
     for (const tag of tags) {
+      const ready = new Promise((resolve, reject) => {
+        const onReady = event => {
+          if (event.target?.localName !== tag) return;
+          clearTimeout(timer);
+          host.removeEventListener("arya-ready", onReady);
+          resolve(event);
+        };
+        const timer = setTimeout(() => {
+          host.removeEventListener("arya-ready", onReady);
+          reject(new Error("arya-ready timeout: " + tag));
+        }, 5000);
+        host.addEventListener("arya-ready", onReady);
+      });
       const control = window.AryaControls.mount(tag, host, { name: "test-" + tag, "aria-label": "کنترل آزمایشی" });
       instances.push(control);
-      await new Promise(resolve => control.addEventListener("arya-ready", resolve, { once: true }));
+      await ready;
     }
     const switchControl = instances.find(control => control.localName === "arya-switch");
     const checkboxControl = instances.find(control => control.localName === "arya-checkbox");
@@ -103,12 +116,13 @@ try {
     const textboxLayoutCreated = !!textboxLayoutApi.host.querySelector("[data-arya-textbox-clear]") && !!textboxLayoutApi.host.querySelector(".arya-text-test-action");
     const managedRows = [{ value: "one", label: "One", canEdit: true, canDelete: true }];
     const managedCalls = [];
+    let managedCanManage = true;
     window.AryaControls.configureLists({
-      canManage: () => true,
+      canManage: () => managedCanManage,
       async load(key) { managedCalls.push("load:" + key); return managedRows.slice(); },
       async add(key, name) { managedCalls.push("add:" + key + ":" + name); managedRows.push({ value: "two", label: name || "Two", canEdit: true, canDelete: true }); },
-      async edit(key) { managedCalls.push("edit:" + key); },
-      async remove(key) { managedCalls.push("remove:" + key); },
+      async edit(key, row, source, name) { managedCalls.push("edit:" + key + ":" + row.value + ":" + name); row.label = name; },
+      async remove(key, row) { managedCalls.push("remove:" + key + ":" + row.value); const index = managedRows.findIndex(item => item.value === row.value); if (index >= 0) managedRows.splice(index, 1); },
       async restore(key) { managedCalls.push("restore:" + key); },
       error(error) { throw error; }
     });
@@ -118,14 +132,37 @@ try {
     await new Promise(resolve => managed.addEventListener("arya-ready", resolve, { once: true }));
     await new Promise(resolve => setTimeout(resolve, 20));
     const managedInput = managed.firstElementChild.querySelector("input");
+    const managedListInitiallyClosed = managed.firstElementChild.querySelector('[role="listbox"]')?.hidden === true;
     managedInput.value = "Two";
     managedInput.dispatchEvent(new Event("input", { bubbles: true }));
+    const managedListOpensOnInput = managed.firstElementChild.querySelector('[role="listbox"]')?.hidden === false;
     const managedAddButton = managed.querySelector(".arya-combobox-actions button");
     managedAddButton.click();
     await new Promise(resolve => setTimeout(resolve, 20));
     const managedOptionsLoaded = managed.options.some(option => option.value === "one");
     const managedAddWorks = managed.options.some(option => option.value === "two") && managedCalls.includes("add:sample-list:Two");
     const managedActionsVisible = !managed._listEditButton.hidden && !managed._listDeleteButton.hidden;
+    managed._listEditButton.click();
+    const managedInlineEditOpened = !managed._listEditInput.hidden && managed._listEditInput.value === "Two";
+    managed._listEditInput.value = "Two updated";
+    managed._listSaveButton.click();
+    await new Promise(resolve => setTimeout(resolve, 20));
+    const managedEditWorks = managedCalls.includes("edit:sample-list:two:Two updated") &&
+      managed.options.some(option => option.value === "two" && option.label === "Two updated");
+    managed._listDeleteButton.click();
+    await new Promise(resolve => setTimeout(resolve, 20));
+    const managedDeleteWorks = managedCalls.includes("remove:sample-list:two") && !managed.options.some(option => option.value === "two");
+    managedCanManage = false;
+    managed.updateManagedActions();
+    const managedActionsHidden = managed._listToolbar.hidden && managed._listAddButton.hidden &&
+      managed._listEditButton.hidden && managed._listDeleteButton.hidden;
+    window.AryaControls.configureLists({
+      canManage: () => true,
+      async load() { return managedRows.slice(); }
+    });
+    await managed.refreshManagedOptions();
+    const unavailableActionsHidden = managed._listToolbar.hidden && managed._listAddButton.hidden &&
+      managed._listEditButton.hidden && managed._listDeleteButton.hidden;
     const uploadInput = fileUploadControl.firstElementChild.querySelector("input[type=file]");
     const transfer = new DataTransfer(); transfer.items.add(new File(["sample"], "sample.xlsx", { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     uploadInput.files = transfer.files; uploadInput.dispatchEvent(new Event("change", { bubbles: true }));
@@ -155,6 +192,7 @@ try {
     await new Promise(resolve => setTimeout(resolve, 0));
     const fileUploaderPreserved = uploadCalls.includes("after-clear.txt");
     const timeControl = document.createElement("arya-time-picker");
+    timeControl.setAttribute("seconds-label", "ثانیه");
     timeControl.setAttribute("name", "sample-time");
     timeControl.setAttribute("value", "13:45");
     timeControl.setAttribute("step", "1");
@@ -166,10 +204,26 @@ try {
     const timeSetWorks = timeControl.value === "14:20";
     timeControl.inputElement.parentElement.querySelector("[data-arya-textbox-clear]")?.click();
     const timeClearWorks = timeControl.value === "";
+    const timeQuickEntryChecks = {
+      hourOnly: timeControl.commit("1") && timeControl.value === "01:00:00",
+      hourMinute: timeControl.commit("1.1") && timeControl.value === "01:01:00",
+      hourMinuteSecond: timeControl.commit("1.1.1") && timeControl.value === "01:01:01",
+      invalidHourRejected: !timeControl.commit("24.0.0")
+    };
     timeControl.value = "13:45";
     await timeControl.open();
-    const timePopupDiagnostics = { registered: !!customElements.get("kashi-time-clock"), popup: !!timeControl.querySelector(".arya-time-picker-popup"), clock: !!timeControl.querySelector(".arya-time-picker-popup kashi-time-clock"), confirm: !!timeControl.querySelector(".arya-time-picker-popup .arya-time-confirm"), expanded: timeControl.inputElement.getAttribute("aria-expanded"), disabled: timeControl.disabled, readOnly: timeControl.inputElement.readOnly, hostHidden: timeControl.inputElement.parentElement.querySelector("[data-arya-popup-host]")?.hidden };
-    const timePopupWorks = timePopupDiagnostics.registered && timePopupDiagnostics.popup && timePopupDiagnostics.clock && timePopupDiagnostics.confirm && timePopupDiagnostics.expanded === "true";
+    const timePopupDiagnostics = { registered: !!customElements.get("kashi-time-clock"), popup: !!timeControl.querySelector(".arya-time-picker-popup"), clock: !!timeControl.querySelector(".arya-time-picker-popup kashi-time-clock"), confirm: !!timeControl.querySelector(".arya-time-picker-popup .arya-time-confirm"), secondsInput: !!timeControl.querySelector(".arya-time-picker-popup .arya-time-seconds-field input"), expanded: timeControl.inputElement.getAttribute("aria-expanded"), disabled: timeControl.disabled, readOnly: timeControl.inputElement.readOnly, hostHidden: timeControl.inputElement.parentElement.querySelector("[data-arya-popup-host]")?.hidden };
+    const timePopupWorks = timePopupDiagnostics.registered && timePopupDiagnostics.popup && timePopupDiagnostics.clock && timePopupDiagnostics.confirm && timePopupDiagnostics.secondsInput && timePopupDiagnostics.expanded === "true";
+    const secondsInput = timeControl.querySelector(".arya-time-picker-popup .arya-time-seconds-field input");
+    const clockInput = timeControl.querySelector(".arya-time-picker-popup kashi-time-clock");
+    if (secondsInput && clockInput) {
+      clockInput.value = "14:20";
+      secondsInput.value = "9";
+      timeControl.querySelector(".arya-time-picker-popup .arya-time-confirm")?.click();
+    }
+    const timeSecondsPickerWorks = timeControl.value === "14:20:09";
+    timeControl.value = "13:45";
+    await timeControl.open();
     timeControl.querySelector(".arya-time-picker-popup")?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     const timeEscapeWorks = !timeControl.querySelector(".arya-time-picker-popup") &&
       timeControl.inputElement.getAttribute("aria-expanded") === "false" && timeControl.value === "13:45";
@@ -198,13 +252,22 @@ try {
       timeFormValue,
       timeSetWorks,
       timeClearWorks,
+      timeQuickEntryChecks,
+      timeSecondsPickerWorks,
       timePopupWorks,
       timePopupDiagnostics,
       timeEscapeWorks,
       timeResetWorks,
       managedOptionsLoaded,
       managedAddWorks,
+      managedEditWorks,
+      managedInlineEditOpened,
+      managedDeleteWorks,
+      managedListInitiallyClosed,
+      managedListOpensOnInput,
       managedActionsVisible,
+      managedActionsHidden,
+      unavailableActionsHidden,
       textboxStandalone: !!window.AryaTextBox && !window.ModernControls && !window.ModernControlsCore && !window.AryaControlsCore,
       textboxTypes: Object.keys(window.AryaControls.textbox.types).length === 18,
       textboxLayoutCreated,
@@ -212,7 +275,7 @@ try {
       textboxParsed: (() => { const fields = host.querySelectorAll("arya-textbox"); return fields[fields.length - 1]?.parse(); })()
     };
   });
-  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.timeUsesBaseTextBox || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.fileUploadRead || !result.fileUploadCleared || !result.fileUploaderPreserved || result.timeValue !== "13:45" || result.timeFormValue !== "13:45" || !result.timeSetWorks || !result.timeClearWorks || !result.timePopupWorks || !result.timeEscapeWorks || !result.timeResetWorks || !result.managedOptionsLoaded || !result.managedAddWorks || !result.managedActionsVisible || !result.textboxStandalone || !result.textboxTypes || !result.textboxLayoutCreated || result.textboxValue !== "123" || result.textboxParsed !== 123) {
+  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.timeUsesBaseTextBox || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.fileUploadRead || !result.fileUploadCleared || !result.fileUploaderPreserved || result.timeValue !== "13:45" || result.timeFormValue !== "13:45" || !result.timeSetWorks || !result.timeClearWorks || !Object.values(result.timeQuickEntryChecks || {}).every(Boolean) || !result.timeSecondsPickerWorks || !result.timePopupWorks || !result.timeEscapeWorks || !result.timeResetWorks || !result.managedOptionsLoaded || !result.managedAddWorks || !result.managedEditWorks || !result.managedInlineEditOpened || !result.managedDeleteWorks || !result.managedListInitiallyClosed || !result.managedListOpensOnInput || !result.managedActionsVisible || !result.managedActionsHidden || !result.unavailableActionsHidden || !result.textboxStandalone || !result.textboxTypes || !result.textboxLayoutCreated || result.textboxValue !== "123" || result.textboxParsed !== 123) {
     throw new Error("Independent Arya controls contract failed: " + JSON.stringify(result));
   }
   for (const width of [390, 1280]) {
@@ -294,12 +357,12 @@ try {
           input: { left: inputRect.left, right: inputRect.right, width: inputRect.width },
           action: { left: actionRect.left, right: actionRect.right, width: actionRect.width, height: actionRect.height },
           clear: { left: clearRect.left, right: clearRect.right, width: clearRect.width, height: clearRect.height, position: style.position, flex: style.flex, display: style.display },
-          actionLeftOfInput: actionRect.right <= inputRect.left + 1,
-          clearRightOfInput: clearRect.left >= inputRect.right - 1,
+          actionRightOfInput: actionRect.left >= inputRect.right - 1,
+          clearLeftOfInput: clearRect.right <= inputRect.left + 1,
           overlaps
         };
       });
-      if (!textboxLayout.found || textboxLayout.host.display !== "flex" || Math.abs(textboxLayout.host.height - 40) > 1 || textboxLayout.clear.position !== "static" || textboxLayout.clear.width !== 30 || textboxLayout.clear.height !== 30 || textboxLayout.clear.display === "none" || !textboxLayout.actionLeftOfInput || !textboxLayout.clearRightOfInput || textboxLayout.overlaps) {
+      if (!textboxLayout.found || textboxLayout.host.display !== "flex" || Math.abs(textboxLayout.host.height - 40) > 1 || textboxLayout.clear.position !== "static" || textboxLayout.clear.width !== 30 || textboxLayout.clear.height !== 30 || textboxLayout.clear.display === "none" || !textboxLayout.actionRightOfInput || !textboxLayout.clearLeftOfInput || textboxLayout.overlaps) {
         throw new Error("Standalone TextBox layout failed at " + width + "px in " + theme + " theme: " + JSON.stringify(textboxLayout));
       }
       const overflow = await page.evaluate(() => {

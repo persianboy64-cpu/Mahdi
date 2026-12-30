@@ -562,6 +562,9 @@ try {
     await page.setViewportSize({ width, height: 900 });
     for (const theme of ["light", "dark"]) {
       const check = await page.evaluate(async selectedTheme => {
+        await document.fonts.load("16px Kashi");
+        const kashiFontLoaded = document.fonts.check("16px Kashi");
+        const kashiFontApplied = getComputedStyle(document.body).fontFamily.includes("Kashi");
         document.documentElement.dataset.theme = selectedTheme;
         const control = document.querySelector("arya-calendar-picker");
         const originalDateValue = control?.value ?? "";
@@ -641,7 +644,9 @@ try {
           kashiStylesheetLoaded,
           popupDaySize: style?.getPropertyValue("--k-calendar-day-size").trim() || "",
           computedCalendarDaySize: calendarRoot ? getComputedStyle(calendarRoot).getPropertyValue("--_day").trim() : "",
-          selectedDayComputedWidth: selectedDay ? getComputedStyle(selectedDay).width : ""
+          selectedDayComputedWidth: selectedDay ? getComputedStyle(selectedDay).width : "",
+          kashiFontLoaded,
+          kashiFontApplied
         };
         control?.close(false);
         if (control) control.value = originalDateValue;
@@ -654,7 +659,7 @@ try {
   const lightBackground = dateLayoutChecks.find(item => item.width === 390 && item.theme === "light")?.background;
   const darkBackground = dateLayoutChecks.find(item => item.width === 390 && item.theme === "dark")?.background;
   if (dateLayoutChecks.length !== 4 ||
-      dateLayoutChecks.some(item => !item.visible || !item.internalControlsSafe || !item.insideViewport || !item.background || !item.calendarHeaderFits || !item.selectedDayNotSqueezed ||
+      dateLayoutChecks.some(item => !item.visible || !item.internalControlsSafe || !item.insideViewport || !item.background || !item.calendarHeaderFits || !item.selectedDayNotSqueezed || !item.kashiFontLoaded || !item.kashiFontApplied ||
         item.background === "rgba(0, 0, 0, 0)" ||
         ([item.fieldLayout?.date, item.fieldLayout?.time].some(field => !field?.found || Math.abs(field.height - 40) > 1 || field.actionSize[0] !== 30 || field.actionSize[1] !== 30 || field.clearSize[0] !== 30 || field.clearSize[1] !== 30 || !field.clearRightOfInput || !field.noOverlap) || !item.fieldLayout?.date?.actionLeftOfInput || !item.fieldLayout?.time?.actionRightOfInput)) ||
       lightBackground === darkBackground) {

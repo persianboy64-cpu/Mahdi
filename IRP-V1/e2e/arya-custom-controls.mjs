@@ -33,6 +33,7 @@ try {
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
   await page.goto(`http://127.0.0.1:${address.port}/__test__`);
   await page.addStyleTag({ url: "/arya/arya-textbox.css" });
+  await page.addStyleTag({ url: "/controls/adornments.css" });
   await page.addScriptTag({ url: "/arya/arya-textbox.js" });
   await page.addStyleTag({ url: "/vendor/kashi/kashi.nofont.css" });
   await page.addStyleTag({ url: "/arya/arya-controls.css" });
@@ -83,6 +84,16 @@ try {
     const formValue = new FormData(form).get("compat-select");
     select.value = "two"; form.reset(); await new Promise(resolve => setTimeout(resolve, 0));
     const resetValue = select.value;
+    // وضعیت: رگرسیون چیدمان Base TextBox پس از بارگذاری CSS قدیمی adornments؛ قاب و Clear باید تحت مالکیت arya-textbox.css بمانند.
+    const textboxLayoutRoot = document.createElement("div");
+    textboxLayoutRoot.id = "textbox-layout-test";
+    const textboxLayoutInput = document.createElement("input");
+    textboxLayoutInput.setAttribute("aria-label", "آزمون چیدمان TextBox");
+    textboxLayoutRoot.append(textboxLayoutInput);
+    host.append(textboxLayoutRoot);
+    const textboxLayoutApi = window.AryaTextBox.textbox.init(textboxLayoutInput, { type: "text" });
+    textboxLayoutApi.value = "sample";
+    const textboxLayoutCreated = !!textboxLayoutApi.host.querySelector("[data-arya-textbox-clear]");
     const managedRows = [{ value: "one", label: "One", canEdit: true, canDelete: true }];
     const managedCalls = [];
     window.AryaControls.configureLists({
@@ -175,11 +186,12 @@ try {
       managedActionsVisible,
       textboxStandalone: !!window.AryaTextBox && !window.ModernControls && !window.ModernControlsCore && !window.AryaControlsCore,
       textboxTypes: Object.keys(window.AryaControls.textbox.types).length === 18,
+      textboxLayoutCreated,
       textboxValue: (() => { const field = window.AryaControls.mount("arya-textbox", host, { type: "integer", value: "123", "aria-label": "ورودی مستقل" }); return field.value; })(),
       textboxParsed: (() => { const fields = host.querySelectorAll("arya-textbox"); return fields[fields.length - 1]?.parse(); })()
     };
   });
-  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.fileUploadRead || !result.fileUploadCleared || !result.fileUploaderPreserved || result.timeValue !== "13:45" || result.timeFormValue !== "13:45" || !result.timeSetWorks || !result.timeResetWorks || !result.managedOptionsLoaded || !result.managedAddWorks || !result.managedActionsVisible || !result.textboxStandalone || !result.textboxTypes || result.textboxValue !== "123" || result.textboxParsed !== 123) {
+  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.fileUploadRead || !result.fileUploadCleared || !result.fileUploaderPreserved || result.timeValue !== "13:45" || result.timeFormValue !== "13:45" || !result.timeSetWorks || !result.timeResetWorks || !result.managedOptionsLoaded || !result.managedAddWorks || !result.managedActionsVisible || !result.textboxStandalone || !result.textboxTypes || !result.textboxLayoutCreated || result.textboxValue !== "123" || result.textboxParsed !== 123) {
     throw new Error("Independent Arya controls contract failed: " + JSON.stringify(result));
   }
   for (const width of [390, 1280]) {
@@ -242,6 +254,27 @@ try {
       });
       if (!comboActions.length || comboActions.some(item => item.button.offsetWidth !== 30 || item.button.offsetHeight !== 30 || item.button.computedWidth !== "30px" || item.button.computedHeight !== "30px" || item.button.marginInlineStart !== "0px" || item.button.marginInlineEnd !== "0px")) {
         throw new Error("Combobox action sizing failed at " + width + "px in " + theme + " theme: " + JSON.stringify(comboActions));
+      }
+      const textboxLayout = await page.evaluate(() => {
+        const field = document.querySelector("#textbox-layout-test .arya-modern-field");
+        const input = field?.querySelector("input");
+        const clear = field?.querySelector("[data-arya-textbox-clear]");
+        if (!field || !input || !clear) return { found: false };
+        const hostRect = field.getBoundingClientRect();
+        const inputRect = input.getBoundingClientRect();
+        const clearRect = clear.getBoundingClientRect();
+        const style = getComputedStyle(clear);
+        const overlaps = inputRect.left < clearRect.right - 1 && inputRect.right > clearRect.left + 1;
+        return {
+          found: true,
+          host: { width: hostRect.width, height: hostRect.height, display: getComputedStyle(field).display },
+          input: { left: inputRect.left, right: inputRect.right, width: inputRect.width },
+          clear: { left: clearRect.left, right: clearRect.right, width: clearRect.width, height: clearRect.height, position: style.position, flex: style.flex, display: style.display },
+          overlaps
+        };
+      });
+      if (!textboxLayout.found || textboxLayout.host.display !== "flex" || Math.abs(textboxLayout.host.height - 40) > 1 || textboxLayout.clear.position !== "static" || textboxLayout.clear.width !== 30 || textboxLayout.clear.height !== 30 || textboxLayout.clear.display === "none" || textboxLayout.overlaps) {
+        throw new Error("Standalone TextBox layout failed at " + width + "px in " + theme + " theme: " + JSON.stringify(textboxLayout));
       }
       const overflow = await page.evaluate(() => {
         const offenders = [...document.querySelectorAll("body *")].map(element => {

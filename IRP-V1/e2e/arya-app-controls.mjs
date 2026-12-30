@@ -291,7 +291,7 @@ try {
     let datePickerChangeDateIso = null;
     let datePickerInputEvent = false;
     let dateFormValue = null;
-    let datePickerComposedWithKashi = false;
+    let datePickerUsesAryaGrid = false;
     let calendarModeChecks = [];
     let pickerLifecycleShared = false;
     let pickerSwitchWorks = false;
@@ -327,44 +327,41 @@ try {
       dateInput.click();
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const popup = document.getElementById("datePickerPopup");
-      const kashiCalendar = popup?.querySelector("kashi-calendar");
-      const kashiDayKey = iso => {
-        const [year, month, day] = iso.split("-").map(Number);
-        return year + "-" + month + "-" + day;
-      };
-      const selectedDaySelector = kashiCalendar
-        ? '[data-day="' + kashiDayKey(sampleIso) + '"]'
-        : '[data-date-iso="' + sampleIso + '"]';
-      datePickerComposedWithKashi = !!kashiCalendar;
+      const selectedDaySelector = '[data-date-iso="' + sampleIso + '"]';
+      datePickerUsesAryaGrid = !!popup?.querySelector(".date-picker-grid");
       datePickerConnected = !!popup && !popup.classList.contains("hidden") &&
         dateInput.getAttribute("aria-expanded") === "true" &&
-        !!kashiCalendar && kashiCalendar.value === sampleIso &&
-        !!popup.querySelector(selectedDaySelector);
+        datePickerUsesAryaGrid && !!popup.querySelector(selectedDaySelector);
 
       const currentParts = dateAdapter.parts(sampleIso);
+      const monthButton = popup?.querySelector(".date-picker-month");
+      monthButton?.click();
+      const monthGrid = popup?.querySelector('.date-picker-selection-grid[data-mode="month"]');
+      const monthGridCount = monthGrid?.querySelectorAll("[data-date-month]").length || 0;
+      monthGrid?.querySelector('[data-date-month="' + currentParts.month + '"]')?.click();
+      const yearButton = popup?.querySelector(".date-picker-year");
+      yearButton?.click();
+      const yearGrid = popup?.querySelector('.date-picker-selection-grid[data-mode="year"]');
+      const yearGridCount = yearGrid?.querySelectorAll("[data-date-year]").length || 0;
+      yearGrid?.querySelector('[data-date-year="' + currentParts.year + '"]')?.click();
+      datePickerSelectionGridsWork = monthGridCount === 12 && yearGridCount === 31 &&
+        !!popup?.querySelector(".date-picker-grid");
+
       const expectedMonth = currentParts.month === 12 ? 1 : currentParts.month + 1;
       const expectedYear = currentParts.month === 12 ? currentParts.year + 1 : currentParts.year;
-      const nextNav = kashiCalendar?.querySelector('button[data-nav="next"]') ||
-        popup?.querySelector('[data-date-nav="1"]');
-      nextNav?.click();
-      const nextMonth = Number(kashiCalendar?.querySelector('.k-calendar__select[data-part="month"]')?.value ||
-        popup?.querySelector(".date-picker-month")?.value);
-      const nextYear = Number(kashiCalendar?.querySelector('.k-calendar__select[data-part="year"]')?.value ||
-        popup?.querySelector(".date-picker-year")?.value);
+      popup?.querySelector('[data-date-nav="1"]')?.click();
+      const nextMonth = Number(popup?.querySelector(".date-picker-month")?.dataset.value);
+      const nextYear = Number(popup?.querySelector(".date-picker-year")?.dataset.value);
       datePickerMonthNavigationWorks = nextMonth === expectedMonth && nextYear === expectedYear;
-      const previousNav = kashiCalendar?.querySelector('button[data-nav="prev"]') ||
-        popup?.querySelector('[data-date-nav="-1"]');
-      previousNav?.click();
+      popup?.querySelector('[data-date-nav="-1"]')?.click();
 
       const nextDay = new Date(sampleIso + "T00:00:00Z");
       nextDay.setUTCDate(nextDay.getUTCDate() + 1);
       const nextDayIso = nextDay.toISOString().slice(0, 10);
       const selectedDay = popup?.querySelector(selectedDaySelector);
       selectedDay?.focus();
-      selectedDay?.dispatchEvent(new KeyboardEvent("keydown", { key: kashiCalendar ? "ArrowLeft" : "ArrowRight", bubbles: true }));
-      const expectedFocusedDay = kashiCalendar ? kashiDayKey(nextDayIso) : nextDayIso;
-      datePickerKeyboardWorks = document.activeElement?.dataset.day === expectedFocusedDay ||
-        document.activeElement?.dataset.dateIso === nextDayIso;
+      selectedDay?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+      datePickerKeyboardWorks = document.activeElement?.dataset.dateIso === nextDayIso;
       document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
       datePickerEscapeState = {
         popupHidden: popup?.classList.contains("hidden") === true,
@@ -384,11 +381,8 @@ try {
       dateInput.click();
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const nextDayIsoForRange = new Date(Date.parse(sampleIso + "T00:00:00Z") + 86400000).toISOString().slice(0, 10);
-      datePickerRangeWorks = kashiCalendar
-        ? !!popup?.querySelector('[data-day="' + kashiDayKey(nextDayIsoForRange) + '"][aria-disabled="true"]') &&
-          !!popup?.querySelector('[data-day="' + kashiDayKey(sampleIso) + '"]:not([aria-disabled="true"])')
-        : !!popup?.querySelector('[data-date-iso="' + nextDayIsoForRange + '"]:disabled') &&
-          !!popup?.querySelector('[data-date-iso="' + sampleIso + '"]:not(:disabled)');
+      datePickerRangeWorks = !!popup?.querySelector('[data-date-iso="' + nextDayIsoForRange + '"]:disabled') &&
+        !!popup?.querySelector('[data-date-iso="' + sampleIso + '"]:not(:disabled)');
       if (originalMin === null) dateInput.removeAttribute("min"); else dateInput.setAttribute("min", originalMin);
       if (originalMax === null) dateInput.removeAttribute("max"); else dateInput.setAttribute("max", originalMax);
       dateInput.click();
@@ -511,7 +505,8 @@ try {
       timezoneRoundTripChecks,
       localTodayMatchesBrowser: localToday === localTodayParts,
       datePickerConnected,
-      datePickerComposedWithKashi,
+      datePickerUsesAryaGrid,
+      datePickerSelectionGridsWork,
       calendarModeChecks,
       datePickerMonthNavigationWorks,
       datePickerKeyboardWorks,
@@ -734,11 +729,11 @@ try {
         check.monthLength < 29 || check.monthLength > 31 ||
         !check.nextMonthParts ||
         check.nextMonthParts.month !== (check.type === "jalali" ? 2 : check.type === "gregorian" ? 4 : 11)
-      ) || !result.datePickerConnected || !result.datePickerComposedWithKashi ||
+      ) || !result.datePickerConnected || !result.datePickerUsesAryaGrid ||
       result.calendarModeChecks?.length !== 2 ||
       result.calendarModeChecks.some(item => !item.customGrid || item.usesKashiCalendar || item.dayCount < 28 ||
         !item.keyboardWorks || !item.escapeWorks || !item.rangeWorks) ||
-      !result.datePickerMonthNavigationWorks || !result.datePickerKeyboardWorks || !result.datePickerEscapeWorks ||
+      !result.datePickerMonthNavigationWorks || !result.datePickerSelectionGridsWork || !result.datePickerKeyboardWorks || !result.datePickerEscapeWorks ||
       !result.pickerLifecycleShared || !result.pickerSwitchWorks || !result.timePickerEscapeWorks || !result.timePickerOutsideWorks ||
       !result.datePickerRangeWorks || !result.datePickerSelectionSynced ||
       result.datePickerChangeValue !== "2026-03-21" ||

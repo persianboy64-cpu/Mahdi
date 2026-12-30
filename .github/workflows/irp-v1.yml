@@ -35,6 +35,8 @@ jobs:
           node IRP-V1/scripts/build-kashi-vendor.mjs
       - name: Generate content-hash asset URLs and service-worker cache name
         run: node IRP-V1/scripts/sync-asset-versions.js
+      - name: Verify generated content-hash asset URLs
+        run: node IRP-V1/scripts/sync-asset-versions.js --check
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x

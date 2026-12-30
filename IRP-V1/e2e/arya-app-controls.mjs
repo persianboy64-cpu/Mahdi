@@ -587,10 +587,10 @@ try {
         const kashiStylesheetLoaded = [...document.styleSheets].some(sheet => (sheet.href || "").includes("/vendor/kashi/kashi.nofont.css"));
         const kashiCalendar = popup?.querySelector("kashi-calendar");
         const calendarRoot = kashiCalendar?.querySelector(".k-calendar");
-        const monthSelect = kashiCalendar?.querySelector('.k-calendar__select[data-part="month"]');
-        const yearSelect = kashiCalendar?.querySelector('.k-calendar__select[data-part="year"]');
-        const selectedDay = kashiCalendar?.querySelector('td[aria-selected="true"] > .k-calendar__day');
-        const peerDay = kashiCalendar?.querySelector('td[aria-selected="false"] > .k-calendar__day');
+        const monthSelect = popup?.querySelector(".date-picker-month");
+        const yearSelect = popup?.querySelector(".date-picker-year");
+        const selectedDay = popup?.querySelector('.date-picker-day[aria-selected="true"]');
+        const peerDay = popup?.querySelector('.date-picker-day[aria-selected="false"]');
         const monthRect = monthSelect?.getBoundingClientRect();
         const yearRect = yearSelect?.getBoundingClientRect();
         const selectedDayRect = selectedDay?.getBoundingClientRect();

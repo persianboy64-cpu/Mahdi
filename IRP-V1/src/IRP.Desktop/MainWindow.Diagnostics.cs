@@ -34,10 +34,20 @@ public sealed partial class MainWindow
                     return;
                 }
 
-                var summary = JsonSerializer.Serialize(DiagnosticService.GetSummary(), new JsonSerializerOptions { WriteIndented = true });
+                var cloudStatus = DiagnosticService.GetCloudStatus();
+                var lastSuccessfulSend = DateTimeOffset.TryParse(cloudStatus.LastSuccessfulSendUtc, out var sentAt)
+                    ? sentAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm:ss")
+                    : "هنوز ارسال موفقی ثبت نشده است";
+                var lastError = string.IsNullOrWhiteSpace(cloudStatus.LastError)
+                    ? "خطای ثبت‌شده‌ای وجود ندارد"
+                    : cloudStatus.LastError;
                 var choice = FormMessageBox.Show(this,
                     "گزارش محلی در این مسیر ذخیره می‌شود:\n" + DiagnosticService.DirectoryPath +
-                    "\n\nارسال ابری: " + (DiagnosticService.CloudEnabled ? "فعال" : "غیرفعال") +
+                    "\n\nوضعیت ارسال ابری: " + (cloudStatus.Enabled ? "فعال" : "غیرفعال") +
+                    "\nنسخه برنامه: " + cloudStatus.AppVersion +
+                    "\nآخرین ارسال موفق: " + lastSuccessfulSend +
+                    "\nآخرین خطای ارسال: " + lastError +
+                    "\nگزارش‌های در صف ارسال: " + cloudStatus.QueuedEvents +
                     "\n\nYes: ساخت بسته گزارش قابل تحلیل\nNo: بازکردن پوشه گزارش‌ها\nCancel: بستن",
                     "مرکز خطایابی آریا", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Information);
                 if (choice == DialogResult.Yes)

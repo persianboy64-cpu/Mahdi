@@ -375,10 +375,13 @@ jobs:
           $localAppData = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
           $env:LOCALAPPDATA = $localAppData
           $diagnosticsDir = Join-Path $localAppData "AryaContractorManagement\Diagnostics"
+          $postgresDataDir = Join-Path $localAppData "AryaContractorManagement\PostgreSQLData"
           New-Item -ItemType Directory -Force $diagnosticsDir | Out-Null
           '{"enabled":false}' | Set-Content -LiteralPath (Join-Path $diagnosticsDir "cloud-consent.json") -Encoding utf8
           $env:ARYA_DIAGNOSTICS_DIR = $diagnosticsDir
+          $env:ARYA_POSTGRES_DATA_DIR = $postgresDataDir
           "ARYA_DIAGNOSTICS_DIR=$diagnosticsDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "ARYA_POSTGRES_DATA_DIR=$postgresDataDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           $install = Start-Process -FilePath $installer -ArgumentList @(
             "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/DIR=$installDir"
           ) -PassThru
@@ -406,7 +409,8 @@ jobs:
           # وضعیت: آزمون WebView2 فقط‌خواندنی؛ وجود snapshot واقعی موتور و اطلاعات layout را تأیید می‌کند.
           # وضعیت: snapshot فقط از پوشه‌ای خوانده می‌شود که پیش از اجرای برنامه برای گزارش‌های محلی آماده شده است.
           Write-Host "WebView2 diagnostics directory: $diagnosticsDir"
-          $diagnosticDeadline = (Get-Date).AddSeconds(60)
+          # وضعیت: مهلت انتظار snapshot باید زمان مجاز initdb و راه‌اندازی PostgreSQL محلی را نیز پوشش دهد.
+          $diagnosticDeadline = (Get-Date).AddSeconds(420)
           $renderSnapshot = $null
           do {
             if (Test-Path -LiteralPath $diagnosticsDir) {
@@ -422,7 +426,7 @@ jobs:
             if (-not $renderSnapshot) { Start-Sleep -Seconds 2 }
           } while (-not $renderSnapshot -and (Get-Date) -lt $diagnosticDeadline)
 
-          if (-not $renderSnapshot) { throw "WebView2 did not emit a control rendering snapshot within 60 seconds." }
+          if (-not $renderSnapshot) { throw "WebView2 did not emit a control rendering snapshot within 420 seconds; inspect the retained application and PostgreSQL logs." }
           if ($renderSnapshot.details.runtime.userAgent -notmatch "Edg/") { throw "Rendering snapshot does not identify the WebView2 Edge engine." }
           if ($renderSnapshot.details.runtime.viewport.width -lt 1 -or $renderSnapshot.details.runtime.viewport.height -lt 1) {
             throw "WebView2 rendering snapshot has an invalid viewport."
@@ -438,7 +442,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Arya-WebView2-Rendering-Diagnostics
-          path: ${{ env.ARYA_DIAGNOSTICS_DIR }}/*.jsonl
+          path: |
+            ${{ env.ARYA_DIAGNOSTICS_DIR }}/*.jsonl
+            ${{ env.ARYA_POSTGRES_DATA_DIR }}/*.log
+            ${{ env.ARYA_POSTGRES_DATA_DIR }}/log/*.log
           if-no-files-found: warn
           retention-days: 7
 

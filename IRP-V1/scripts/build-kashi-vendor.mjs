@@ -1,3 +1,4 @@
+/* وضعیت مرحله C: نسخه و commit منبع Kashi از IRP-V1/kashi-version.json خوانده و با بستهٔ build شده تطبیق داده می‌شود؛ third_party فقط خواندنی است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت مرحله A: سازندهٔ بستهٔ آفلاین کنترل‌ها و فونت Kashi؛ third_party فقط خوانده می‌شود و فایل‌های فونت با هش محتوا بسته‌بندی می‌شوند. تغییر این بخش فقط با تأیید مالک پروژه مجاز است. */
 import { createHash } from "node:crypto";
 import { cp, copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";

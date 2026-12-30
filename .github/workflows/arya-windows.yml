@@ -583,7 +583,7 @@ jobs:
               ];
 
               for (const category of categories) {
-                const result = await evaluate("(function(){const page=document.getElementById('" + pageId + "');const controls=Array.from(page.querySelectorAll(" + JSON.stringify(category.selector) + ")).filter(element=>{const rect=element.getBoundingClientRect();return rect.width>0&&rect.height>0&&getComputedStyle(element).visibility!=='hidden'&&!element.disabled;});if(!controls.length)return {state:'not-present'};const control=controls[0];const host=control.closest('arya-calendar-picker,arya-time-picker,arya-combobox,arya-select');control.click();const popup=host?.querySelector(" + JSON.stringify(category.popup) + ");const rect=popup?.getBoundingClientRect();const expanded=host?.querySelector(" + JSON.stringify(category.expanded) + ")?.getAttribute('aria-expanded')==='true';const visible=!!popup&&!popup.hidden&&getComputedStyle(popup).display!=='none'&&getComputedStyle(popup).visibility!=='hidden'&&!!rect&&rect.width>0&&rect.height>0;const details={state:expanded&&visible?'opened':'failed',expanded,visible,control:{tag:control.tagName.toLowerCase(),className:String(control.className||'').slice(0,100),rect:{x:Math.round(control.getBoundingClientRect().x),y:Math.round(control.getBoundingClientRect().y),width:Math.round(control.getBoundingClientRect().width),height:Math.round(control.getBoundingClientRect().height)}},popup:popup?{tag:popup.tagName.toLowerCase(),className:String(popup.className||'').slice(0,140),role:popup.getAttribute('role'),rect:{x:Math.round(rect.x),y:Math.round(rect.y),width:Math.round(rect.width),height:Math.round(rect.height)},display:getComputedStyle(popup).display,visibility:getComputedStyle(popup).visibility}:null};control.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));return details;})()");
+                const result = await evaluate("(function(){const page=document.getElementById('" + pageId + "');const controls=Array.from(page.querySelectorAll(" + JSON.stringify(category.selector) + ")).filter(element=>{const rect=element.getBoundingClientRect();return rect.width>0&&rect.height>0&&getComputedStyle(element).visibility!=='hidden'&&!element.disabled;});if(!controls.length)return {state:'not-present'};const control=controls[0];const host=control.closest('arya-calendar-picker,arya-time-picker,arya-combobox,arya-select');control.click();const popup=host?.querySelector(" + JSON.stringify(category.popup) + ");const rect=popup?.getBoundingClientRect();const expanded=host?.querySelector(" + JSON.stringify(category.expanded) + ")?.getAttribute('aria-expanded')==='true';const visible=!!popup&&!popup.hidden&&getComputedStyle(popup).display!=='none'&&getComputedStyle(popup).visibility!=='hidden'&&!!rect&&rect.width>0&&rect.height>0;const details={state:expanded&&visible?'opened':'failed',expanded,visible,control:{tag:control.tagName.toLowerCase(),className:String(control.className||'').slice(0,100),rect:{x:Math.round(control.getBoundingClientRect().x),y:Math.round(control.getBoundingClientRect().y),width:Math.round(control.getBoundingClientRect().width),height:Math.round(control.getBoundingClientRect().height)}},popup:popup?{tag:popup.tagName.toLowerCase(),className:String(popup.className||'').slice(0,140),role:popup.getAttribute('role'),rect:{x:Math.round(rect.x),y:Math.round(rect.y),width:Math.round(rect.width),height:Math.round(rect.height)},display:getComputedStyle(popup).display,visibility:getComputedStyle(popup).visibility}:null};control.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));return details;})()");
                 popupResults.push({ page: pageId, category: category.name, ...result });
               }
             }
@@ -607,6 +607,9 @@ jobs:
             try { socket?.close(); } catch {}
           }
           '@ | Set-Content -LiteralPath $automationScript -Encoding utf8
+          # وضعیت: اسکریپت اتوماسیون پیش از اتصال به WebView2 از نظر نحو JavaScript بررسی می‌شود.
+          node --check $automationScript
+          if ($LASTEXITCODE -ne 0) { throw "WebView2 UI automation script has a JavaScript syntax error." }
           $automationReport = Join-Path $env:RUNNER_TEMP "arya-webview2-ui-automation.json"
           node $automationScript $diagnosticsDir $automationReport
           if ($LASTEXITCODE -ne 0) { throw "WebView2 page and popup automation failed; see arya-webview2-ui-automation.json." }
@@ -614,17 +617,40 @@ jobs:
           Write-Host "Installed Arya desktop launched successfully from $appExe (PID $($appProcess.ProcessId))."
           Stop-Process -Id $appProcess.ProcessId -Force -ErrorAction SilentlyContinue
 
+      # وضعیت: همه گزارش‌ها پیش از آپلود در یک پوشه از volume مربوط به Runner.Temp تجمیع می‌شوند.
+      - name: Stage WebView2 diagnostics artifact
+        if: always()
+        shell: pwsh
+        run: |
+          $staging = Join-Path $env:RUNNER_TEMP "arya-diagnostics"
+          $diagnostics = Join-Path $staging "webview2"
+          $postgres = Join-Path $staging "postgresql"
+          New-Item -ItemType Directory -Force $diagnostics, $postgres | Out-Null
+          if (-not [string]::IsNullOrWhiteSpace($env:ARYA_DIAGNOSTICS_DIR) -and (Test-Path -LiteralPath $env:ARYA_DIAGNOSTICS_DIR)) {
+            Get-ChildItem -LiteralPath $env:ARYA_DIAGNOSTICS_DIR -Filter "*.jsonl" -File -ErrorAction SilentlyContinue |
+              Copy-Item -Destination $diagnostics -Force -ErrorAction SilentlyContinue
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:ARYA_POSTGRES_DATA_DIR) -and (Test-Path -LiteralPath $env:ARYA_POSTGRES_DATA_DIR)) {
+            Get-ChildItem -LiteralPath $env:ARYA_POSTGRES_DATA_DIR -Filter "*.log" -File -ErrorAction SilentlyContinue |
+              Copy-Item -Destination $postgres -Force -ErrorAction SilentlyContinue
+            $postgresLogDir = Join-Path $env:ARYA_POSTGRES_DATA_DIR "log"
+            if (Test-Path -LiteralPath $postgresLogDir) {
+              Get-ChildItem -LiteralPath $postgresLogDir -Filter "*.log" -File -ErrorAction SilentlyContinue |
+                Copy-Item -Destination $postgres -Force -ErrorAction SilentlyContinue
+            }
+          }
+          $automationReport = Join-Path $env:RUNNER_TEMP "arya-webview2-ui-automation.json"
+          if (Test-Path -LiteralPath $automationReport -PathType Leaf) {
+            Copy-Item -LiteralPath $automationReport -Destination $staging -Force
+          }
+
       # وضعیت: گزارش رندر WebView2 برای بررسی واقعی CSS و ابعاد کنترل‌ها به‌صورت Artifact موقت نگهداری می‌شود.
       - name: Upload WebView2 control rendering diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: Arya-WebView2-Rendering-Diagnostics
-          path: |
-            ${{ env.ARYA_DIAGNOSTICS_DIR }}/*.jsonl
-            ${{ env.ARYA_POSTGRES_DATA_DIR }}/*.log
-            ${{ env.ARYA_POSTGRES_DATA_DIR }}/log/*.log
-            ${{ runner.temp }}/arya-webview2-ui-automation.json
+          path: ${{ runner.temp }}/arya-diagnostics/
           if-no-files-found: warn
           retention-days: 7
 

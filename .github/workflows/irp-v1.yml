@@ -45,7 +45,7 @@ jobs:
         run: node IRP-V1/scripts/sync-asset-versions.js
       - name: Verify generated content-hash asset URLs
         run: node IRP-V1/scripts/sync-asset-versions.js --check
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
       - name: Validate web client and login flow

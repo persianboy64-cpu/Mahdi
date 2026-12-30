@@ -130,7 +130,7 @@ new Function(standaloneTextCode);
 assert.ok(standaloneTextCode.includes('window.AryaTextBox') && standaloneTextCode.includes('customElements.define("arya-textbox"'), 'Standalone Base TextBox must expose its independent API and custom element.');
 assert.doesNotMatch(standaloneTextCode, /window\.(?:ModernControls|ModernControlsCore|AryaControlsCore)/, 'Standalone Base TextBox must not depend on Modern Controls globals.');
 assert.ok(standaloneTextCss.includes('.arya-modern-field{') && standaloneTextCss.includes('--arya-control-bg:'), 'Standalone TextBox must ship its own base styling and theme tokens.');
-assert.doesNotMatch(standaloneTextCss, /#[0-9a-f]{3,8}\\b/i, 'Base TextBox must use semantic Kashi color tokens instead of hardcoded colors.');
+assert.doesNotMatch(standaloneTextCss, /#[0-9a-f]{3,8}\b/i, 'Base TextBox must use semantic Kashi color tokens instead of hardcoded colors.');
 assert.ok(standaloneTextCss.includes('var(--k-bg-primary)') && standaloneTextCss.includes('var(--arya-field-height') && standaloneTextCss.includes('var(--arya-btn-size'), 'Base TextBox must consume semantic theme tokens and shared sizing variables.');
 const appCss = fs.readFileSync(appCssPath, 'utf8');
 assert.doesNotMatch(appCss, /\.arya-modern-(?:combo|listbox|date|time|button|choice)|\.mc-modern-/, 'Application CSS must not retain retired control selectors.');

@@ -1,4 +1,4 @@
-// وضعیت: پوسته نصب آنلاین فقط با WebView2 و Modern Controls 2 نمایش داده می‌شود؛ منطق دریافت و تأیید بسته حفظ شده است. تغییر این بخش نیازمند تأیید است.
+// وضعیت: پوسته نصب آنلاین با WebView2 و دارایی‌های مستقل Arya نمایش داده می‌شود؛ منطق دریافت و تأیید بسته حفظ شده است. تغییر این بخش نیازمند تأیید است.
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using System.Diagnostics;

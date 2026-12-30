@@ -1,4 +1,4 @@
-/* وضعیت: Time Picker مستقل آریا؛ ورودی، قاب، دکمه‌های داخلی و اعتبارسنجی از Base TextBox مشترک استفاده می‌کنند و صفحه ساعت فقط از Kashi TimeWheelPicker عمومی ترکیب می‌شود. تغییر قرارداد عمومی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: Time Picker مستقل آریا؛ ورودی، قاب و اعتبارسنجی از Base TextBox و چرخه‌عمر Picker (تک‌نمونه، Escape، کلیک بیرون، ARIA و فوکوس) از مدیر مشترک آن استفاده می‌کنند؛ صفحه ساعت از Kashi TimeClock عمومی ترکیب می‌شود. تغییر قرارداد عمومی نیازمند تأیید مالک پروژه است. */
 "use strict";
 
 const toLatin = value => String(value ?? "").replace(/[۰-۹٠-٩]/g, digit => {
@@ -26,10 +26,8 @@ class AryaTimePicker extends HTMLElement {
     this._popup = null;
     this._form = null;
     this._resetHandler = null;
+    this._pickerSession = null;
     this._ready = false;
-    this._outsideHandler = event => {
-      if (this._popup && !this.contains(event.target)) this.close(false);
-    };
   }
 
   connectedCallback() {
@@ -210,15 +208,10 @@ class AryaTimePicker extends HTMLElement {
     popup.append(clock);
     host.append(popup);
     this._popup = popup;
-    this._input.setAttribute("aria-expanded", "true");
-    this._input.setAttribute("aria-controls", popup.id);
-    popup.addEventListener("keydown", event => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        this.close(true);
-      }
+    this._pickerSession = this._textboxApi.openPicker({
+      popup,
+      onClose: ({ restoreFocus }) => this.finishClose(restoreFocus)
     });
-    document.addEventListener("pointerdown", this._outsideHandler);
 
     // Kashi CDN registers feature chunks lazily after their public tag enters the document.
     await customElements.whenDefined("kashi-time-clock");
@@ -251,13 +244,18 @@ class AryaTimePicker extends HTMLElement {
   }
 
   close(restoreFocus = false) {
-    if (!this._popup) return;
-    document.removeEventListener("pointerdown", this._outsideHandler);
-    this._popup.remove();
+    if (this._pickerSession?.active) {
+      this._pickerSession.close(restoreFocus);
+      return;
+    }
+    this.finishClose(restoreFocus);
+  }
+
+  finishClose(restoreFocus = false) {
+    this._pickerSession = null;
+    this._popup?.remove();
     this._popup = null;
     if (this._textboxApi?.popupHost) this._textboxApi.popupHost.hidden = true;
-    this._input?.setAttribute("aria-expanded", "false");
-    this._input?.removeAttribute("aria-controls");
     if (restoreFocus) this._input?.focus({ preventScroll: true });
   }
 }

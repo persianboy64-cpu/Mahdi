@@ -104,7 +104,7 @@ assert.equal(moduleManifest.modules.aryaControls.enabled, true, 'Independent Ary
 assert.ok(!moduleManifest.precache.some(asset => /modern-controls|lib\/modern-controls|\/controls\/(?:core|combo|listbox|date|time|button|checkbox|radio|file)\.js/i.test(asset)), 'Retired control assets must not be included in the offline precache.');
 assert.ok(moduleLoaderCode.includes('if (legacy && legacy.enabled === true)'), 'The central loader must fail closed unless legacy controls are explicitly enabled.');
 assert.ok(moduleManifest.precache.includes(aryaControls.script) && moduleManifest.precache.includes(aryaControls.stylesheet) && moduleManifest.precache.includes(aryaControls.themeStylesheet), 'Independent Arya controls entry, theme and stylesheet must be precached.');
-assert.ok(moduleManifest.precache.includes('/arya/arya-time-picker.js'), 'Standalone Time Picker must be precached for offline use.');
+assert.ok(moduleManifest.precache.includes(contentHashUrl('/arya/arya-time-picker.js')), 'Standalone Time Picker must be precached with its content hash for offline use.');
 assert.ok(moduleManifest.precache.some(asset => asset.startsWith('/vendor/kashi/elements/') && asset.endsWith('.js')), 'All lazy-loaded Kashi control chunks must be precached.');
 assert.ok(moduleManifest.modules.aryaTextBox?.enabled && moduleManifest.modules.aryaTextBox.script === '/arya/arya-textbox.js?v=1.0.0' && moduleManifest.modules.aryaTextBox.stylesheet === '/arya/arya-textbox.css?v=1.0.3', 'The standalone TextBox must be registered independently in the module manifest.');
 assert.ok(moduleManifest.precache.includes(moduleManifest.modules.aryaTextBox.script) && moduleManifest.precache.includes(moduleManifest.modules.aryaTextBox.stylesheet), 'Standalone TextBox assets must be precached for offline use.');
@@ -135,7 +135,13 @@ assert.ok(standaloneTextCss.includes('.arya-modern-field{') && standaloneTextCss
 assert.doesNotMatch(standaloneTextCss, /#[0-9a-f]{3,8}\b/i, 'Base TextBox must use semantic Kashi color tokens instead of hardcoded colors.');
 assert.ok(standaloneTextCss.includes('var(--k-bg-primary)') && standaloneTextCss.includes('var(--arya-field-height') && standaloneTextCss.includes('var(--arya-btn-size'), 'Base TextBox must consume semantic theme tokens and shared sizing variables.');
 const appCss = fs.readFileSync(appCssPath, 'utf8');
+const appOverridesCss = readAsset('css/arya-app-overrides.css');
 assert.doesNotMatch(appCss, /\.arya-modern-(?:combo|listbox|date|time|button|choice)|\.mc-modern-/, 'Application CSS must not retain retired control selectors.');
+assert.ok(['button:not(.arya-kashi-scope *)','input:not(.arya-kashi-scope *)','select:not(.arya-kashi-scope *)','textarea:not(.arya-kashi-scope *)'].every(selector => appCss.includes(selector)), 'Global application control selectors must exclude Kashi internals.');
+assert.ok(appCss.includes('.irp-form-base button:not(.date-open-btn):not(.arya-kashi-scope *)') && appOverridesCss.includes('html body button:not([class*="arya-"]):not([class]):not(.arya-kashi-scope *)'), 'Form and override button rules must exclude Kashi popup internals.');
+assert.ok(calendarPickerSource.includes('popup.classList.add("arya-kashi-scope")') && timePickerSource.includes('arya-kashi-scope'), 'Date and time popup roots must carry the Kashi style isolation scope.');
+assert.ok(calendarPickerSource.includes('createElementNS') && timePickerSource.includes('createElementNS') && !calendarPickerSource.includes('▦') && !timePickerSource.includes('◷'), 'Date and time action icons must use inline SVG rather than text glyphs.');
+assert.ok(calendarPickerSource.includes('requiredAfterInteraction: true') && timePickerSource.includes('requiredAfterInteraction: true'), 'Picker required validation must be deferred until interaction or submit.');
 const aryaControlsCss = fs.readFileSync(htmlPath.replace('index.html', 'arya/arya-controls.css'), 'utf8');
 const chartEngineSource = fs.readFileSync(htmlPath.replace('index.html', 'js/arya-chart-engine.js'), 'utf8');
 const usersDashboardSource = fs.readFileSync(htmlPath.replace('index.html', 'js/arya-users-dashboard.js'), 'utf8');

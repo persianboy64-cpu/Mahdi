@@ -1,4 +1,4 @@
-// وضعیت: آماده‌سازی رابط WebView2 و دارایی‌های نصب آنلاین آریا؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
+// وضعیت: آماده‌سازی رابط WebView2 با دارایی‌های مستقل Arya؛ وابستگی به Modern Controls حذف شده است. تغییر بعدی نیازمند تأیید مالک پروژه است.
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using System.Diagnostics;
@@ -62,8 +62,8 @@ sealed partial class OnlineSetupForm
         var resources = new[]
         {
             ("AryaOnlineSetup.online-setup.html", "online-setup.html"),
-            ("AryaOnlineSetup.modern-controls-v2.css", "modern-controls-v2.css"),
-            ("AryaOnlineSetup.modern-controls-v2.js", "modern-controls-v2.js")
+            ("AryaOnlineSetup.arya-online-setup.css", "arya-online-setup.css"),
+            ("AryaOnlineSetup.arya-online-setup.js", "arya-online-setup.js")
         };
         foreach (var (resourceName, fileName) in resources)
         {
@@ -76,10 +76,10 @@ sealed partial class OnlineSetupForm
         var jsDirectory = Path.Combine(root, "js");
         Directory.CreateDirectory(cssDirectory);
         Directory.CreateDirectory(jsDirectory);
-        File.Move(Path.Combine(root, "modern-controls-v2.css"),
-            Path.Combine(cssDirectory, "modern-controls-v2.css"), overwrite: true);
-        File.Move(Path.Combine(root, "modern-controls-v2.js"),
-            Path.Combine(jsDirectory, "modern-controls-v2.js"), overwrite: true);
+        File.Move(Path.Combine(root, "arya-online-setup.css"),
+            Path.Combine(cssDirectory, "arya-online-setup.css"), overwrite: true);
+        File.Move(Path.Combine(root, "arya-online-setup.js"),
+            Path.Combine(jsDirectory, "arya-online-setup.js"), overwrite: true);
         return root;
     }
 

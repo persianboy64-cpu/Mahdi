@@ -1,4 +1,4 @@
-/* وضعیت مرحله C: همگام‌سازی سه‌طرفهٔ کپی‌های سفارشی‌شدهٔ Kashi با حفظ فایل محلی هنگام تعارض؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت Workstream C: مبنای ادغام با baseTag خوانده می‌شود تا SHA در فایل جداگانه تکرار نشود؛ تعارض، فایل محلی را حفظ می‌کند. */
 import { spawnSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
@@ -40,27 +40,30 @@ try {
     const item = manifest.customizations[index];
     const localFile = safeRelativePath(item.localFile, "localFile");
     const upstreamPath = safeRelativePath(item.upstreamPath, "upstreamPath");
-    const baseCommit = String(item.baseCommit ?? "");
-    if (!/^[0-9a-f]{40}$/.test(baseCommit)) {
-      throw new Error("Invalid baseCommit for " + localFile);
+    const baseTag = String(item.baseTag ?? "");
+    if (!/^@kashi-ui\/elements@\d+\.\d+\.\d+$/.test(baseTag)) {
+      throw new Error("Invalid baseTag for " + localFile);
     }
 
     const localPath = resolve(repoRoot, localFile);
     await readFile(localPath, "utf8");
-    const baseObject = git(["-C", sourceRoot, "cat-file", "-e", baseCommit + "^{commit}"]);
-    if (baseObject.status !== 0) {
-      const fetchedBase = git(["-C", sourceRoot, "fetch", "--no-tags", "origin", baseCommit]);
+    let baseCommitResult = git(["-C", sourceRoot, "rev-parse", "--verify", "refs/tags/" + baseTag + "^{commit}"]);
+    if (baseCommitResult.status !== 0) {
+      const fetchedBase = git(["-C", sourceRoot, "fetch", "--no-tags", "origin", "refs/tags/" + baseTag]);
       if (fetchedBase.status !== 0) {
-        throw new Error("Cannot fetch recorded Kashi base " + baseCommit + " for " + localFile + ": " + (fetchedBase.stderr || "unknown error"));
+        throw new Error("Cannot fetch recorded Kashi base tag " + baseTag + " for " + localFile + ": " + (fetchedBase.stderr || "unknown error"));
       }
+      baseCommitResult = git(["-C", sourceRoot, "rev-parse", "FETCH_HEAD^{commit}"]);
     }
+    if (baseCommitResult.status !== 0) throw new Error("Cannot resolve recorded Kashi base tag " + baseTag + " for " + localFile);
+    const baseCommit = baseCommitResult.stdout.trim();
     const baseResult = git(["-C", sourceRoot, "show", baseCommit + ":" + upstreamPath]);
     if (baseResult.status !== 0) {
       throw new Error("Cannot read recorded Kashi base " + baseCommit + ":" + upstreamPath + " for " + localFile);
     }
     const upstreamResult = git(["-C", sourceRoot, "show", "HEAD:" + upstreamPath]);
     if (upstreamResult.status !== 0) {
-      reports.push({ localFile, upstreamPath, baseCommit, status: "conflict", detail: "Upstream source file is missing; local file was left untouched." });
+      reports.push({ localFile, upstreamPath, baseTag, baseCommit, status: "conflict", detail: "Upstream source file is missing; local file was left untouched." });
       continue;
     }
 
@@ -72,9 +75,9 @@ try {
     const merged = git(["merge-file", "-p", localPath, basePath, upstreamTempPath]);
     if (merged.status === 0) {
       await writeFile(localPath, merged.stdout, "utf8");
-      reports.push({ localFile, upstreamPath, baseCommit, status: "merged", detail: "Three-way merge applied." });
+      reports.push({ localFile, upstreamPath, baseTag, baseCommit, status: "merged", detail: "Three-way merge applied." });
     } else if (merged.status === 1) {
-      reports.push({ localFile, upstreamPath, baseCommit, status: "conflict", detail: "Three-way merge conflict; local file was left byte-for-byte unchanged." });
+      reports.push({ localFile, upstreamPath, baseTag, baseCommit, status: "conflict", detail: "Three-way merge conflict; local file was left byte-for-byte unchanged." });
     } else {
       throw new Error("git merge-file failed for " + localFile + ": " + (merged.stderr || "unknown error"));
     }

@@ -286,7 +286,35 @@ try {
     $p95Index = [Math]::Min($latencies.Count - 1, [Math]::Ceiling($latencies.Count * 0.95) - 1)
     Write-Host "PASS: PostgreSQL pg_dump/pg_restore verified; contractor rows=$restoredContractors; 50 concurrent reads passed in $($loadTimer.ElapsedMilliseconds) ms; p95=$($latencies[$p95Index]) ms."
 
-    # Verify the exact authentication-bypass mode used by the pre-release Windows desktop.
+        # Prove the destructive test seeder fails closed on a Production database.
+    if ($process -and !$process.HasExited) {
+        Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+        $process.WaitForExit(5000)
+    }
+    $contractorsBeforeGuard = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM public."Contractors"').Trim()
+    if ($LASTEXITCODE -ne 0) { throw "Could not capture contractor count before the seeder safety check." }
+    $env:ARYA_TEST_DATA_SEED_ON_START = "true"
+    $env:ARYA_TEST_DATABASE = "arya_smoke"
+    $guardStdout = Join-Path $temp "seeder-guard.out.log"
+    $guardStderr = Join-Path $temp "seeder-guard.err.log"
+    $guardProcess = Start-Process -FilePath $server -WorkingDirectory (Split-Path $server) -PassThru -WindowStyle Hidden -RedirectStandardOutput $guardStdout -RedirectStandardError $guardStderr
+    if (!$guardProcess.WaitForExit(30000)) {
+        Stop-Process -Id $guardProcess.Id -Force -ErrorAction SilentlyContinue
+        throw "Destructive test seeder safety check did not terminate the Production API startup."
+    }
+    if ($guardProcess.ExitCode -eq 0) { throw "Destructive test seeder unexpectedly started against a Production database." }
+    $guardOutput = (Get-Content $guardStdout -Raw -ErrorAction SilentlyContinue) + (Get-Content $guardStderr -Raw -ErrorAction SilentlyContinue)
+    if ($guardOutput -notmatch "Development" -or $guardOutput -notmatch "loopback") {
+        throw "Destructive test seeder did not fail with the expected environment and loopback guard."
+    }
+    $contractorsAfterGuard = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM public."Contractors"').Trim()
+    if ($LASTEXITCODE -ne 0 -or $contractorsAfterGuard -ne $contractorsBeforeGuard) {
+        throw "Production seeder guard changed contractor data: before=$contractorsBeforeGuard, after=$contractorsAfterGuard."
+    }
+    Remove-Item Env:ARYA_TEST_DATA_SEED_ON_START, Env:ARYA_TEST_DATABASE -ErrorAction SilentlyContinue
+    Write-Host "PASS: destructive test seeder refused Production startup and preserved existing PostgreSQL contractor data."
+
+# Verify the exact authentication-bypass mode used by the pre-release Windows desktop.
     if ($process -and !$process.HasExited) {
         Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
         $process.WaitForExit(5000)

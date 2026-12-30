@@ -292,7 +292,7 @@ class AryaKashiElement extends HTMLElement {
       const row = (this._managedRows ?? []).find(item => String(item.value) === String(control.value));
       const name = this._listEditInput.value.trim();
       if (!provider?.canManage?.() || typeof provider.edit !== "function" || !row?.canEdit) return;
-      if (!name) { provider.error?.(new Error("")); return; }
+      if (!name) return;
       await provider.edit(key, row, this, name);
       this._listEditInput.hidden = true;
       this._listSaveButton.hidden = true;

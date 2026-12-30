@@ -1,0 +1,12 @@
+{
+  "description": "Stage C manifest for Arya-owned files adapted from Kashi; three-way merge conflicts must preserve the local file.",
+  "schemaVersion": 1,
+  "customizations": [
+    {
+      "localFile": "IRP-V1/src/IRP.Api/wwwroot/arya/arya-calendar-picker.js",
+      "upstreamPath": "packages/persian/src/jalali.ts",
+      "baseCommit": "37fc47f9c6519139a68a802e7460c807021ce897",
+      "reason": "Arya's calendar module contains a customized JavaScript adaptation of Kashi's Borkowski/Jalali conversion."
+    }
+  ]
+}

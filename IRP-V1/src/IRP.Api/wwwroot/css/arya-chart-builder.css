@@ -1,14 +1,14 @@
-/* وضعیت: پوسته چارت‌ساز از توکن‌های مشترک --arya-control-* پیروی می‌کند و Arya Select را نیز اندازه‌دهی می‌کند. تغییر بعدی این بخش نیازمند تأیید مالک پروژه است. */
+/* وضعیت مرحله A: همه قواعد فرم چارت‌ساز از popupهای Kashi با .arya-kashi-scope مستثنا هستند. تغییر این بخش فقط با تأیید مالک پروژه مجاز است. */
 
 :root{--bg:var(--arya-control-soft);--card:var(--arya-control-bg);--ink:var(--arya-control-ink);--line:var(--arya-control-border);--acc:var(--arya-control-accent)}
-*{box-sizing:border-box}body{margin:0;padding:12px;background:var(--bg);color:var(--ink);font:14px "Segoe UI",Tahoma,sans-serif}
+*:not(.arya-kashi-scope *){box-sizing:border-box}body{margin:0;padding:12px;background:var(--bg);color:var(--ink);font:14px "Segoe UI",Tahoma,sans-serif}
 .app{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
 aside{flex:1 1 260px;max-width:100%}.main{flex:3 1 340px;min-width:0}
 label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
-input,select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 8px;max-width:100%}
-input[type=number],input[type=text],select,arya-select{width:140px;max-width:100%}input[type=color]{width:44px;height:30px;padding:2px}
-textarea{width:100%;height:130px;direction:rtl}button{cursor:pointer}
+input:not(.arya-kashi-scope *),select:not(.arya-kashi-scope *),textarea:not(.arya-kashi-scope *),button:not(.arya-kashi-scope *){font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 8px;max-width:100%}
+input[type=number]:not(.arya-kashi-scope *),input[type=text]:not(.arya-kashi-scope *),select:not(.arya-kashi-scope *),arya-select:not(.arya-kashi-scope *){width:140px;max-width:100%}input[type=color]:not(.arya-kashi-scope *){width:44px;height:30px;padding:2px}
+textarea:not(.arya-kashi-scope *){width:100%;height:130px;direction:rtl}button:not(.arya-kashi-scope *){cursor:pointer}
 details{margin:6px 0}summary{cursor:pointer;font-weight:600}
 svg{width:100%;height:auto;display:block}
 

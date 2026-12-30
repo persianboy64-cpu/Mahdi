@@ -1,5 +1,6 @@
 // وضعیت: اعتبارسنجی مهاجرت کنترل‌های مستقل، نبود وابستگی اجرایی Legacy، قرارداد تقویم و کش آفلاین.
 const fs = require('node:fs');
+const crypto = require('node:crypto');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
@@ -34,9 +35,17 @@ const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 assert.ok(scripts.length > 0, 'No script elements found in index.html.');
 
 const readAsset = name => fs.readFileSync(htmlPath.replace('index.html', name), 'utf8');
+const contentHashUrl = asset => asset + '?v=' + crypto.createHash('sha256').update(readAsset(asset.slice(1))).digest('hex').slice(0, 16);
 const moduleManifest = JSON.parse(readAsset('modules/manifest.json'));
 const assetVersions = JSON.parse(readAsset('asset-versions.json'));
-const moduleManifestUrl = '/modules/manifest.json?v=' + moduleManifest.version;
+const moduleManifestUrl = contentHashUrl('/modules/manifest.json');
+const kashiFontCss = readAsset('vendor/kashi/kashi-font.css');
+const kashiFontUrls = [...kashiFontCss.matchAll(/url\(["']?([^"')]+\.woff2\?v=[a-f0-9]{16})["']?\)/g)].map(match => '/vendor/kashi/' + match[1].replace(/^\.\//, ''));
+assert.ok(html.includes(contentHashUrl('/vendor/kashi/kashi-font.css')) && html.includes("'Kashi',Tahoma,Arial,sans-serif"), 'Kashi font must be locally bundled, content-hashed and selectable in the application.');
+assert.ok(readAsset('js/arya-app-core.js').includes("font:\"'Kashi',Tahoma,Arial,sans-serif\""), 'Kashi must be the default UI font for fresh installations.');
+assert.ok(kashiFontCss.includes('font-family: "Kashi"') && kashiFontUrls.length >= 3 &&
+  moduleManifest.precache.includes(contentHashUrl('/vendor/kashi/kashi-font.css')) &&
+  kashiFontUrls.every(url => moduleManifest.precache.includes(url)), 'Kashi variable font files must be bundled, content-hashed and precached offline.');
 assert.ok(readAsset('js/arya-module-loader.js').includes(moduleManifestUrl), 'Module loader must fetch the current manifest without stale cache reuse.');
 const moduleLoaderCode = readAsset('js/arya-module-loader.js');
 new Function(moduleLoaderCode);
@@ -85,10 +94,10 @@ const apiModulePaths = ['ApiServiceRegistration.cs', 'ApiMiddlewarePipeline.cs',
 const apiModuleCode = apiModulePaths.map(path => fs.readFileSync(htmlPath.replace('wwwroot/index.html', path), 'utf8')).join('\n');
 const apiCode = fs.readFileSync(apiPath, 'utf8') + '\n' + apiModuleCode;
 assert.ok(html.includes('/js/arya-module-loader.js'), 'The application must load the central module loader.');
-assert.ok(html.includes('/js/arya-users-dashboard.js?v=' + assetVersions.assets['/js/arya-users-dashboard.js']), 'The shared custom dialog theme bridge must be loaded using the central asset version.');
-assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.2') && listManagerCode.includes('async edit(key,item,sourceElement)') && listManagerCode.includes('async remove(key,item,sourceElement)'), 'List manager must forward the invoking control to custom dialogs.');
+assert.ok(html.includes(contentHashUrl('/js/arya-users-dashboard.js')), 'The shared custom dialog theme bridge must be loaded using its content hash.');
+assert.ok(html.includes(contentHashUrl('/js/arya-list-manager.js')) && listManagerCode.includes('async edit(key,item,sourceElement,nextName=null)') && listManagerCode.includes('async remove(key,item,sourceElement)'), 'List manager must forward the invoking control to custom dialogs.');
 assert.doesNotMatch(html, /modern-controls-v2\.(?:js|css)\?v=/, 'The application must not hardcode legacy control asset versions.');
-assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.2'), 'List manager must load as an independent Arya module.');
+assert.ok(html.includes(contentHashUrl('/js/arya-list-manager.js')), 'List manager must load as an independent Arya module using its content hash.');
 assert.equal(moduleManifest.version, '1.0.57', 'Module manifest cache version must match the Kashi controls build.');
 assert.equal(assetVersions.shellCacheVersion, 150, 'Service-worker shell cache must match the independent controls build.');
 assert.equal(assetVersions.assets['/arya/arya.css'], '1.0.3', 'Independent calendar stylesheet must be versioned for offline use.');
@@ -102,9 +111,9 @@ assert.equal(moduleManifest.modules.aryaControls.enabled, true, 'Independent Ary
 assert.ok(!moduleManifest.precache.some(asset => /modern-controls|lib\/modern-controls|\/controls\/(?:core|combo|listbox|date|time|button|checkbox|radio|file)\.js/i.test(asset)), 'Retired control assets must not be included in the offline precache.');
 assert.ok(moduleLoaderCode.includes('if (legacy && legacy.enabled === true)'), 'The central loader must fail closed unless legacy controls are explicitly enabled.');
 assert.ok(moduleManifest.precache.includes(aryaControls.script) && moduleManifest.precache.includes(aryaControls.stylesheet) && moduleManifest.precache.includes(aryaControls.themeStylesheet), 'Independent Arya controls entry, theme and stylesheet must be precached.');
-assert.ok(moduleManifest.precache.includes('/arya/arya-time-picker.js'), 'Standalone Time Picker must be precached for offline use.');
+assert.ok(moduleManifest.precache.includes(contentHashUrl('/arya/arya-time-picker.js')), 'Standalone Time Picker must be precached with its content hash for offline use.');
 assert.ok(moduleManifest.precache.some(asset => asset.startsWith('/vendor/kashi/elements/') && asset.endsWith('.js')), 'All lazy-loaded Kashi control chunks must be precached.');
-assert.ok(moduleManifest.modules.aryaTextBox?.enabled && moduleManifest.modules.aryaTextBox.script === '/arya/arya-textbox.js?v=1.0.0' && moduleManifest.modules.aryaTextBox.stylesheet === '/arya/arya-textbox.css?v=1.0.3', 'The standalone TextBox must be registered independently in the module manifest.');
+assert.ok(moduleManifest.modules.aryaTextBox?.enabled && moduleManifest.modules.aryaTextBox.script === contentHashUrl('/arya/arya-textbox.js') && moduleManifest.modules.aryaTextBox.stylesheet === contentHashUrl('/arya/arya-textbox.css'), 'The standalone TextBox must be registered independently with content-hash assets in the module manifest.');
 assert.ok(moduleManifest.precache.includes(moduleManifest.modules.aryaTextBox.script) && moduleManifest.precache.includes(moduleManifest.modules.aryaTextBox.stylesheet), 'Standalone TextBox assets must be precached for offline use.');
 assert.ok(moduleLoaderCode.includes('var textBox = modules.aryaTextBox') && moduleLoaderCode.includes('if (textBox && textBox.enabled !== false)'), 'The central loader must load TextBox independently of legacy controls.');
 assert.ok(moduleLoaderCode.includes("document.write('<script src=\"'+textBox.script+'\"><'+'/script>');"), 'Base TextBox must load synchronously before dependent composite picker modules.');
@@ -112,15 +121,15 @@ assert.doesNotMatch(moduleLoaderCode, /legacy\.textScript/, 'The application loa
 assert.ok(!html.includes('data-mc-list'), 'Application lists must not retain legacy Modern Controls list attributes.');
 assert.ok(html.includes('/js/arya-module-loader.js'), 'The central loader must load independent Arya controls.');
 const pageModules = [
-  { page: 'chart-builder.html', js: 'js/arya-chart-builder.js?v=1.0.1', css: 'css/arya-chart-builder.css?v=1.0.2' },
-  { page: 'desktop-dialog.html', js: 'js/arya-desktop-dialog.js?v=1.0.0', css: 'css/arya-desktop-dialog.css?v=1.0.0' },
-  { page: 'online-setup.html', js: 'js/arya-online-setup.js?v=1.0.0', css: 'css/arya-online-setup.css?v=1.0.0' },
-  { page: 'update-manager.html', js: 'js/arya-update-manager.js?v=1.0.0', css: 'css/arya-update-manager.css?v=1.0.0' }
+  { page: 'chart-builder.html', js: '/js/arya-chart-builder.js', css: '/css/arya-chart-builder.css' },
+  { page: 'desktop-dialog.html', js: '/js/arya-desktop-dialog.js', css: '/css/arya-desktop-dialog.css' },
+  { page: 'online-setup.html', js: '/js/arya-online-setup.js', css: '/css/arya-online-setup.css' },
+  { page: 'update-manager.html', js: '/js/arya-update-manager.js', css: '/css/arya-update-manager.css' }
 ];
 for (const item of pageModules) {
   const pageCode = readAsset(item.page);
   assert.equal(pageCode.includes('/js/arya-module-loader.js'), item.page !== 'online-setup.html', item.page + ' must load the module loader only when it uses application modules.');
-  assert.ok(pageCode.includes('/' + item.js) && pageCode.includes('/' + item.css), item.page + ' must load its independent page modules.');
+  assert.ok(pageCode.includes(contentHashUrl(item.js)) && pageCode.includes(contentHashUrl(item.css)), item.page + ' must load its independent page modules using content hashes.');
   assert.doesNotMatch(pageCode, /modern-controls-v2\.(?:js|css)\?v=/, item.page + ' must not hardcode control versions.');
   assert.equal([...pageCode.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(m => !m[1].includes('src=') && m[2].trim()).length, 0, item.page + ' must not contain inline JavaScript.');
   assert.equal((pageCode.match(/<style\b/gi) || []).length, 0, item.page + ' must not contain inline styles.');
@@ -128,12 +137,31 @@ for (const item of pageModules) {
 const standaloneTextCode = fs.readFileSync(standaloneTextJsPath, 'utf8');const standaloneTextCss = fs.readFileSync(standaloneTextCssPath, 'utf8');
 new Function(standaloneTextCode);
 assert.ok(standaloneTextCode.includes('window.AryaTextBox') && standaloneTextCode.includes('customElements.define("arya-textbox"'), 'Standalone Base TextBox must expose its independent API and custom element.');
+assert.ok(standaloneTextCode.includes("el.__aryaSubmitAttempted") && standaloneTextCode.includes('addEventListener("invalid",onInvalid)') && standaloneTextCode.includes("el.__aryaUserInteracted=true"), "Base TextBox required validation must wait for interaction or native form submission.");
 assert.doesNotMatch(standaloneTextCode, /window\.(?:ModernControls|ModernControlsCore|AryaControlsCore)/, 'Standalone Base TextBox must not depend on Modern Controls globals.');
 assert.ok(standaloneTextCss.includes('.arya-modern-field{') && standaloneTextCss.includes('--arya-control-bg:'), 'Standalone TextBox must ship its own base styling and theme tokens.');
 assert.doesNotMatch(standaloneTextCss, /#[0-9a-f]{3,8}\b/i, 'Base TextBox must use semantic Kashi color tokens instead of hardcoded colors.');
 assert.ok(standaloneTextCss.includes('var(--k-bg-primary)') && standaloneTextCss.includes('var(--arya-field-height') && standaloneTextCss.includes('var(--arya-btn-size'), 'Base TextBox must consume semantic theme tokens and shared sizing variables.');
 const appCss = fs.readFileSync(appCssPath, 'utf8');
+const appOverridesCss = readAsset('css/arya-app-overrides.css');
 assert.doesNotMatch(appCss, /\.arya-modern-(?:combo|listbox|date|time|button|choice)|\.mc-modern-/, 'Application CSS must not retain retired control selectors.');
+assert.ok(['button:not(.arya-kashi-scope *)','input:not(.arya-kashi-scope *)','select:not(.arya-kashi-scope *)','textarea:not(.arya-kashi-scope *)'].every(selector => appCss.includes(selector)), 'Global application control selectors must exclude Kashi internals.');
+assert.ok(['table:not(.arya-kashi-scope *)','th:not(.arya-kashi-scope *)','td:not(.arya-kashi-scope *)','tr:last-child td:not(.arya-kashi-scope *)'].every(selector => appCss.includes(selector)), 'Global application table rules must exclude the Kashi calendar grid and cells.');
+assert.ok(['th:not(.arya-kashi-scope *){','td:not(.arya-kashi-scope *){','tr:hover td:not(.arya-kashi-scope *){'].every(selector => appCss.includes(selector)), 'Theme table rules must exclude Kashi popup descendants, including hover cells.');
+assert.ok(appCss.includes('.irp-form-base button:not(.date-open-btn):not(.arya-kashi-scope *)') && appOverridesCss.includes('html body button:not([class*="arya-"]):not([class]):not(.arya-kashi-scope *)'), 'Form and override button rules must exclude Kashi popup internals.');
+const adornmentsCss = readAsset('controls/adornments.css');
+const onlineSetupCss = readAsset('css/arya-online-setup.css');
+const desktopDialogCss = readAsset('css/arya-desktop-dialog.css');
+const updateManagerCss = readAsset('css/arya-update-manager.css');
+assert.ok(adornmentsCss.includes('input:not([type=hidden]):not(.arya-kashi-scope *)') &&
+  chartBuilderCss.includes('input:not(.arya-kashi-scope *)') && chartBuilderCss.includes('button:not(.arya-kashi-scope *)') &&
+  onlineSetupCss.includes('button:not(.arya-kashi-scope *)') && desktopDialogCss.includes('.prompt input:not(.arya-kashi-scope *)') &&
+  updateManagerCss.includes('.path-field input:not(.arya-kashi-scope *)'), 'All loaded page-level form-control rules must exclude Kashi popup internals.');
+
+assert.ok(calendarPickerSource.includes('popup.classList.add("arya-kashi-scope")') && timePickerSource.includes('arya-kashi-scope'), 'Date and time popup roots must carry the Kashi style isolation scope.');
+assert.ok(readAsset('arya/arya.css').includes('--k-calendar-day-size: var(--k-arya-calendar-day-size)') && readAsset('arya/arya.css').includes('.date-picker-popup .k-calendar__selects'), 'Kashi calendar day size and month/year header widths must be explicitly constrained.');
+assert.ok(calendarPickerSource.includes('createElementNS') && timePickerSource.includes('createElementNS') && !calendarPickerSource.includes('▦') && !timePickerSource.includes('◷'), 'Date and time action icons must use inline SVG rather than text glyphs.');
+assert.ok(calendarPickerSource.includes('requiredAfterInteraction: true') && timePickerSource.includes('requiredAfterInteraction: true') && calendarPickerSource.includes('startAdornment: button') && timePickerSource.includes('startAdornment: button') && !standaloneTextCss.includes('flex-direction:row-reverse'), 'Picker required validation must be deferred and shared RTL layout must place Action right and Clear left.');
 const aryaControlsCss = fs.readFileSync(htmlPath.replace('index.html', 'arya/arya-controls.css'), 'utf8');
 const chartEngineSource = fs.readFileSync(htmlPath.replace('index.html', 'js/arya-chart-engine.js'), 'utf8');
 const usersDashboardSource = fs.readFileSync(htmlPath.replace('index.html', 'js/arya-users-dashboard.js'), 'utf8');
@@ -156,7 +184,8 @@ assert.ok(operationsCode.includes('picker.value=value||\'\''), 'Contractor edit 
 assert.doesNotMatch(buildKashiSource, /modern-controls-v2|modules\.modernControls/, 'Kashi build must not reference retired Modern Controls assets or manifest entries.');
 assert.doesNotMatch(listManagerCode, /AryaModernControls/, 'Managed lists must not call the legacy list provider bridge.');
 assert.ok(aryaControlsSource.includes('configureManagedCombobox') && aryaControlsSource.includes('configureLists(provider)') && aryaControlsSource.includes('refreshLists(key)'), 'Independent managed ComboBox provider API is incomplete.');
-assert.ok(['provider.add(key, query)','provider.edit(key, row, this)','provider.remove(key, row, this)','provider.restore(key, row)'].every(part => aryaControlsSource.includes(part)), 'Managed ComboBox add, edit, delete and restore actions are incomplete.');
+assert.ok(aryaControlsSource.includes('arya-combobox-edit-input') && aryaControlsSource.includes('_listSaveButton'), 'Managed ComboBox inline editing UI is incomplete.');
+assert.ok(['provider.add(key, query)','provider.edit(key, row, this, name)','provider.remove(key, row, this)','provider.restore(key, row)'].every(part => aryaControlsSource.includes(part)), 'Managed ComboBox add, edit, delete and restore actions are incomplete.');
 assert.ok(aryaControlsSource.includes('get options()') && aryaControlsSource.includes('get selectedIndex()') && aryaControlsSource.includes('_setChoiceOptions(value)'), 'Arya Select/ComboBox compatibility API is incomplete.');
 assert.ok(aryaControlsSource.includes('import "./arya-time-picker.js"') && aryaControlsSource.includes('arya-date-picker') && aryaControlsSource.includes('arya-file-upload'), 'Arya Kashi control wrappers and standalone Time Picker registration are incomplete.');
 assert.ok(standaloneTextCode.includes('window.AryaTextBox') && standaloneTextCode.includes('customElements.define("arya-textbox"'), 'Standalone Base TextBox API is missing.');

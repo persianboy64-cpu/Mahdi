@@ -1,5 +1,5 @@
 $ErrorActionPreference = "Stop"
-# وضعیت: آزمون یکپارچگی PostgreSQL، پشتیبان‌گیری/بازیابی و بار همزمان ۵۰ درخواست؛ تغییرات بعدی این آزمون نیازمند تأیید مالک پروژه است.
+# وضعیت مرحله B: آزمون CRUD واقعی فهرست‌های قابل مدیریت ComboBox از مسیر API روی PostgreSQL، همراه با آزمون یکپارچگی، پشتیبان‌گیری/بازیابی و بار همزمان.
 $root = (Get-Location).Path
 $server = Join-Path $root "artifacts/local-server/IRP.Api.exe"
 if (!(Test-Path $server)) { throw "Published local API executable was not found: $server" }
@@ -141,6 +141,51 @@ try {
     }
     $fuelTypes = Invoke-Api GET "/api/fuel/types" $managerToken
     if (@($fuelTypes.Content | ConvertFrom-Json).Count -lt 3) { throw "Default fuel types were not seeded." }
+
+    # Verify ComboBox-managed reference lists persist add, inline edit, deactivate and restore operations in PostgreSQL.
+    $comboSuffix = [guid]::NewGuid().ToString("N").Substring(0, 8)
+    $pellaName = "Combo Smoke Pella $comboSuffix"
+    $pellaEditedName = "$pellaName Edited"
+    $pellaCreate = Invoke-Api POST "/api/pellas" $managerToken @{ name = $pellaName }
+    if ($pellaCreate.StatusCode -ne 201) { throw "ComboBox could not add a Pella through the API." }
+    $pellaId = [int](($pellaCreate.Content | ConvertFrom-Json).id)
+    $pellaEdit = Invoke-Api PUT "/api/pellas/$pellaId" $managerToken @{ name = $pellaEditedName }
+    if ($pellaEdit.StatusCode -ne 200 -or ($pellaEdit.Content | ConvertFrom-Json).name -ne $pellaEditedName) { throw "ComboBox inline Pella edit was not persisted." }
+    $pellaDeactivate = Invoke-Api PUT "/api/pellas/$pellaId/status" $managerToken @{ isActive = $false }
+    if ($pellaDeactivate.StatusCode -ne 200 -or ($pellaDeactivate.Content | ConvertFrom-Json).isActive) { throw "ComboBox Pella delete/deactivation failed." }
+    $pellaRestore = Invoke-Api PUT "/api/pellas/$pellaId/status" $managerToken @{ isActive = $true }
+    if ($pellaRestore.StatusCode -ne 200 -or !($pellaRestore.Content | ConvertFrom-Json).isActive) { throw "ComboBox Pella restore failed." }
+    $pellaList = Invoke-Api GET "/api/pellas" $managerToken
+    if (!(@($pellaList.Content | ConvertFrom-Json) | Where-Object { $_.id -eq $pellaId -and $_.name -eq $pellaEditedName -and $_.isActive })) { throw "ComboBox Pella CRUD changes were not visible in PostgreSQL." }
+
+    $categoryName = "Combo Smoke Category $comboSuffix"
+    $categoryEditedName = "$categoryName Edited"
+    $categoryCreate = Invoke-Api POST "/api/base-categories" $managerToken @{ name = $categoryName }
+    if ($categoryCreate.StatusCode -ne 201) { throw "ComboBox could not add a base category through the API." }
+    $categoryId = [int](($categoryCreate.Content | ConvertFrom-Json).id)
+    $categoryEdit = Invoke-Api PUT "/api/base-categories/$categoryId" $managerToken @{ name = $categoryEditedName }
+    if ($categoryEdit.StatusCode -ne 200 -or ($categoryEdit.Content | ConvertFrom-Json).name -ne $categoryEditedName) { throw "ComboBox inline base-category edit was not persisted." }
+    $categoryDeactivate = Invoke-Api PUT "/api/base-categories/$categoryId/status" $managerToken @{ isActive = $false }
+    if ($categoryDeactivate.StatusCode -ne 200 -or ($categoryDeactivate.Content | ConvertFrom-Json).isActive) { throw "ComboBox base-category delete/deactivation failed." }
+    $categoryRestore = Invoke-Api PUT "/api/base-categories/$categoryId/status" $managerToken @{ isActive = $true }
+    if ($categoryRestore.StatusCode -ne 200 -or !($categoryRestore.Content | ConvertFrom-Json).isActive) { throw "ComboBox base-category restore failed." }
+    $categoryList = Invoke-Api GET "/api/base-categories" $managerToken
+    if (!(@($categoryList.Content | ConvertFrom-Json) | Where-Object { $_.id -eq $categoryId -and $_.name -eq $categoryEditedName -and $_.isActive })) { throw "ComboBox base-category CRUD changes were not visible in PostgreSQL." }
+
+    $fuelTypeName = "Combo Smoke Fuel $comboSuffix"
+    $fuelTypeEditedName = "$fuelTypeName Edited"
+    $fuelTypeCreate = Invoke-Api POST "/api/fuel/types" $managerToken @{ name = $fuelTypeName }
+    if ($fuelTypeCreate.StatusCode -ne 201) { throw "ComboBox could not add a fuel type through the API." }
+    $fuelTypeId = [int](($fuelTypeCreate.Content | ConvertFrom-Json).id)
+    $fuelTypeEdit = Invoke-Api PUT "/api/fuel/types/$fuelTypeId" $managerToken @{ name = $fuelTypeEditedName }
+    if ($fuelTypeEdit.StatusCode -ne 200 -or ($fuelTypeEdit.Content | ConvertFrom-Json).name -ne $fuelTypeEditedName) { throw "ComboBox inline fuel-type edit was not persisted." }
+    $fuelTypeDeactivate = Invoke-Api PUT "/api/fuel/types/$fuelTypeId/status" $managerToken @{ isActive = $false }
+    if ($fuelTypeDeactivate.StatusCode -ne 200 -or ($fuelTypeDeactivate.Content | ConvertFrom-Json).isActive) { throw "ComboBox fuel-type delete/deactivation failed." }
+    $fuelTypeRestore = Invoke-Api PUT "/api/fuel/types/$fuelTypeId/status" $managerToken @{ isActive = $true }
+    if ($fuelTypeRestore.StatusCode -ne 200 -or !($fuelTypeRestore.Content | ConvertFrom-Json).isActive) { throw "ComboBox fuel-type restore failed." }
+    $managedFuelTypes = Invoke-Api GET "/api/fuel/types/manage" $managerToken
+    if (!(@($managedFuelTypes.Content | ConvertFrom-Json) | Where-Object { $_.id -eq $fuelTypeId -and $_.name -eq $fuelTypeEditedName -and $_.isActive })) { throw "ComboBox fuel-type CRUD changes were not visible in PostgreSQL." }
+    Write-Host "PASS: ComboBox Pella, base-category and fuel-type add/edit/deactivate/restore persisted through the API to PostgreSQL."
     $financeSummary = Invoke-Api GET "/api/finance/summary" $managerToken
     if ([decimal](($financeSummary.Content | ConvertFrom-Json).expense) -ne 100000) { throw "Fuel purchase was not recorded in finance expenses." }
     $incomeEntry = Invoke-Api POST "/api/finance/transactions" $managerToken @{

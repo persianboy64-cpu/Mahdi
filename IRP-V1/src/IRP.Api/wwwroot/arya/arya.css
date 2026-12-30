@@ -1,12 +1,12 @@
-/* وضعیت: استایل اختصاصی popup تقویم/ساعت و adornmentهای هر Picker؛ قاب، ارتفاع و جایگاه Action/Clear ورودی‌ها فقط توسط Base TextBox مدیریت می‌شود. */
+/* وضعیت مرحله B: شبکه‌های انتخاب ماه/سال و فیلد ثانیهٔ Time Picker با توکن‌های معنایی و اندازه‌های مستقل استایل می‌گیرند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 :root {
   --arya-field-height: 40px;
   --arya-btn-size: 30px;
   --arya-btn-gap: 4px;
-  --k-arya-calendar-width: 18rem;
+  --k-arya-calendar-width: 20rem;
   --k-arya-calendar-padding: 12px;
   --k-arya-calendar-gap: 4px;
-  --k-arya-calendar-day-size: 30px;
+  --k-arya-calendar-day-size: 34px;
   --k-arya-calendar-offset: 6px;
   --k-arya-calendar-z-index: var(--k-z-dropdown, 1000);
   --k-arya-time-picker-width: 18rem;
@@ -106,13 +106,47 @@ arya-calendar-picker.date-control {
   opacity: .45;
   cursor: default;
 }
+.arya-time-seconds-field {
+  display: grid;
+  grid-template-rows: auto minmax(30px, auto);
+  gap: 2px;
+  min-width: 48px;
+  color: var(--k-text-secondary);
+  font-size: .75rem;
+  text-align: center;
+}
+.arya-time-seconds-field input {
+  box-sizing: border-box;
+  width: 52px;
+  min-width: 0;
+  min-height: var(--arya-btn-size);
+  padding-inline: 4px;
+  border: 1px solid var(--k-border-control);
+  border-radius: var(--k-radius-sm);
+  background: var(--k-bg-secondary);
+  color: var(--k-text-primary);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
 .arya-time-picker-footer button:focus-visible,
+.date-control .date-open-btn > svg,
+.arya-time-open-btn > svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  pointer-events: none;
+}
+
 .arya-time-open-btn:focus-visible {
   outline: 2px solid var(--k-ring-brand);
   outline-offset: 2px;
 }
 
 .date-picker-popup {
+  --k-calendar-day-size: var(--k-arya-calendar-day-size);
+  --k-datepicker-width: var(--k-arya-calendar-width);
   position: absolute;
   inset-block-start: calc(100% + var(--k-arya-calendar-offset));
   inset-inline-start: 0;
@@ -149,9 +183,22 @@ arya-calendar-picker.date-control {
   min-width: 0;
 }
 
+.date-picker-popup .k-calendar__selects {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+.date-picker-popup .k-calendar__select {
+  width: 100%;
+  min-width: 0;
+}
+
 .date-picker-head {
   display: grid;
-  grid-template-columns: var(--arya-btn-size) minmax(0, 1fr) minmax(0, 1fr) var(--arya-btn-size);
+  grid-template-columns: var(--arya-btn-size) minmax(0, 1.2fr) minmax(0, .8fr) var(--arya-btn-size);
   align-items: center;
   gap: var(--arya-btn-gap);
   margin-block-end: 8px;
@@ -182,6 +229,41 @@ arya-calendar-picker.date-control {
   width: 100%;
   min-width: 0;
   padding-inline: 5px;
+  font-size: 0.8rem;
+  text-align: center;
+  cursor: pointer;
+}
+.date-picker-selection-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--k-arya-calendar-gap);
+  max-height: min(18rem, 55vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.date-picker-selection-grid[data-mode="year"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.date-picker-choice {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: var(--arya-btn-size);
+  padding: 5px;
+  border: 1px solid var(--k-border-control);
+  border-radius: var(--k-radius-control);
+  background: var(--k-bg-secondary);
+  color: var(--k-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+.date-picker-choice[aria-selected="true"] {
+  border-color: var(--k-border-brand);
+  background: var(--k-bg-brand);
+  color: var(--k-text-on-brand);
+}
+.date-picker-choice:focus-visible {
+  outline: 2px solid var(--k-ring-brand);
+  outline-offset: 2px;
 }
 
 .date-picker-grid {
@@ -198,8 +280,9 @@ arya-calendar-picker.date-control {
   text-align: center;
 }
 
-.date-picker-day {
+ .date-picker-day {
   box-sizing: border-box;
+  width: 100%;
   min-width: 0;
   height: var(--k-arya-calendar-day-size);
   min-height: var(--k-arya-calendar-day-size);

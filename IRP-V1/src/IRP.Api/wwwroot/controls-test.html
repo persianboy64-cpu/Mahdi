@@ -1,0 +1,162 @@
+<!doctype html>
+<!-- وضعیت: صفحهٔ مستقل آزمون کنترل‌های واقعی نسخهٔ ویندوز آریا؛ از موتور و CSS خود برنامه استفاده می‌کند. تغییر بعدی نیازمند تأیید مالک پروژه است. -->
+<html lang="fa" dir="rtl" data-calendar-input-label="تاریخ" data-calendar-open-label="باز کردن تقویم" data-calendar-dialog-label="انتخاب تاریخ" data-calendar-previous-label="ماه قبل" data-calendar-next-label="ماه بعد" data-calendar-month-label="ماه" data-calendar-year-label="سال" data-calendar-today-label="امروز" data-calendar-clear-label="پاک کردن" data-calendar-invalid-message="تاریخ معتبر نیست یا خارج از محدوده مجاز است" data-list-edit-input-label="نام جدید گزینه" data-list-edit-save-label="ذخیره تغییر نام" data-list-edit-cancel-label="لغو ویرایش">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101c33">
+<title>آزمون کنترل‌های ویندوز آریا</title>
+<link rel="stylesheet" href="/fonts/vazirmatn.css">
+<link rel="stylesheet" href="/vendor/kashi/kashi-font.css">
+<link rel="stylesheet" href="/css/arya-app.css?v=1.0.2">
+<link rel="stylesheet" href="/arya/arya.css?v=1.0.3">
+<script src="/js/arya-module-loader.js?v=1.0.34"></script>
+<script>window.AryaCalendarSettings=()=>document.getElementById("calendarMode")?.value||"persian";</script>
+<script src="/arya/arya-calendar-picker.js?v=1.0.5"></script>
+<style>
+:root{color-scheme:light dark;--test-gap:14px}
+body{margin:0;padding:24px;background:var(--bg,#f4f6fa);color:var(--ink,#172033);font-family:var(--arya-font-family,'Kashi',Tahoma,sans-serif)}
+main{max-width:1120px;margin:auto}
+header{margin-bottom:20px}
+h1{font-size:clamp(22px,3vw,30px);margin:0 0 8px}
+h2{font-size:17px;margin:0 0 14px}
+p,.hint{color:var(--muted,#667085);font-size:13px}
+section{margin:16px 0;padding:18px;border:1px solid var(--line,#d0d5dd);border-radius:14px;background:var(--surface,#fff)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:var(--test-gap)}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field>label{font-size:13px;font-weight:600}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.actions > button{border:1px solid var(--line,#d0d5dd);border-radius:8px;padding:8px 14px;background:var(--surface,#fff);color:inherit;cursor:pointer}
+#testStatus{padding:10px 12px;border-radius:8px;background:var(--surface-soft,#eef2f8);min-height:22px}
+code{direction:ltr;unicode-bidi:embed}
+@media(max-width:600px){body{padding:12px}section{padding:12px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>آزمون کنترل‌های نسخهٔ ویندوز آریا</h1>
+<p>این صفحه فقط برای بررسی کنترل‌هاست؛ از همان فایل‌های محلی، Web Components، TextBox و استایل‌های برنامه استفاده می‌کند. داده‌های فهرست ComboBox در این صفحه آزمایشی و محلی هستند و به سرور ارسال نمی‌شوند.</p>
+<div id="testStatus" role="status" aria-live="polite">در حال بارگذاری موتور کنترل‌ها…</div>
+</header>
+
+<section>
+<h2>۱. ورودی‌های متنی و Base TextBox آریا</h2>
+<div class="grid">
+<div class="field"><label for="testText">متن</label><input id="testText" data-arya-type="text" value="نمونه متن" placeholder="متن را وارد کنید"></div>
+<div class="field"><label for="testPassword">رمز عبور</label><input id="testPassword" type="password" data-arya-type="password" value="arya-test-123"></div>
+<div class="field"><label for="testInteger">عدد صحیح</label><input id="testInteger" data-arya-type="integer" inputmode="numeric" value="125"></div>
+<div class="field"><label for="testDecimal">عدد اعشاری / وزن</label><input id="testDecimal" data-arya-type="decimal" value="12.345"></div>
+<div class="field"><label for="testPhone">تلفن</label><input id="testPhone" data-arya-type="tel" value="02112345678"></div>
+<div class="field"><label for="testNationalCode">کد ملی</label><input id="testNationalCode" data-arya-type="nationalcode" value="0012345678"></div>
+<div class="field"><label for="testSearch">جست‌وجو</label><input id="testSearch" data-arya-type="search" placeholder="جست‌وجو…"></div>
+</div>
+</section>
+
+<section>
+<h2>۲. انتخاب تاریخ و ساعت</h2>
+<div class="grid">
+<div class="field"><label for="calendarMode">نوع تقویم</label><select id="calendarMode"><option value="persian">شمسی</option><option value="gregorian">میلادی</option><option value="hijri">قمری (ام‌القری)</option></select><span class="hint">حالت را عوض کنید و تقویم را باز کنید تا هر سه موتور بررسی شوند.</span></div>
+<div class="field"><label for="testCalendar">تقویم آریا</label><arya-calendar-picker id="testCalendar" class="date-control" name="testDate" placeholder="انتخاب تاریخ" aria-label="انتخاب تاریخ آزمون"></arya-calendar-picker><span class="hint">ورود سریع تاریخ و انتخاب روز/ماه/سال را بررسی کنید.</span></div>
+<div class="field"><label for="testTime">انتخابگر ساعت آریا</label><arya-time-picker id="testTime" name="testTime" value="13:45:20" seconds-label="ثانیه" open-label="باز کردن انتخابگر ساعت" now-label="تنظیم ساعت فعلی" confirm-label="تأیید ساعت" invalid-message="ساعت معتبر نیست." step="1"></arya-time-picker></div>
+</div>
+</section>
+
+<section>
+<h2>۳. انتخاب‌گرها و فهرست‌های مدیریت‌شونده</h2>
+<div class="grid">
+<div class="field"><label for="testSelect">Select آریا</label><arya-select id="testSelect" name="testSelect"><option value="">انتخاب کنید</option><option value="weight">وزنی</option><option value="hours">ساعات کارکرد</option><option value="fuel">سوخت</option></arya-select></div>
+<div class="field"><label for="testCombo">ComboBox آریا با فهرست آزمایشی</label><arya-combobox id="testCombo" name="testCombo" data-arya-list="test-items" placeholder="جست‌وجو یا انتخاب گزینه"></arya-combobox><span class="hint">برای دیدن افزودن/ویرایش/حذف، یک گزینه را انتخاب کنید. عملیات فقط روی دادهٔ آزمایشی همین صفحه انجام می‌شود.</span></div>
+</div>
+</section>
+
+<section>
+<h2>۴. انتخاب وضعیت و بارگذاری فایل</h2>
+<div class="grid">
+<div class="field"><label for="testCheckbox">Checkbox آریا</label><arya-checkbox id="testCheckbox" name="testEnabled" checked>فعال باشد</arya-checkbox></div>
+<div class="field"><label for="testUpload">بارگذاری فایل آریا</label><arya-file-upload id="testUpload" name="testFiles" accept=".csv,.xlsx,.pdf" multiple max-files="3" preview></arya-file-upload></div>
+</div>
+</section>
+
+<section>
+<h2>۵. فرم و رویدادها</h2>
+<form id="controlTestForm">
+<div class="grid">
+<div class="field"><label for="testRequired">فیلد الزامی</label><input id="testRequired" name="requiredText" data-arya-type="text" required placeholder="برای آزمون اعتبارسنجی"></div>
+<div class="field"><label for="testNative">ورودی استاندارد فرم</label><input id="testNative" name="nativeText" value="آزمون ارسال فرم"></div>
+</div>
+<div class="actions">
+<button type="submit">آزمون ارسال فرم</button>
+<button type="reset">بازنشانی فرم</button>
+<button type="button" id="readValues">خواندن مقادیر کنترل‌ها</button>
+</div>
+</form>
+<pre id="valuesOutput" dir="ltr" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+</section>
+</main>
+
+<script>
+(async function(){
+ const status=document.getElementById("testStatus");
+ const output=document.getElementById("valuesOutput");
+ try{
+  await customElements.whenDefined("arya-select");
+  await customElements.whenDefined("arya-combobox");
+  await customElements.whenDefined("arya-checkbox");
+  await customElements.whenDefined("arya-file-upload");
+  await customElements.whenDefined("arya-calendar-picker");
+  await customElements.whenDefined("arya-time-picker");
+  await Promise.all([...document.querySelectorAll("arya-select,arya-combobox,arya-checkbox,arya-file-upload,arya-time-picker,arya-calendar-picker")].map(el=>new Promise(resolve=>{
+   if(el._ready||el.localName==="arya-calendar-picker"&&el.isConnected)return resolve();
+   el.addEventListener("arya-ready",resolve,{once:true});
+   setTimeout(resolve,2500);
+  })));
+  const rows=[
+   {value:"E2E-01",label:"دستگاه آزمایشی ۱",canEdit:true,canDelete:true,canRestore:false},
+   {value:"E2E-02",label:"دستگاه آزمایشی ۲",canEdit:true,canDelete:true,canRestore:false},
+   {value:"E2E-03",label:"دستگاه غیرفعال آزمایشی",canEdit:false,canDelete:false,canRestore:true,disabled:true}
+  ];
+  window.AryaControls.configureLists({
+   canManage:()=>true,
+   load:async key=>key==="test-items"?rows.map(row=>({...row})):[],
+   add:async(key,name)=>{const value="E2E-"+String(Date.now()).slice(-6);rows.push({value,label:name,canEdit:true,canDelete:true,canRestore:false});return value},
+   edit:async(key,row,element,nextName)=>{const target=rows.find(item=>item.value===row.value);if(target)target.label=nextName},
+   remove:async(key,row)=>{const target=rows.find(item=>item.value===row.value);if(target){target.disabled=true;target.canDelete=false;target.canRestore=true}},
+   restore:async(key,row)=>{const target=rows.find(item=>item.value===row.value);if(target){target.disabled=false;target.canDelete=true;target.canRestore=false}},
+   error:error=>{status.textContent="خطای فهرست آزمایشی: "+(error?.message||error)}
+  });
+  await window.AryaControls.refreshLists("test-items");
+  status.textContent="موتور کنترل‌ها آماده است؛ همهٔ کنترل‌های نمونه از کد واقعی آریا بارگذاری شده‌اند.";
+  document.getElementById("controlTestForm").addEventListener("submit",event=>{
+   event.preventDefault();
+   const form=event.currentTarget;
+   if(!form.reportValidity())return;
+   status.textContent="ارسال آزمایشی فرم با موفقیت اعتبارسنجی شد؛ هیچ داده‌ای به سرور ارسال نشد.";
+  });
+  document.getElementById("readValues").addEventListener("click",()=>{
+   const value={
+    text:document.getElementById("testText").value,
+    password:"[نمایش داده نمی‌شود]",
+    integer:document.getElementById("testInteger").value,
+    decimal:document.getElementById("testDecimal").value,
+    phone:document.getElementById("testPhone").value,
+    nationalCode:document.getElementById("testNationalCode").value,
+    search:document.getElementById("testSearch").value,
+    calendar:document.getElementById("calendarMode").value,
+    date:document.getElementById("testCalendar").value,
+    time:document.getElementById("testTime").value,
+    select:document.getElementById("testSelect").value,
+    combo:document.getElementById("testCombo").value,
+    checked:document.getElementById("testCheckbox").checked,
+    files:[...(document.getElementById("testUpload").files||[])].map(file=>file.name)
+   };
+   output.textContent=JSON.stringify(value,null,2);
+  });
+ }catch(error){
+  status.textContent="بارگذاری کنترل‌ها ناموفق بود: "+(error?.stack||error);
+  status.style.color="var(--k-text-error,#b42318)";
+ }
+})();
+</script>
+</body>
+</html>

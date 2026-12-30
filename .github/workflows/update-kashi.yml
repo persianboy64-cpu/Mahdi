@@ -1,0 +1,218 @@
+# وضعیت مرحله C: به‌روزرسانی زمان‌بندی‌شدهٔ Kashi با آزمون و ساخت PR بازبینی؛ ادغام خودکار ممنوع است. تغییرات بعدی نیازمند تأیید مالک پروژه است.
+name: Update Kashi dependency
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-kashi
+  cancel-in-progress: false
+
+jobs:
+  update-kashi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout the default branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+
+      - name: Read current Kashi pin
+        id: current
+        run: |
+          version="$(python3 -c 'import json; print(json.load(open("IRP-V1/kashi-version.json"))["version"])')"
+          baseline_commit="$(python3 -c 'import json; print(json.load(open("IRP-V1/kashi-version.json"))["vendoredBaselineCommit"])')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "vendored_baseline_commit=$baseline_commit" >> "$GITHUB_OUTPUT"
+
+      - name: Detect the newest Kashi elements tag
+        id: latest
+        shell: bash
+        env:
+          CURRENT_VERSION: ${{ steps.current.outputs.version }}
+        run: |
+          set -euo pipefail
+          repository="https://github.com/Sepantapouya/Kashi.git"
+          tag="$(git ls-remote --tags --refs "$repository" 'refs/tags/@kashi-ui/elements@*' |
+            awk '{ sub(/^refs\/tags\//, "", $2); if ($2 ~ /^@kashi-ui\/elements@[0-9]+\.[0-9]+\.[0-9]+$/) print $2 }' |
+            sort -V | tail -n 1)"
+          if [[ -z "$tag" || "$tag" != @kashi-ui/elements@* ]]; then
+            echo "Could not resolve a published @kashi-ui/elements tag." >&2
+            exit 1
+          fi
+          version="${tag##*@}"
+          if [[ "$version" == "$CURRENT_VERSION" ]]; then
+            echo "update=false" >> "$GITHUB_OUTPUT"
+            echo "Kashi is already pinned to $CURRENT_VERSION."
+            exit 0
+          fi
+          newest="$(printf '%s\n%s\n' "$CURRENT_VERSION" "$version" | sort -V | tail -n 1)"
+          if [[ "$newest" != "$version" ]]; then
+            echo "update=false" >> "$GITHUB_OUTPUT"
+            echo "Newest upstream tag $version is not newer than $CURRENT_VERSION."
+            exit 0
+          fi
+          git fetch --depth=1 "$repository" "refs/tags/$tag"
+          commit="$(git rev-parse 'FETCH_HEAD^{commit}')"
+          if [[ ! "$commit" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Resolved Kashi commit is invalid." >&2
+            exit 1
+          fi
+          echo "update=true" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+      - name: Reject locally modified vendored Kashi source
+        if: steps.latest.outputs.update == 'true'
+        shell: bash
+        env:
+          VENDORED_BASELINE_COMMIT: ${{ steps.current.outputs.vendored_baseline_commit }}
+        run: |
+          set -euo pipefail
+          if git ls-files --error-unmatch third_party/kashi >/dev/null 2>&1; then
+            if ! git diff --quiet HEAD -- third_party/kashi; then
+              echo "Vendored third_party/kashi has working-tree changes; refusing to overwrite it." >&2
+              exit 1
+            fi
+            git fetch --no-tags --depth=1 https://github.com/Sepantapouya/Kashi.git "$VENDORED_BASELINE_COMMIT"
+            upstream_tree="$(git rev-parse 'FETCH_HEAD^{tree}')"
+            local_tree="$(git rev-parse 'HEAD:third_party/kashi')"
+            if [[ "$local_tree" != "$upstream_tree" ]]; then
+              echo "Vendored third_party/kashi differs from its pinned upstream commit; refusing to overwrite local customizations." >&2
+              exit 1
+            fi
+          fi
+
+      - name: Checkout the exact upstream Kashi commit
+        if: steps.latest.outputs.update == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: Sepantapouya/Kashi
+          ref: ${{ steps.latest.outputs.commit }}
+          path: third_party/kashi
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Verify the upstream checkout is clean
+        if: steps.latest.outputs.update == 'true'
+        shell: bash
+        env:
+          EXPECTED_COMMIT: ${{ steps.latest.outputs.commit }}
+        run: |
+          set -euo pipefail
+          actual="$(git -C third_party/kashi rev-parse HEAD)"
+          [[ "$actual" == "$EXPECTED_COMMIT" ]]
+          if [[ -n "$(git -C third_party/kashi status --porcelain)" ]]; then
+            echo "Kashi checkout contains local modifications." >&2
+            exit 1
+          fi
+
+      - name: Update the single Kashi version pin
+        if: steps.latest.outputs.update == 'true'
+        env:
+          KASHI_TAG: ${{ steps.latest.outputs.tag }}
+          KASHI_VERSION: ${{ steps.latest.outputs.version }}
+          KASHI_COMMIT: ${{ steps.latest.outputs.commit }}
+        run: |
+          node --input-type=module -e '
+            import { readFile, writeFile } from "node:fs/promises";
+            const path = "IRP-V1/kashi-version.json";
+            const pin = JSON.parse(await readFile(path, "utf8"));
+            pin.tag = process.env.KASHI_TAG;
+            pin.version = process.env.KASHI_VERSION;
+            pin.commit = process.env.KASHI_COMMIT;
+            await writeFile(path, JSON.stringify(pin, null, 2) + "\n");
+          '
+
+      - name: Setup Node.js for Kashi build and Arya browser tests
+        if: steps.latest.outputs.update == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build offline Kashi packages
+        if: steps.latest.outputs.update == 'true'
+        run: |
+          npm ci --ignore-scripts --prefix third_party/kashi
+          npm run build -w @kashi-ui/tokens --prefix third_party/kashi
+          npm run build -w @kashi-ui/persian --prefix third_party/kashi
+          npm run build -w @kashi-ui/schemas --prefix third_party/kashi
+          npm run build -w @kashi-ui/bank-logos --prefix third_party/kashi
+          npm run build -w @kashi-ui/icons --prefix third_party/kashi
+          npm run build -w @kashi-ui/css --prefix third_party/kashi
+          npm run build -w @kashi-ui/elements --prefix third_party/kashi
+          npm test -w @kashi-ui/persian --prefix third_party/kashi
+          npm test -w @kashi-ui/elements --prefix third_party/kashi
+          node IRP-V1/scripts/build-kashi-vendor.mjs
+          node --check IRP-V1/scripts/merge-kashi-customizations.mjs
+          node IRP-V1/scripts/merge-kashi-customizations.mjs
+
+      - name: Install Chromium for Arya browser tests
+        if: steps.latest.outputs.update == 'true'
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Setup Python for local font assets
+        if: steps.latest.outputs.update == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Bundle Persian fonts and synchronize asset hashes
+        if: steps.latest.outputs.update == 'true'
+        run: |
+          python IRP-V1/scripts/download-fonts.py IRP-V1/src/IRP.Api/wwwroot/fonts
+          node IRP-V1/scripts/sync-asset-versions.js
+          node IRP-V1/scripts/sync-asset-versions.js --check
+
+      - name: Browser-test Arya controls and real application
+        if: steps.latest.outputs.update == 'true'
+        run: |
+          node IRP-V1/e2e/arya-custom-controls.mjs
+          node IRP-V1/e2e/arya-app-controls.mjs
+
+      - name: Create a review-only pull request
+        if: steps.latest.outputs.update == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ github.token }}
+          branch: automation/update-kashi-${{ steps.latest.outputs.version }}
+          delete-branch: true
+          add-paths: |
+            IRP-V1/kashi-version.json
+            IRP-V1/src/IRP.Api/wwwroot/modules/manifest.json
+            IRP-V1/src/IRP.Api/wwwroot/js/arya-module-loader.js
+            IRP-V1/src/IRP.Api/wwwroot/arya/arya-calendar-picker.js
+            IRP-V1/src/IRP.Api/wwwroot/chart-builder.html
+            IRP-V1/src/IRP.Api/wwwroot/controls-test.html
+            IRP-V1/src/IRP.Api/wwwroot/desktop-dialog.html
+            IRP-V1/src/IRP.Api/wwwroot/online-setup.html
+            IRP-V1/src/IRP.Api/wwwroot/update-manager.html
+            IRP-V1/kashi-customization-report.md
+            IRP-V1/src/IRP.Api/wwwroot/asset-versions.json
+            IRP-V1/src/IRP.Api/wwwroot/index.html
+            IRP-V1/src/IRP.Api/wwwroot/sw.js
+          commit-message: "build(kashi): update Kashi to ${{ steps.latest.outputs.version }}"
+          title: "build(kashi): update Kashi to ${{ steps.latest.outputs.version }}"
+          body: |
+            ## Kashi dependency update
+
+            - Upstream tag: `${{ steps.latest.outputs.tag }}`
+            - Version: `${{ steps.latest.outputs.version }}`
+            - Commit: `${{ steps.latest.outputs.commit }}`
+
+            The workflow built the offline packages, ran the Kashi Persian/elements tests,
+            attempted three-way merges for mapped Arya customizations (conflicts preserve
+            local files and are listed in the committed report), regenerated Arya's offline
+            manifest and asset hashes, and ran the Arya browser control/application suites.
+            This PR is review-only and is never auto-merged.

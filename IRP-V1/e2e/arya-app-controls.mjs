@@ -1,7 +1,7 @@
-/* وضعیت مرحله C: صفحهٔ مستقل controls-test.html نیز با موتور واقعی آریا در مرورگر آزمون می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت Workstream A: popup واقعی Kashi در ۱۲ ماه و عرض‌های 390/1200 آزمون می‌شود و اسکرین‌شات شواهد تولید می‌کند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت مرحله A: آزمون DOM واقعی در 390/1280 و تم روشن/تیره؛ Action باید راست و Clear چپ باشد. */
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
@@ -683,6 +683,95 @@ try {
     throw new Error("Date picker responsive/theme checks failed: " + JSON.stringify(dateLayoutChecks));
   }
   result.dateLayoutChecks = dateLayoutChecks;
+
+  // وضعیت Workstream A: رگرسیون واقعی Kashi؛ تمام ۱۲ ماه در دو عرض و ثبت تصویر شواهد.
+  await mkdir("artifacts", { recursive: true });
+  await page.evaluate(async () => {
+    await customElements.whenDefined("kashi-calendar");
+    const shell = document.createElement("div");
+    shell.id = "kashi-popup-test-shell";
+    shell.style.cssText = "position:fixed;inset-block-start:12px;inset-inline-end:12px;width:320px;z-index:99999";
+    const pageScope = document.createElement("div");
+    pageScope.id = "page-dashboard";
+    const host = document.createElement("div");
+    host.className = "field toolbar arya-table scale-table data-grid";
+    const popup = document.createElement("div");
+    popup.id = "kashi-popup-test";
+    popup.className = "date-picker-popup arya-kashi-scope";
+    popup.classList.remove("hidden");
+    const calendar = document.createElement("kashi-calendar");
+    calendar.classList.add("arya-kashi-scope");
+    calendar.setAttribute("digits", "fa");
+    popup.append(calendar);
+    host.append(popup);
+    pageScope.append(host);
+    shell.append(pageScope);
+    document.body.append(shell);
+    window.__aryaKashiPopupRegression = { calendar, popup };
+  });
+  const kashiCalendarLayoutChecks = [];
+  for (const width of [1200, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (let month = 1; month <= 12; month++) {
+      const check = await page.evaluate(async selectedMonth => {
+        const state = window.__aryaKashiPopupRegression;
+        if (!state?.calendar || !state?.popup) throw new Error("Kashi popup regression fixture is unavailable.");
+        const iso = window.AryaDateAdapter.toISO(1405, selectedMonth, 1, "persian");
+        if (!iso) throw new Error("Could not resolve Jalali test month " + selectedMonth + ".");
+        state.calendar.value = iso;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const selectedCell = state.calendar.querySelector('.k-calendar__grid td[aria-selected="true"]');
+        const selectedDay = selectedCell?.querySelector(".k-calendar__day");
+        const yearSelect = state.calendar.querySelector('.k-calendar__select[data-part="year"]');
+        const yearText = yearSelect?.selectedOptions?.[0]?.textContent?.trim() || "";
+        const yearStyle = yearSelect ? getComputedStyle(yearSelect) : null;
+        const canvas = document.createElement("canvas");
+        const context = canvas.getContext("2d");
+        if (context && yearStyle) context.font = yearStyle.font;
+        const textWidth = context?.measureText(yearText).width || 0;
+        const horizontalPadding = yearStyle
+          ? parseFloat(yearStyle.paddingLeft) + parseFloat(yearStyle.paddingRight)
+          : Infinity;
+        const yearRequiredWidth = textWidth + horizontalPadding + 4;
+        const cellPadding = selectedCell ? getComputedStyle(selectedCell).padding : "";
+        return {
+          width: innerWidth,
+          month: selectedMonth,
+          yearText,
+          yearWidth: yearSelect?.getBoundingClientRect().width || 0,
+          yearRequiredWidth,
+          yearTextVisible: yearText === "۱۴۰۵" &&
+            !!yearSelect && yearSelect.getBoundingClientRect().width + 1 >= yearRequiredWidth,
+          selectedDayWidth: selectedDay?.getBoundingClientRect().width || 0,
+          cellPadding,
+          dayCellSafe: !!selectedDay && selectedDay.getBoundingClientRect().width >= 28,
+          cellPaddingSafe: cellPadding === "1px"
+        };
+      }, month);
+      kashiCalendarLayoutChecks.push(check);
+      if (!check.yearTextVisible || !check.dayCellSafe || !check.cellPaddingSafe) {
+        throw new Error("Kashi calendar popup regression failed: " + JSON.stringify(check));
+      }
+      if (month === 1 || month === 12) {
+        const box = await page.locator("#kashi-popup-test").boundingBox();
+        if (!box || box.width <= 0 || box.height <= 0) throw new Error("Kashi popup screenshot bounds are invalid.");
+        await page.screenshot({
+          path: "artifacts/kashi-calendar-popup-" + width + "-month-" + String(month).padStart(2, "0") + ".png",
+          clip: {
+            x: Math.max(0, box.x),
+            y: Math.max(0, box.y),
+            width: Math.min(box.width, width - Math.max(0, box.x)),
+            height: Math.min(box.height, 900 - Math.max(0, box.y))
+          }
+        });
+      }
+    }
+  }
+  result.kashiCalendarLayoutChecks = kashiCalendarLayoutChecks;
+  if (kashiCalendarLayoutChecks.length !== 24 ||
+      kashiCalendarLayoutChecks.some(item => !item.yearTextVisible || !item.dayCellSafe || !item.cellPaddingSafe)) {
+    throw new Error("Kashi calendar 12-month responsive checks failed: " + JSON.stringify(kashiCalendarLayoutChecks));
+  }
   result.apiRequests = apiRequests;
   result.browserErrors = errors;
   result.failedResponses = failedResponses;

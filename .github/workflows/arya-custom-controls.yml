@@ -106,6 +106,14 @@ jobs:
         run: node IRP-V1/scripts/sync-asset-versions.js --check
       - name: Browser-test real application Kashi integration
         run: node IRP-V1/e2e/arya-app-controls.mjs
+      - name: Upload Kashi calendar popup screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kashi-calendar-popup-regression
+          path: artifacts/kashi-calendar-popup-*.png
+          if-no-files-found: warn
+          retention-days: 14
       - name: Validate independent public contract
         run: |
           node --check IRP-V1/src/IRP.Api/wwwroot/arya/arya-controls.js

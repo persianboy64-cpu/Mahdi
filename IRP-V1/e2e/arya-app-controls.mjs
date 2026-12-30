@@ -669,7 +669,7 @@ try {
           return !!trigger && rect.width > 0 && rect.height > 0 && !trigger.disabled &&
             !control.hasAttribute("disabled") && !control.hasAttribute("readonly") &&
             !!control.querySelector(".k-select__list") &&
-            (control.options ?? []).some(option => !option.disabled);
+            Array.from(control.options ?? []).some(option => !option.disabled);
         })
         let dropdownLayout = { found: false, visible: false, insideViewport: false, widthMatchesTrigger: false, noHorizontalOverflow: false };
         if (dropdown) {

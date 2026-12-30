@@ -307,12 +307,12 @@ try {
           input: { left: inputRect.left, right: inputRect.right, width: inputRect.width },
           action: { left: actionRect.left, right: actionRect.right, width: actionRect.width, height: actionRect.height },
           clear: { left: clearRect.left, right: clearRect.right, width: clearRect.width, height: clearRect.height, position: style.position, flex: style.flex, display: style.display },
-          actionLeftOfInput: actionRect.right <= inputRect.left + 1,
-          clearRightOfInput: clearRect.left >= inputRect.right - 1,
+          actionRightOfInput: actionRect.left >= inputRect.right - 1,
+          clearLeftOfInput: clearRect.right <= inputRect.left + 1,
           overlaps
         };
       });
-      if (!textboxLayout.found || textboxLayout.host.display !== "flex" || Math.abs(textboxLayout.host.height - 40) > 1 || textboxLayout.clear.position !== "static" || textboxLayout.clear.width !== 30 || textboxLayout.clear.height !== 30 || textboxLayout.clear.display === "none" || !textboxLayout.actionLeftOfInput || !textboxLayout.clearRightOfInput || textboxLayout.overlaps) {
+      if (!textboxLayout.found || textboxLayout.host.display !== "flex" || Math.abs(textboxLayout.host.height - 40) > 1 || textboxLayout.clear.position !== "static" || textboxLayout.clear.width !== 30 || textboxLayout.clear.height !== 30 || textboxLayout.clear.display === "none" || !textboxLayout.actionRightOfInput || !textboxLayout.clearLeftOfInput || textboxLayout.overlaps) {
         throw new Error("Standalone TextBox layout failed at " + width + "px in " + theme + " theme: " + JSON.stringify(textboxLayout));
       }
       const overflow = await page.evaluate(() => {

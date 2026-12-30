@@ -421,6 +421,7 @@ internal sealed class PostgreSqlLocalManager
         if (!process.Start())
             throw new InvalidOperationException("اجرای ابزار PostgreSQL ناموفق بود: " + Path.GetFileName(executable));
 
+        var isPgCtl = Path.GetFileName(executable).Equals("pg_ctl.exe", StringComparison.OrdinalIgnoreCase);
         var stdoutTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
         var stderrTask = process.StandardError.ReadToEndAsync(cancellationToken);
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -437,8 +438,15 @@ internal sealed class PostgreSqlLocalManager
             throw new TimeoutException("اجرای ابزار PostgreSQL از مهلت مجاز عبور کرد: " + Path.GetFileName(executable));
         }
 
+        if (isPgCtl)
+            DiagnosticService.Record("postgresql.server.pg_ctl.process.exited",
+                new { exitCode = process.ExitCode, stdoutReadCompleted = stdoutTask.IsCompleted, stderrReadCompleted = stderrTask.IsCompleted });
+
         var stdout = await stdoutTask;
         var stderr = await stderrTask;
+        if (isPgCtl)
+            DiagnosticService.Record("postgresql.server.pg_ctl.output-drain.completed",
+                new { stdoutLength = stdout.Length, stderrLength = stderr.Length });
         var result = new ProcessResult(process.ExitCode, stdout, stderr);
         if (!allowNonZeroExit && result.ExitCode != 0)
         {

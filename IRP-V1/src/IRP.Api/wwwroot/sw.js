@@ -1,5 +1,5 @@
-/* وضعیت: کش پوسته آریا نسخه ۱۴۲؛ منابع کنترل‌های مستقل و دارایی‌های نسخه‌دار از فهرست مرکزی پیش‌کش می‌شوند. */
-const CACHE_NAME = 'arya-shell-v150';
+/* وضعیت Workstream A: کش پوسته برای دریافت CSS اصلاح‌شده تقویم و قواعد scope جدید ارتقا یافته است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+const CACHE_NAME = 'arya-shell-v151';
 const API_CACHE = 'arya-api-v11';
 const DB_NAME = 'arya-offline-queue';
 const DB_VERSION = 2;
@@ -25,8 +25,8 @@ const APP_SHELL = [
   "/fonts/shabnam.css",
   "/fonts/samim.css",
   "/fonts/gandom.css",
-  "/css/arya-app-overrides.css?v=1.0.10",
-  "/css/arya-app.css?v=1.0.2",
+  "/css/arya-app-overrides.css?v=1.0.11",
+  "/css/arya-app.css?v=1.0.3",
   "/css/arya-chart-builder.css?v=1.0.2",
   "/css/arya-desktop-dialog.css?v=1.0.0",
   "/css/arya-online-setup.css?v=1.0.0",
@@ -48,7 +48,7 @@ const APP_SHELL = [
   "/js/arya-update-manager.js?v=1.0.0",
   "/js/arya-users-dashboard.js?v=1.3.8",
   "/arya/arya-calendar-picker.js?v=1.0.5",
-  "/arya/arya.css?v=1.0.3",
+  "/arya/arya.css?v=1.0.4",
   "/modules/manifest.json"
 ];
 

@@ -168,9 +168,8 @@ try {
     const timeClearWorks = timeControl.value === "";
     timeControl.value = "13:45";
     timeControl.open();
-    const timePopupWorks = !!timeControl.querySelector(".arya-time-picker-popup kashi-time-clock") &&
-      !!timeControl.querySelector(".arya-time-picker-popup .arya-time-confirm") &&
-      timeControl.inputElement.getAttribute("aria-expanded") === "true";
+    const timePopupDiagnostics = { registered: !!customElements.get("kashi-time-clock"), popup: !!timeControl.querySelector(".arya-time-picker-popup"), clock: !!timeControl.querySelector(".arya-time-picker-popup kashi-time-clock"), confirm: !!timeControl.querySelector(".arya-time-picker-popup .arya-time-confirm"), expanded: timeControl.inputElement.getAttribute("aria-expanded"), disabled: timeControl.disabled, readOnly: timeControl.inputElement.readOnly, hostHidden: timeControl.inputElement.parentElement.querySelector("[data-arya-popup-host]")?.hidden };
+    const timePopupWorks = timePopupDiagnostics.registered && timePopupDiagnostics.popup && timePopupDiagnostics.clock && timePopupDiagnostics.confirm && timePopupDiagnostics.expanded === "true";
     timeControl.querySelector(".arya-time-picker-popup")?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     const timeEscapeWorks = !timeControl.querySelector(".arya-time-picker-popup") &&
       timeControl.inputElement.getAttribute("aria-expanded") === "false" && timeControl.value === "13:45";
@@ -200,6 +199,7 @@ try {
       timeSetWorks,
       timeClearWorks,
       timePopupWorks,
+      timePopupDiagnostics,
       timeEscapeWorks,
       timeResetWorks,
       managedOptionsLoaded,

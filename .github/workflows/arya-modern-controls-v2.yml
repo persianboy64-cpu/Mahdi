@@ -1,30 +1,24 @@
-name: Arya Modern Controls 2 validation
-# وضعیت: فقط اعتبارسنجی کنترل‌های قدیمی Modern Controls 2؛ کتابخانهٔ arya-* مسیر CI مستقل دارد.
+name: Arya Windows build validation
+# وضعیت: اعتبارسنجی ساخت برنامه و PWA؛ آزمون‌های Legacy حذف شده‌اند چون Modern Controls بازنشسته شده است.
 on:
   push:
     branches: ["integration/modern-controls-v2-arya", "feat/arya-controls"]
     paths:
-      - "IRP-V1/src/IRP.Api/wwwroot/controls/**"
-      - "IRP-V1/src/IRP.Api/wwwroot/lib/modern-controls/**"
-      - "IRP-V1/src/IRP.Api/wwwroot/js/modern-controls-v2.js"
-      - "IRP-V1/src/IRP.Api/wwwroot/js/arya-modern-controls-compat.js"
-      - "IRP-V1/src/IRP.Api/wwwroot/css/modern-controls-v2.css"
-      - "IRP-V1/src/IRP.Api/wwwroot/css/arya-modern-controls-theme.css"
-      - "IRP-V1/e2e/standalone-controls.mjs"
-      - "IRP-V1/e2e/portable-charts.mjs"
-      - "IRP-V1/e2e/portable-date.mjs"
+      - "IRP-V1/src/IRP.Api/wwwroot/sw.js"
+      - "IRP-V1/scripts/validate-offline-queue.js"
+      - "IRP-V1/src/IRP.Api/IRP.Api.csproj"
+      - "IRP-V1/src/IRP.Desktop/IRP.Desktop.csproj"
+      - "IRP-V1/src/IRP.Updater/IRP.Updater.csproj"
+      - "IRP-V1/src/IRP.OnlineSetup/IRP.OnlineSetup.csproj"
       - ".github/workflows/arya-modern-controls-v2.yml"
   pull_request:
     paths:
-      - "IRP-V1/src/IRP.Api/wwwroot/controls/**"
-      - "IRP-V1/src/IRP.Api/wwwroot/lib/modern-controls/**"
-      - "IRP-V1/src/IRP.Api/wwwroot/js/modern-controls-v2.js"
-      - "IRP-V1/src/IRP.Api/wwwroot/js/arya-modern-controls-compat.js"
-      - "IRP-V1/src/IRP.Api/wwwroot/css/modern-controls-v2.css"
-      - "IRP-V1/src/IRP.Api/wwwroot/css/arya-modern-controls-theme.css"
-      - "IRP-V1/e2e/standalone-controls.mjs"
-      - "IRP-V1/e2e/portable-charts.mjs"
-      - "IRP-V1/e2e/portable-date.mjs"
+      - "IRP-V1/src/IRP.Api/wwwroot/sw.js"
+      - "IRP-V1/scripts/validate-offline-queue.js"
+      - "IRP-V1/src/IRP.Api/IRP.Api.csproj"
+      - "IRP-V1/src/IRP.Desktop/IRP.Desktop.csproj"
+      - "IRP-V1/src/IRP.Updater/IRP.Updater.csproj"
+      - "IRP-V1/src/IRP.OnlineSetup/IRP.OnlineSetup.csproj"
       - ".github/workflows/arya-modern-controls-v2.yml"
 jobs:
   validate:
@@ -38,26 +32,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Install Playwright and test standalone controls
+      - name: Validate PWA worker and offline queue
         run: |
-          npm install --no-save playwright
-          npx playwright install chromium
-          node IRP-V1/e2e/standalone-controls.mjs
-      - name: Run standalone chart engine regression
-        run: node IRP-V1/e2e/portable-charts.mjs
-      - name: Run standalone DatePicker regression
-        run: node IRP-V1/e2e/portable-date.mjs
-      - name: Upload standalone controls, charts and DatePicker evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: standalone-controls-charts-datepicker-evidence
-          path: artifacts/
-          if-no-files-found: warn
-          retention-days: 14
-      - name: Validate Modern Controls 2 bundle and PWA worker syntax
-        run: |
-          node --check IRP-V1/src/IRP.Api/wwwroot/js/modern-controls-v2.js
           node --check IRP-V1/src/IRP.Api/wwwroot/sw.js
           node IRP-V1/scripts/validate-offline-queue.js IRP-V1/src/IRP.Api/wwwroot/sw.js
       - name: Restore and build API

@@ -3,7 +3,7 @@ name: Arya Windows Offline Desktop
 # Build and publish the Windows package from the standalone repository.
 on:
   push:
-    branches: ["main", "database-postgresql-unification", "feat/arya-controls", "feat/kashi-base"]
+    branches: ["main", "database-postgresql-unification", "feat/arya-controls", "feat/kashi-base", "fix/all-issues"]
     paths:
       - "IRP-V1/src/IRP.Desktop/**"
       - "IRP-V1/src/IRP.Updater/**"
@@ -60,6 +60,8 @@ jobs:
           python-version: "3.x"
       - name: Bundle Persian fonts for offline use
         run: python IRP-V1/scripts/download-fonts.py IRP-V1/src/IRP.Api/wwwroot/fonts
+      - name: Generate content-hash asset URLs and service-worker cache name
+        run: node IRP-V1/scripts/sync-asset-versions.js
       - name: Restore API
         run: dotnet restore IRP-V1/src/IRP.Api/IRP.Api.csproj
       - name: Publish local API with PostgreSQL

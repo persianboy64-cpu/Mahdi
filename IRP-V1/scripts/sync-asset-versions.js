@@ -1,3 +1,4 @@
+/* وضعیت مرحله C: صفحهٔ controls-test.html نیز در version sync و پوستهٔ آفلاین قرار دارد تا کنترل‌های آزمون همیشه دارایی‌های هم‌نسخه بگیرند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت مرحله A: URL تمام دارایی‌ها، manifest و نسخه کش پوسته از SHA-256 محتوای واقعی در زمان build تولید و با --check راستی‌آزمایی می‌شوند. */
 'use strict';
 const crypto = require('node:crypto');
@@ -13,7 +14,7 @@ const workerPath = path.join(web, 'sw.js');
 const loaderPath = path.join(web, 'js', 'arya-module-loader.js');
 const manifestPath = path.join(web, 'modules', 'manifest.json');
 const loaderAsset = '/js/arya-module-loader.js';
-const pagePaths = ['chart-builder.html', 'desktop-dialog.html', 'online-setup.html', 'update-manager.html'];
+const pagePaths = ['chart-builder.html', 'controls-test.html', 'desktop-dialog.html', 'online-setup.html', 'update-manager.html'];
 let html = fs.readFileSync(indexPath, 'utf8');
 let worker = fs.readFileSync(workerPath, 'utf8');
 let loader = fs.readFileSync(loaderPath, 'utf8');

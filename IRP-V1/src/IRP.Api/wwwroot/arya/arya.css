@@ -106,6 +106,29 @@ arya-calendar-picker.date-control {
   opacity: .45;
   cursor: default;
 }
+.arya-time-seconds-field {
+  display: grid;
+  grid-template-rows: auto minmax(30px, auto);
+  gap: 2px;
+  min-width: 48px;
+  color: var(--k-text-secondary);
+  font-size: .75rem;
+  text-align: center;
+}
+.arya-time-seconds-field input {
+  box-sizing: border-box;
+  width: 52px;
+  min-width: 0;
+  min-height: var(--arya-btn-size);
+  padding-inline: 4px;
+  border: 1px solid var(--k-border-control);
+  border-radius: var(--k-radius-sm);
+  background: var(--k-bg-secondary);
+  color: var(--k-text-primary);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
 .arya-time-picker-footer button:focus-visible,
 .date-control .date-open-btn > svg,
 .arya-time-open-btn > svg {

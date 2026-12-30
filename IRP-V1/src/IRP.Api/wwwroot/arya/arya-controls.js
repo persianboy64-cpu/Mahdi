@@ -1,4 +1,4 @@
-/* وضعیت: کتابخانهٔ مستقل کنترل‌های سفارشی آریا؛ تمام کنترل‌ها با قرارداد arya-* و ترکیب کنترل‌های Kashi پیاده‌سازی می‌شوند. تغییر این قرارداد نیازمند تأیید مالک پروژه است. */
+/* وضعیت مرحله B: مدیریت گزینه‌ها فقط با قابلیت‌های مجاز Provider نمایش داده می‌شود؛ فهرست‌ها هنگام تمرکز/تعامل کنترل باز می‌شوند و تغییرات از API می‌گذرند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 import "../vendor/kashi/elements/kashi-elements.js";
 import "./arya-time-picker.js";
 
@@ -309,13 +309,15 @@ class AryaKashiElement extends HTMLElement {
 
   updateManagedActions() {
     if (!this._listToolbar) return;
-    const canManage = !!configuredListProvider?.canManage?.();
+    const provider = configuredListProvider;
+    const canManage = !!provider?.canManage?.();
     const row = (this._managedRows ?? []).find(item => String(item.value) === String(this.value));
-    this._listToolbar.hidden = !canManage;
-    this._listAddButton.hidden = !canManage;
-    this._listEditButton.hidden = !canManage || !row?.canEdit;
-    this._listDeleteButton.hidden = !canManage || !row?.canDelete;
-    this._listRestoreButton.hidden = !canManage || !row?.canRestore;
+    this._listAddButton.hidden = !canManage || typeof provider?.add !== "function";
+    this._listEditButton.hidden = !canManage || typeof provider?.edit !== "function" || !row?.canEdit;
+    this._listDeleteButton.hidden = !canManage || typeof provider?.remove !== "function" || !row?.canDelete;
+    this._listRestoreButton.hidden = !canManage || typeof provider?.restore !== "function" || !row?.canRestore;
+    this._listToolbar.hidden = this._listAddButton.hidden && this._listEditButton.hidden &&
+      this._listDeleteButton.hidden && this._listRestoreButton.hidden;
   }
 
   async refreshManagedOptions() {

@@ -1,3 +1,4 @@
+/* وضعیت مرحله C: صفحهٔ مستقل controls-test.html نیز با موتور واقعی آریا در مرورگر آزمون می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت مرحله A: آزمون DOM واقعی در 390/1280 و تم روشن/تیره؛ Action باید راست و Clear چپ باشد. */
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -741,6 +742,40 @@ try {
       result.datePickerChangeDateIso !== "2026-03-21" ||
       !result.datePickerInputEvent || result.dateFormValue !== "2026-03-21") {
     throw new Error("Application Kashi integration failed: " + JSON.stringify(result));
+  }
+  const testPageApiStart = apiRequests.length;
+  await page.goto(`http://127.0.0.1:${address.port}/controls-test.html`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() =>
+    (document.getElementById("testStatus")?.textContent || "").includes("موتور کنترل‌ها آماده است"),
+    { timeout: 30000 }
+  );
+  const controlsTestPage = await page.evaluate(() => {
+    const expectedTypes = ["text", "password", "integer", "decimal", "tel", "nationalcode", "search"];
+    const inputs = [...document.querySelectorAll("[data-arya-type]")];
+    const tags = ["arya-calendar-picker", "arya-time-picker", "arya-select", "arya-combobox", "arya-checkbox", "arya-file-upload"];
+    const combo = document.getElementById("testCombo");
+    return {
+      allTextboxTypesPresent: expectedTypes.every(type => inputs.some(input => input.dataset.aryaType === type)),
+      textboxFieldsWrapped: inputs.every(input => input.parentElement?.classList.contains("arya-modern-field")),
+      controlsPresent: tags.every(tag => !!document.querySelector(tag) && !!customElements.get(tag)),
+      allCalendarModesPresent: ["persian", "gregorian", "hijri"].every(value =>
+        !!document.querySelector(`#calendarMode option[value="${value}"]`)
+      ),
+      comboProviderReady: typeof window.AryaControls?.listProvider?.load === "function",
+      comboRows: combo?._managedRows?.length ?? 0,
+      timeValue: document.getElementById("testTime")?.value ?? null,
+      checkboxChecked: document.getElementById("testCheckbox")?.checked ?? false,
+      uploadFiles: document.getElementById("testUpload")?.files?.length ?? -1
+    };
+  });
+  controlsTestPage.apiRequests = apiRequests.slice(testPageApiStart);
+  result.controlsTestPage = controlsTestPage;
+  if (!controlsTestPage.allTextboxTypesPresent || !controlsTestPage.textboxFieldsWrapped ||
+      !controlsTestPage.controlsPresent || !controlsTestPage.allCalendarModesPresent ||
+      !controlsTestPage.comboProviderReady || controlsTestPage.comboRows !== 3 ||
+      controlsTestPage.timeValue !== "13:45:20" || !controlsTestPage.checkboxChecked ||
+      controlsTestPage.uploadFiles !== 0 || controlsTestPage.apiRequests.length !== 0) {
+    throw new Error("Standalone controls test page failed: " + JSON.stringify(controlsTestPage));
   }
   if (errors.length) throw new Error("Application browser errors: " + errors.join(" | "));
   console.log("Application Kashi integration passed:", JSON.stringify(result));

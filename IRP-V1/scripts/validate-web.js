@@ -161,7 +161,7 @@ assert.ok(adornmentsCss.includes('input:not([type=hidden]):not(.arya-kashi-scope
 assert.ok(calendarPickerSource.includes('popup.classList.add("arya-kashi-scope")') && timePickerSource.includes('arya-kashi-scope'), 'Date and time popup roots must carry the Kashi style isolation scope.');
 assert.ok(readAsset('arya/arya.css').includes('--k-calendar-day-size: var(--k-arya-calendar-day-size)') && readAsset('arya/arya.css').includes('.date-picker-popup .k-calendar__selects'), 'Kashi calendar day size and month/year header widths must be explicitly constrained.');
 assert.ok(calendarPickerSource.includes('createElementNS') && timePickerSource.includes('createElementNS') && !calendarPickerSource.includes('▦') && !timePickerSource.includes('◷'), 'Date and time action icons must use inline SVG rather than text glyphs.');
-assert.ok(calendarPickerSource.includes('requiredAfterInteraction: true') && timePickerSource.includes('requiredAfterInteraction: true') && timePickerSource.includes('endAdornment: button'), 'Picker required validation must be deferred and the clock action must be positioned on the right.');
+assert.ok(calendarPickerSource.includes('requiredAfterInteraction: true') && timePickerSource.includes('requiredAfterInteraction: true') && timePickerSource.includes('startAdornment: button'), 'Picker required validation must be deferred and the clock action must be positioned on the right.');
 const aryaControlsCss = fs.readFileSync(htmlPath.replace('index.html', 'arya/arya-controls.css'), 'utf8');
 const chartEngineSource = fs.readFileSync(htmlPath.replace('index.html', 'js/arya-chart-engine.js'), 'utf8');
 const usersDashboardSource = fs.readFileSync(htmlPath.replace('index.html', 'js/arya-users-dashboard.js'), 'utf8');

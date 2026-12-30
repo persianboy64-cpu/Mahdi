@@ -263,7 +263,7 @@ try {
     foreach ($tableName in $sourceTables) {
         $quotedTable = '"' + $tableName.Replace('"', '""') + '"'
         $countSql = "SELECT COUNT(*) FROM public.$quotedTable"
-        $checksumSql = "SELECT md5(COALESCE(string_agg(row_data, E'\\n' ORDER BY row_data), '')) FROM (SELECT to_jsonb(t)::text AS row_data FROM public.$quotedTable t) rows"
+        $checksumSql = "SELECT md5(COALESCE(string_agg(row_data, E'\n' ORDER BY row_data), '')) FROM (SELECT to_jsonb(t)::text AS row_data FROM public.$quotedTable t) rows"
         $sourceCount = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc $countSql).Trim()
         if ($LASTEXITCODE -ne 0) { throw "Could not count source rows in table $tableName." }
         $restoredCount = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_restore -Atc $countSql).Trim()

@@ -7,7 +7,6 @@ const htmlPath = process.argv[2];
 if (!htmlPath) throw new Error('Pass the path to index.html.');
 const html = fs.readFileSync(htmlPath, 'utf8');
 const aryaControlsSource = fs.readFileSync(path.join(path.dirname(htmlPath), 'arya/arya-controls.js'), 'utf8');
-const legacyControlsSource = fs.readFileSync(path.join(path.dirname(htmlPath), 'lib/modern-controls/modern-controls.js'), 'utf8');
 const migratedAryaSelects = [...html.matchAll(/<arya-select\b([^>]*)>/gi)];
 const migratedAryaComboboxes = [...html.matchAll(/<arya-combobox\b([^>]*)>/gi)];
 const remainingNativeSelects = [...html.matchAll(/<select\b([^>]*)>/gi)];
@@ -24,14 +23,12 @@ assert.doesNotMatch(html, /<input\b[^>]*type=["']file["']/i, 'Native file inputs
 assert.ok(aryaControlsSource.includes('get files()') && aryaControlsSource.includes('clear()') && aryaControlsSource.includes('arya-file-upload'), 'Arya File Upload must preserve file access and clear operations.');
 assert.ok(aryaControlsSource.includes('configureManagedCombobox') && aryaControlsSource.includes('configureLists(provider)'), 'Arya Combobox must expose independent managed-list actions.');
 assert.ok(aryaControlsSource.includes('get selectedIndex()') && aryaControlsSource.includes('_setChoiceOptions(value)') && aryaControlsSource.includes('get selectedOptions()'), 'Arya Select must preserve the native select compatibility API.');
-assert.ok(legacyControlsSource.includes('!element.closest?.(".arya-kashi-scope")'), 'Legacy enhancers must skip all Kashi-owned internal controls.');
 const appCoreSource = fs.readFileSync(path.join(path.dirname(htmlPath), 'js/arya-app-core.js'), 'utf8');
 assert.doesNotMatch(appCoreSource, /ModernControlsDateParser|AryaModernControls|AryaControlsCore/, 'Arya date parsing and theme behavior must not depend on either legacy controls family.');
 assert.doesNotMatch(appCoreSource, /window\.AryaDateAdapter\s*=|datePickerPopup|renderDatePicker|openDatePicker|closeDatePicker/, 'The calendar engine and popup must not be owned by app-core.');
 const calendarPickerSource = fs.readFileSync(path.join(path.dirname(htmlPath), 'arya/arya-calendar-picker.js'), 'utf8');
 assert.match(calendarPickerSource, /window\.AryaDateAdapter\s*=\s*\{\s*parse:parseConfiguredCalendarDate/, 'The standalone Arya calendar module must own its three-calendar engine.');
 assert.ok(calendarPickerSource.includes('class AryaCalendarPicker') && calendarPickerSource.includes('render()') && calendarPickerSource.includes('open()') && calendarPickerSource.includes('commit()') && calendarPickerSource.includes('window.refreshDateControls') && calendarPickerSource.includes('data-arya-internal'), 'The standalone Arya calendar component must own popup, navigation, input commits, refresh and legacy isolation.');
-assert.ok(legacyControlsSource.includes('!element.matches?.(".date-display")') && legacyControlsSource.includes('!element.hasAttribute?.("data-mc-internal")'), 'Legacy enhancers must skip Arya-owned date inputs and internal popup controls.');
 const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 assert.ok(scripts.length > 0, 'No script elements found in index.html.');
 
@@ -77,26 +74,9 @@ const loginCode = clientCode.slice(loginStart, logoutStart);
 assert.doesNotMatch(loginCode, /await\s+boot\s*\(/, 'Login must not wait for dashboard loading.');
 
 
-const portableControlsDir = path.resolve(__dirname, '../controls/portable');
-const diagnosticFiles = ['controls-diagnostic.html', 'datepicker-mobile-diagnostic.html', 'timepicker-diagnostic.html', 'all-controls-digit-mode-diagnostic.html'];
-const diagnosticHtml = Object.fromEntries(diagnosticFiles.map(name => [name, fs.readFileSync(path.join(portableControlsDir, name), 'utf8')]));
-assert.equal(fs.existsSync(path.join(portableControlsDir, 'arya-controls.js')), false, 'Hand-maintained portable controls bundle must be removed.');
-for (const name of diagnosticFiles) {
-  assert.doesNotMatch(diagnosticHtml[name], /(?:src|href)=["'][^"']*arya-controls\.js["']/i, name + ' must not load a legacy portable bundle.');
-  assert.doesNotMatch(diagnosticHtml[name], /modules\.(?:combo|listbox|date|time)=function\s*\(/, name + ' must not embed control module implementations.');
-}
-assert.match(diagnosticHtml['controls-diagnostic.html'], /src=["']\.\.\/\.\.\/src\/IRP\.Api\/wwwroot\/controls\/core\.js["']/);
-assert.match(diagnosticHtml['controls-diagnostic.html'], /src=["']\.\.\/\.\.\/src\/IRP\.Api\/wwwroot\/controls\/standalone\.js["']/);
-assert.match(diagnosticHtml['datepicker-mobile-diagnostic.html'], /src=["']\.\.\/\.\.\/src\/IRP\.Api\/wwwroot\/controls\/date\.js(?:\?v=[^"']+)?["']/);
-assert.match(diagnosticHtml['datepicker-mobile-diagnostic.html'], /window\.AryaControlModules\.date\(context\)/, 'DatePicker diagnostic must exercise the shared date module.');
-assert.doesNotMatch(diagnosticHtml['datepicker-mobile-diagnostic.html'], /createClearButton:\s*\(|attachMessage:\s*host\s*=>/, 'DatePicker diagnostic must reuse shared core helpers.');
-assert.match(diagnosticHtml['timepicker-diagnostic.html'], /src=["']\.\.\/\.\.\/src\/IRP\.Api\/wwwroot\/controls\/standalone\.js["']/);
-assert.match(diagnosticHtml['all-controls-digit-mode-diagnostic.html'], /src=["']\.\.\/\.\.\/src\/IRP\.Api\/wwwroot\/controls\/textbox\.js["']/);
-
-const controlsJsPath = htmlPath.replace('index.html', 'js/modern-controls-v2.js');
-const standaloneTextJsPath = htmlPath.replace('index.html', 'arya/arya-textbox.js');const standaloneTextCssPath = htmlPath.replace('index.html', 'arya/arya-textbox.css');const coreJsPath = htmlPath.replace('index.html', 'controls/core.js');const textJsPath = htmlPath.replace('index.html', 'controls/textbox.js');const comboJsPath=htmlPath.replace('index.html','controls/combo.js');const listJsPath=htmlPath.replace('index.html','controls/listbox.js');const dateJsPath=htmlPath.replace('index.html','controls/date.js');const timeJsPath=htmlPath.replace('index.html','controls/time.js');const buttonJsPath=htmlPath.replace('index.html','controls/button.js');const checkboxJsPath=htmlPath.replace('index.html','controls/checkbox.js');const radioJsPath=htmlPath.replace('index.html','controls/radio.js');const fileJsPath=htmlPath.replace('index.html','controls/file.js');const coreCssPath = htmlPath.replace('index.html', 'controls/controls.css');
-const controlsExtendedCssPath = htmlPath.replace('index.html', 'controls/controls-extended.css');const appCssPath = htmlPath.replace('index.html', 'css/arya-app.css');
-const controlsCssPath = htmlPath.replace('index.html', 'css/modern-controls-v2.css');
+const standaloneTextJsPath = htmlPath.replace('index.html', 'arya/arya-textbox.js');
+const standaloneTextCssPath = htmlPath.replace('index.html', 'arya/arya-textbox.css');
+const appCssPath = htmlPath.replace('index.html', 'css/arya-app.css');
 const chartEnginePath = htmlPath.replace('index.html', 'js/arya-chart-engine.js');
 const serviceWorkerPath = htmlPath.replace('index.html', 'sw.js');
 const apiPath = htmlPath.replace('wwwroot/index.html', 'Program.cs');
@@ -112,15 +92,13 @@ assert.equal(moduleManifest.version, '1.0.53', 'Module manifest cache version mu
 assert.equal(assetVersions.shellCacheVersion, 142, 'Service-worker shell cache must match the independent controls build.');
 assert.equal(assetVersions.assets['/arya/arya.css'], '1.0.0', 'Independent calendar stylesheet must be versioned for offline use.');
 
-assert.equal(assetVersions.assets['/js/modern-controls-v2.js'], undefined, 'Disabled legacy Modern Controls must not be included in the offline shell asset list.');
+assert.equal(assetVersions.assets['/js/modern-controls-v2.js'], undefined, 'Retired Modern Controls must not be included in the offline shell asset list.');
 assert.equal(assetVersions.assets['/js/arya-module-loader.js'], '1.0.29', 'Module loader asset version must match index and service worker.');
 const aryaControls = moduleManifest.modules.aryaControls;
 assert.ok(aryaControls?.enabled && aryaControls.version === '1.0.0' && aryaControls.script === '/arya/arya-controls.js' && aryaControls.stylesheet === '/vendor/kashi/kashi.nofont.css', 'The independent Arya controls package must be enabled in the packaged application.');
-assert.equal(moduleManifest.modules.modernControls.enabled, false, 'Legacy Modern Controls must be disabled in packaged application builds.');
+assert.equal(moduleManifest.modules.modernControls, undefined, 'Retired Modern Controls must be absent from the source and packaged manifest.');
 assert.equal(moduleManifest.modules.aryaControls.enabled, true, 'Independent Arya controls must be enabled in the source and packaged manifest.');
-assert.equal(moduleManifest.modules.modernControls.kashi, undefined, 'Legacy Modern Controls must not own the independent Arya controls package.');
-const legacyAssets = [...Object.values(moduleManifest.modules.modernControls).filter(value => typeof value === 'string' && value.startsWith('/')), '/js/modern-controls-v2.js?v=2.0.16', '/css/modern-controls-v2.css?v=2.0.15'];
-assert.ok(legacyAssets.every(asset => !moduleManifest.precache.includes(asset)), 'Disabled legacy controls must not be included in the offline precache.');
+assert.ok(!moduleManifest.precache.some(asset => /modern-controls|lib\/modern-controls|\/controls\/(?:core|combo|listbox|date|time|button|checkbox|radio|file)\.js/i.test(asset)), 'Retired control assets must not be included in the offline precache.');
 assert.ok(moduleLoaderCode.includes('if (legacy && legacy.enabled === true)'), 'The central loader must fail closed unless legacy controls are explicitly enabled.');
 assert.ok(moduleManifest.precache.includes(aryaControls.script) && moduleManifest.precache.includes(aryaControls.stylesheet) && moduleManifest.precache.includes(aryaControls.themeStylesheet), 'Independent Arya controls entry, theme and stylesheet must be precached.');
 assert.ok(moduleManifest.precache.some(asset => asset.startsWith('/vendor/kashi/elements/') && asset.endsWith('.js')), 'All lazy-loaded Kashi control chunks must be precached.');
@@ -149,12 +127,11 @@ new Function(standaloneTextCode);
 assert.ok(standaloneTextCode.includes('window.AryaTextBox') && standaloneTextCode.includes('customElements.define("arya-textbox"'), 'Standalone Base TextBox must expose its independent API and custom element.');
 assert.doesNotMatch(standaloneTextCode, /window\.(?:ModernControls|ModernControlsCore|AryaControlsCore)/, 'Standalone Base TextBox must not depend on Modern Controls globals.');
 assert.ok(standaloneTextCss.includes('.arya-modern-field{') && standaloneTextCss.includes('--arya-control-bg:'), 'Standalone TextBox must ship its own base styling and theme tokens.');
-const controlsCode = fs.readFileSync(controlsJsPath, 'utf8');
-const coreCode = fs.readFileSync(coreJsPath, 'utf8');const textCode = fs.readFileSync(textJsPath, 'utf8');const comboCode=fs.readFileSync(comboJsPath,'utf8');const listCode=fs.readFileSync(listJsPath,'utf8');const dateCode=fs.readFileSync(dateJsPath,'utf8');const timeCode=fs.readFileSync(timeJsPath,'utf8');const buttonCode=fs.readFileSync(buttonJsPath,'utf8');const checkboxCode=fs.readFileSync(checkboxJsPath,'utf8');const radioCode=fs.readFileSync(radioJsPath,'utf8');const fileCode=fs.readFileSync(fileJsPath,'utf8');const coreCss = fs.readFileSync(coreCssPath, 'utf8');const appCss = fs.readFileSync(appCssPath, 'utf8');new Function(coreCode);new Function(textCode);for(const code of [buttonCode,checkboxCode,radioCode,fileCode])new Function(code);for(const code of [comboCode,listCode,dateCode,timeCode,buttonCode,checkboxCode,radioCode,fileCode])new Function(code);
-const controlsCss = fs.readFileSync(controlsCssPath, 'utf8');
-const controlsExtendedCss = fs.readFileSync(controlsExtendedCssPath, 'utf8');
-assert.doesNotMatch(coreCss + controlsCss + controlsExtendedCss, /--arya-v2-/, 'Control styles must use only the --arya-control-* token family.');
-assert.doesNotMatch(coreCss + controlsCss + controlsExtendedCss, /(?:background(?:-color)?|color)\s*:\s*#[0-9a-f]{3,8}\b/i, 'Dropdown surfaces must not hardcode surface or text colors.');
+const standaloneTextCode = fs.readFileSync(standaloneTextJsPath, 'utf8');
+const standaloneTextCss = fs.readFileSync(standaloneTextCssPath, 'utf8');
+const appCss = fs.readFileSync(appCssPath, 'utf8');
+new Function(standaloneTextCode);
+assert.doesNotMatch(appCss, /\.arya-modern-(?:combo|listbox|date|time|button|choice)|\.mc-modern-/, 'Application CSS must not retain retired control selectors.');
 const aryaControlsCss = fs.readFileSync(htmlPath.replace('index.html', 'arya/arya-controls.css'), 'utf8');
 const chartEngineSource = fs.readFileSync(htmlPath.replace('index.html', 'js/arya-chart-engine.js'), 'utf8');
 const usersDashboardSource = fs.readFileSync(htmlPath.replace('index.html', 'js/arya-users-dashboard.js'), 'utf8');
@@ -173,7 +150,7 @@ assert.doesNotMatch(usersDashboardSource, /AryaControlsCore|\.arya-modern-(?:com
 assert.match(usersDashboardSource, /arya-combobox,arya-select,arya-date-picker,arya-calendar-picker/, 'Custom dialogs must identify their source through public Arya control tags.');
 assert.doesNotMatch(operationsCode, /\.date-display\[data-date-key=/, 'Operations must not reach into the calendar display input.');
 assert.ok(operationsCode.includes('picker.value=value||\'\''), 'Contractor edit must set calendar values through the public Arya picker API.');
-assert.ok(buildKashiSource.includes('"/js/modern-controls-v2.js?v=2.0.16"') && buildKashiSource.includes('"/css/modern-controls-v2.css?v=2.0.15"'), 'Kashi build must exclude both legacy Modern Controls assets from offline precache.');
+assert.doesNotMatch(buildKashiSource, /modern-controls-v2|modules\.modernControls/, 'Kashi build must not reference retired Modern Controls assets or manifest entries.');
 assert.doesNotMatch(listManagerCode, /AryaModernControls/, 'Managed lists must not call the legacy list provider bridge.');
 assert.ok(aryaControlsSource.includes('configureManagedCombobox') && aryaControlsSource.includes('configureLists(provider)') && aryaControlsSource.includes('refreshLists(key)'), 'Independent managed ComboBox provider API is incomplete.');
 assert.ok(['provider.add(key, query)','provider.edit(key, row, this)','provider.remove(key, row, this)','provider.restore(key, row)'].every(part => aryaControlsSource.includes(part)), 'Managed ComboBox add, edit, delete and restore actions are incomplete.');
@@ -216,9 +193,7 @@ const e2ePath = htmlPath.replace('src/IRP.Api/wwwroot/index.html', 'e2e/irp-prev
 const e2eCode = fs.readFileSync(e2ePath, 'utf8');
 const e2eSyntax = require('node:child_process').spawnSync(process.execPath, ['--check', e2ePath], { encoding: 'utf8' });
 assert.equal(e2eSyntax.status, 0, 'Browser E2E module must be valid native ECMAScript module syntax. ' + (e2eSyntax.stderr || e2eSyntax.stdout || ''));
-assert.ok(e2eCode.includes('.mc-control-add') && e2eCode.includes('.mc-list-edit') && e2eCode.includes('.mc-list-delete'), 'Browser E2E must exercise actual list manager CRUD buttons.');
-assert.ok(e2eCode.includes('.mc-listbox-search'), 'Browser E2E must exercise ListBox search behavior.');
-console.log('Web client, login, modern controls and chart builder checks passed.');
+console.log('Web client, login, independent Arya controls and chart builder checks passed.');
 
 const apiRoot = path.resolve(path.dirname(htmlPath), '..');
 const sourceRoot = path.resolve(apiRoot, '..');

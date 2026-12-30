@@ -1,4 +1,4 @@
-/* وضعیت: ابزار عیب‌یابی میزبان ویندوز آریا؛ پس از DOMContentLoaded و فرصت پایدارشدن چیدمان، از کنترل‌های همان صفحهٔ فعال snapshot فقط‌خواندنی می‌گیرد؛ هیچ استایل یا رفتار محصول را تغییر نمی‌دهد. تغییر این بخش نیازمند تأیید مالک پروژه است. */
+/* وضعیت: ابزار عیب‌یابی میزبان ویندوز آریا؛ پس از پایدارشدن صفحه، کنترل‌های Kashi/Arya و قاب‌های Base TextBox (.arya-modern-field) را فقط‌خواندنی ثبت می‌کند؛ هیچ استایل یا رفتار محصول را تغییر نمی‌دهد. تغییر این بخش نیازمند تأیید مالک پروژه است. */
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using System.Diagnostics;
@@ -238,7 +238,7 @@ public sealed partial class MainWindow
               const activePage = document.querySelector('.page.active');
               const controlRoot = activePage || document.body;
               const controlCandidates = [...controlRoot.querySelectorAll('*')]
-                .filter(element => /^(arya|kashi)-/.test(element.localName));
+                .filter(element => /^(arya|kashi)-/.test(element.localName) || element.classList?.contains('arya-modern-field'));
               const controls = controlCandidates
                 .slice(0, 120)
                 .map(element => ({

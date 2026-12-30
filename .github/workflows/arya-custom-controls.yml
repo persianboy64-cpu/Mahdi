@@ -86,6 +86,8 @@ jobs:
           npm run build -w @kashi-ui/css --prefix third_party/kashi
           npm run build -w @kashi-ui/elements --prefix third_party/kashi
           node IRP-V1/scripts/build-kashi-vendor.mjs
+      - name: Verify the recorded Kashi customization base
+        run: node IRP-V1/scripts/merge-kashi-customizations.mjs
       - name: Browser-test independent Arya controls
         run: |
           npm install --no-save playwright

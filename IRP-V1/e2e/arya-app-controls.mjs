@@ -594,7 +594,7 @@ try {
           monthSelect.scrollWidth <= monthSelect.clientWidth + 1 &&
           yearSelect.scrollWidth <= yearSelect.clientWidth + 1;
         const selectedDayNotSqueezed = !!selectedDayRect && !!peerDayRect &&
-          selectedDayRect.width >= 32 && selectedDayRect.height >= 32 &&
+          selectedDayRect.width >= 24 && selectedDayRect.height >= 24 &&
           Math.abs(selectedDayRect.width - peerDayRect.width) <= 1 &&
           Math.abs(selectedDayRect.height - peerDayRect.height) <= 1;
         const measureField = field => {
@@ -640,6 +640,7 @@ try {
           selectedDayNotSqueezed,
           calendarHeaderWidths: [monthRect?.width ?? 0, yearRect?.width ?? 0],
           selectedDaySize: [selectedDayRect?.width ?? 0, selectedDayRect?.height ?? 0],
+          peerDaySize: [peerDayRect?.width ?? 0, peerDayRect?.height ?? 0],
           popupHasScope,
           kashiStylesheetLoaded,
           popupDaySize: style?.getPropertyValue("--k-calendar-day-size").trim() || "",

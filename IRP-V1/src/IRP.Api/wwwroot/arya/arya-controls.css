@@ -1,0 +1,51 @@
+/* وضعیت: توکن‌های معنایی پوستهٔ کنترل‌های جدید آریا؛ Arya Select، Combobox و File Upload در فرم‌ها تمام‌عرض هستند و وابستگی به Modern Controls ندارد. */
+:root {
+  --k-font-sans: var(--arya-font-family, Tahoma, Arial, sans-serif);
+  --k-type-body-family: var(--arya-font-family, Tahoma, Arial, sans-serif);
+  --k-type-heading-family: var(--arya-font-family, Tahoma, Arial, sans-serif);
+  --k-bg-primary: var(--surface);
+  --k-bg-secondary: var(--surface-soft);
+  --k-bg-elevated: var(--surface);
+  --k-bg-raised: var(--surface);
+  --k-bg-muted: var(--surface-soft);
+  --k-text-primary: var(--ink);
+  --k-text-secondary: var(--muted);
+  --k-text-tertiary: var(--muted);
+  --k-border-primary: var(--line);
+  --k-border-control: var(--line);
+  --k-border-input: var(--line);
+  --k-bg-brand: var(--blue);
+  --k-bg-brand-hover: var(--blue-hover, var(--blue));
+  --k-bg-brand-subtle: var(--blue-soft, var(--surface-soft));
+  --k-border-brand: var(--blue);
+  --k-text-on-brand: var(--on-brand);
+  --k-control-height-md: 40px;
+  --arya-btn-size: 30px;
+  --arya-btn-gap: 4px;
+  --k-control-height-lg: 44px;
+  --k-control-height-sm: 34px;
+  --k-control-field-gap: 4px;
+  --k-control-action-icon-size: 16px;
+  --k-radius-control: 8px;
+  --k-radius-md: 8px;
+}
+.arya-kashi-scope { direction: inherit; text-align: start; min-width: 0; color: var(--ink); font-family: var(--arya-font-family, Tahoma, Arial, sans-serif); }
+.arya-kashi-scope > * { max-width: 100%; }
+
+arya-select.arya-kashi-scope { display: block; min-width: 0; width: 100%; }
+arya-select.arya-kashi-scope > kashi-select { display: block; min-width: 0; width: 100%; }
+arya-file-upload.arya-kashi-scope { display: block; min-width: 0; width: 100%; }
+arya-file-upload.arya-kashi-scope > kashi-file-upload { display: block; min-width: 0; width: 100%; }
+
+arya-combobox.arya-kashi-scope { display: block; min-width: 0; width: 100%; }
+arya-combobox.arya-kashi-scope > kashi-combobox { display: block; min-width: 0; width: 100%; }
+.arya-combobox-actions { display: flex; align-items: center; gap: 4px; width: max-content; max-width: 100%; margin-block-start: 4px; }
+.arya-combobox-actions[hidden], .arya-combobox-actions button[hidden] { display: none !important; }
+.arya-combobox-actions button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 30px; min-width: 30px; height: 30px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: var(--surface-soft); color: var(--ink); font: inherit; cursor: pointer; }
+.arya-combobox-actions button:hover, .arya-combobox-actions button:focus-visible { border-color: var(--line); outline: 0; }
+.arya-combobox-actions button:disabled { opacity: .45; cursor: default; }
+arya-combobox.arya-kashi-scope button.k-input__action.k-combobox__toggle { box-sizing: border-box; flex: 0 0 var(--arya-btn-size); width: var(--arya-btn-size); min-width: var(--arya-btn-size); max-width: var(--arya-btn-size); height: var(--arya-btn-size); min-height: var(--arya-btn-size); max-height: var(--arya-btn-size); inline-size: var(--arya-btn-size); min-inline-size: var(--arya-btn-size); max-inline-size: var(--arya-btn-size); block-size: var(--arya-btn-size); margin-inline: 0; padding: 0; }
+arya-time-picker.arya-kashi-scope { display: block; min-width: 0; width: 100%; }
+arya-time-picker.arya-kashi-scope > kashi-time-picker { display: block; min-width: 0; width: 100%; }
+
+

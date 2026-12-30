@@ -1,11 +1,11 @@
 /* وضعیت: کتابخانهٔ مستقل کنترل‌های سفارشی آریا؛ تمام کنترل‌ها با قرارداد arya-* و ترکیب کنترل‌های Kashi پیاده‌سازی می‌شوند. تغییر این قرارداد نیازمند تأیید مالک پروژه است. */
-import "/vendor/kashi/elements/kashi-elements.js";
+import "../vendor/kashi/elements/kashi-elements.js";
+import "./arya-time-picker.js";
 
 const definitions = Object.freeze({
   "arya-combobox": "kashi-combobox",
   "arya-select": "kashi-select",
   "arya-date-picker": "kashi-date-picker",
-  "arya-time-picker": "kashi-time-picker",
   "arya-button": "kashi-button",
   "arya-checkbox": "kashi-checkbox",
   "arya-radio-group": "kashi-radio-group",
@@ -36,7 +36,7 @@ const definitions = Object.freeze({
 });
 const eventNames = ["change","input","invalid","submit","open","close","select","remove","add","update","delete","page-change","sort-change","filter-change","upload","success","error"];
 const pendingValues = new WeakMap();
-
+let configuredListProvider = null;
 class AryaKashiElement extends HTMLElement {
   static get observedAttributes() {
     return [
@@ -45,7 +45,7 @@ class AryaKashiElement extends HTMLElement {
       "multiple","accept","min","max","step","rows","cols","size","autocomplete","inputmode","pattern",
       "checked","indeterminate","variant","digits","hint","error","description","label-position","native","empty-message",
       "loading","loading-label","type","href","block","icon-only","target","rel","download","form",
-      "max-size","max-files","preview","max-dimension","quality","min-length","max-length"
+      "max-size","max-files","preview","max-dimension","quality","min-length","max-length","data-arya-list"
     ];
   }
 
@@ -63,25 +63,32 @@ class AryaKashiElement extends HTMLElement {
     for (const name of this.constructor.observedAttributes) {
       if (this.hasAttribute(name)) control.setAttribute(name, this.getAttribute(name) ?? "");
     }
-    for (const name of eventNames) {
-      control.addEventListener("kashi-" + name, event => {
-        const detail = event.detail && typeof event.detail === "object" ? event.detail : { value: this.value };
-        this.dispatchEvent(new CustomEvent("arya-" + name, { bubbles: true, composed: true, detail }));
-        if (this.localName === "arya-select" && name === "change") {
-          this.dispatchEvent(new Event("input", { bubbles: true }));
-          this.dispatchEvent(new Event("change", { bubbles: true }));
-        }
-      });
-    }
+    this.wireControlEvents(control);
     this.classList.add("arya-kashi-scope");
+    if (["arya-select", "arya-combobox"].includes(this.localName) && this.id) {
+      const label = [...document.querySelectorAll("label[for]")].find(item => item.htmlFor === this.id);
+      if (label) {
+        if (!control.hasAttribute("aria-label") && !control.hasAttribute("label")) control.setAttribute("aria-label", label.textContent.trim());
+        this._associatedLabel = label;
+        this._focusFromLabel = () => typeof control.focus === "function" ? control.focus() : this.focus();
+        label.addEventListener("click", this._focusFromLabel);
+      }
+    }
+    if (this.localName === "arya-combobox") {
+      const placeholder = this.querySelector(":scope > option[value='']");
+      if (placeholder) {
+        if (!this.hasAttribute("placeholder")) this.setAttribute("placeholder", placeholder.textContent.trim());
+        placeholder.remove();
+      }
+    }
     const contentNodes = document.createDocumentFragment();
     while (this.firstChild) contentNodes.append(this.firstChild);
     control.append(contentNodes);
     this.append(control);
-    if (this.localName === "arya-select") {
+    if (["arya-select", "arya-combobox", "arya-time-picker"].includes(this.localName)) {
       this.addEventListener("change", event => {
         if (event.target !== this || !this._control) return;
-        const native = this._control.querySelector("select.k-select__native, select.k-select__control");
+        const native = this._control.querySelector("select.k-select__native, select.k-select__control, input[type=hidden]");
         if (native) this._control.value = native.value;
       });
     }
@@ -92,8 +99,49 @@ class AryaKashiElement extends HTMLElement {
       for (const [name, value] of Object.entries(values)) control[name] = value;
       pendingValues.delete(this);
       if (this.hasAttribute("value") && "value" in control) control.value = this.getAttribute("value");
+      if (["arya-select", "arya-combobox", "arya-time-picker"].includes(this.localName)) {
+        this._selectInitialValue = control.value;
+        this._selectForm = this.closest("form");
+        if (this._selectForm) {
+          this._resetSelect = () => setTimeout(() => {
+            if (this._control === control && this.isConnected) {
+              control.value = this._selectInitialValue ?? "";
+              this.dispatchEvent(new Event("input", { bubbles: true }));
+              this.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+          }, 0);
+          this._selectForm.addEventListener("reset", this._resetSelect);
+        }
+      }
       this.dispatchEvent(new CustomEvent("arya-ready", { bubbles: true, detail: { tag: this.localName } }));
+      if (this.localName === "arya-combobox") {
+        if (this.hasAttribute("data-arya-list")) setTimeout(() => this.configureManagedCombobox(control), 0);
+      }
     });
+  }
+
+  wireControlEvents(control) {
+    for (const name of eventNames) {
+      control.addEventListener("kashi-" + name, event => {
+        const detail = event.detail && typeof event.detail === "object" ? event.detail : { value: this.value };
+        this.dispatchEvent(new CustomEvent("arya-" + name, { bubbles: true, composed: true, detail }));
+        if (["arya-select", "arya-combobox", "arya-time-picker", "arya-checkbox", "arya-file-upload"].includes(this.localName) && name === "change") {
+          this.dispatchEvent(new Event("input", { bubbles: true }));
+          this.dispatchEvent(new Event("change", { bubbles: true }));
+        } else if (this.localName === "arya-combobox" && name === "input") {
+          this.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      });
+    }
+  }
+
+  disconnectedCallback() {
+    if (this._associatedLabel && this._focusFromLabel) this._associatedLabel.removeEventListener("click", this._focusFromLabel);
+    if (this._selectForm && this._resetSelect) this._selectForm.removeEventListener("reset", this._resetSelect);
+    this._associatedLabel = null;
+    this._focusFromLabel = null;
+    this._selectForm = null;
+    this._resetSelect = null;
   }
 
   attributeChangedCallback(name, oldValue, newValue) {
@@ -103,11 +151,17 @@ class AryaKashiElement extends HTMLElement {
   }
 
   get value() {
+    if (this.localName === "arya-file-upload") return this.files.map(file => file.name).join(", ");
     if (this._control && "value" in this._control) return this._control.value;
     return this.getAttribute("value") ?? "";
   }
 
   set value(value) {
+    if (this.localName === "arya-file-upload") {
+      if (value === "" || value === null || value === undefined) this.clear();
+      else throw new TypeError("مقدار فایل فقط از طریق انتخاب فایل قابل تنظیم است.");
+      return;
+    }
     if (this._control && this._ready && "value" in this._control) this._control.value = value;
     else {
       const values = pendingValues.get(this) || {};
@@ -116,6 +170,47 @@ class AryaKashiElement extends HTMLElement {
       if (value === null || value === undefined) this.removeAttribute("value");
       else if (typeof value !== "object") this.setAttribute("value", String(value));
     }
+  }
+
+  /* وضعیت: FileUpload هنگام پاک‌سازی callback بارگذاری را حفظ می‌کند و رویداد تغییر را با قرارداد عمومی Kashi منتشر می‌کند. */
+  get files() { return this.localName === "arya-file-upload" ? (this._control?.files ?? []) : undefined; }
+
+  get uploader() { return this.localName === "arya-file-upload" ? this._control?.uploader : undefined; }
+
+  set uploader(value) {
+    if (this.localName !== "arya-file-upload") throw new TypeError("uploader فقط برای Arya File Upload پشتیبانی می‌شود.");
+    if (value != null && typeof value !== "function") throw new TypeError("uploader باید تابع باشد.");
+    this.setControlProperty("uploader", value ?? undefined);
+  }
+
+  clear() {
+    if (this.localName !== "arya-file-upload") throw new TypeError("clear فقط برای Arya File Upload پشتیبانی می‌شود.");
+    const previous = this._control;
+    const uploader = previous?.uploader;
+    const hadFiles = (previous?.files?.length ?? 0) > 0;
+    const tag = definitions[this.localName];
+    const next = document.createElement(tag);
+    for (const name of this.constructor.observedAttributes) {
+      if (this.hasAttribute(name)) next.setAttribute(name, this.getAttribute(name) ?? "");
+    }
+    this._control = next;
+    this._ready = false;
+    this.wireControlEvents(next);
+    previous.replaceWith(next);
+    customElements.whenDefined(tag).then(() => {
+      if (this._control !== next || !this.isConnected) return;
+      if (uploader !== undefined) next.uploader = uploader;
+      this._ready = true;
+      this.dispatchEvent(new CustomEvent("arya-ready", { bubbles: true, detail: { tag: this.localName } }));
+      if (hadFiles) {
+        next.dispatchEvent(new CustomEvent("kashi-change", {
+          bubbles: true,
+          composed: true,
+          detail: { files: [] }
+        }));
+      }
+    });
+    return this;
   }
 
   get checked() {
@@ -136,13 +231,134 @@ class AryaKashiElement extends HTMLElement {
     this.setControlProperty("date", value);
   }
 
+  configureManagedCombobox(control) {
+    if (this._listToolbar || this._control !== control) return;
+    const key = this.getAttribute("data-arya-list");
+    if (!key) return;
+    const toolbar = document.createElement("div");
+    toolbar.className = "arya-combobox-actions";
+    toolbar.setAttribute("role", "group");
+    toolbar.setAttribute("aria-label", "مدیریت گزینه‌های فهرست");
+    const makeButton = (text, title, action) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = text;
+      button.title = title;
+      button.setAttribute("aria-label", title);
+      button.setAttribute("data-arya-internal", "true");
+      button.addEventListener("click", async event => {
+        event.preventDefault();
+        event.stopPropagation();
+        try { await action(); }
+        catch (error) { configuredListProvider?.error?.(error); }
+      });
+      toolbar.append(button);
+      return button;
+    };
+    this._listAddButton = makeButton("+", "افزودن گزینه", async () => {
+      const provider = configuredListProvider;
+      if (!provider?.canManage?.()) return;
+      const query = String(this._listQuery ?? "").trim();
+      await provider.add(key, query);
+      await this.refreshManagedOptions();
+      const added = (this._managedRows ?? []).find(row =>
+        String(row.label ?? "").trim().toLocaleLowerCase("fa") === query.toLocaleLowerCase("fa") ||
+        String(row.value ?? "") === query
+      );
+      if (added) { control.value = String(added.value); this.updateManagedActions(); }
+    });
+    this._listEditButton = makeButton("✎", "ویرایش گزینه انتخاب‌شده", async () => {
+      const provider = configuredListProvider;
+      const row = (this._managedRows ?? []).find(item => String(item.value) === String(control.value));
+      if (provider?.canManage?.() && row?.canEdit) {
+        await provider.edit(key, row, this);
+        await this.refreshManagedOptions();
+      }
+    });
+    this._listDeleteButton = makeButton("×", "حذف گزینه انتخاب‌شده", async () => {
+      const provider = configuredListProvider;
+      const row = (this._managedRows ?? []).find(item => String(item.value) === String(control.value));
+      if (provider?.canManage?.() && row?.canDelete) {
+        await provider.remove(key, row, this);
+        await this.refreshManagedOptions();
+      }
+    });
+    this._listRestoreButton = makeButton("↶", "فعال‌سازی گزینه انتخاب‌شده", async () => {
+      const provider = configuredListProvider;
+      const row = (this._managedRows ?? []).find(item => String(item.value) === String(control.value));
+      if (provider?.canManage?.() && row?.canRestore) {
+        await provider.restore(key, row);
+        await this.refreshManagedOptions();
+      }
+    });
+    this._listToolbar = toolbar;
+    this.append(toolbar);
+    control.addEventListener("kashi-input", event => {
+      this._listQuery = event.detail?.query ?? "";
+      this.updateManagedActions();
+    });
+    control.addEventListener("kashi-change", () => {
+      this._listQuery = "";
+      this.updateManagedActions();
+    });
+    this.addEventListener("arya:list-provider-ready", () => this.refreshManagedOptions());
+    this.addEventListener("focusin", () => this.refreshManagedOptions());
+    this.updateManagedActions();
+    this.refreshManagedOptions();
+  }
+
+  updateManagedActions() {
+    if (!this._listToolbar) return;
+    const canManage = !!configuredListProvider?.canManage?.();
+    const row = (this._managedRows ?? []).find(item => String(item.value) === String(this.value));
+    this._listToolbar.hidden = !canManage;
+    this._listAddButton.hidden = !canManage;
+    this._listEditButton.hidden = !canManage || !row?.canEdit;
+    this._listDeleteButton.hidden = !canManage || !row?.canDelete;
+    this._listRestoreButton.hidden = !canManage || !row?.canRestore;
+  }
+
+  async refreshManagedOptions() {
+    const provider = configuredListProvider;
+    const key = this.getAttribute("data-arya-list");
+    if (!provider?.load || !key || !this._control || this._managedLoading) return;
+    this._managedLoading = true;
+    try {
+      const current = String(this.value ?? "");
+      const rows = await provider.load(key);
+      if (!Array.isArray(rows) || this._control === null) return;
+      this._managedRows = rows;
+      this._control.options = rows.map(row => ({
+        value: String(row.value ?? ""),
+        label: String(row.label ?? row.value ?? ""),
+        disabled: !!row.disabled,
+        ...(row.description ? { description: row.description } : {}),
+        ...(row.group ? { group: row.group } : {})
+      }));
+      this._control.value = rows.some(row => String(row.value) === current) ? current : "";
+      this.updateManagedActions();
+    } catch (error) {
+      provider.error?.(error);
+    } finally {
+      this._managedLoading = false;
+    }
+  }
+
   get options() {
-    if (this.localName !== "arya-select") return this._control && "options" in this._control ? this._control.options : [];
+    if (!["arya-select", "arya-combobox"].includes(this.localName)) return this._control && "options" in this._control ? this._control.options : [];
     return (this._control?.options ?? []).map((item, index) => {
-      const option = { value: String(item.value ?? ""), label: String(item.label ?? item.value ?? ""), disabled: !!item.disabled, group: item.group, index };
+      const option = {
+        value: String(item.value ?? ""),
+        label: String(item.label ?? item.value ?? ""),
+        disabled: !!item.disabled,
+        group: item.group,
+        description: item.description,
+        keywords: item.keywords,
+        index
+      };
       Object.defineProperties(option, {
-        text: { get: () => option.label, set: value => { option.label = String(value); this._setSelectOptions(this.options); } },
-        textContent: { get: () => option.label, set: value => { option.label = String(value); this._setSelectOptions(this.options); } },
+        text: { get: () => option.label, set: value => { option.label = String(value); this._setChoiceOptions(this.options); } },
+        textContent: { get: () => option.label, set: value => { option.label = String(value); this._setChoiceOptions(this.options); } },
         selected: { get: () => this.value === option.value, set: value => { if (value) this.value = option.value; else if (this.value === option.value) this.value = ""; } }
       });
       return option;
@@ -150,65 +366,83 @@ class AryaKashiElement extends HTMLElement {
   }
 
   set options(value) {
-    if (this.localName !== "arya-select") { this.setControlProperty("options", value); return; }
-    this._setSelectOptions(value);
+    if (!["arya-select", "arya-combobox"].includes(this.localName)) { this.setControlProperty("options", value); return; }
+    this._setChoiceOptions(value);
   }
 
-  _setSelectOptions(value) {
-    const options = Array.from(value || []).map(item => ({
+  _setChoiceOptions(value) {
+    const items = Array.from(value || []);
+    let source = items;
+    if (this.localName === "arya-combobox" && items[0] && String(items[0].value ?? "") === "" && !items[0].selected) {
+      if (!this.hasAttribute("placeholder") && items[0].label) this.setAttribute("placeholder", String(items[0].label));
+      source = items.slice(1);
+    }
+    const options = source.map(item => ({
       value: String(item.value ?? ""),
       label: String(item.label ?? item.textContent ?? item.text ?? item.value ?? ""),
       disabled: !!item.disabled,
-      ...(item.group ? { group: String(item.group) } : {})
+      ...(item.group ? { group: String(item.group) } : {}),
+      ...(item.description ? { description: String(item.description) } : {}),
+      ...(item.keywords ? { keywords: Array.from(item.keywords) } : {})
     }));
+    const current = this.value;
     this.setControlProperty("options", options);
+    const explicit = source.find(item => item.selected);
+    const nextValue = explicit ? String(explicit.value ?? "") :
+      options.some(item => item.value === current) ? current :
+      this.localName === "arya-select" ? (options.find(item => item.value === "")?.value ?? options.find(item => !item.disabled)?.value ?? "") : "";
+    this.value = nextValue;
+    if (!this.hasAttribute("value")) this._selectInitialValue = nextValue;
   }
 
   get selectedIndex() {
-    if (this.localName !== "arya-select") return -1;
+    if (!["arya-select", "arya-combobox"].includes(this.localName)) return -1;
     return this.options.findIndex(option => option.value === this.value);
   }
 
   set selectedIndex(index) {
-    if (this.localName !== "arya-select") return;
+    if (!["arya-select", "arya-combobox"].includes(this.localName)) return;
     const option = this.options[Number(index)];
     this.value = option ? option.value : "";
   }
 
-  get length() { return this.localName === "arya-select" ? this.options.length : undefined; }
+  get length() { return ["arya-select", "arya-combobox"].includes(this.localName) ? this.options.length : undefined; }
 
   add(option, index) {
-    if (this.localName !== "arya-select") throw new TypeError("add فقط برای Arya Select پشتیبانی می‌شود.");
-    const items = this.options.map(item => ({ value: item.value, label: item.label, disabled: item.disabled, group: item.group }));
+    if (!["arya-select", "arya-combobox"].includes(this.localName)) throw new TypeError("add فقط برای کنترل‌های انتخاب آریا پشتیبانی می‌شود.");
+    const items = this.options.map(item => ({ value: item.value, label: item.label, disabled: item.disabled, group: item.group, description: item.description, keywords: item.keywords }));
     const next = { value: String(option?.value ?? ""), label: String(option?.textContent ?? option?.text ?? option?.label ?? option?.value ?? ""), disabled: !!option?.disabled };
     if (index === undefined || index === null) items.push(next);
     else items.splice(Math.max(0, Math.min(items.length, Number(index))), 0, next);
-    this._setSelectOptions(items);
+    this._setChoiceOptions(items);
   }
 
   remove(index) {
-    if (this.localName !== "arya-select") return;
-    const items = this.options.map(item => ({ value: item.value, label: item.label, disabled: item.disabled, group: item.group }));
+    if (!["arya-select", "arya-combobox"].includes(this.localName)) return;
+    const items = this.options.map(item => ({ value: item.value, label: item.label, disabled: item.disabled, group: item.group, description: item.description, keywords: item.keywords }));
     items.splice(Number(index), 1);
-    this._setSelectOptions(items);
+    this._setChoiceOptions(items);
   }
 
   get innerHTML() {
-    if (this.localName !== "arya-select") return super.innerHTML;
+    if (!["arya-select", "arya-combobox"].includes(this.localName)) return super.innerHTML;
     return this.options.map(option => `<option value="${String(option.value).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}">${String(option.label).replace(/&/g,"&amp;").replace(/</g,"&lt;")}</option>`).join("");
   }
 
   set innerHTML(markup) {
-    if (this.localName !== "arya-select") { super.innerHTML = markup; return; }
+    if (!["arya-select", "arya-combobox"].includes(this.localName)) { super.innerHTML = markup; return; }
     const template = document.createElement("template");
     template.innerHTML = String(markup ?? "");
     const options = [...template.content.querySelectorAll("option")].map(option => ({
       value: option.value,
       label: option.textContent?.trim() ?? option.value,
       disabled: option.disabled,
-      group: option.parentElement?.tagName === "OPTGROUP" ? option.parentElement.getAttribute("label") : undefined
+      group: option.parentElement?.tagName === "OPTGROUP" ? option.parentElement.getAttribute("label") : undefined,
+      description: option.dataset.description,
+      keywords: option.dataset.keywords?.split(/[,،]\\s*/),
+      selected: option.hasAttribute("selected")
     }));
-    this._setSelectOptions(options);
+    this._setChoiceOptions(options);
   }
 
   get selectedOption() {
@@ -225,6 +459,20 @@ class AryaKashiElement extends HTMLElement {
   set multiple(value) { this.toggleAttribute("multiple", !!value); }
   get form() { return this.closest("form"); }
   get selectedOptions() { return this.options.filter(option => option.selected); }
+  get defaultValue() { return this._selectInitialValue ?? this.getAttribute("value") ?? ""; }
+  set defaultValue(value) { this._selectInitialValue = String(value ?? ""); }
+
+  focus(options) {
+    if (this.localName === "arya-file-upload") {
+      const target = this._control?.querySelector("button, input:not([type=hidden])");
+      target?.focus(options);
+      return;
+    }
+    if (["arya-select", "arya-combobox", "arya-date-picker", "arya-time-picker"].includes(this.localName) && typeof this._control?.focus === "function") {
+      return this._control.focus(options);
+    }
+    return super.focus(options);
+  }
 
   open() {
     if (typeof this._control?.open === "function") return this._control.open();
@@ -248,11 +496,29 @@ for (const name of Object.keys(definitions)) {
   if (!customElements.get(name)) customElements.define(name, class extends AryaKashiElement {});
 }
 
-const tags = Object.freeze([...Object.keys(definitions), "arya-textbox"]);
+const tags = Object.freeze([...Object.keys(definitions), "arya-time-picker", "arya-textbox"]);
 window.AryaControls = Object.freeze({
   version: "1.0.0",
   get textbox() { return window.AryaTextBox?.textbox || null; },
   get text() { return window.AryaTextBox?.text || null; },
+  get listProvider() { return configuredListProvider; },
+  configureLists(provider) {
+    if (provider !== null && (!provider || typeof provider.load !== "function")) throw new TypeError("List provider requires load().");
+    configuredListProvider = provider;
+    document.querySelectorAll("arya-combobox[data-arya-list]").forEach(element => element.dispatchEvent(new CustomEvent("arya:list-provider-ready")));
+    return configuredListProvider;
+  },
+  refreshLists(key) {
+    const targets = [...document.querySelectorAll("arya-combobox[data-arya-list]")].filter(element => {
+      const current = element.getAttribute("data-arya-list") ?? "";
+      return !key || current === key || (String(key).startsWith("base-categories") && current.startsWith("base-categories"));
+    });
+    return Promise.all(targets.map(element => element.refreshManagedOptions()));
+  },
+  scan(root = document) {
+    if (root && typeof customElements?.upgrade === "function") customElements.upgrade(root);
+    return root;
+  },
   components: tags,
   mount(tag, host, attributes = {}, properties = {}) {
     if (!tags.includes(tag)) throw new TypeError("کنترل در کتابخانهٔ مستقل آریا تعریف نشده است: " + tag);

@@ -1,0 +1,17 @@
+/* وضعیت: استایل اختصاصی صفحه arya-online-setup؛ انتقال از HTML بدون تغییر ظاهر. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+
+:root{--bg:#f4f6fa;--card:#fff;--ink:#17243a;--muted:#758198;--line:#e4e9f1;--accent:#4778f5}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:var(--bg);color:var(--ink);font:14px Tahoma,Arial,sans-serif}
+main{min-height:100%;display:flex;flex-direction:column;justify-content:center;padding:22px;gap:14px}
+.card{padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 10px 30px #1527460c}
+h1{font-size:19px;margin:0 0 16px}
+.status{min-height:58px;line-height:2;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.progress-track{height:10px;margin:12px 0 17px;overflow:hidden;border-radius:20px;background:#e8edf5}
+.progress-track[hidden]{display:none}
+.progress-track span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#4778f5,#27b8b2);transition:width .15s}
+button{min-height:40px;padding:8px 18px;border:1px solid var(--line);border-radius:8px;background:#f5f7fb;color:#33415a;font:inherit;cursor:pointer}
+button.primary{border-color:var(--accent);background:var(--accent);color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;justify-content:flex-start}
+

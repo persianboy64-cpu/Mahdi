@@ -1,0 +1,25 @@
+{
+  "version": "1.0.57",
+  "modules": {
+    "aryaControls": {
+      "enabled": true,
+      "version": "1.0.0",
+      "engineVersion": "2.44.0",
+      "script": "/arya/arya-controls.js",
+      "stylesheet": "/vendor/kashi/kashi.nofont.css",
+      "themeStylesheet": "/arya/arya-controls.css"
+    },
+    "aryaTextBox": {
+      "enabled": true,
+      "version": "1.0.0",
+      "script": "/arya/arya-textbox.js?v=1.0.0",
+      "stylesheet": "/arya/arya-textbox.css?v=1.0.3"
+    }
+  },
+  "precache": [
+    "/arya/arya-textbox.js?v=1.0.0",
+    "/arya/arya-textbox.css?v=1.0.3",
+    "/arya/arya-calendar-picker.js?v=1.0.5",
+    "/arya/arya-time-picker.js"
+  ]
+}

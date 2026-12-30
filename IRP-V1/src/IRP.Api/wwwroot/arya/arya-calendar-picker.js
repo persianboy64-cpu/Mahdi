@@ -1,3 +1,4 @@
+/* وضعیت مرحله B: ورود سریع تاریخ با ترتیب ماه/روز و سال دو رقمی؛ تک‌عدد همچنان روز ماه جاری است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت مرحله A: Popup تقویم در محدوده استایل مستقل نگه داشته شده، آیکون برداری است و اعتبارسنجی اجباری پس از تعامل/ارسال فرم نمایش داده می‌شود. تغییر این ماژول فقط با تأیید مالک پروژه مجاز است. */
 /* وضعیت: موتور سه‌تقویمی و کنترل تاریخ مستقل آریا؛ تمام تبدیل‌ها، اعتبارسنجی، popup، پیمایش، رویدادها و دسترس‌پذیری در همین ماژول قرار دارند. تنظیم تقویم برنامه از طریق callback عمومی تزریق می‌شود. تغییر این قرارداد نیازمند تأیید مالک پروژه است. */
 const calendarName=(type=window.AryaCalendarSettings?.())=>type==='gregorian'?'gregory':type==='hijri'?'islamic-umalqura':'persian';
@@ -195,10 +196,10 @@ function parseConfiguredCalendarDate(value,calendar=calendarName()){
   if(parts.length<1||parts.length>3||parts.some(part=>!/^\d{1,4}$/.test(part)))return null;
   const current=getCalendarParts(fromIsoDate(localTodayIso()),calendar);
   if(parts.length===1){year=current.year;month=current.month;day=Number(parts[0])}
-  else if(parts.length===2){year=current.year;day=Number(parts[0]);month=Number(parts[1])}
+  else if(parts.length===2){year=current.year;month=Number(parts[0]);day=Number(parts[1])}
   else if(parts[0].length===4){year=Number(parts[0]);month=Number(parts[1]);day=Number(parts[2])}
   else{
-   day=Number(parts[0]);month=Number(parts[1]);
+   month=Number(parts[0]);day=Number(parts[1]);
    const shortYear=Number(parts[2]);
    year=parts[2].length===2?(calendar==='gregory'?2000:1400)+shortYear:shortYear;
   }

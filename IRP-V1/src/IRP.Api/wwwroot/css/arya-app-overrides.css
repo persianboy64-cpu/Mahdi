@@ -1,3 +1,4 @@
+/* وضعیت: قواعد عمومی فرم‌ها عناصر داخلی Kashi را از طریق .arya-kashi-scope مستثنا می‌کنند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت: اصلاحات ظاهری تکمیلی رابط آریا؛ ترتیب قواعد مطابق صفحه اصلی حفظ شده است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 
 .search-select-wrap{position:relative;width:100%;min-width:0}
@@ -22,9 +23,9 @@
 .settings-card-icon svg{width:43px;height:43px}
 .settings-card-action{left:12px;top:12px;width:38px;height:38px;border-radius:11px}
 .settings-card-action svg{width:20px;height:20px}
-.field input,.field select{min-height:32px;padding:6px 9px;font-size:11px;border-radius:7px}
-.field textarea,textarea{min-height:64px;padding:7px 9px;font-size:11px}
-.toolbar input,.toolbar select{min-height:30px;padding:6px 8px;font-size:10px}
+.field input:not(.arya-kashi-scope *),.field select:not(.arya-kashi-scope *){min-height:32px;padding:6px 9px;font-size:11px;border-radius:7px}
+.field textarea:not(.arya-kashi-scope *),textarea:not(.arya-kashi-scope *){min-height:64px;padding:7px 9px;font-size:11px}
+.toolbar input:not(.arya-kashi-scope *),.toolbar select:not(.arya-kashi-scope *){min-height:30px;padding:6px 8px;font-size:10px}
 .search-select-input{min-height:32px;padding:6px 9px;font-size:11px;border-radius:7px}
 .settings-card-main:focus-visible{outline-offset:-3px}
 @media(max-width:760px){
@@ -107,7 +108,7 @@
 :root[data-theme="contrast"]{--arya-control-border:#000}
 @media(prefers-color-scheme:dark){:root:not([data-theme]){--arya-control-border:#344256}}
 @media(prefers-contrast:more){:root:not([data-theme="dark"]),:root[data-theme="dark"]{--arya-control-border:var(--arya-control-ink)}}
-html body button:not([class*="arya-"]):not([class]){font:inherit}
+html body button:not([class*="arya-"]):not([class]):not(.arya-kashi-scope *){font:inherit}
 #datePickerPopup{background:var(--arya-control-bg);color:var(--arya-control-ink);border-color:var(--arya-control-border)}
 
 /* وضعیت: M0 ـ تطبیق دقیق ظاهر با مرجع cf01799؛ هر تغییر بعدی در این قواعد نیازمند تأیید مالک پروژه است. */

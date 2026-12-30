@@ -1,4 +1,4 @@
-// وضعیت مرحله A: ثبت نشانگرهای تشخیصی فقط‌خواندنی برای تعیین محل توقف راه‌اندازی PostgreSQL در آزمون WebView2؛ هیچ تنظیم یا رفتار پایگاه‌داده تغییر نمی‌کند. تغییر بعدی نیازمند تأیید مالک پروژه است.
+// وضعیت مرحله A: راه‌اندازی pg_ctl بدون pipe خروجیِ موروثی از پردازش PostgreSQL انجام می‌شود تا انتظار EOF متوقف‌کننده نشود؛ لاگ راه‌اندازی در فایل محلی حفظ می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است.
 using System.Diagnostics;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -191,18 +191,20 @@ internal sealed class PostgreSqlLocalManager
             cancellationToken.ThrowIfCancellationRequested();
             if (!IsPortAvailable(candidate)) continue;
 
+            var startupLogPath = Path.Combine(_dataDirectory, "server-startup.log");
             var start = await RunProcessAsync(
                 pgCtl,
                 new[]
                 {
                     "-D", _dataDirectory,
-                    "-l", Path.Combine(_dataDirectory, "server-startup.log"),
+                    "-l", startupLogPath,
                     "-o", $"-p {candidate} -h 127.0.0.1",
                     "-w", "start"
                 },
                 TimeSpan.FromMinutes(2),
                 allowNonZeroExit: true,
-                cancellationToken);
+                cancellationToken: cancellationToken,
+                captureOutput: false);
 
             if (start.ExitCode == 0)
                 return candidate;
@@ -220,8 +222,9 @@ internal sealed class PostgreSqlLocalManager
             // فقط پورت بعدی امتحان می‌شود؛ خطاهای دیگر بدون پنهان‌سازی گزارش می‌شوند.
             if (!IsPortAvailable(candidate)) continue;
 
+            var startupLog = File.Exists(startupLogPath) ? File.ReadAllText(startupLogPath) : string.Empty;
             var details = string.Join(Environment.NewLine,
-                new[] { start.StandardOutput, start.StandardError }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                new[] { start.StandardOutput, start.StandardError, startupLog }.Where(x => !string.IsNullOrWhiteSpace(x)));
             throw new InvalidOperationException(
                 "راه‌اندازی PostgreSQL محلی آریا ناموفق بود." + Environment.NewLine + details);
         }
@@ -389,15 +392,16 @@ internal sealed class PostgreSqlLocalManager
         IReadOnlyList<string> arguments,
         TimeSpan timeout,
         bool allowNonZeroExit,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool captureOutput = true)
     {
         var start = new ProcessStartInfo(executable)
         {
             WorkingDirectory = Path.GetDirectoryName(executable)!,
             UseShellExecute = false,
             CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true
+            RedirectStandardOutput = captureOutput,
+            RedirectStandardError = captureOutput
         };
         foreach (var argument in arguments) start.ArgumentList.Add(argument);
 
@@ -405,8 +409,8 @@ internal sealed class PostgreSqlLocalManager
         if (!process.Start())
             throw new InvalidOperationException("اجرای ابزار PostgreSQL ناموفق بود: " + Path.GetFileName(executable));
 
-        var stdoutTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
-        var stderrTask = process.StandardError.ReadToEndAsync(cancellationToken);
+        var stdoutTask = captureOutput ? process.StandardOutput.ReadToEndAsync(cancellationToken) : null;
+        var stderrTask = captureOutput ? process.StandardError.ReadToEndAsync(cancellationToken) : null;
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutCts.CancelAfter(timeout);
 
@@ -421,8 +425,8 @@ internal sealed class PostgreSqlLocalManager
             throw new TimeoutException("اجرای ابزار PostgreSQL از مهلت مجاز عبور کرد: " + Path.GetFileName(executable));
         }
 
-        var stdout = await stdoutTask;
-        var stderr = await stderrTask;
+        var stdout = stdoutTask is null ? string.Empty : await stdoutTask;
+        var stderr = stderrTask is null ? string.Empty : await stderrTask;
         var result = new ProcessResult(process.ExitCode, stdout, stderr);
         if (!allowNonZeroExit && result.ExitCode != 0)
         {

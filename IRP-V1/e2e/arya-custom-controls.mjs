@@ -1,4 +1,4 @@
-/* وضعیت مرحله A: آزمون مرورگری قرارداد مستقل arya-* در عرض موبایل/دسکتاپ و تم روشن/تیره؛ انتظار رویداد arya-ready پیش از mount ثبت می‌شود تا race نداشته باشد. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت مرحله B: آزمون مرورگری قرارداد مستقل arya-*، ورود سریع ساعت و ثانیه، و CRUD درجا برای فهرست ComboBox در عرض‌ها و تم‌های مختلف. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";

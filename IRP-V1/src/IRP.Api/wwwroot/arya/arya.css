@@ -50,7 +50,7 @@ arya-calendar-picker.date-control {
   cursor: pointer;
 }
 
-/* وضعیت: Time Picker مستقل از Base TextBox قاب می‌گیرد و فقط صفحه ساعت Kashi را به‌عنوان محتوای Picker ترکیب می‌کند. */
+/* وضعیت: Time Picker از قاب و Action مشترک Base TextBox استفاده می‌کند؛ این فایل فقط popup اختصاصی ساعت را استایل می‌دهد. */
 .arya-time-open-btn {
   box-sizing: border-box;
   display: grid;
@@ -79,7 +79,7 @@ arya-calendar-picker.date-control {
   color: var(--k-text-primary);
   box-shadow: var(--k-shadow-lg);
 }
-.arya-time-picker-popup > kashi-time-wheel-picker {
+.arya-time-picker-popup > kashi-time-clock {
   display: block;
   width: 100%;
 }

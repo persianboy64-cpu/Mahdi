@@ -15,7 +15,7 @@ let nextPopupId = 0;
 
 class AryaTimePicker extends HTMLElement {
   static get observedAttributes() {
-    return ["value", "name", "required", "disabled", "readonly", "min", "max", "step", "placeholder", "aria-label", "open-label", "now-label", "confirm-label", "digits"];
+    return ["value", "name", "required", "disabled", "readonly", "min", "max", "step", "placeholder", "aria-label", "open-label", "now-label", "confirm-label", "invalid-message", "digits"];
   }
 
   constructor() {
@@ -146,7 +146,7 @@ class AryaTimePicker extends HTMLElement {
 
   setControlProperty(name, value) {
     if (name === "value") { this.value = value; return; }
-    if (!["name", "required", "disabled", "readonly", "min", "max", "step", "placeholder", "aria-label", "open-label", "now-label", "confirm-label", "digits"].includes(name)) {
+    if (!["name", "required", "disabled", "readonly", "min", "max", "step", "placeholder", "aria-label", "open-label", "now-label", "confirm-label", "invalid-message", "digits"].includes(name)) {
       throw new TypeError("خاصیت Time Picker پشتیبانی نمی‌شود: " + name);
     }
     if (value === null || value === false) this.removeAttribute(name);
@@ -167,9 +167,14 @@ class AryaTimePicker extends HTMLElement {
       return true;
     }
     const minutes = parseMinutes(raw);
-    if (minutes === null || minutes < this.minMinutes || minutes > this.maxMinutes) {
-      this._input.setCustomValidity("ساعت واردشده معتبر نیست یا خارج از محدوده مجاز است.");
-      this._input.reportValidity();
+    if (minutes === null) {
+      this._textboxApi.validate();
+      return false;
+    }
+    if (minutes < this.minMinutes || minutes > this.maxMinutes) {
+      const message = this.getAttribute("invalid-message") || "";
+      this._input.setCustomValidity(message);
+      if (message) this._input.reportValidity();
       return false;
     }
     const normalized = formatMinutes(minutes);

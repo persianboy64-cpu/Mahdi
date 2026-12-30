@@ -66,7 +66,7 @@
 
 - `.github/workflows/arya-custom-controls.yml`: ساخت آفلاین Kashi، آزمون مستقل مرورگری، آزمون یکپارچگی DOM واقعی برنامه و اعتبارسنجی قرارداد عمومی.
 - `.github/workflows/arya-windows.yml`: ساخت نسخه Windows، آزمون API/PostgreSQL، Desktop، Updater، Online Setup، نصب‌کننده و smoke test نصب و اجرا.
-- `.github/workflows/update-kashi.yml`: بررسی هفتگی و اجرای دستی؛ ورودی نسخه برای ارتقا یا rollback صریح، `dry_run`، no-op برای نسخهٔ جاری، build و تست‌های Kashi و Arya، آزمون چیدمان تقویم و dropdown با screenshot artifact و ایجاد/به‌روزرسانی PR بازبینی؛ همهٔ بررسی‌ها داخل همین workflow اجرا می‌شوند و ادغام خودکار انجام نمی‌شود.
+- `.github/workflows/kashi-update.yml`: بررسی هفتگی و اجرای دستی؛ ورودی نسخه برای ارتقا یا rollback صریح، `dry_run`، no-op برای نسخهٔ جاری، build و تست‌های Kashi و Arya، آزمون چیدمان تقویم و dropdown با screenshot artifact و ایجاد/به‌روزرسانی PR بازبینی؛ همهٔ بررسی‌ها داخل همین workflow اجرا می‌شوند و ادغام خودکار انجام نمی‌شود.
 - پیش از جایگزینی سورس vendored، workflow در صورت وجود نسخهٔ track‌شده، tree محلی را با commit فعلی ثبت‌شده در `IRP-V1/kashi-version.json` مقایسه می‌کند؛ هر اختلاف باعث توقف به‌روزرسانی می‌شود. فایل pin فقط یک tag، version و commit دارد و baseline دوم نگهداری نمی‌شود.
 - `IRP-V1/src/IRP.Api/wwwroot/controls-test.html`: صفحهٔ مستقل آزمون کنترل‌های نسخهٔ ویندوز؛ دارایی‌های آن hash-versioned و در پوستهٔ آفلاین precache می‌شوند. آزمون مرورگری آن در `IRP-V1/e2e/arya-app-controls.mjs` اجرا می‌شود و درخواست API ندارد.
 - `IRP-V1/kashi-customizations.json` نقشهٔ فایل‌های سفارشی‌شده را نگه می‌دارد. `IRP-V1/scripts/merge-kashi-customizations.mjs` با `git merge-file` ادغام سه‌طرفه انجام می‌دهد؛ در تعارض، فایل محلی دست‌نخورده می‌ماند و گزارش در PR ثبت می‌شود.

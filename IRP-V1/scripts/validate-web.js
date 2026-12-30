@@ -116,7 +116,7 @@ const pageModules = [
 ];
 for (const item of pageModules) {
   const pageCode = readAsset(item.page);
-  assert.ok(pageCode.includes('/js/arya-module-loader.js'), item.page + ' must load the central module loader.');
+  assert.equal(pageCode.includes('/js/arya-module-loader.js'), item.page !== 'online-setup.html', item.page + ' must load the module loader only when it uses application modules.');
   assert.ok(pageCode.includes('/' + item.js) && pageCode.includes('/' + item.css), item.page + ' must load its independent page modules.');
   assert.doesNotMatch(pageCode, /modern-controls-v2\.(?:js|css)\?v=/, item.page + ' must not hardcode control versions.');
   assert.equal([...pageCode.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(m => !m[1].includes('src=') && m[2].trim()).length, 0, item.page + ' must not contain inline JavaScript.');

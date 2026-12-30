@@ -398,7 +398,12 @@ jobs:
           if (-not $running) { throw "Installed Arya desktop process exited during startup." }
 
           # وضعیت: آزمون WebView2 فقط‌خواندنی؛ وجود snapshot واقعی موتور و اطلاعات layout را تأیید می‌کند.
-          $diagnosticsDir = Join-Path $env:LOCALAPPDATA "AryaContractorManagement\Diagnostics"
+          # وضعیت: مسیر گزارش با همان API پوشه شناخته‌شده‌ای تعیین می‌شود که DiagnosticService در .NET استفاده می‌کند.
+          $diagnosticsRoot = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
+          $diagnosticsDir = Join-Path $diagnosticsRoot "AryaContractorManagement\Diagnostics"
+          $env:ARYA_DIAGNOSTICS_DIR = $diagnosticsDir
+          "ARYA_DIAGNOSTICS_DIR=$diagnosticsDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "WebView2 diagnostics directory: $diagnosticsDir"
           $diagnosticDeadline = (Get-Date).AddSeconds(60)
           $renderSnapshot = $null
           do {
@@ -431,7 +436,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Arya-WebView2-Rendering-Diagnostics
-          path: ${{ runner.temp }}/Arya-Install-Smoke-LocalAppData/AryaContractorManagement/Diagnostics/*.jsonl
+          path: ${{ env.ARYA_DIAGNOSTICS_DIR }}/*.jsonl
           if-no-files-found: warn
           retention-days: 7
 

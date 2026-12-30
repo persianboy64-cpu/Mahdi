@@ -79,7 +79,7 @@ arya-calendar-picker.date-control {
   color: var(--k-text-primary);
   box-shadow: var(--k-shadow-lg);
 }
-.arya-time-picker-popup > kashi-time-clock {
+.arya-time-picker-popup > kashi-time-wheel-picker {
   display: block;
   width: 100%;
 }

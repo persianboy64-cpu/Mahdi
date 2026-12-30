@@ -10,6 +10,7 @@ const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
 const pages = ["dashboard", "weight", "hours", "fuel", "finance", "records", "devices", "contractors", "rates", "reports"];
 const responsiveResults = [];
 const keyboardResults = [];
+const settingsResults = [];
 const runtimeErrors = [];
 const pending = new Map();
 let socket;
@@ -140,8 +141,20 @@ async function run() {
   await waitFor(async () => await evaluate("document.querySelector('#page-weight arya-select button[role=combobox]')?.getAttribute('aria-expanded') !== 'true'"), 4000, "keyboard select closing");
   keyboardResults[0].closed = true;
 
+  await evaluate("(function(){document.querySelector('button[data-page=settings]')?.click();return true;})()");
+  await waitFor(async () => await evaluate("document.querySelector('.page.active')?.id || ''") === "page-settings", 5000, "settings audit page");
+  await evaluate("openSettingsDetail('appearance'); true");
+  await waitFor(async () => await evaluate("!document.getElementById('settingsDetailAppearance')?.hidden"), 5000, "appearance settings panel");
+  await new Promise(resolve => setTimeout(resolve, 350));
+  const settingsAudit = await evaluate("(function(){const control=document.getElementById('uiFontFamily');const rect=control?.getBoundingClientRect();const style=control?getComputedStyle(control):null;const expected=\\\"'Kashi',Tahoma,Arial,sans-serif\\\";return {panelVisible:!document.getElementById('settingsDetailAppearance')?.hidden,controlVisible:!!control&&!!rect&&rect.width>0&&rect.height>0&&style.display!=='none'&&style.visibility!=='hidden',selectedFont:control?.value||null,kashiOption:!!control&&Array.from(control.querySelectorAll('option')).some(option=>option.value===expected),fontFamily:style?.fontFamily||null,rect:rect?{width:rect.width,height:rect.height}:null};})()");
+  settingsResults.push(settingsAudit);
+  if (!settingsAudit.panelVisible || !settingsAudit.controlVisible || !settingsAudit.kashiOption || settingsAudit.selectedFont !== \\\"'Kashi',Tahoma,Arial,sans-serif\\\" || !settingsAudit.fontFamily.includes('Kashi')) {
+    throw new Error("Kashi font setting is not correctly displayed or selected: " + JSON.stringify(settingsAudit));
+  }
+
   report.responsiveResults = responsiveResults;
   report.keyboardResults = keyboardResults;
+  report.settingsResults = settingsResults;
   report.runtimeErrors = runtimeErrors;
   report.responsiveStatus = "passed";
   fs.writeFileSync(reportPath, JSON.stringify(report, null, 2));
@@ -153,6 +166,7 @@ try {
 } catch (error) {
   report.responsiveResults = responsiveResults;
   report.keyboardResults = keyboardResults;
+  report.settingsResults = settingsResults;
   report.runtimeErrors = runtimeErrors;
   report.responsiveStatus = "failed";
   report.responsiveError = String(error.stack || error);

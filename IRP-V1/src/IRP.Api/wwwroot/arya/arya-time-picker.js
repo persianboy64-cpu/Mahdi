@@ -198,7 +198,7 @@ class AryaTimePicker extends HTMLElement {
 
   open() {
     if (!this._input || this.disabled || this._input.readOnly || this._popup) return;
-    if (!customElements.get("kashi-time-wheel-picker")) return;
+    if (!customElements.get("kashi-time-clock")) return;
     const host = this._textboxApi.popupHost;
     host.replaceChildren();
     host.hidden = false;
@@ -207,7 +207,7 @@ class AryaTimePicker extends HTMLElement {
     popup.id = "arya-time-picker-popup-" + (++nextPopupId);
     popup.setAttribute("role", "dialog");
     popup.setAttribute("aria-label", this.getAttribute("open-label") || this.getAttribute("aria-label") || "");
-    const clock = document.createElement("kashi-time-wheel-picker");
+    const clock = document.createElement("kashi-time-clock");
     for (const name of ["step"]) {
       const value = this.getAttribute(name);
       if (value !== null) clock.setAttribute(name, value);

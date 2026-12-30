@@ -8,7 +8,7 @@
 
 - منبع Kashi در `third_party/kashi/` نگهداری می‌شود و فقط خواندنی است.
 - تنها مرجع نسخه و commit بستهٔ عناصر Kashi فایل `IRP-V1/kashi-version.json` است؛ این فایل repository، tag، version و commit دقیق را نگه می‌دارد.
-- نسخهٔ فعلی مرجع `2.44.0` با tag `@kashi-ui/elements@2.44.0` و commit `37fc47f9c6519139a68a802e7460c807021ce897` است.
+- نسخهٔ فعلی، tag و commit فقط از `IRP-V1/kashi-version.json` خوانده می‌شوند؛ SHA در این سند تکرار نمی‌شود.
 - تمام workflowهای build ویندوز، کنترل‌های مستقل، Quality Gates و اعتبارسنجی برنامه این مرجع واحد را می‌خوانند؛ `build-kashi-vendor.mjs` نیز نسخهٔ package را با آن تطبیق می‌دهد.
 - هیچ اصلاح اختصاصی آریا نباید در `third_party/**` انجام شود.
 - توسعه و سفارشی‌سازی آریا در `IRP-V1/src/IRP.Api/wwwroot/arya/` و فایل‌های مرتبط برنامه انجام می‌شود.
@@ -70,7 +70,7 @@
 - پیش از جایگزینی سورس vendored، workflow در صورت وجود نسخهٔ track‌شده، tree محلی را با commit فعلی ثبت‌شده در `IRP-V1/kashi-version.json` مقایسه می‌کند؛ هر اختلاف باعث توقف به‌روزرسانی می‌شود. فایل pin فقط یک tag، version و commit دارد و baseline دوم نگهداری نمی‌شود.
 - `IRP-V1/src/IRP.Api/wwwroot/controls-test.html`: صفحهٔ مستقل آزمون کنترل‌های نسخهٔ ویندوز؛ دارایی‌های آن hash-versioned و در پوستهٔ آفلاین precache می‌شوند. آزمون مرورگری آن در `IRP-V1/e2e/arya-app-controls.mjs` اجرا می‌شود و درخواست API ندارد.
 - `IRP-V1/kashi-customizations.json` نقشهٔ فایل‌های سفارشی‌شده را نگه می‌دارد. `IRP-V1/scripts/merge-kashi-customizations.mjs` با `git merge-file` ادغام سه‌طرفه انجام می‌دهد؛ در تعارض، فایل محلی دست‌نخورده می‌ماند و گزارش در PR ثبت می‌شود.
-- کپی سفارشیِ قابل‌ردیابی فعلی در `wwwroot/arya/arya-calendar-picker.js` است و از `packages/persian/src/jalali.ts` در commit پایهٔ ثبت‌شده اقتباس شده است. پوشهٔ قدیمی `wwwroot/controls` پیاده‌سازی مستقل Arya است و بدون تطبیق مستند با فایل upstream وارد نقشهٔ Kashi نشده است.
+- کپی سفارشیِ قابل‌ردیابی فعلی در `wwwroot/arya/arya-calendar-picker.js` است و مبنای ادغام آن با `baseTag` ثبت‌شده در `IRP-V1/kashi-customizations.json` مشخص می‌شود. پوشهٔ قدیمی `wwwroot/controls` پیاده‌سازی مستقل Arya است و بدون تطبیق مستند با فایل upstream وارد نقشهٔ Kashi نشده است.
 
 تغییر در کد کنترل‌ها باید در هر دو مسیر مرتبط آزموده شود. موفقیت آزمون یک کنترل یا یک workflow به‌تنهایی اثبات نمی‌کند تمام ویژگی‌های تمام کنترل‌ها در همهٔ ترکیب‌ها آزموده شده‌اند.
 

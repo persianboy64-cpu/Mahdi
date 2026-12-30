@@ -613,7 +613,7 @@ try {
             clearSize: [clear.offsetWidth, clear.offsetHeight],
             actionLeftOfInput: actionRect.right <= inputRect.left + 1,
             actionRightOfInput: actionRect.left >= inputRect.right - 1,
-            clearRightOfInput: clearRect.left >= inputRect.right - 1,
+            clearLeftOfInput: clearRect.right <= inputRect.left + 1,
             noOverlap: !(actionRect.left < inputRect.right - 1 && actionRect.right > inputRect.left + 1) &&
               !(clearRect.left < inputRect.right - 1 && clearRect.right > inputRect.left + 1) &&
               !(actionRect.left < clearRect.right - 1 && actionRect.right > clearRect.left + 1)
@@ -662,7 +662,7 @@ try {
   if (dateLayoutChecks.length !== 4 ||
       dateLayoutChecks.some(item => !item.visible || !item.internalControlsSafe || !item.insideViewport || !item.background || !item.calendarHeaderFits || !item.selectedDayNotSqueezed || !item.kashiFontLoaded || !item.kashiFontApplied ||
         item.background === "rgba(0, 0, 0, 0)" ||
-        ([item.fieldLayout?.date, item.fieldLayout?.time].some(field => !field?.found || Math.abs(field.height - 40) > 1 || field.actionSize[0] !== 30 || field.actionSize[1] !== 30 || field.clearSize[0] !== 30 || field.clearSize[1] !== 30 || !field.clearRightOfInput || !field.noOverlap) || !item.fieldLayout?.date?.actionLeftOfInput || !item.fieldLayout?.time?.actionRightOfInput)) ||
+        ([item.fieldLayout?.date, item.fieldLayout?.time].some(field => !field?.found || Math.abs(field.height - 40) > 1 || field.actionSize[0] !== 30 || field.actionSize[1] !== 30 || field.clearSize[0] !== 30 || field.clearSize[1] !== 30 || !field.clearLeftOfInput || !field.noOverlap || !field.actionRightOfInput)))) ||
       lightBackground === darkBackground) {
     throw new Error("Date picker responsive/theme checks failed: " + JSON.stringify(dateLayoutChecks));
   }

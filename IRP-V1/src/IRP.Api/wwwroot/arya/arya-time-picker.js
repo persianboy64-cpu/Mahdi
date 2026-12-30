@@ -11,6 +11,7 @@ const parseMinutes = value => {
 };
 const formatMinutes = value => String(Math.floor(value / 60)).padStart(2, "0") + ":" + String(value % 60).padStart(2, "0");
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+let nextPopupId = 0;
 
 class AryaTimePicker extends HTMLElement {
   static get observedAttributes() {
@@ -86,7 +87,7 @@ class AryaTimePicker extends HTMLElement {
       this._form.addEventListener("reset", this._resetHandler);
     }
     this._ready = true;
-    this.dispatchEvent(new CustomEvent("arya-ready", { bubbles: true }));
+    queueMicrotask(() => this.dispatchEvent(new CustomEvent("arya-ready", { bubbles: true })));
   }
 
   disconnectedCallback() {
@@ -191,6 +192,7 @@ class AryaTimePicker extends HTMLElement {
     host.hidden = false;
     const popup = document.createElement("div");
     popup.className = "arya-time-picker-popup";
+    popup.id = "arya-time-picker-popup-" + (++nextPopupId);
     popup.setAttribute("role", "dialog");
     popup.setAttribute("aria-label", this.getAttribute("open-label") || this.getAttribute("aria-label") || "");
     const clock = document.createElement("kashi-time-clock");
@@ -224,7 +226,7 @@ class AryaTimePicker extends HTMLElement {
     host.append(popup);
     this._popup = popup;
     this._input.setAttribute("aria-expanded", "true");
-    this._input.setAttribute("aria-controls", popup.id || "arya-time-picker-dialog");
+    this._input.setAttribute("aria-controls", popup.id);
     popup.addEventListener("keydown", event => {
       if (event.key === "Escape") {
         event.preventDefault();

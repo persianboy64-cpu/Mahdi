@@ -1,4 +1,4 @@
-/* وضعیت: آزمون یکپارچه DOM واقعی؛ کنترل‌های پویا، dialogها و فرم‌ها فقط با API مستقل آریا بررسی می‌شوند. */
+/* وضعیت مرحله A: آزمون DOM واقعی در 390/1280 و تم روشن/تیره؛ Action باید راست و Clear چپ باشد. */
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
@@ -660,9 +660,18 @@ try {
   const lightBackground = dateLayoutChecks.find(item => item.width === 390 && item.theme === "light")?.background;
   const darkBackground = dateLayoutChecks.find(item => item.width === 390 && item.theme === "dark")?.background;
   if (dateLayoutChecks.length !== 4 ||
-      dateLayoutChecks.some(item => !item.visible || !item.internalControlsSafe || !item.insideViewport || !item.background || !item.calendarHeaderFits || !item.selectedDayNotSqueezed || !item.kashiFontLoaded || !item.kashiFontApplied ||
+      dateLayoutChecks.some(item =>
+        !item.visible || !item.internalControlsSafe || !item.insideViewport ||
+        !item.background || !item.calendarHeaderFits || !item.selectedDayNotSqueezed ||
+        !item.kashiFontLoaded || !item.kashiFontApplied ||
         item.background === "rgba(0, 0, 0, 0)" ||
-        ([item.fieldLayout?.date, item.fieldLayout?.time].some(field => !field?.found || Math.abs(field.height - 40) > 1 || field.actionSize[0] !== 30 || field.actionSize[1] !== 30 || field.clearSize[0] !== 30 || field.clearSize[1] !== 30 || !field.clearLeftOfInput || !field.noOverlap || !field.actionRightOfInput)))) ||
+        [item.fieldLayout?.date, item.fieldLayout?.time].some(field =>
+          !field?.found || Math.abs(field.height - 40) > 1 ||
+          field.actionSize[0] !== 30 || field.actionSize[1] !== 30 ||
+          field.clearSize[0] !== 30 || field.clearSize[1] !== 30 ||
+          !field.actionRightOfInput || !field.clearLeftOfInput || !field.noOverlap
+        )
+      ) ||
       lightBackground === darkBackground) {
     throw new Error("Date picker responsive/theme checks failed: " + JSON.stringify(dateLayoutChecks));
   }

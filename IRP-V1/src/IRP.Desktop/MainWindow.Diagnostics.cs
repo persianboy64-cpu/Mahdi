@@ -1,4 +1,4 @@
-/* وضعیت: بخش عیب‌یابی و تشخیص میزبان ویندوز آریا؛ snapshot کنترل‌ها فقط‌خواندنی است و selector popupها اصلاح شده. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: ابزار عیب‌یابی میزبان ویندوز آریا؛ snapshot کنترل‌ها فقط‌خواندنی است و زنجیره والدها، وضعیت پنل‌ها و منشأ قواعد CSS مؤثر را ثبت می‌کند. هیچ استایل یا رفتاری تغییر نمی‌دهد. تغییر این بخش نیازمند تأیید مالک پروژه است. */
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using System.Diagnostics;
@@ -143,13 +143,98 @@ public sealed partial class MainWindow
                 scrollWidth: element.scrollWidth, scrollHeight: element.scrollHeight,
                 clientWidth: element.clientWidth, clientHeight: element.clientHeight
               });
+              const panelState = element => {
+                const chain = [];
+                let node = element;
+                for (let depth = 0; node && depth < 10; depth++, node = node.parentElement) {
+                  const role = node.getAttribute?.('role') || '';
+                  const state = {
+                    tag: String(node.localName || '').toLowerCase(),
+                    id: String(node.id || '').slice(0, 80),
+                    className: typeof node.className === 'string' ? node.className.slice(0, 160) : '',
+                    role: role.slice(0, 40),
+                    hidden: !!node.hidden || node.getAttribute?.('aria-hidden') === 'true',
+                    ariaSelected: node.getAttribute?.('aria-selected'),
+                    ariaExpanded: node.getAttribute?.('aria-expanded'),
+                    dataState: node.getAttribute?.('data-state'),
+                    rect: rect(node),
+                    display: getComputedStyle(node).display,
+                    visibility: getComputedStyle(node).visibility,
+                    opacity: getComputedStyle(node).opacity
+                  };
+                  chain.push(state);
+                }
+                const tab = element.closest('[role="tabpanel"],[role="tab"],[data-state],[aria-hidden]');
+                const panel = element.closest('[role="tabpanel"],[hidden],[aria-hidden="true"],[data-state="inactive"]');
+                return {
+                  ancestors: chain,
+                  panel: panel ? {
+                    tag: panel.localName, id: String(panel.id || '').slice(0, 80),
+                    role: panel.getAttribute('role'), hidden: !!panel.hidden,
+                    ariaHidden: panel.getAttribute('aria-hidden'),
+                    dataState: panel.getAttribute('data-state'), rect: rect(panel),
+                    display: getComputedStyle(panel).display,
+                    visibility: getComputedStyle(panel).visibility
+                  } : null,
+                  nearestTabOrPanel: tab ? {
+                    tag: tab.localName, id: String(tab.id || '').slice(0, 80),
+                    role: tab.getAttribute('role'),
+                    ariaSelected: tab.getAttribute('aria-selected'),
+                    ariaExpanded: tab.getAttribute('aria-expanded'),
+                    dataState: tab.getAttribute('data-state'),
+                    hidden: !!tab.hidden, rect: rect(tab)
+                  } : null
+                };
+              };
+              const relevantCssProperties = new Set([
+                'font-family','font-size','font-weight','line-height',
+                'display','visibility','position','width','height',
+                'min-width','min-height','max-width','max-height',
+                'padding','padding-inline','padding-block','margin',
+                'box-sizing','overflow','transform'
+              ]);
+              const cssProvenance = element => {
+                const matched = [];
+                const addRule = (sheetPath, selector, declarations) => {
+                  const properties = {};
+                  for (const property of relevantCssProperties) {
+                    const value = declarations.getPropertyValue(property);
+                    if (value) properties[property] = {
+                      value: value.trim().slice(0, 160),
+                      important: declarations.getPropertyPriority(property) === 'important'
+                    };
+                  }
+                  if (Object.keys(properties).length && matched.length < 60)
+                    matched.push({ sheet: sheetPath, selector: String(selector || '').slice(0, 240), properties });
+                };
+                const visitRules = (rules, sheetPath) => {
+                  for (const rule of [...rules]) {
+                    if (matched.length >= 60) return;
+                    if (rule.selectorText && rule.style) {
+                      try { if (element.matches(rule.selectorText)) addRule(sheetPath, rule.selectorText, rule.style); } catch {}
+                    } else if (rule.cssRules) {
+                      try { visitRules(rule.cssRules, sheetPath); } catch {}
+                    }
+                  }
+                };
+                for (const sheet of [...document.styleSheets].slice(0, 80)) {
+                  const sheetPath = sheet.href ? new URL(sheet.href, location.href).pathname : 'inline';
+                  try { if (!sheet.disabled && sheet.cssRules) visitRules(sheet.cssRules, sheetPath); } catch {}
+                }
+                if (element.style?.length) addRule('inline-style', 'element.style', element.style);
+                return { matchedRules: matched, truncated: matched.length >= 60 };
+              };
               const controls = [...document.querySelectorAll('body *')]
                 .filter(element => /^(arya|kashi)-/.test(element.localName))
                 .slice(0, 60)
                 .map(element => ({
                   ...describe(element),
+                  context: panelState(element),
+                  cssProvenance: cssProvenance(element),
                   children: [...element.querySelectorAll('input,button,select,textarea,[role="button"]')]
-                    .slice(0, 8).map(describe)
+                    .slice(0, 8).map(child => ({
+                      ...describe(child), cssProvenance: cssProvenance(child)
+                    }))
                 }));
               const popupSelector = '#datePickerPopup,.arya-time-picker-popup,[role="dialog"],[role="listbox"],[data-state="open"],.k-popover,.k-calendar';
               const popups = [...document.querySelectorAll(popupSelector)]

@@ -662,9 +662,13 @@ try {
         if (control) control.value = originalDateValue;
         if (timeControl) timeControl.value = originalTimeValue;
 
-        const dropdown = [...document.querySelectorAll("arya-select")].find(item =>
-          item._control?.querySelector(".k-select__list")
-        );
+        const dropdown = [...document.querySelectorAll("arya-select")].find(item => {
+          const control = item._control;
+          const trigger = control?.querySelector("button.k-select__control");
+          return !!trigger && !trigger.disabled && !control.hasAttribute("disabled") &&
+            !control.hasAttribute("readonly") && !!control.querySelector(".k-select__list") &&
+            (control.options?.length ?? 0) > 0;
+        });
         let dropdownLayout = { found: false, visible: false, insideViewport: false, widthMatchesTrigger: false, noHorizontalOverflow: false };
         if (dropdown) {
           await dropdown.open();
@@ -675,11 +679,13 @@ try {
           const triggerRect = trigger?.getBoundingClientRect();
           dropdownLayout = {
             found: !!list && !!trigger,
-            visible: !!list && !list.hidden && !!listRect && listRect.width > 0 && listRect.height > 0,
+            visible: !!list && !list.hidden && trigger?.getAttribute("aria-expanded") === "true" && !!listRect && listRect.width > 0 && listRect.height > 0,
             insideViewport: !!listRect && listRect.left >= 0 && listRect.top >= 0 && listRect.right <= innerWidth + 1 && listRect.bottom <= innerHeight + 1,
             widthMatchesTrigger: !!listRect && !!triggerRect && listRect.width >= triggerRect.width - 1,
             noHorizontalOverflow: !!list && list.scrollWidth <= list.clientWidth + 1,
-            listSize: [listRect?.width ?? 0, listRect?.height ?? 0]
+            listSize: [listRect?.width ?? 0, listRect?.height ?? 0],
+            expanded: trigger?.getAttribute("aria-expanded"),
+            optionCount: dropdown._control.options?.length ?? 0
           };
           dropdown.close();
         }
@@ -697,7 +703,13 @@ try {
       await page.evaluate(() => document.querySelector("arya-calendar-picker")?.close(false));
 
       await page.evaluate(async () => {
-        const dropdown = [...document.querySelectorAll("arya-select")].find(item => item._control?.querySelector(".k-select__list"));
+        const dropdown = [...document.querySelectorAll("arya-select")].find(item => {
+          const control = item._control;
+          const trigger = control?.querySelector("button.k-select__control");
+          return !!trigger && !trigger.disabled && !control.hasAttribute("disabled") &&
+            !control.hasAttribute("readonly") && !!control.querySelector(".k-select__list") &&
+            (control.options?.length ?? 0) > 0;
+        });
         if (dropdown) await dropdown.open();
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       });

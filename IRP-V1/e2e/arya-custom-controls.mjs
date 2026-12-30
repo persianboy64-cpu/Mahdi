@@ -91,11 +91,16 @@ try {
     textboxLayoutRoot.id = "textbox-layout-test";
     const textboxLayoutInput = document.createElement("input");
     textboxLayoutInput.setAttribute("aria-label", "آزمون چیدمان TextBox");
+    const textboxActionButton = document.createElement("button");
+    textboxActionButton.type = "button";
+    textboxActionButton.className = "arya-text-test-action";
+    textboxActionButton.textContent = "⌕";
+    textboxActionButton.setAttribute("data-arya-internal", "true");
     textboxLayoutRoot.append(textboxLayoutInput);
     host.append(textboxLayoutRoot);
-    const textboxLayoutApi = window.AryaTextBox.textbox.init(textboxLayoutInput, { type: "text" });
+    const textboxLayoutApi = window.AryaTextBox.textbox.init(textboxLayoutInput, { type: "text", startAdornment: textboxActionButton });
     textboxLayoutApi.value = "sample";
-    const textboxLayoutCreated = !!textboxLayoutApi.host.querySelector("[data-arya-textbox-clear]");
+    const textboxLayoutCreated = !!textboxLayoutApi.host.querySelector("[data-arya-textbox-clear]") && !!textboxLayoutApi.host.querySelector(".arya-text-test-action");
     const managedRows = [{ value: "one", label: "One", canEdit: true, canDelete: true }];
     const managedCalls = [];
     window.AryaControls.configureLists({
@@ -262,21 +267,26 @@ try {
         const field = document.querySelector("#textbox-layout-test .arya-modern-field");
         const input = field?.querySelector("input");
         const clear = field?.querySelector("[data-arya-textbox-clear]");
-        if (!field || !input || !clear) return { found: false };
+        const action = field?.querySelector(".arya-text-test-action");
+        if (!field || !input || !clear || !action) return { found: false };
         const hostRect = field.getBoundingClientRect();
         const inputRect = input.getBoundingClientRect();
         const clearRect = clear.getBoundingClientRect();
+        const actionRect = action.getBoundingClientRect();
         const style = getComputedStyle(clear);
         const overlaps = inputRect.left < clearRect.right - 1 && inputRect.right > clearRect.left + 1;
         return {
           found: true,
           host: { width: hostRect.width, height: hostRect.height, display: getComputedStyle(field).display },
           input: { left: inputRect.left, right: inputRect.right, width: inputRect.width },
+          action: { left: actionRect.left, right: actionRect.right, width: actionRect.width, height: actionRect.height },
           clear: { left: clearRect.left, right: clearRect.right, width: clearRect.width, height: clearRect.height, position: style.position, flex: style.flex, display: style.display },
+          actionLeftOfInput: actionRect.right <= inputRect.left + 1,
+          clearRightOfInput: clearRect.left >= inputRect.right - 1,
           overlaps
         };
       });
-      if (!textboxLayout.found || textboxLayout.host.display !== "flex" || Math.abs(textboxLayout.host.height - 40) > 1 || textboxLayout.clear.position !== "static" || textboxLayout.clear.width !== 30 || textboxLayout.clear.height !== 30 || textboxLayout.clear.display === "none" || textboxLayout.overlaps) {
+      if (!textboxLayout.found || textboxLayout.host.display !== "flex" || Math.abs(textboxLayout.host.height - 40) > 1 || textboxLayout.clear.position !== "static" || textboxLayout.clear.width !== 30 || textboxLayout.clear.height !== 30 || textboxLayout.clear.display === "none" || !textboxLayout.actionLeftOfInput || !textboxLayout.clearRightOfInput || textboxLayout.overlaps) {
         throw new Error("Standalone TextBox layout failed at " + width + "px in " + theme + " theme: " + JSON.stringify(textboxLayout));
       }
       const overflow = await page.evaluate(() => {

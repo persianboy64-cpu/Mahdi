@@ -137,7 +137,8 @@ const usersDashboardSource = fs.readFileSync(htmlPath.replace('index.html', 'js/
 const buildKashiSource = fs.readFileSync(path.resolve(__dirname, 'build-kashi-vendor.mjs'), 'utf8');
 // وضعیت: مسیر گالری تست از ریشهٔ اسکریپت resolve می‌شود و به IRP-V1/e2e/controls-gallery.html می‌رسد.
 const gallerySource = fs.readFileSync(path.resolve(__dirname, '../e2e/controls-gallery.html'), 'utf8');
-new Function(aryaControlsSource.replace(/^import .*;\s*/m, ''));
+new Function(aryaControlsSource.replace(/^import .*;\\s*/gm, ''));
+new Function(timePickerSource);
 new Function(standaloneTextCode);
 assert.doesNotMatch(aryaControlsSource, /window\.(?:ModernControls|ModernControlsCore|AryaControlsCore|AryaModernControls)/, 'Independent Arya controls must not depend on either legacy controls family.');
 assert.doesNotMatch(standaloneTextCode, /ModernControls|data-mc-/, 'Standalone TextBox must not use legacy globals or markers.');

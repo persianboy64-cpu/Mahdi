@@ -20,6 +20,24 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Checkout pinned Kashi source (read-only build input)
+        uses: actions/checkout@v4
+        with:
+          repository: Sepantapouya/Kashi
+          ref: 37fc47f9c6519139a68a802e7460c807021ce897
+          path: third_party/kashi
+          persist-credentials: false
+      - name: Build offline Kashi assets for web validation
+        run: |
+          npm ci --ignore-scripts --prefix third_party/kashi
+          npm run build -w @kashi-ui/tokens --prefix third_party/kashi
+          npm run build -w @kashi-ui/persian --prefix third_party/kashi
+          npm run build -w @kashi-ui/schemas --prefix third_party/kashi
+          npm run build -w @kashi-ui/bank-logos --prefix third_party/kashi
+          npm run build -w @kashi-ui/icons --prefix third_party/kashi
+          npm run build -w @kashi-ui/css --prefix third_party/kashi
+          npm run build -w @kashi-ui/elements --prefix third_party/kashi
+          node IRP-V1/scripts/build-kashi-vendor.mjs
       - name: Verify centralized asset versions
         run: node IRP-V1/scripts/sync-asset-versions.js --check
       - name: Validate web client

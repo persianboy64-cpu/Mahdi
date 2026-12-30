@@ -42,6 +42,7 @@ const moduleManifestUrl = contentHashUrl('/modules/manifest.json');
 const kashiFontCss = readAsset('vendor/kashi/kashi-font.css');
 const kashiFontUrls = [...kashiFontCss.matchAll(/url\(["']?([^"')]+\.woff2\?v=[a-f0-9]{16})["']?\)/g)].map(match => '/vendor/kashi/' + match[1].replace(/^\.\//, ''));
 assert.ok(html.includes(contentHashUrl('/vendor/kashi/kashi-font.css')) && html.includes("'Kashi',Tahoma,Arial,sans-serif"), 'Kashi font must be locally bundled, content-hashed and selectable in the application.');
+assert.ok(readAsset('js/arya-app-core.js').includes("font:\"'Kashi',Tahoma,Arial,sans-serif\""), 'Kashi must be the default UI font for fresh installations.');
 assert.ok(kashiFontCss.includes('font-family: "Kashi"') && kashiFontUrls.length >= 3 &&
   moduleManifest.precache.includes(contentHashUrl('/vendor/kashi/kashi-font.css')) &&
   kashiFontUrls.every(url => moduleManifest.precache.includes(url)), 'Kashi variable font files must be bundled, content-hashed and precached offline.');

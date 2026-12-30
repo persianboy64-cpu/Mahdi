@@ -146,8 +146,12 @@ async function run() {
   await evaluate("openSettingsDetail('appearance'); true");
   await waitFor(async () => await evaluate("!document.getElementById('settingsDetailAppearance')?.hidden"), 5000, "appearance settings panel");
   await new Promise(resolve => setTimeout(resolve, 350));
-  const settingsAudit = await evaluate("(function(){const control=document.getElementById('uiFontFamily');const rect=control?.getBoundingClientRect();const style=control?getComputedStyle(control):null;const expected=\\\"'Kashi',Tahoma,Arial,sans-serif\\\";return {panelVisible:!document.getElementById('settingsDetailAppearance')?.hidden,controlVisible:!!control&&!!rect&&rect.width>0&&rect.height>0&&style.display!=='none'&&style.visibility!=='hidden',selectedFont:control?.value||null,kashiOption:!!control&&Array.from(control.querySelectorAll('option')).some(option=>option.value===expected),fontFamily:style?.fontFamily||null,rect:rect?{width:rect.width,height:rect.height}:null};})()");
+  const settingsAudit = await evaluate("(function(){const control=document.getElementById('uiFontFamily');const rect=control?.getBoundingClientRect();const style=control?getComputedStyle(control):null;const expected=String.fromCharCode(39)+'Kashi'+String.fromCharCode(39)+',Tahoma,Arial,sans-serif';return {panelVisible:!document.getElementById('settingsDetailAppearance')?.hidden,controlVisible:!!control&&!!rect&&rect.width>0&&rect.height>0&&style.display!=='none'&&style.visibility!=='hidden',selectedFont:control?.value||null,kashiOption:!!control&&Array.from(control.querySelectorAll('option')).some(option=>option.value===expected),fontFamily:style?.fontFamily||null,rect:rect?{width:rect.width,height:rect.height}:null};})()");
   settingsResults.push(settingsAudit);
+  if (!settingsAudit.panelVisible || !settingsAudit.controlVisible || !settingsAudit.kashiOption || !settingsAudit.selectedFont.includes('Kashi') || !settingsAudit.fontFamily.includes('Kashi')) {
+    throw new Error("Kashi font setting is not correctly displayed or selected: " + JSON.stringify(settingsAudit));
+  }
+
   if (!settingsAudit.panelVisible || !settingsAudit.controlVisible || !settingsAudit.kashiOption || settingsAudit.selectedFont !== \\\"'Kashi',Tahoma,Arial,sans-serif\\\" || !settingsAudit.fontFamily.includes('Kashi')) {
     throw new Error("Kashi font setting is not correctly displayed or selected: " + JSON.stringify(settingsAudit));
   }

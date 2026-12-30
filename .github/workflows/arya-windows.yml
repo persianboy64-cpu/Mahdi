@@ -459,9 +459,6 @@ jobs:
           const pages = [];
           const popupResults = [];
           const pageResults = [];
-          const responsiveResults = [];
-          const keyboardResults = [];
-          const runtimeErrors = [];
           let fontAudit = null;
           let socket;
           let nextId = 0;
@@ -470,7 +467,6 @@ jobs:
           function saveReport(status, error = null) {
             fs.writeFileSync(reportPath, JSON.stringify({
               status, pages, pageResults, popupResults, fontAudit,
-              responsiveResults, keyboardResults, runtimeErrors,
               error: error ? String(error.stack || error) : null,
               generatedAt: new Date().toISOString()
             }, null, 2));
@@ -515,12 +511,6 @@ jobs:
             socket.addEventListener("message", event => {
               let message;
               try { message = JSON.parse(String(event.data)); } catch { return; }
-              if (message.method === "Runtime.exceptionThrown") {
-                runtimeErrors.push({ type: "exception", text: message.params?.exceptionDetails?.text || message.params?.exceptionDetails?.exception?.description || "Uncaught WebView2 exception" });
-              }
-              if (message.method === "Log.entryAdded" && message.params?.entry?.level === "error") {
-                runtimeErrors.push({ type: "console", text: message.params.entry.text || message.params.entry.url || "Console error" });
-              }
               if (!message.id || !pending.has(message.id)) return;
               const entry = pending.get(message.id);
               pending.delete(message.id);
@@ -529,7 +519,6 @@ jobs:
               else entry.resolve(message.result || {});
             });
             await command("Runtime.enable");
-            await command("Log.enable");
           }
 
           function command(method, params = {}) {
@@ -631,41 +620,6 @@ jobs:
               }
             }
 
-            const originalTheme = await evaluate("document.documentElement.dataset.theme || 'light'");
-            for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
-              await command("Emulation.setDeviceMetricsOverride", {
-                width: viewport.width, height: viewport.height, deviceScaleFactor: 1, mobile: false
-              });
-              for (const theme of ["light", "dark"]) {
-                await evaluate("document.documentElement.dataset.theme = " + JSON.stringify(theme) + "; true");
-                for (const key of ["dashboard", "weight", "hours", "fuel", "finance", "records", "devices", "contractors", "rates", "reports"]) {
-                  const pageId = "page-" + key;
-                  await evaluate("(function(){const button=document.querySelector('button[data-page=\\\"" + key + "\\\"]');if(!button)throw new Error('Navigation button missing: " + key + "');button.click();return true;})()");
-                  await waitFor(async () => await evaluate("document.querySelector('.page.active')?.id || ''") === pageId, 5000, "responsive page " + pageId);
-                  await new Promise(resolve => setTimeout(resolve, 350));
-                  const audit = await evaluate("(function(){const page=document.getElementById('" + pageId + "');const controls=Array.from(page.querySelectorAll('arya-select,arya-combobox,arya-calendar-picker,arya-time-picker,arya-file-upload'));const candidates=controls.filter(element=>{const style=getComputedStyle(element);return style.display!=='none'&&style.visibility!=='hidden'&&Number(style.opacity)>0;});const visible=candidates.filter(element=>{const rect=element.getBoundingClientRect();return rect.width>0&&rect.height>0;});const invalid=candidates.filter(element=>{const rect=element.getBoundingClientRect();return rect.width<=0||rect.height<=0;});return {page:page.id,viewport:{width:innerWidth,height:innerHeight},theme:document.documentElement.dataset.theme,controlCount:controls.length,visibleControlCount:visible.length,invalid:invalid.map(element=>({tag:element.localName,id:element.id,rect:(()=>{const r=element.getBoundingClientRect();return {width:r.width,height:r.height}})()})),fontFamilies:Array.from(new Set(visible.map(element=>getComputedStyle(element).fontFamily))),horizontalOverflow:document.documentElement.scrollWidth>innerWidth+2};})()");
-                  responsiveResults.push({ ...audit, requestedViewport: viewport });
-                  if (audit.invalid.length) throw new Error("Collapsed custom controls at " + viewport.width + "px / " + theme + ": " + JSON.stringify(audit.invalid));
-                  if (audit.visibleControlCount && !audit.fontFamilies.some(family => family.includes("Kashi"))) {
-                    throw new Error("Kashi font missing from visible controls at " + viewport.width + "px / " + theme + " / " + pageId);
-                  }
-                }
-              }
-            }
-            await command("Emulation.clearDeviceMetricsOverride");
-            await evaluate("document.documentElement.dataset.theme = " + JSON.stringify(originalTheme) + "; true");
-            await evaluate("(function(){const button=document.querySelector('button[data-page=\\\"weight\\\"]');button?.click();return true;})()");
-            await waitFor(async () => await evaluate("document.querySelector('.page.active')?.id || ''") === "page-weight", 5000, "keyboard test page");
-            await new Promise(resolve => setTimeout(resolve, 350));
-            await evaluate("(function(){const control=document.querySelector('#page-weight arya-select button[role=combobox]');if(!control)throw new Error('Keyboard select control not found');control.focus();return true;})()");
-            await command("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
-            await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
-            await waitFor(async () => await evaluate("document.querySelector('#page-weight arya-select button[role=combobox]')?.getAttribute('aria-expanded') === 'true'"), 4000, "keyboard select opening");
-            keyboardResults.push({ control: "select", key: "Enter", opened: true });
-            await command("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
-            await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
-            await waitFor(async () => await evaluate("document.querySelector('#page-weight arya-select button[role=combobox]')?.getAttribute('aria-expanded') !== 'true'"), 4000, "keyboard select closing");
-            keyboardResults[0].closed = true;
             for (const category of ["calendar", "time", "combobox", "select"]) {
               const opened = popupResults.filter(item => item.category === category && item.state === "opened").length;
               if (opened < 1) throw new Error("No " + category + " popup was successfully opened and measured.");

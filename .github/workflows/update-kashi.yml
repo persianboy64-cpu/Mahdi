@@ -42,7 +42,7 @@ jobs:
           set -euo pipefail
           repository="https://github.com/Sepantapouya/Kashi.git"
           tag="$(git ls-remote --tags --refs "$repository" 'refs/tags/@kashi-ui/elements@*' |
-            awk '{ sub(/^refs\/tags\//, "", $2); print $2 }' |
+            awk '{ sub(/^refs\/tags\//, "", $2); if ($2 ~ /^@kashi-ui\/elements@[0-9]+\.[0-9]+\.[0-9]+$/) print $2 }' |
             sort -V | tail -n 1)"
           if [[ -z "$tag" || "$tag" != @kashi-ui/elements@* ]]; then
             echo "Could not resolve a published @kashi-ui/elements tag." >&2

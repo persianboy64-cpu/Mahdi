@@ -29,4 +29,4 @@
 .arya-modern-field[data-arya-textbox="1"]>input,.arya-modern-field[data-arya-textbox="1"]>textarea{order:1}
 .arya-modern-field[data-arya-textbox="1"]>[data-arya-slot="end"]{order:2}
 .arya-modern-field[data-arya-textbox="1"]>[data-arya-textbox-clear]{order:3}
-.arya-modern-field[data-arya-textbox="1"]>[data-arya-popup-host]{order:4;position:absolute!important;inset:auto!important;z-index:2147483647!important}
+.arya-modern-field[data-arya-textbox="1"]>[data-arya-popup-host]{order:4;position:absolute!important;inset-block-start:calc(100% + var(--k-space-2,8px))!important;inset-inline-start:0!important;z-index:var(--k-z-dropdown,1000)!important;max-width:min(100vw,22rem)}

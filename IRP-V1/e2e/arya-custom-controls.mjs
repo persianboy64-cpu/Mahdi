@@ -167,7 +167,7 @@ try {
     timeControl.inputElement.parentElement.querySelector("[data-arya-textbox-clear]")?.click();
     const timeClearWorks = timeControl.value === "";
     timeControl.value = "13:45";
-    timeControl.open();
+    await timeControl.open();
     const timePopupDiagnostics = { registered: !!customElements.get("kashi-time-clock"), popup: !!timeControl.querySelector(".arya-time-picker-popup"), clock: !!timeControl.querySelector(".arya-time-picker-popup kashi-time-clock"), confirm: !!timeControl.querySelector(".arya-time-picker-popup .arya-time-confirm"), expanded: timeControl.inputElement.getAttribute("aria-expanded"), disabled: timeControl.disabled, readOnly: timeControl.inputElement.readOnly, hostHidden: timeControl.inputElement.parentElement.querySelector("[data-arya-popup-host]")?.hidden };
     const timePopupWorks = timePopupDiagnostics.registered && timePopupDiagnostics.popup && timePopupDiagnostics.clock && timePopupDiagnostics.confirm && timePopupDiagnostics.expanded === "true";
     timeControl.querySelector(".arya-time-picker-popup")?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));

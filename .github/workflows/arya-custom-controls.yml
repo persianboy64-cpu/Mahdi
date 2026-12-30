@@ -95,7 +95,7 @@ jobs:
           npx playwright install --with-deps chromium
           node IRP-V1/e2e/arya-custom-controls.mjs
       - name: Setup Python for local font assets
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.x"
       - name: Bundle Persian fonts for application browser test

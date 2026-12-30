@@ -208,7 +208,7 @@ class AryaTimePicker extends HTMLElement {
     popup.setAttribute("role", "dialog");
     popup.setAttribute("aria-label", this.getAttribute("open-label") || this.getAttribute("aria-label") || "");
     const clock = document.createElement("kashi-time-wheel-picker");
-    for (const name of ["min", "max", "step"]) {
+    for (const name of ["step"]) {
       const value = this.getAttribute(name);
       if (value !== null) clock.setAttribute(name, value);
     }

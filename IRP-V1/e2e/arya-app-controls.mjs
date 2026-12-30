@@ -497,6 +497,11 @@ try {
       const check = await page.evaluate(async selectedTheme => {
         document.documentElement.dataset.theme = selectedTheme;
         const control = document.querySelector("arya-calendar-picker");
+        const originalDateValue = control?.value ?? "";
+        if (control) control.value = "2026-03-21";
+        const timeControl = document.querySelector("arya-time-picker");
+        const originalTimeValue = timeControl?.value ?? "";
+        if (timeControl) timeControl.value = "13:45";
         control?.open();
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         const popup = document.getElementById("datePickerPopup");
@@ -522,7 +527,6 @@ try {
               !(clearRect.left < inputRect.right - 1 && clearRect.right > inputRect.left + 1)
           };
         };
-        const timeControl = document.querySelector("arya-time-picker");
         const fieldLayout = {
           date: measureField(control?.input?.parentElement),
           time: measureField(timeControl?.inputElement?.parentElement)
@@ -542,6 +546,8 @@ try {
           fieldLayout
         };
         control?.close(false);
+        if (control) control.value = originalDateValue;
+        if (timeControl) timeControl.value = originalTimeValue;
         return value;
       }, theme);
       dateLayoutChecks.push(check);

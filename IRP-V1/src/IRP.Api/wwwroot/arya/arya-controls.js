@@ -1,11 +1,11 @@
 /* وضعیت: کتابخانهٔ مستقل کنترل‌های سفارشی آریا؛ تمام کنترل‌ها با قرارداد arya-* و ترکیب کنترل‌های Kashi پیاده‌سازی می‌شوند. تغییر این قرارداد نیازمند تأیید مالک پروژه است. */
 import "../vendor/kashi/elements/kashi-elements.js";
+import "./arya-time-picker.js";
 
 const definitions = Object.freeze({
   "arya-combobox": "kashi-combobox",
   "arya-select": "kashi-select",
   "arya-date-picker": "kashi-date-picker",
-  "arya-time-picker": "kashi-time-picker",
   "arya-button": "kashi-button",
   "arya-checkbox": "kashi-checkbox",
   "arya-radio-group": "kashi-radio-group",
@@ -496,7 +496,7 @@ for (const name of Object.keys(definitions)) {
   if (!customElements.get(name)) customElements.define(name, class extends AryaKashiElement {});
 }
 
-const tags = Object.freeze([...Object.keys(definitions), "arya-textbox"]);
+const tags = Object.freeze([...Object.keys(definitions), "arya-time-picker", "arya-textbox"]);
 window.AryaControls = Object.freeze({
   version: "1.0.0",
   get textbox() { return window.AryaTextBox?.textbox || null; },

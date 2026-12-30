@@ -66,8 +66,8 @@
 
 - `.github/workflows/arya-custom-controls.yml`: ساخت آفلاین Kashi، آزمون مستقل مرورگری، آزمون یکپارچگی DOM واقعی برنامه و اعتبارسنجی قرارداد عمومی.
 - `.github/workflows/arya-windows.yml`: ساخت نسخه Windows، آزمون API/PostgreSQL، Desktop، Updater، Online Setup، نصب‌کننده و smoke test نصب و اجرا.
-- `.github/workflows/update-kashi.yml`: بررسی هفتگی tagهای `@kashi-ui/elements@*`، به‌روزرسانی pin، build، تست‌های Kashi و Arya و ایجاد PR بازبینی؛ ادغام خودکار انجام نمی‌شود.
-- پیش از جایگزینی سورس vendored، workflow تغییرات working tree و تطابق tree محلی با `vendoredBaselineCommit` تغییرناپذیر را بررسی می‌کند؛ این baseline پس از ارتقای نسخه عوض نمی‌شود و هر اختلاف باعث توقف به‌روزرسانی می‌شود.
+- `.github/workflows/update-kashi.yml`: بررسی هفتگی و اجرای دستی؛ ورودی نسخه برای ارتقا یا rollback صریح، `dry_run`، no-op برای نسخهٔ جاری، build و تست‌های Kashi و Arya، آزمون چیدمان تقویم و dropdown با screenshot artifact و ایجاد/به‌روزرسانی PR بازبینی؛ همهٔ بررسی‌ها داخل همین workflow اجرا می‌شوند و ادغام خودکار انجام نمی‌شود.
+- پیش از جایگزینی سورس vendored، workflow در صورت وجود نسخهٔ track‌شده، tree محلی را با commit فعلی ثبت‌شده در `IRP-V1/kashi-version.json` مقایسه می‌کند؛ هر اختلاف باعث توقف به‌روزرسانی می‌شود. فایل pin فقط یک tag، version و commit دارد و baseline دوم نگهداری نمی‌شود.
 - `IRP-V1/src/IRP.Api/wwwroot/controls-test.html`: صفحهٔ مستقل آزمون کنترل‌های نسخهٔ ویندوز؛ دارایی‌های آن hash-versioned و در پوستهٔ آفلاین precache می‌شوند. آزمون مرورگری آن در `IRP-V1/e2e/arya-app-controls.mjs` اجرا می‌شود و درخواست API ندارد.
 - `IRP-V1/kashi-customizations.json` نقشهٔ فایل‌های سفارشی‌شده را نگه می‌دارد. `IRP-V1/scripts/merge-kashi-customizations.mjs` با `git merge-file` ادغام سه‌طرفه انجام می‌دهد؛ در تعارض، فایل محلی دست‌نخورده می‌ماند و گزارش در PR ثبت می‌شود.
 - کپی سفارشیِ قابل‌ردیابی فعلی در `wwwroot/arya/arya-calendar-picker.js` است و از `packages/persian/src/jalali.ts` در commit پایهٔ ثبت‌شده اقتباس شده است. پوشهٔ قدیمی `wwwroot/controls` پیاده‌سازی مستقل Arya است و بدون تطبیق مستند با فایل upstream وارد نقشهٔ Kashi نشده است.
@@ -83,5 +83,6 @@
 
 ## وضعیت انتشار
 
-- تغییرات مرحله C در شاخهٔ `fix/all-issues` آماده شده‌اند و آزمون‌های شاخه اجرا می‌شوند.
-- شاخهٔ `main` عمداً دست‌نخورده مانده است؛ مرجع نسخه و زمان‌بند به‌روزرسانی پس از تأیید مالک و ادغام PR در شاخهٔ پیش‌فرض فعال خواهند شد.
+- مرجع نسخهٔ Kashi در `main` برابر tag `@kashi-ui/elements@2.44.0` و commit `37fc47f9c6519139a68a802e7460c807021ce897` است.
+- Workflow زمان‌بندی‌شده فقط پس از قرارگرفتن نسخهٔ نهایی آن در default branch فعال خواهد بود؛ تغییرات توسعهٔ قابلیت در branch مستقل و PR بازبینی نگهداری می‌شوند.
+- ادغام به `main` نیازمند تأیید صریح مالک است؛ ادغام، انتشار Windows را فعال می‌کند.

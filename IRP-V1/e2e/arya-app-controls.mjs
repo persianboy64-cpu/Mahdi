@@ -1,4 +1,4 @@
-/* وضعیت مرحله C: صفحهٔ مستقل controls-test.html نیز با موتور واقعی آریا در مرورگر آزمون می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت Workstream C: layout تقویم و dropdown در دو عرض و دو تم آزموده و screenshotها در artifacts/kashi-layout ذخیره می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت مرحله A: آزمون DOM واقعی در 390/1280 و تم روشن/تیره؛ Action باید راست و Clear چپ باشد. */
 import { createServer } from "node:http";
 import { mkdir, readFile } from "node:fs/promises";

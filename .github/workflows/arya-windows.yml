@@ -459,13 +459,14 @@ jobs:
           const pages = [];
           const popupResults = [];
           const pageResults = [];
+          let fontAudit = null;
           let socket;
           let nextId = 0;
           const pending = new Map();
 
           function saveReport(status, error = null) {
             fs.writeFileSync(reportPath, JSON.stringify({
-              status, pages, pageResults, popupResults,
+              status, pages, pageResults, popupResults, fontAudit,
               error: error ? String(error.stack || error) : null,
               generatedAt: new Date().toISOString()
             }, null, 2));
@@ -553,6 +554,10 @@ jobs:
 
           async function run() {
             await connect();
+            fontAudit = await evaluate("(async function(){await document.fonts.ready;const faces=Array.from(document.fonts).filter(face=>face.family.replace(/[\\\"']/g,'')==='Kashi').map(face=>({family:face.family,status:face.status,weight:face.weight}));const response=await fetch('/vendor/kashi/fonts/Kashi-Variable.woff2',{method:'HEAD',cache:'no-store'});return {faces,check:document.fonts.check('16px \\\"Kashi\\\"'),fileStatus:response.status,contentLength:response.headers.get('content-length')};})()");
+            if (fontAudit.fileStatus !== 200 || !fontAudit.check || !fontAudit.faces.some(face => face.status === "loaded")) {
+              throw new Error("Kashi font did not load correctly: " + JSON.stringify(fontAudit));
+            }
             const discovered = await evaluate("Array.from(new Set(Array.from(document.querySelectorAll('button[data-page]')).map(button => button.getAttribute('data-page')).filter(key => key && document.getElementById('page-' + key))))");
             pages.push(...(discovered || []));
             if (pages.length < 8) throw new Error("Expected at least 8 navigable content pages; found " + pages.length);

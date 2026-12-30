@@ -651,6 +651,12 @@ jobs:
           Write-Host ("WebView2 DevTools listener diagnostics: " + ($debugListeners | ConvertTo-Json -Depth 3 -Compress))
           $automationReport = Join-Path $env:RUNNER_TEMP "arya-webview2-ui-automation.json"
           node $automationScript $diagnosticsDir $automationReport
+          if ($LASTEXITCODE -ne 0) { throw "WebView2 page and popup automation failed." }
+          # وضعیت: کنترل‌های Kashi در دو اندازهٔ نمایشگر، دو تم و با صفحه‌کلید آزموده می‌شوند.
+          node --check IRP-V1/scripts/webview2-responsive-test.mjs
+          if ($LASTEXITCODE -ne 0) { throw "Responsive WebView2 test script has a JavaScript syntax error." }
+          node IRP-V1/scripts/webview2-responsive-test.mjs $automationReport
+          if ($LASTEXITCODE -ne 0) { throw "Responsive or keyboard WebView2 control audit failed." }
           if ($LASTEXITCODE -ne 0) { throw "WebView2 page and popup automation failed; see arya-webview2-ui-automation.json." }
           Write-Host "WebView2 page and popup automation report: $automationReport"
           Write-Host "Installed Arya desktop launched successfully from $appExe (PID $($appProcess.ProcessId))."

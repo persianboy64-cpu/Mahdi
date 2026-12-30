@@ -95,7 +95,7 @@ const apiModuleCode = apiModulePaths.map(path => fs.readFileSync(htmlPath.replac
 const apiCode = fs.readFileSync(apiPath, 'utf8') + '\n' + apiModuleCode;
 assert.ok(html.includes('/js/arya-module-loader.js'), 'The application must load the central module loader.');
 assert.ok(html.includes(contentHashUrl('/js/arya-users-dashboard.js')), 'The shared custom dialog theme bridge must be loaded using its content hash.');
-assert.ok(html.includes(contentHashUrl('/js/arya-list-manager.js')) && listManagerCode.includes('async edit(key,item,sourceElement)') && listManagerCode.includes('async remove(key,item,sourceElement)'), 'List manager must forward the invoking control to custom dialogs.');
+assert.ok(html.includes(contentHashUrl('/js/arya-list-manager.js')) && listManagerCode.includes('async edit(key,item,sourceElement,nextName=null)') && listManagerCode.includes('async remove(key,item,sourceElement)'), 'List manager must forward the invoking control to custom dialogs.');
 assert.doesNotMatch(html, /modern-controls-v2\.(?:js|css)\?v=/, 'The application must not hardcode legacy control asset versions.');
 assert.ok(html.includes(contentHashUrl('/js/arya-list-manager.js')), 'List manager must load as an independent Arya module using its content hash.');
 assert.equal(moduleManifest.version, '1.0.57', 'Module manifest cache version must match the Kashi controls build.');

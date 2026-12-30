@@ -50,6 +50,13 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout pinned Kashi source (read-only build input)
+        uses: actions/checkout@v4
+        with:
+          repository: Sepantapouya/Kashi
+          ref: 37fc47f9c6519139a68a802e7460c807021ce897
+          path: third_party/kashi
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

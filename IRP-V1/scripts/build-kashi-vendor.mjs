@@ -10,9 +10,6 @@ const cssRoot = join(kashiRoot, "packages", "css");
 const cdnSource = join(elementsRoot, "dist", "cdn");
 const cssSource = join(cssRoot, "dist", "kashi.nofont.css");
 const licenseSource = join(kashiRoot, "LICENSE");
-const fontPackageRoot = join(kashiRoot, "packages", "font");
-const kashiFontSource = join(fontPackageRoot, "fonts", "Main", "Kashi", "Webfonts", "Kashi-Variable.woff2");
-const kashiFontLicenseSource = join(fontPackageRoot, "OFL.txt");
 const wwwroot = join(repoRoot, "IRP-V1", "src", "IRP.Api", "wwwroot");
 const vendorRoot = join(wwwroot, "vendor", "kashi");
 const vendorElements = join(vendorRoot, "elements");
@@ -31,7 +28,7 @@ async function walk(dir) {
 const pkg = JSON.parse(await readFile(join(elementsRoot, "package.json"), "utf8"));
 const version = pkg.version;
 if (!version) throw new Error("نسخهٔ بستهٔ Kashi مشخص نیست.");
-for (const required of [join(cdnSource, "kashi-elements.js"), cssSource, licenseSource, kashiFontSource, kashiFontLicenseSource]) {
+for (const required of [join(cdnSource, "kashi-elements.js"), cssSource, licenseSource]) {
   try { await readFile(required); } catch { throw new Error("خروجی Kashi ساخته نشده است: " + required); }
 }
 
@@ -40,19 +37,6 @@ await rm(vendorElements, { recursive: true, force: true });
 await cp(cdnSource, vendorElements, { recursive: true });
 await copyFile(cssSource, join(vendorRoot, "kashi.nofont.css"));
 await copyFile(licenseSource, join(vendorRoot, "LICENSE"));
-const fontVendorRoot = join(vendorRoot, "fonts");
-await mkdir(fontVendorRoot, { recursive: true });
-await copyFile(kashiFontSource, join(fontVendorRoot, "Kashi-Variable.woff2"));
-await copyFile(kashiFontLicenseSource, join(vendorRoot, "Kashi-OFL.txt"));
-await writeFile(join(vendorRoot, "kashi-font.css"),
-  '@font-face {\n' +
-  '  font-family: "Kashi";\n' +
-  '  src: url("/vendor/kashi/fonts/Kashi-Variable.woff2") format("woff2-variations"), url("/vendor/kashi/fonts/Kashi-Variable.woff2") format("woff2");\n' +
-  '  font-weight: 100 900;\n' +
-  '  font-stretch: 100% 125%;\n' +
-  '  font-style: normal;\n' +
-  '  font-display: swap;\n' +
-  '}\n', "utf8");
 
 const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
 manifest.version = "1.0.57";
@@ -70,8 +54,6 @@ const runtimeAssets = [
   "/arya/arya-controls.css",
   "/arya/arya-time-picker.js",
   "/vendor/kashi/kashi.nofont.css",
-  "/vendor/kashi/kashi-font.css",
-  "/vendor/kashi/fonts/Kashi-Variable.woff2",
   ...(await walk(vendorElements))
     .filter(path => path.endsWith(".js"))
     .map(path => "/vendor/kashi/elements/" + relative(vendorElements, path).split(sep).join("/"))

@@ -1,4 +1,4 @@
-// وضعیت: مدیر PostgreSQL محلی آریا؛ فقط اجرای pg_ctl -w start خروجی را capture نمی‌کند تا EOF فرایند فرزند مانع startup نشود؛ سایر فرمان‌ها خروجی را capture می‌کنند. تغییر بعدی این بخش نیازمند تأیید مالک پروژه است.
+// وضعیت: مدیر PostgreSQL محلی آریا برای حالت آفلاین ویندوز؛ تغییر این بخش نیازمند تأیید است.
 using System.Diagnostics;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -38,24 +38,9 @@ internal sealed class PostgreSqlLocalManager
         Directory.CreateDirectory(Path.GetDirectoryName(_credentialsPath)!);
 
         _credentials = LoadOrCreateCredentials();
-
-        var clusterInitialization = Stopwatch.StartNew();
-        DiagnosticService.Record("postgresql.cluster.initialize.begin");
         await EnsureClusterInitializedAsync(_credentials, cancellationToken);
-        DiagnosticService.Record("postgresql.cluster.initialize.completed",
-            new { elapsedMs = clusterInitialization.ElapsedMilliseconds });
-
-        var serverStartup = Stopwatch.StartNew();
-        DiagnosticService.Record("postgresql.server.start.begin");
         _port = await EnsureServerRunningAsync(cancellationToken);
-        DiagnosticService.Record("postgresql.server.start.completed",
-            new { elapsedMs = serverStartup.ElapsedMilliseconds, port = _port });
-
-        var databaseSetup = Stopwatch.StartNew();
-        DiagnosticService.Record("postgresql.database.setup.begin");
         await EnsureApplicationDatabaseAsync(_credentials, _port, cancellationToken);
-        DiagnosticService.Record("postgresql.database.setup.completed",
-            new { elapsedMs = databaseSetup.ElapsedMilliseconds, port = _port });
 
         var builder = new NpgsqlConnectionStringBuilder
         {
@@ -184,16 +169,12 @@ internal sealed class PostgreSqlLocalManager
     private async Task<int> EnsureServerRunningAsync(CancellationToken cancellationToken)
     {
         var pgCtl = Path.Combine(_binaryDirectory, "pg_ctl.exe");
-        var statusTimer = Stopwatch.StartNew();
-        DiagnosticService.Record("postgresql.server.pg_ctl.status.begin");
         var status = await RunProcessAsync(
             pgCtl,
             new[] { "-D", _dataDirectory, "status" },
             TimeSpan.FromSeconds(20),
             allowNonZeroExit: true,
             cancellationToken);
-        DiagnosticService.Record("postgresql.server.pg_ctl.status.completed",
-            new { exitCode = status.ExitCode, elapsedMs = statusTimer.ElapsedMilliseconds });
 
         if (status.ExitCode == 0)
             return ReadRunningPort() ?? PreferredPort;
@@ -203,8 +184,6 @@ internal sealed class PostgreSqlLocalManager
             cancellationToken.ThrowIfCancellationRequested();
             if (!IsPortAvailable(candidate)) continue;
 
-            var startTimer = Stopwatch.StartNew();
-            DiagnosticService.Record("postgresql.server.pg_ctl.start.begin", new { port = candidate });
             var start = await RunProcessAsync(
                 pgCtl,
                 new[]
@@ -216,10 +195,7 @@ internal sealed class PostgreSqlLocalManager
                 },
                 TimeSpan.FromMinutes(2),
                 allowNonZeroExit: true,
-                cancellationToken,
-                captureOutput: false);
-            DiagnosticService.Record("postgresql.server.pg_ctl.start.completed",
-                new { port = candidate, exitCode = start.ExitCode, elapsedMs = startTimer.ElapsedMilliseconds });
+                cancellationToken);
 
             if (start.ExitCode == 0)
                 return candidate;
@@ -406,16 +382,15 @@ internal sealed class PostgreSqlLocalManager
         IReadOnlyList<string> arguments,
         TimeSpan timeout,
         bool allowNonZeroExit,
-        CancellationToken cancellationToken,
-        bool captureOutput = true)
+        CancellationToken cancellationToken)
     {
         var start = new ProcessStartInfo(executable)
         {
             WorkingDirectory = Path.GetDirectoryName(executable)!,
             UseShellExecute = false,
             CreateNoWindow = true,
-            RedirectStandardOutput = captureOutput,
-            RedirectStandardError = captureOutput
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
         };
         foreach (var argument in arguments) start.ArgumentList.Add(argument);
 
@@ -423,13 +398,8 @@ internal sealed class PostgreSqlLocalManager
         if (!process.Start())
             throw new InvalidOperationException("اجرای ابزار PostgreSQL ناموفق بود: " + Path.GetFileName(executable));
 
-        var isPgCtl = Path.GetFileName(executable).Equals("pg_ctl.exe", StringComparison.OrdinalIgnoreCase);
-        var stdoutTask = captureOutput
-            ? process.StandardOutput.ReadToEndAsync(cancellationToken)
-            : Task.FromResult(string.Empty);
-        var stderrTask = captureOutput
-            ? process.StandardError.ReadToEndAsync(cancellationToken)
-            : Task.FromResult(string.Empty);
+        var stdoutTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
+        var stderrTask = process.StandardError.ReadToEndAsync(cancellationToken);
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutCts.CancelAfter(timeout);
 
@@ -444,15 +414,8 @@ internal sealed class PostgreSqlLocalManager
             throw new TimeoutException("اجرای ابزار PostgreSQL از مهلت مجاز عبور کرد: " + Path.GetFileName(executable));
         }
 
-        if (isPgCtl)
-            DiagnosticService.Record("postgresql.server.pg_ctl.process.exited",
-                new { exitCode = process.ExitCode, stdoutReadCompleted = stdoutTask.IsCompleted, stderrReadCompleted = stderrTask.IsCompleted });
-
         var stdout = await stdoutTask;
         var stderr = await stderrTask;
-        if (isPgCtl)
-            DiagnosticService.Record("postgresql.server.pg_ctl.output-drain.completed",
-                new { stdoutLength = stdout.Length, stderrLength = stderr.Length });
         var result = new ProcessResult(process.ExitCode, stdout, stderr);
         if (!allowNonZeroExit && result.ExitCode != 0)
         {

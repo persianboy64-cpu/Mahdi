@@ -1,4 +1,4 @@
-/* وضعیت مرحله A: اعتبارسنجی required در فیلدهای زمان/تاریخ پس از تعامل یا تلاش ارسال فرم فعال می‌شود؛ قرارداد عمومی Base TextBox حفظ شده است. تغییر این ماژول فقط با تأیید مالک پروژه مجاز است. */
+/* قاعده معماری لازم‌الاجرا: تمام ورودی‌های متنی باید از Base TextBox مشترک ارث‌بری/قرارداد واحد بگیرند؛ نوع و رفتار با Property تعیین شود؛ ظاهر، قاب و جایگاه دکمه‌ها فقط متعلق به پایه باشد. در RTL، Action اختصاصی داخل قاب سمت چپ و Clear داخل همان قاب سمت راست است. Picker باید زیرساخت مشترک با محتوای قابل‌تعویض (تقویم، ساعت، فهرست و...) باشد. جزئیات: DESIGN-RULES.md. این یادداشت به‌تنهایی مجوز تغییر رفتار فعلی نیست؛ تغییر ماژول نهایی فقط با تأیید صریح مالک پروژه. */
 /* وضعیت: T1 و T2 نهایی؛ T3 مهاجرت ورودی‌های ساده آریا؛ کنترل‌های مرکب تاریخ/ساعت مستثنا هستند. تغییر بعدی فقط با تأیید صریح مالک پروژه مجاز است. */
 (function(){
 "use strict";
@@ -73,7 +73,7 @@ function init(el,options={}){
  const adorn=(slot,value)=>{slot.replaceChildren();if(value==null||value===false){slot.hidden=true;return}slot.hidden=false;if(value instanceof Node)slot.append(value);else slot.textContent=String(value)};
  const refresh=()=>{host.classList.toggle("has-value",!!el.value&&!el.disabled&&!el.readOnly);clear.hidden=!(el.__aryaTextboxClearable??spec().clearable)||!el.value;clear.disabled=el.disabled||el.readOnly;clear.tabIndex=clear.hidden?-1:0;if(add)add.disabled=el.disabled||el.readOnly||!el.value.trim()};
  const sanitize=()=>{const s=spec(),raw=s.sanitize(el.value,el),limit=maxLengthOverride??s.maxLength??originalMaxLength,limited=limit==null||limit<0?raw:String(raw).slice(0,limit);el.value=display(s.format(limited,el))};
- const validate=(show=true)=>{const v=latin(el.value).trim();let error="";if(el.required&&(!el.__aryaRequiredAfterInteraction||el.__aryaUserInteracted||el.__aryaSubmitAttempted)&&!v)error=type==="date"?"تاریخ الزامی است":"این فیلد الزامی است";else error=spec().validate(v,el)||"";if(!error&&v&&["integer","decimal","money"].includes(type)){const n=Number(v.replace(/,/g,"")),min=el.getAttribute("min"),max=el.getAttribute("max"),step=el.getAttribute("step");if(min!==null&&min!==""&&n<Number(min))error="مقدار کمتر از حداقل مجاز است";else if(max!==null&&max!==""&&n>Number(max))error="مقدار بیشتر از حداکثر مجاز است";else if(step&&step!=="any"&&Number(step)>0){const base=min!==null&&min!==""?Number(min):Number(el.getAttribute("value")||0),q=(n-base)/Number(step);if(Math.abs(q-Math.round(q))>1e-8*Math.max(1,Math.abs(q)))error="مقدار با گام مجاز سازگار نیست"}}if(show){host.classList.toggle("arya-invalid",!!error);message.textContent=error;el.setAttribute("aria-invalid",String(!!error));el.setCustomValidity(error)}return !error};
+ const validate=(show=true)=>{const v=latin(el.value).trim();let error="";if(el.required&&(!el.__aryaRequiredAfterInteraction||el.__aryaUserInteracted)&&!v)error=type==="date"?"تاریخ الزامی است":"این فیلد الزامی است";else error=spec().validate(v,el)||"";if(!error&&v&&["integer","decimal","money"].includes(type)){const n=Number(v.replace(/,/g,"")),min=el.getAttribute("min"),max=el.getAttribute("max"),step=el.getAttribute("step");if(min!==null&&min!==""&&n<Number(min))error="مقدار کمتر از حداقل مجاز است";else if(max!==null&&max!==""&&n>Number(max))error="مقدار بیشتر از حداکثر مجاز است";else if(step&&step!=="any"&&Number(step)>0){const base=min!==null&&min!==""?Number(min):Number(el.getAttribute("value")||0),q=(n-base)/Number(step);if(Math.abs(q-Math.round(q))>1e-8*Math.max(1,Math.abs(q)))error="مقدار با گام مجاز سازگار نیست"}}if(show){host.classList.toggle("arya-invalid",!!error);message.textContent=error;el.setAttribute("aria-invalid",String(!!error));el.setCustomValidity(error)}return !error};
  const setType=value=>{type=resolveType(value);el.dataset.aryaType=type;el.dataset.aryaResolvedType=type;el.dataset.aryaResolvedMode=type;applyDirection();if(type==="password")el.type="password";else if(el.tagName==="INPUT")el.type="text";applyMaxLength();sanitize();refresh();return type};
  el.dataset.aryaType=type;el.dataset.aryaResolvedType=type;el.dataset.aryaResolvedMode=type;applyDirection();
  applyMaxLength();
@@ -81,11 +81,10 @@ function init(el,options={}){
  if(options.startAdornment!==undefined)adorn(start,options.startAdornment);if(options.endAdornment!==undefined)adorn(end,options.endAdornment);
  const onInput=()=>{el.__aryaUserInteracted=true;sanitize();refresh();if(el.getAttribute("aria-invalid")==="true")validate()};
  const onChange=()=>{refresh();validate()};
- const onBlur=()=>{el.__aryaUserInteracted=true;sanitize();refresh();validate()};
- const onInvalid=()=>{el.__aryaSubmitAttempted=true;validate(true)};
+ const onBlur=()=>{sanitize();refresh();validate()};
  const onFocus=()=>{if(digitMode()!=="preserve")el.value=latin(el.value);refresh()};
  const onClear=()=>{if(clear.disabled)return;el.value="";validate();refresh();dispatch(el,"input");dispatch(el,"change");el.focus()};const onAdd=()=>{if(add&&!add.disabled)el.dispatchEvent(new CustomEvent("arya:add",{bubbles:true,detail:{value:el.value,control:el}}))};
- el.addEventListener("input",onInput);el.addEventListener("change",onChange);el.addEventListener("blur",onBlur);el.addEventListener("focus",onFocus);el.addEventListener("invalid",onInvalid);clear.addEventListener("click",onClear);if(add){add.addEventListener("mousedown",e=>e.preventDefault());add.addEventListener("click",onAdd)}
+ el.addEventListener("input",onInput);el.addEventListener("change",onChange);el.addEventListener("blur",onBlur);el.addEventListener("focus",onFocus);clear.addEventListener("click",onClear);if(add){add.addEventListener("mousedown",e=>e.preventDefault());add.addEventListener("click",onAdd)}
  sanitize();refresh();
  const hooks={onOpen:null,onClose:null,onCommit:null,onKey:null};
  const callHook=(name,event)=>{const fn=hooks[name];if(typeof fn==="function")fn.call(api,event,api)};
@@ -139,7 +138,7 @@ function init(el,options={}){
   off(event,handler){el.removeEventListener(event,handler);return api},
   runHook(name,event){if(!["onOpen","onClose","onCommit","onKey"].includes(name))throw new TypeError("Unknown TextBox hook: "+name);callHook(name,event);return api},
   destroy(){
-   el.removeEventListener("input",onInput);el.removeEventListener("change",onChangeWithHook);el.removeEventListener("blur",blurWithHook);el.removeEventListener("focus",focusWithHook);el.removeEventListener("invalid",onInvalid);el.removeEventListener("keydown",onKey);clear.removeEventListener("click",onClear);if(add){add.removeEventListener("click",onAdd)}delete el.__aryaTextboxClearable;
+   el.removeEventListener("input",onInput);el.removeEventListener("change",onChangeWithHook);el.removeEventListener("blur",blurWithHook);el.removeEventListener("focus",focusWithHook);el.removeEventListener("keydown",onKey);clear.removeEventListener("click",onClear);if(add){add.removeEventListener("click",onAdd)}delete el.__aryaTextboxClearable;
    if(host.parentNode)host.parentNode.replaceChild(el,host);message.remove();
    for(const n of [...el.getAttributeNames()])el.removeAttribute(n);
    for(const [n,v] of attrs)el.setAttribute(n,v);

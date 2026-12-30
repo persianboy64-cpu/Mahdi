@@ -1,4 +1,4 @@
-/* وضعیت مرحله A: Popup ساعت در محدوده استایل مستقل است، آیکون ساعت برداری است و اعتبارسنجی اجباری پس از تعامل/ارسال فرم نمایش داده می‌شود. تغییر این ماژول فقط با تأیید مالک پروژه مجاز است. */
+/* وضعیت: Time Picker مستقل آریا؛ ورودی، قاب و اعتبارسنجی از Base TextBox و چرخه‌عمر Picker (تک‌نمونه، Escape، کلیک بیرون، ARIA و فوکوس) از مدیر مشترک آن استفاده می‌کنند؛ صفحه ساعت از Kashi TimeClock عمومی ترکیب می‌شود. تغییر قرارداد عمومی نیازمند تأیید مالک پروژه است. */
 "use strict";
 
 const toLatin = value => String(value ?? "").replace(/[۰-۹٠-٩]/g, digit => {
@@ -11,23 +11,6 @@ const parseMinutes = value => {
 };
 const formatMinutes = value => String(Math.floor(value / 60)).padStart(2, "0") + ":" + String(value % 60).padStart(2, "0");
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-const pickerIcon=()=>{
-  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
-  svg.setAttribute("viewBox","0 0 24 24");
-  svg.setAttribute("width","18");
-  svg.setAttribute("height","18");
-  svg.setAttribute("fill","none");
-  svg.setAttribute("stroke","currentColor");
-  svg.setAttribute("stroke-width","1.8");
-  svg.setAttribute("stroke-linecap","round");
-  svg.setAttribute("stroke-linejoin","round");
-  svg.setAttribute("aria-hidden","true");
-  svg.setAttribute("focusable","false");
-  const path=document.createElementNS("http://www.w3.org/2000/svg","path");
-  path.setAttribute("d","M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z");
-  svg.append(path);
-  return svg;
-};
 let nextPopupId = 0;
 
 class AryaTimePicker extends HTMLElement {
@@ -62,7 +45,7 @@ class AryaTimePicker extends HTMLElement {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "arya-time-open-btn";
-    button.append(pickerIcon());
+    button.textContent = "◷";
     const openLabel = this.getAttribute("open-label") || fieldLabel;
     if (openLabel) button.setAttribute("aria-label", openLabel);
     button.setAttribute("data-arya-internal", "true");
@@ -80,7 +63,7 @@ class AryaTimePicker extends HTMLElement {
     this.append(input);
     const textBox = window.AryaTextBox?.textbox;
     if (!textBox?.init) throw new Error("Base TextBox آریا پیش از Time Picker بارگذاری نشده است.");
-    this._textboxApi = textBox.init(input, { type: "time", digits: "en", startAdornment: button, clearable: true, requiredAfterInteraction: true });
+    this._textboxApi = textBox.init(input, { type: "time", digits: "en", startAdornment: button, clearable: true });
     this._textboxApi.host.dir = document.documentElement.dir || "rtl";
     button.addEventListener("click", () => this._popup ? this.close(true) : this.open());
     input.addEventListener("keydown", event => {
@@ -177,7 +160,6 @@ class AryaTimePicker extends HTMLElement {
     const raw = String(value ?? "").trim();
     if (!raw) {
       this._textboxApi.update({ value: "" });
-      if (!this._textboxApi.validate()) return false;
       this._input.setCustomValidity("");
       this.dispatchEvent(new CustomEvent("arya-change", { bubbles: true, detail: { value: "" } }));
       return true;
@@ -218,7 +200,7 @@ class AryaTimePicker extends HTMLElement {
     host.replaceChildren();
     host.hidden = false;
     const popup = document.createElement("div");
-    popup.className = "arya-time-picker-popup arya-kashi-scope";
+    popup.className = "arya-time-picker-popup";
     popup.id = "arya-time-picker-popup-" + (++nextPopupId);
     popup.setAttribute("role", "dialog");
     popup.setAttribute("aria-label", this.getAttribute("open-label") || this.getAttribute("aria-label") || "");

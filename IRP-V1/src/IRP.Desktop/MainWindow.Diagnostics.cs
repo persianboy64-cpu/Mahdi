@@ -1,4 +1,4 @@
-/* وضعیت: بخش عیب‌یابی و تشخیص از میزبان ویندوز آریا؛ انتقال به فایل partial بدون تغییر رفتار. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: بخش عیب‌یابی و تشخیص میزبان ویندوز آریا؛ snapshot کنترل‌ها فقط‌خواندنی است و selector popupها اصلاح شده. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using System.Diagnostics;
@@ -151,7 +151,7 @@ public sealed partial class MainWindow
                   children: [...element.querySelectorAll('input,button,select,textarea,[role="button"]')]
                     .slice(0, 8).map(describe)
                 }));
-              const popupSelector = '#datePickerPopup,.arya-time-picker-popup,[role="dialog"],[role="listbox],[data-state="open"],.k-popover,.k-calendar';
+              const popupSelector = '#datePickerPopup,.arya-time-picker-popup,[role="dialog"],[role="listbox"],[data-state="open"],.k-popover,.k-calendar';
               const popups = [...document.querySelectorAll(popupSelector)]
                 .filter(element => {
                   const r = element.getBoundingClientRect();

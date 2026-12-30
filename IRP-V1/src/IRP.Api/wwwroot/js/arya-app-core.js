@@ -1,11 +1,11 @@
 /* وضعیت: هسته مشترک رابط آریا؛ تاریخ‌ها با موتور مستقل سه‌تقویمی مدیریت می‌شوند و به کنترل‌های legacy وابسته نیستند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
-/* وضعیت: منطق اصلی رابط کاربری آریا؛ انتقال ساختاری بدون تغییر رفتار. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: منطق اصلی رابط کاربری آریا؛ فونت پیش‌فرض سراسری Kashi است و انتخاب‌های قبلی کاربر حفظ می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 
 'use strict';
 let deferredInstallPrompt=null;
 let token=localStorage.getItem('irp_token')||'',currentUser='',currentUserRole=localStorage.getItem('irp_role')||'',users=[],editingUserId=null,devices=[],contractors=[],records=[],companySettings=null,baseMappings=[],scaleImportDevices=[];
 const appearanceDefaults={mode:'system',skin:'ocean'};
-const uiDefaults={font:'Tahoma,Arial,sans-serif',fontSize:14,animation:'slide',speed:240};
+const uiDefaults={font:"'Kashi',Tahoma,Arial,sans-serif",fontSize:14,animation:'slide',speed:240};
 let uiPreferences={...uiDefaults};
 const appearanceState={mode:localStorage.getItem('irp_theme_mode')||appearanceDefaults.mode,skin:localStorage.getItem('irp_theme_skin')||appearanceDefaults.skin};
 const systemThemeQuery=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;

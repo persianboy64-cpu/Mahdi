@@ -277,6 +277,7 @@ class AryaCalendarPicker extends HTMLElement {
     this._input = null;
     this._hidden = null;
     this._button = null;
+    this._textboxApi = null;
     this._activeDateMonth = null;
     this._activeDateFocus = null;
     this._form = null;
@@ -305,7 +306,6 @@ class AryaCalendarPicker extends HTMLElement {
     const input = document.createElement("input");
     input.type = "text";
     input.className = "date-display";
-    input.setAttribute("data-arya-internal", "true");
     input.inputMode = this.getAttribute("inputmode") || "numeric";
     input.autocomplete = "off";
     input.spellcheck = false;
@@ -349,6 +349,9 @@ class AryaCalendarPicker extends HTMLElement {
     this._hidden = hidden;
     this._button = button;
     this.append(input, hidden, button);
+    const textBox = window.AryaTextBox?.textbox;
+    if (!textBox?.init) throw new Error("Base TextBox آریا پیش از Calendar Picker بارگذاری نشده است.");
+    this._textboxApi = textBox.init(input, { type: "text", startAdornment: button, clearable: true });
 
     input.addEventListener("click", () => this.open());
     button.addEventListener("click", () => this.open());
@@ -427,6 +430,7 @@ class AryaCalendarPicker extends HTMLElement {
     if (["required", "disabled", "readonly"].includes(name)) {
       const property = name === "readonly" ? "readOnly" : name;
       this._input[property] = newValue !== null;
+      this._textboxApi?.update({ required: this._input.required, disabled: this._input.disabled, readOnly: this._input.readOnly });
       if (name === "disabled") this._hidden.disabled = newValue !== null;
       return;
     }
@@ -455,7 +459,9 @@ class AryaCalendarPicker extends HTMLElement {
     const next = String(value ?? "");
     if (this._hidden) this._hidden.value = next;
     if (this._input) {
-      this._input.value = next && this.adapter ? this.adapter.format(next) : next;
+      const display = next && this.adapter ? this.adapter.format(next) : next;
+      if (this._textboxApi) this._textboxApi.update({ value: display });
+      else this._input.value = display;
       this._input.setCustomValidity("");
     } else if (next) this.setAttribute("value", next);
     else this.removeAttribute("value");
@@ -537,7 +543,9 @@ class AryaCalendarPicker extends HTMLElement {
   refresh() {
     if (!this._input || !this._hidden) return;
     if (this._hidden.value) {
-      this._input.value = this.adapter ? this.adapter.format(this._hidden.value, this.calendar) : this._hidden.value;
+      const display = this.adapter ? this.adapter.format(this._hidden.value, this.calendar) : this._hidden.value;
+      if (this._textboxApi) this._textboxApi.update({ value: display });
+      else this._input.value = display;
       this._input.setCustomValidity("");
     } else if (document.activeElement !== this._input) this._input.value = "";
     if (AryaCalendarPicker._active === this) this.close(false);

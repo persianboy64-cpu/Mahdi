@@ -130,6 +130,7 @@ for (const item of pageModules) {
 const standaloneTextCode = fs.readFileSync(standaloneTextJsPath, 'utf8');const standaloneTextCss = fs.readFileSync(standaloneTextCssPath, 'utf8');
 new Function(standaloneTextCode);
 assert.ok(standaloneTextCode.includes('window.AryaTextBox') && standaloneTextCode.includes('customElements.define("arya-textbox"'), 'Standalone Base TextBox must expose its independent API and custom element.');
+assert.ok(standaloneTextCode.includes("el.__aryaSubmitAttempted") && standaloneTextCode.includes('addEventListener("invalid",onInvalid)') && standaloneTextCode.includes("el.__aryaUserInteracted=true"), "Base TextBox required validation must wait for interaction or native form submission.");
 assert.doesNotMatch(standaloneTextCode, /window\.(?:ModernControls|ModernControlsCore|AryaControlsCore)/, 'Standalone Base TextBox must not depend on Modern Controls globals.');
 assert.ok(standaloneTextCss.includes('.arya-modern-field{') && standaloneTextCss.includes('--arya-control-bg:'), 'Standalone TextBox must ship its own base styling and theme tokens.');
 assert.doesNotMatch(standaloneTextCss, /#[0-9a-f]{3,8}\b/i, 'Base TextBox must use semantic Kashi color tokens instead of hardcoded colors.');

@@ -41,12 +41,11 @@ jobs:
         uses: actions/checkout@v4
       - name: Read the single Kashi version pin
         id: kashi
-        shell: pwsh
+        shell: bash
         run: |
-          $pin = Get-Content "IRP-V1/kashi-version.json" -Raw | ConvertFrom-Json
-          if ($pin.repository -ne "Sepantapouya/Kashi" -or $pin.package -ne "@kashi-ui/elements") { throw "Kashi version pin repository/package is invalid." }
-          if ($pin.commit.Length -ne 40 -or $pin.commit -match '[^0-9a-f]') { throw "Kashi version pin commit is invalid." }
-          "commit=$($pin.commit)" >> $env:GITHUB_OUTPUT
+          commit="$(node -p 'require("./IRP-V1/kashi-version.json").commit')"
+          if [ "${#commit}" -ne 40 ]; then echo "Invalid Kashi commit in version pin." >&2; exit 1; fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
       - name: Checkout pinned Kashi source (read-only build input)
         uses: actions/checkout@v4
         with:

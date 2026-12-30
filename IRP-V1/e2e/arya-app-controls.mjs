@@ -520,6 +520,43 @@ try {
     };
   });
 
+  const requiredValidationChecks = await page.evaluate(() => {
+    const textBox = window.AryaTextBox?.textbox;
+    if (!textBox) return { available: false };
+    const makeRequiredField = type => {
+      const form = document.createElement("form");
+      const input = document.createElement("input");
+      input.type = "text";
+      input.required = true;
+      form.append(input);
+      document.body.append(form);
+      const api = textBox.init(input, { type, requiredAfterInteraction: true });
+      if (!api) throw new Error("Base TextBox did not initialize a required " + type + " field.");
+      return { form, input, api };
+    };
+    const untouched = makeRequiredField("date");
+    const initialValid = untouched.api.validate() &&
+      untouched.input.getAttribute("aria-invalid") !== "true" &&
+      !untouched.input.parentElement.classList.contains("arya-invalid");
+    untouched.input.focus();
+    untouched.input.blur();
+    const blurShowsError = untouched.input.getAttribute("aria-invalid") === "true" &&
+      untouched.input.parentElement.classList.contains("arya-invalid");
+    untouched.api.destroy();
+    untouched.form.remove();
+    const submitted = makeRequiredField("time");
+    submitted.input.reportValidity();
+    const submitShowsError = submitted.input.getAttribute("aria-invalid") === "true" &&
+      submitted.input.parentElement.classList.contains("arya-invalid");
+    submitted.api.destroy();
+    submitted.form.remove();
+    return { available: true, initialValid, blurShowsError, submitShowsError };
+  });
+  if (!requiredValidationChecks.available || !requiredValidationChecks.initialValid ||
+      !requiredValidationChecks.blurShowsError || !requiredValidationChecks.submitShowsError) {
+    throw new Error("Required picker validation timing failed: " + JSON.stringify(requiredValidationChecks));
+  }
+  result.requiredValidationChecks = requiredValidationChecks;
   const dateLayoutChecks = [];
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });

@@ -1,4 +1,4 @@
-/* وضعیت: ابزار عیب‌یابی میزبان ویندوز آریا؛ snapshot کنترل‌ها فقط‌خواندنی است و زنجیره والدها، وضعیت پنل‌ها، منشأ قواعد CSS و مقادیر متغیرهای محاسبه‌شده را ثبت می‌کند؛ با فعال‌شدن هر صفحه نیز snapshot می‌گیرد. هیچ استایل یا رفتاری تغییر نمی‌دهد. تغییر این بخش نیازمند تأیید مالک پروژه است. */
+/* وضعیت: ابزار عیب‌یابی میزبان ویندوز آریا؛ snapshot فقط‌خواندنی از کنترل‌های همان صفحهٔ فعال می‌گیرد و تعداد کل، تعداد ثبت‌شده، تعداد قابل‌رؤیت، زنجیره والدها و منشأ CSS را گزارش می‌کند؛ هیچ استایل یا رفتار محصول را تغییر نمی‌دهد. تغییر این بخش نیازمند تأیید مالک پروژه است. */
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using System.Diagnostics;
@@ -235,9 +235,12 @@ public sealed partial class MainWindow
                 if (element.style?.length) addRule('inline-style', 'element.style', element.style);
                 return { matchedRules: matched, truncated: matched.length >= 60 };
               };
-              const controls = [...document.querySelectorAll('body *')]
-                .filter(element => /^(arya|kashi)-/.test(element.localName))
-                .slice(0, 60)
+              const activePage = document.querySelector('.page.active');
+              const controlRoot = activePage || document.body;
+              const controlCandidates = [...controlRoot.querySelectorAll('*')]
+                .filter(element => /^(arya|kashi)-/.test(element.localName));
+              const controls = controlCandidates
+                .slice(0, 120)
                 .map(element => ({
                   ...describe(element),
                   context: panelState(element),
@@ -261,17 +264,25 @@ public sealed partial class MainWindow
               });
               send('webview.control-render-snapshot', {
                 reason, path: location.pathname,
-                activePage: (() => {
-                  const page = document.querySelector('.page.active');
-                  return page ? { id: String(page.id || '').slice(0, 100), className: String(page.className || '').slice(0, 160) } : null;
-                })(),
+                activePage: activePage ? {
+                  id: String(activePage.id || '').slice(0, 100),
+                  className: String(activePage.className || '').slice(0, 160)
+                } : null,
                 rootCustomProperties: readCustomProperties(document.documentElement),
                 runtime: { userAgent: navigator.userAgent, devicePixelRatio: window.devicePixelRatio,
                   viewport: { width: innerWidth, height: innerHeight },
                   visualViewport: window.visualViewport ? { width: Math.round(visualViewport.width), height: Math.round(visualViewport.height), scale: visualViewport.scale } : null,
                   fontsStatus: document.fonts?.status ?? 'unknown' },
                 document: { readyState: document.readyState, html: describe(document.documentElement), body: document.body ? describe(document.body) : null },
-                stylesheets, controlCount: controls.length, controls, popups
+                stylesheets, controlCount: controlCandidates.length,
+                controlsCaptured: controls.length,
+                controlsTruncated: controlCandidates.length > controls.length,
+                visibleControlCount: controls.filter(control =>
+                  control.rect.width > 0 && control.rect.height > 0 &&
+                  control.style.display !== 'none' && control.style.visibility !== 'hidden' &&
+                  Number(control.style.opacity) > 0
+                ).length,
+                controls, popups
               });
             } catch (error) {
               send('webview.control-render-snapshot.error', { reason, message: String(error?.message || error).slice(0, 300) });

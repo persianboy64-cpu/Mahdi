@@ -24,6 +24,7 @@
 .arya-modern-field .arya-text-add:disabled{opacity:.35;cursor:default}
 .arya-modern-field[data-arya-textbox="1"]>[data-arya-slot]{box-sizing:border-box!important;display:flex!important;align-items:center!important;flex:0 0 auto!important;min-width:0!important;height:100%!important}
 .arya-modern-field[data-arya-textbox="1"]>[data-arya-slot][hidden],.arya-modern-field[data-arya-textbox="1"]>[data-arya-popup-host][hidden]{display:none!important}
+.arya-modern-field[data-arya-textbox="1"]>[data-arya-slot] > button{box-sizing:border-box!important;flex:0 0 var(--arya-btn-size,30px)!important;width:var(--arya-btn-size,30px)!important;min-width:var(--arya-btn-size,30px)!important;max-width:var(--arya-btn-size,30px)!important;height:var(--arya-btn-size,30px)!important;min-height:var(--arya-btn-size,30px)!important;max-height:var(--arya-btn-size,30px)!important;margin:0!important;padding:0!important;line-height:1!important}
 .arya-modern-field[data-arya-textbox="1"]>[data-arya-slot="start"]{order:0}
 .arya-modern-field[data-arya-textbox="1"]>input,.arya-modern-field[data-arya-textbox="1"]>textarea{order:1}
 .arya-modern-field[data-arya-textbox="1"]>[data-arya-slot="end"]{order:2}

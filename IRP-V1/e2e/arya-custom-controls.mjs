@@ -116,12 +116,13 @@ try {
     const textboxLayoutCreated = !!textboxLayoutApi.host.querySelector("[data-arya-textbox-clear]") && !!textboxLayoutApi.host.querySelector(".arya-text-test-action");
     const managedRows = [{ value: "one", label: "One", canEdit: true, canDelete: true }];
     const managedCalls = [];
+    let managedCanManage = true;
     window.AryaControls.configureLists({
-      canManage: () => true,
+      canManage: () => managedCanManage,
       async load(key) { managedCalls.push("load:" + key); return managedRows.slice(); },
       async add(key, name) { managedCalls.push("add:" + key + ":" + name); managedRows.push({ value: "two", label: name || "Two", canEdit: true, canDelete: true }); },
-      async edit(key) { managedCalls.push("edit:" + key); },
-      async remove(key) { managedCalls.push("remove:" + key); },
+      async edit(key, row) { managedCalls.push("edit:" + key + ":" + row.value); },
+      async remove(key, row) { managedCalls.push("remove:" + key + ":" + row.value); const index = managedRows.findIndex(item => item.value === row.value); if (index >= 0) managedRows.splice(index, 1); },
       async restore(key) { managedCalls.push("restore:" + key); },
       error(error) { throw error; }
     });
@@ -131,14 +132,26 @@ try {
     await new Promise(resolve => managed.addEventListener("arya-ready", resolve, { once: true }));
     await new Promise(resolve => setTimeout(resolve, 20));
     const managedInput = managed.firstElementChild.querySelector("input");
+    const managedListInitiallyClosed = managed.firstElementChild.querySelector('[role="listbox"]')?.hidden === true;
     managedInput.value = "Two";
     managedInput.dispatchEvent(new Event("input", { bubbles: true }));
+    const managedListOpensOnInput = managed.firstElementChild.querySelector('[role="listbox"]')?.hidden === false;
     const managedAddButton = managed.querySelector(".arya-combobox-actions button");
     managedAddButton.click();
     await new Promise(resolve => setTimeout(resolve, 20));
     const managedOptionsLoaded = managed.options.some(option => option.value === "one");
     const managedAddWorks = managed.options.some(option => option.value === "two") && managedCalls.includes("add:sample-list:Two");
     const managedActionsVisible = !managed._listEditButton.hidden && !managed._listDeleteButton.hidden;
+    managed._listEditButton.click();
+    await new Promise(resolve => setTimeout(resolve, 20));
+    const managedEditWorks = managedCalls.includes("edit:sample-list:two");
+    managed._listDeleteButton.click();
+    await new Promise(resolve => setTimeout(resolve, 20));
+    const managedDeleteWorks = managedCalls.includes("remove:sample-list:two") && !managed.options.some(option => option.value === "two");
+    managedCanManage = false;
+    managed.updateManagedActions();
+    const managedActionsHidden = managed._listToolbar.hidden && managed._listAddButton.hidden &&
+      managed._listEditButton.hidden && managed._listDeleteButton.hidden;
     const uploadInput = fileUploadControl.firstElementChild.querySelector("input[type=file]");
     const transfer = new DataTransfer(); transfer.items.add(new File(["sample"], "sample.xlsx", { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     uploadInput.files = transfer.files; uploadInput.dispatchEvent(new Event("change", { bubbles: true }));
@@ -236,7 +249,12 @@ try {
       timeResetWorks,
       managedOptionsLoaded,
       managedAddWorks,
+      managedEditWorks,
+      managedDeleteWorks,
+      managedListInitiallyClosed,
+      managedListOpensOnInput,
       managedActionsVisible,
+      managedActionsHidden,
       textboxStandalone: !!window.AryaTextBox && !window.ModernControls && !window.ModernControlsCore && !window.AryaControlsCore,
       textboxTypes: Object.keys(window.AryaControls.textbox.types).length === 18,
       textboxLayoutCreated,
@@ -244,7 +262,7 @@ try {
       textboxParsed: (() => { const fields = host.querySelectorAll("arya-textbox"); return fields[fields.length - 1]?.parse(); })()
     };
   });
-  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.timeUsesBaseTextBox || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.fileUploadRead || !result.fileUploadCleared || !result.fileUploaderPreserved || result.timeValue !== "13:45" || result.timeFormValue !== "13:45" || !result.timeSetWorks || !result.timeClearWorks || !Object.values(result.timeQuickEntryChecks || {}).every(Boolean) || !result.timeSecondsPickerWorks || !result.timePopupWorks || !result.timeEscapeWorks || !result.timeResetWorks || !result.managedOptionsLoaded || !result.managedAddWorks || !result.managedActionsVisible || !result.textboxStandalone || !result.textboxTypes || !result.textboxLayoutCreated || result.textboxValue !== "123" || result.textboxParsed !== 123) {
+  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.timeUsesBaseTextBox || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.fileUploadRead || !result.fileUploadCleared || !result.fileUploaderPreserved || result.timeValue !== "13:45" || result.timeFormValue !== "13:45" || !result.timeSetWorks || !result.timeClearWorks || !Object.values(result.timeQuickEntryChecks || {}).every(Boolean) || !result.timeSecondsPickerWorks || !result.timePopupWorks || !result.timeEscapeWorks || !result.timeResetWorks || !result.managedOptionsLoaded || !result.managedAddWorks || !result.managedEditWorks || !result.managedDeleteWorks || !result.managedListInitiallyClosed || !result.managedListOpensOnInput || !result.managedActionsVisible || !result.managedActionsHidden || !result.textboxStandalone || !result.textboxTypes || !result.textboxLayoutCreated || result.textboxValue !== "123" || result.textboxParsed !== 123) {
     throw new Error("Independent Arya controls contract failed: " + JSON.stringify(result));
   }
   for (const width of [390, 1280]) {

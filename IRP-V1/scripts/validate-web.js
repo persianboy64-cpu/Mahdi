@@ -38,7 +38,7 @@ const readAsset = name => fs.readFileSync(htmlPath.replace('index.html', name), 
 const contentHashUrl = asset => asset + '?v=' + crypto.createHash('sha256').update(readAsset(asset.slice(1))).digest('hex').slice(0, 16);
 const moduleManifest = JSON.parse(readAsset('modules/manifest.json'));
 const assetVersions = JSON.parse(readAsset('asset-versions.json'));
-const moduleManifestUrl = '/modules/manifest.json?v=' + moduleManifest.version;
+const moduleManifestUrl = contentHashUrl('/modules/manifest.json');
 assert.ok(readAsset('js/arya-module-loader.js').includes(moduleManifestUrl), 'Module loader must fetch the current manifest without stale cache reuse.');
 const moduleLoaderCode = readAsset('js/arya-module-loader.js');
 new Function(moduleLoaderCode);

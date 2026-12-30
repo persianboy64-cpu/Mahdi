@@ -98,7 +98,9 @@ class AryaTimePicker extends HTMLElement {
     this.append(input);
     const textBox = window.AryaTextBox?.textbox;
     if (!textBox?.init) throw new Error("Base TextBox آریا پیش از Time Picker بارگذاری نشده است.");
-    this._textboxApi = textBox.init(input, { type: "time", digits: "en", startAdornment: button, clearable: true, requiredAfterInteraction: true });
+    this._textboxApi = textBox.init(input, { type: "text", digits: "en", startAdornment: button, clearable: true, requiredAfterInteraction: true });
+    input.inputMode = "numeric";
+    input.dir = "ltr";
     this._textboxApi.host.dir = document.documentElement.dir || "rtl";
     button.addEventListener("click", () => this._popup ? this.close(true) : this.open());
     input.addEventListener("keydown", event => {

@@ -99,7 +99,7 @@ jobs:
           repository: Sepantapouya/Kashi
           ref: ${{ steps.latest.outputs.commit }}
           path: third_party/kashi
-          fetch-depth: 0
+          fetch-depth: 1
           persist-credentials: false
 
       - name: Verify the upstream checkout is clean

@@ -1,4 +1,4 @@
-/* وضعیت: کنترل مستقل تقویم آریا؛ منطق تاریخ ISO، popup، پیمایش، اعتبارسنجی و رویدادها در این ماژول است؛ قاب ورودی، Action و Clear را Base TextBox مشترک مدیریت می‌کند. تغییر قرارداد این ماژول نیازمند تأیید مالک پروژه است. */
+/* وضعیت: کنترل مستقل تقویم آریا؛ محتوای تاریخ و جای‌گذاری اختصاصی در این ماژول است؛ چرخه‌عمر Picker، Escape، کلیک بیرون، ARIA و فوکوس با Base TextBox مشترک مدیریت می‌شود. تغییر قرارداد این ماژول نیازمند تأیید مالک پروژه است. */
 /* وضعیت: موتور سه‌تقویمی و کنترل تاریخ مستقل آریا؛ تمام تبدیل‌ها، اعتبارسنجی، popup، پیمایش، رویدادها و دسترس‌پذیری در همین ماژول قرار دارند. تنظیم تقویم برنامه از طریق callback عمومی تزریق می‌شود. تغییر این قرارداد نیازمند تأیید مالک پروژه است. */
 const calendarName=(type=window.AryaCalendarSettings?.())=>type==='gregorian'?'gregory':type==='hijri'?'islamic-umalqura':'persian';
 const dateLocale=()=>'fa-IR-u-nu-arabext';
@@ -239,20 +239,10 @@ class AryaCalendarPicker extends HTMLElement {
   static installGlobalListeners() {
     if (this._globalListenersInstalled) return;
     this._globalListenersInstalled = true;
-    document.addEventListener("pointerdown", event => {
-      const active = this._active;
-      if (!active) return;
-      if (!this.popup.contains(event.target) && !active.contains(event.target)) active.close(false);
-    });
     window.addEventListener("resize", () => this._active?.render());
     this.popup.addEventListener("keydown", event => {
       const active = this._active;
       if (!active) return;
-      if (event.key === "Escape") {
-        event.preventDefault();
-        active.close(true);
-        return;
-      }
       if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
       const current = this.popup.querySelector("[data-date-iso]:focus");
       if (!current) return;
@@ -278,6 +268,7 @@ class AryaCalendarPicker extends HTMLElement {
     this._hidden = null;
     this._button = null;
     this._textboxApi = null;
+    this._pickerSession = null;
     this._activeDateMonth = null;
     this._activeDateFocus = null;
     this._form = null;
@@ -483,6 +474,12 @@ class AryaCalendarPicker extends HTMLElement {
     this._activeDateMonth = this.adapter.fromISODate(iso) || this.adapter.fromISODate(this.adapter.today());
     this._activeDateFocus = this.value || this.adapter.today();
     this.render();
+    const popup = AryaCalendarPicker.popup;
+    this._pickerSession = this._textboxApi.openPicker({
+      popup,
+      onClose: ({ restoreFocus }) => this.finishClose(restoreFocus),
+      onPosition: () => this.positionPopup(popup)
+    });
     if (this.calendar === "persian" && !customElements.get("kashi-calendar")) {
       customElements.whenDefined("kashi-calendar").then(() => {
         if (AryaCalendarPicker._active === this) this.render();
@@ -491,10 +488,18 @@ class AryaCalendarPicker extends HTMLElement {
   }
 
   close(restoreFocus = false) {
+    if (this._pickerSession?.active) {
+      this._pickerSession.close(restoreFocus);
+      return;
+    }
+    this.finishClose(restoreFocus);
+  }
+
+  finishClose(restoreFocus = false) {
     const popup = AryaCalendarPicker.popup;
+    this._pickerSession = null;
     popup.classList.add("hidden");
     popup.classList.remove("is-above", "is-inline-end");
-    if (this._input) this._input.setAttribute("aria-expanded", "false");
     if (AryaCalendarPicker._active === this) AryaCalendarPicker._active = null;
     this._activeDateMonth = null;
     this._activeDateFocus = null;

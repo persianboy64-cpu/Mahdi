@@ -234,8 +234,37 @@ try {
       leapMonthLength: dateAdapter.monthLength(1403, 12, "persian"),
       commonMonthLength: dateAdapter.monthLength(1404, 12, "persian"),
       leapDateIso: dateAdapter.toISO(1403, 12, 30, "persian"),
-      leapDateParts: dateAdapter.parts("2025-03-20", "persian")
+      leapDateParts: dateAdapter.parts("2025-03-20", "persian"),
+      monthEndStepIso: dateAdapter.addMonths("2025-03-20", 1, "persian")
     } : null;
+    const gregorianLeapChecks = dateAdapter ? {
+      leapMonthLength: dateAdapter.monthLength(2024, 2, "gregory"),
+      commonMonthLength: dateAdapter.monthLength(2025, 2, "gregory"),
+      leapDateIso: dateAdapter.toISO(2024, 2, 29, "gregory"),
+      invalidLeapDateRejected: dateAdapter.toISO(2025, 2, 29, "gregory") === null,
+      monthEndStepIso: dateAdapter.addMonths("2024-01-31", 1, "gregory")
+    } : null;
+    const hijriReferenceChecks = dateAdapter ? {
+      ramadanStartParts: dateAdapter.parts("2024-03-11", "islamic-umalqura"),
+      ramadanStartIso: dateAdapter.toISO(1445, 9, 1, "islamic-umalqura"),
+      ramadanLength: dateAdapter.monthLength(1445, 9, "islamic-umalqura"),
+      shawwalLength: dateAdapter.monthLength(1445, 10, "islamic-umalqura"),
+      invalidDayRejected: dateAdapter.toISO(1445, 10, 30, "islamic-umalqura") === null,
+      monthEndStepIso: dateAdapter.addMonths("2024-04-09", 1, "islamic-umalqura")
+    } : null;
+    const timezoneRoundTripChecks = dateAdapter ? ["2026-03-08", "2026-11-01"].map(iso => ({
+      iso,
+      calendars: Object.entries(dateAdapter.calendars).map(([type, calendar]) => {
+        const parts = dateAdapter.parts(iso, calendar);
+        return { type, roundTripIso: parts ? dateAdapter.toISO(parts.year, parts.month, parts.day, calendar) : null };
+      })
+    })) : [];
+    const localToday = dateAdapter?.today();
+    const localTodayParts = (() => {
+      const now = new Date();
+      return now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" +
+        String(now.getDate()).padStart(2, "0");
+    })();
     let datePickerConnected = false;
     let datePickerMonthNavigationWorks = false;
     let datePickerKeyboardWorks = false;
@@ -359,20 +388,45 @@ try {
       const control = dateInput.parentElement;
       for (const mode of ["gregorian", "hijri"]) {
         window.AryaCalendarSettings = () => mode;
+        dateInput.value = dateAdapter.format(sampleIso, mode === "gregorian" ? "gregory" : "islamic-umalqura");
+        hidden.value = sampleIso;
         control.refresh();
         control.open();
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         const modePopup = document.getElementById("datePickerPopup");
         const grid = modePopup?.querySelector(".date-picker-grid");
+        const selectedModeDay = modePopup?.querySelector('[data-date-iso="' + sampleIso + '"]');
+        const nextModeDayIso = new Date(Date.parse(sampleIso + "T00:00:00Z") + 86400000).toISOString().slice(0, 10);
+        selectedModeDay?.focus();
+        selectedModeDay?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+        const keyboardWorks = document.activeElement?.dataset.dateIso === nextModeDayIso;
+        document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        const escapeWorks = modePopup?.classList.contains("hidden") === true &&
+          dateInput.getAttribute("aria-expanded") === "false" && document.activeElement === dateInput;
+
+        dateInput.min = sampleIso;
+        dateInput.max = sampleIso;
+        control.open();
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const rangePopup = document.getElementById("datePickerPopup");
+        const rangeWorks = !!rangePopup?.querySelector('[data-date-iso="' + sampleIso + '"]:not(:disabled)') &&
+          !!rangePopup?.querySelector('[data-date-iso="' + nextModeDayIso + '"]:disabled');
         calendarModeChecks.push({
           mode,
           customGrid: !!grid,
           usesKashiCalendar: !!modePopup?.querySelector("kashi-calendar"),
-          dayCount: grid?.querySelectorAll(".date-picker-day:not(.empty)").length || 0
+          dayCount: grid?.querySelectorAll(".date-picker-day:not(.empty)").length || 0,
+          keyboardWorks,
+          escapeWorks,
+          rangeWorks
         });
         control.close(false);
+        if (originalMin === null) dateInput.removeAttribute("min"); else dateInput.setAttribute("min", originalMin);
+        if (originalMax === null) dateInput.removeAttribute("max"); else dateInput.setAttribute("max", originalMax);
       }
       window.AryaCalendarSettings = originalCalendarSettings;
+      dateInput.value = originalDisplay;
+      hidden.value = originalHidden;
       control.refresh();
     }
 
@@ -407,6 +461,10 @@ try {
       dateCalendarChecks,
       dateShortYearChecks,
       jalaliLeapChecks,
+      gregorianLeapChecks,
+      hijriReferenceChecks,
+      timezoneRoundTripChecks,
+      localTodayMatchesBrowser: localToday === localTodayParts,
       datePickerConnected,
       datePickerComposedWithKashi,
       calendarModeChecks,
@@ -486,6 +544,24 @@ try {
       result.jalaliLeapChecks?.leapDateParts?.year !== 1403 ||
       result.jalaliLeapChecks?.leapDateParts?.month !== 12 ||
       result.jalaliLeapChecks?.leapDateParts?.day !== 30 ||
+      result.jalaliLeapChecks?.monthEndStepIso !== "2025-04-19" ||
+      result.gregorianLeapChecks?.leapMonthLength !== 29 ||
+      result.gregorianLeapChecks?.commonMonthLength !== 28 ||
+      result.gregorianLeapChecks?.leapDateIso !== "2024-02-29" ||
+      !result.gregorianLeapChecks?.invalidLeapDateRejected ||
+      result.gregorianLeapChecks?.monthEndStepIso !== "2024-02-29" ||
+      result.hijriReferenceChecks?.ramadanStartParts?.year !== 1445 ||
+      result.hijriReferenceChecks?.ramadanStartParts?.month !== 9 ||
+      result.hijriReferenceChecks?.ramadanStartParts?.day !== 1 ||
+      result.hijriReferenceChecks?.ramadanStartIso !== "2024-03-11" ||
+      result.hijriReferenceChecks?.ramadanLength !== 30 ||
+      result.hijriReferenceChecks?.shawwalLength !== 29 ||
+      !result.hijriReferenceChecks?.invalidDayRejected ||
+      result.hijriReferenceChecks?.monthEndStepIso !== "2024-05-08" ||
+      result.timezoneRoundTripChecks.length !== 2 ||
+      result.timezoneRoundTripChecks.some(item => item.calendars.length !== 3 ||
+        item.calendars.some(calendar => calendar.roundTripIso !== item.iso)) ||
+      !result.localTodayMatchesBrowser ||
       result.dateCalendarChecks.some(check =>
         check.parsedIso !== "2026-03-21" ||
         check.roundTripIso !== "2026-03-21" ||
@@ -494,7 +570,8 @@ try {
         check.nextMonthParts.month !== (check.type === "jalali" ? 2 : check.type === "gregorian" ? 4 : 11)
       ) || !result.datePickerConnected || !result.datePickerComposedWithKashi ||
       result.calendarModeChecks?.length !== 2 ||
-      result.calendarModeChecks.some(item => !item.customGrid || item.usesKashiCalendar || item.dayCount < 28) ||
+      result.calendarModeChecks.some(item => !item.customGrid || item.usesKashiCalendar || item.dayCount < 28 ||
+        !item.keyboardWorks || !item.escapeWorks || !item.rangeWorks) ||
       !result.datePickerMonthNavigationWorks || !result.datePickerKeyboardWorks || !result.datePickerEscapeWorks ||
       !result.datePickerRangeWorks || !result.datePickerSelectionSynced ||
       result.datePickerChangeValue !== "2026-03-21" ||

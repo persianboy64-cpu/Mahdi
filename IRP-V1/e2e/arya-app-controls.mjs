@@ -231,11 +231,20 @@ try {
     });
     const dateShortYearChecks = dateAdapter ? {
       jalali: dateAdapter.parse("01/01/05", "persian"),
-      gregorian: dateAdapter.parse("21/03/26", "gregory"),
-      hijri: dateAdapter.parse("02/10/47", "islamic-umalqura"),
-      invalidDateRejected: dateAdapter.parse("2026/02/30", "gregory") === null &&
+      gregorian: dateAdapter.parse("03/21/26", "gregory"),
+      hijri: dateAdapter.parse("10/02/47", "islamic-umalqura"),
+      invalidDateRejected: dateAdapter.parse("02/30/2026", "gregory") === null &&
         dateAdapter.parts("2026-02-30", "gregory") === null
     } : null;
+    const dateQuickEntryChecks = dateAdapter ? (() => {
+      const today = dateAdapter.parts(dateAdapter.today(), "persian");
+      return {
+        singleDay: dateAdapter.parse("1", "persian") === dateAdapter.toISO(today.year, today.month, 1, "persian"),
+        monthDay: dateAdapter.parse("2/1", "persian") === dateAdapter.toISO(today.year, 2, 1, "persian"),
+        monthDayShortYear: dateAdapter.parse("1/1/05", "persian") === dateAdapter.toISO(1405, 1, 1, "persian"),
+        gregorianMonthDayShortYear: dateAdapter.parse("03/21/26", "gregory") === "2026-03-21"
+      };
+    })() : null;
     const jalaliLeapChecks = dateAdapter ? {
       leapMonthLength: dateAdapter.monthLength(1403, 12, "persian"),
       commonMonthLength: dateAdapter.monthLength(1404, 12, "persian"),
@@ -495,6 +504,7 @@ try {
       ),
       dateCalendarChecks,
       dateShortYearChecks,
+      dateQuickEntryChecks,
       jalaliLeapChecks,
       gregorianLeapChecks,
       hijriReferenceChecks,
@@ -693,6 +703,7 @@ try {
       result.dateShortYearChecks?.gregorian !== "2026-03-21" ||
       result.dateShortYearChecks?.hijri !== "2026-03-21" ||
       !result.dateShortYearChecks?.invalidDateRejected ||
+      !Object.values(result.dateQuickEntryChecks || {}).every(Boolean) ||
       result.jalaliLeapChecks?.leapMonthLength !== 30 ||
       result.jalaliLeapChecks?.commonMonthLength !== 29 ||
       result.jalaliLeapChecks?.leapDateIso !== "2025-03-20" ||

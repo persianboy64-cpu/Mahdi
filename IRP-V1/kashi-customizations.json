@@ -1,4 +1,5 @@
 {
+  "description": "Stage C manifest for Arya-owned files adapted from Kashi; three-way merge conflicts must preserve the local file.",
   "schemaVersion": 1,
   "customizations": [
     {

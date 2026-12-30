@@ -89,12 +89,12 @@ assert.ok(html.includes('/js/arya-users-dashboard.js?v=' + assetVersions.assets[
 assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.2') && listManagerCode.includes('async edit(key,item,sourceElement)') && listManagerCode.includes('async remove(key,item,sourceElement)'), 'List manager must forward the invoking control to custom dialogs.');
 assert.doesNotMatch(html, /modern-controls-v2\.(?:js|css)\?v=/, 'The application must not hardcode legacy control asset versions.');
 assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.2'), 'List manager must load as an independent Arya module.');
-assert.equal(moduleManifest.version, '1.0.55', 'Module manifest cache version must match the Kashi controls build.');
-assert.equal(assetVersions.shellCacheVersion, 146, 'Service-worker shell cache must match the independent controls build.');
+assert.equal(moduleManifest.version, '1.0.56', 'Module manifest cache version must match the Kashi controls build.');
+assert.equal(assetVersions.shellCacheVersion, 147, 'Service-worker shell cache must match the independent controls build.');
 assert.equal(assetVersions.assets['/arya/arya.css'], '1.0.1', 'Independent calendar stylesheet must be versioned for offline use.');
 
 assert.equal(assetVersions.assets['/js/modern-controls-v2.js'], undefined, 'Retired Modern Controls must not be included in the offline shell asset list.');
-assert.equal(assetVersions.assets['/js/arya-module-loader.js'], '1.0.32', 'Module loader asset version must match index and service worker.');
+assert.equal(assetVersions.assets['/js/arya-module-loader.js'], '1.0.33', 'Module loader asset version must match index and service worker.');
 const aryaControls = moduleManifest.modules.aryaControls;
 assert.ok(aryaControls?.enabled && aryaControls.version === '1.0.0' && aryaControls.script === '/arya/arya-controls.js' && aryaControls.stylesheet === '/vendor/kashi/kashi.nofont.css', 'The independent Arya controls package must be enabled in the packaged application.');
 assert.equal(moduleManifest.modules.modernControls, undefined, 'Retired Modern Controls must be absent from the source and packaged manifest.');
@@ -104,7 +104,7 @@ assert.ok(moduleLoaderCode.includes('if (legacy && legacy.enabled === true)'), '
 assert.ok(moduleManifest.precache.includes(aryaControls.script) && moduleManifest.precache.includes(aryaControls.stylesheet) && moduleManifest.precache.includes(aryaControls.themeStylesheet), 'Independent Arya controls entry, theme and stylesheet must be precached.');
 assert.ok(moduleManifest.precache.includes('/arya/arya-time-picker.js'), 'Standalone Time Picker must be precached for offline use.');
 assert.ok(moduleManifest.precache.some(asset => asset.startsWith('/vendor/kashi/elements/') && asset.endsWith('.js')), 'All lazy-loaded Kashi control chunks must be precached.');
-assert.ok(moduleManifest.modules.aryaTextBox?.enabled && moduleManifest.modules.aryaTextBox.script === '/arya/arya-textbox.js?v=1.0.0' && moduleManifest.modules.aryaTextBox.stylesheet === '/arya/arya-textbox.css?v=1.0.1', 'The standalone TextBox must be registered independently in the module manifest.');
+assert.ok(moduleManifest.modules.aryaTextBox?.enabled && moduleManifest.modules.aryaTextBox.script === '/arya/arya-textbox.js?v=1.0.0' && moduleManifest.modules.aryaTextBox.stylesheet === '/arya/arya-textbox.css?v=1.0.2', 'The standalone TextBox must be registered independently in the module manifest.');
 assert.ok(moduleManifest.precache.includes(moduleManifest.modules.aryaTextBox.script) && moduleManifest.precache.includes(moduleManifest.modules.aryaTextBox.stylesheet), 'Standalone TextBox assets must be precached for offline use.');
 assert.ok(moduleLoaderCode.includes('var textBox = modules.aryaTextBox') && moduleLoaderCode.includes('if (textBox && textBox.enabled !== false)'), 'The central loader must load TextBox independently of legacy controls.');
 assert.doesNotMatch(moduleLoaderCode, /legacy\.textScript/, 'The application loader must not load the legacy TextBox enhancer.');

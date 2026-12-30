@@ -115,6 +115,7 @@ jobs:
               echo "Vendored third_party/kashi differs from its pinned upstream commit; refusing to overwrite local customizations." >&2
               exit 1
             fi
+            rm -rf third_party/kashi
           fi
 
       - name: Checkout the exact upstream Kashi commit

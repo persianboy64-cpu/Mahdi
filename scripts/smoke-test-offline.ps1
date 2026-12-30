@@ -1,5 +1,5 @@
 $ErrorActionPreference = "Stop"
-# وضعیت مرحله B: آزمون CRUD واقعی فهرست‌های قابل مدیریت ComboBox از مسیر API روی PostgreSQL، همراه با آزمون یکپارچگی، پشتیبان‌گیری/بازیابی و بار همزمان.
+# وضعیت مرحله D: آزمون بازیابی بومی PostgreSQL با تطبیق نام جدول‌ها، تعداد ردیف‌ها و checksum تمام جدول‌های public؛ این اسکریپت فقط روی دیتابیس موقت CI اجرا می‌شود.
 $root = (Get-Location).Path
 $server = Join-Path $root "artifacts/local-server/IRP.Api.exe"
 if (!(Test-Path $server)) { throw "Published local API executable was not found: $server" }
@@ -252,17 +252,33 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Could not create the isolated PostgreSQL restore database." }
     & $pgRestore --host=127.0.0.1 --port=$pgPort --username=postgres --dbname=arya_restore --no-owner --exit-on-error $dumpPath
     if ($LASTEXITCODE -ne 0) { throw "pg_restore failed to restore the PostgreSQL backup." }
-    $sourceContractors = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM "Contractors"').Trim()
-    if ($LASTEXITCODE -ne 0) { throw "Could not read source contractor count for restore verification." }
-    $restoredContractors = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_restore -Atc 'SELECT COUNT(*) FROM "Contractors"').Trim()
-    if ($LASTEXITCODE -ne 0 -or $restoredContractors -ne $sourceContractors) {
-        throw "PostgreSQL restore verification failed: source contractors=$sourceContractors, restored contractors=$restoredContractors."
+    $sourceTables = @(& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename")
+    if ($LASTEXITCODE -ne 0 -or $sourceTables.Count -eq 0) { throw "Could not enumerate source PostgreSQL tables." }
+    $restoredTables = @(& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_restore -Atc "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename")
+    if ($LASTEXITCODE -ne 0 -or ($sourceTables -join "|") -ne ($restoredTables -join "|")) {
+        throw "PostgreSQL restore verification failed: public table lists differ."
     }
-    $sourceMigrations = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM "__EFMigrationsHistory"').Trim()
-    $restoredMigrations = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_restore -Atc 'SELECT COUNT(*) FROM "__EFMigrationsHistory"').Trim()
-    if ($LASTEXITCODE -ne 0 -or $restoredMigrations -ne $sourceMigrations) {
-        throw "PostgreSQL migration history did not survive backup/restore."
+
+    $tableRestoreChecks = @()
+    foreach ($tableName in $sourceTables) {
+        $quotedTable = '"' + $tableName.Replace('"', '""') + '"'
+        $countSql = "SELECT COUNT(*) FROM public.$quotedTable"
+        $checksumSql = "SELECT md5(COALESCE(string_agg(row_data, E'\\n' ORDER BY row_data), '')) FROM (SELECT to_jsonb(t)::text AS row_data FROM public.$quotedTable t) rows"
+        $sourceCount = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc $countSql).Trim()
+        if ($LASTEXITCODE -ne 0) { throw "Could not count source rows in table $tableName." }
+        $restoredCount = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_restore -Atc $countSql).Trim()
+        if ($LASTEXITCODE -ne 0 -or $restoredCount -ne $sourceCount) {
+            throw "PostgreSQL restore row-count mismatch in $tableName: source=$sourceCount, restored=$restoredCount."
+        }
+        $sourceChecksum = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc $checksumSql).Trim()
+        if ($LASTEXITCODE -ne 0) { throw "Could not checksum source rows in table $tableName." }
+        $restoredChecksum = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_restore -Atc $checksumSql).Trim()
+        if ($LASTEXITCODE -ne 0 -or $restoredChecksum -ne $sourceChecksum) {
+            throw "PostgreSQL restore checksum mismatch in table $tableName."
+        }
+        $tableRestoreChecks += [pscustomobject]@{ Table = $tableName; Rows = [long]$sourceCount; Checksum = $sourceChecksum }
     }
+    Write-Host "PASS: PostgreSQL restore verified for $($tableRestoreChecks.Count) public tables; row counts and content checksums match."
 
     # Exercise 50 simultaneous authenticated API reads and enforce a bounded response time.
     $loadTimer = [Diagnostics.Stopwatch]::StartNew()

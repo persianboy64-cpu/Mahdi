@@ -82,6 +82,8 @@ jobs:
           python-version: "3.x"
       - name: Bundle Persian fonts for application browser test
         run: python IRP-V1/scripts/download-fonts.py IRP-V1/src/IRP.Api/wwwroot/fonts
+      - name: Generate content-hash asset URLs and service-worker cache name
+        run: node IRP-V1/scripts/sync-asset-versions.js
       - name: Browser-test real application Kashi integration
         run: node IRP-V1/e2e/arya-app-controls.mjs
       - name: Validate independent public contract
@@ -92,7 +94,6 @@ jobs:
           node --check IRP-V1/src/IRP.Api/wwwroot/arya/arya-textbox.js
           node --check IRP-V1/src/IRP.Api/wwwroot/arya/arya-time-picker.js
           node --check IRP-V1/scripts/build-kashi-vendor.mjs
-          node IRP-V1/scripts/sync-asset-versions.js
           node IRP-V1/scripts/sync-asset-versions.js --check
           node IRP-V1/scripts/validate-web.js IRP-V1/src/IRP.Api/wwwroot/index.html
           node --check IRP-V1/src/IRP.Api/wwwroot/sw.js

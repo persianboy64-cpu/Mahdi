@@ -115,7 +115,8 @@ jobs:
               echo "Vendored third_party/kashi differs from its pinned upstream commit; refusing to overwrite local customizations." >&2
               exit 1
             fi
-            rm -rf third_party/kashi
+            echo "A tracked vendored Kashi tree exists on the default branch. This updater will not rewrite Kashi source; update the vendor branch separately before changing the pin." >&2
+            exit 1
           fi
 
       - name: Checkout the exact upstream Kashi commit
@@ -225,33 +226,6 @@ jobs:
         run: |
           echo "A non-dry-run update must be dispatched from the default branch." >&2
           exit 1
-      - name: Determine version-update files to stage
-        id: pr_paths
-        if: steps.latest.outputs.update == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          paths="$RUNNER_TEMP/kashi-pr-paths.txt"
-          cat > "$paths" <<'EOF'
-          IRP-V1/kashi-version.json
-          IRP-V1/src/IRP.Api/wwwroot/modules/manifest.json
-          IRP-V1/src/IRP.Api/wwwroot/js/arya-module-loader.js
-          IRP-V1/src/IRP.Api/wwwroot/arya/arya-calendar-picker.js
-          IRP-V1/src/IRP.Api/wwwroot/chart-builder.html
-          IRP-V1/src/IRP.Api/wwwroot/controls-test.html
-          IRP-V1/src/IRP.Api/wwwroot/desktop-dialog.html
-          IRP-V1/src/IRP.Api/wwwroot/online-setup.html
-          IRP-V1/src/IRP.Api/wwwroot/update-manager.html
-          IRP-V1/kashi-customization-report.md
-          IRP-V1/src/IRP.Api/wwwroot/asset-versions.json
-          IRP-V1/src/IRP.Api/wwwroot/index.html
-          IRP-V1/src/IRP.Api/wwwroot/sw.js
-          EOF
-          if git ls-files --error-unmatch third_party/kashi/package.json >/dev/null 2>&1; then
-            echo "third_party/kashi/**" >> "$paths"
-            echo "Tracked vendored Kashi will be included in the version PR."
-          fi
-          { echo 'paths<<KASHI_PATHS'; cat "$paths"; echo KASHI_PATHS; } >> "$GITHUB_OUTPUT"
       - name: Create or update the review-only pull request
         if: steps.latest.outputs.update == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
         uses: peter-evans/create-pull-request@v7
@@ -260,7 +234,20 @@ jobs:
           branch: automation/update-kashi-${{ steps.latest.outputs.version }}
           base: ${{ github.event.repository.default_branch }}
           delete-branch: false
-          add-paths: ${{ steps.pr_paths.outputs.paths }}
+          add-paths: |
+            IRP-V1/kashi-version.json
+            IRP-V1/src/IRP.Api/wwwroot/modules/manifest.json
+            IRP-V1/src/IRP.Api/wwwroot/js/arya-module-loader.js
+            IRP-V1/src/IRP.Api/wwwroot/arya/arya-calendar-picker.js
+            IRP-V1/src/IRP.Api/wwwroot/chart-builder.html
+            IRP-V1/src/IRP.Api/wwwroot/controls-test.html
+            IRP-V1/src/IRP.Api/wwwroot/desktop-dialog.html
+            IRP-V1/src/IRP.Api/wwwroot/online-setup.html
+            IRP-V1/src/IRP.Api/wwwroot/update-manager.html
+            IRP-V1/kashi-customization-report.md
+            IRP-V1/src/IRP.Api/wwwroot/asset-versions.json
+            IRP-V1/src/IRP.Api/wwwroot/index.html
+            IRP-V1/src/IRP.Api/wwwroot/sw.js
           commit-message: "build(kashi): update Kashi to ${{ steps.latest.outputs.version }}"
           title: "${{ steps.latest.outputs.rollback == 'true' && format('ROLLBACK: Kashi {0}', steps.latest.outputs.version) || format('Update Kashi {0}', steps.latest.outputs.version) }}"
           body: |

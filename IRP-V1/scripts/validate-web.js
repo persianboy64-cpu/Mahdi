@@ -7,6 +7,7 @@ const htmlPath = process.argv[2];
 if (!htmlPath) throw new Error('Pass the path to index.html.');
 const html = fs.readFileSync(htmlPath, 'utf8');
 const aryaControlsSource = fs.readFileSync(path.join(path.dirname(htmlPath), 'arya/arya-controls.js'), 'utf8');
+const timePickerSource = fs.readFileSync(path.join(path.dirname(htmlPath), 'arya/arya-time-picker.js'), 'utf8');
 const migratedAryaSelects = [...html.matchAll(/<arya-select\b([^>]*)>/gi)];
 const migratedAryaComboboxes = [...html.matchAll(/<arya-combobox\b([^>]*)>/gi)];
 const remainingNativeSelects = [...html.matchAll(/<select\b([^>]*)>/gi)];
@@ -17,7 +18,7 @@ assert.doesNotMatch(html, /data-mc-list/, 'Managed list attributes must use the 
 assert.equal((html.match(/<arya-checkbox\b/gi) || []).length, 2, 'Both application checkboxes must use the independent Arya Checkbox control.');
 assert.equal((html.match(/<arya-time-picker\b/gi) || []).length, 5, 'All application time inputs must use Arya Time Picker.');
 assert.doesNotMatch(html, /<input\b[^>]*type=["']time["']/i, 'Native time inputs must not remain in application markup.');
-assert.ok(aryaControlsSource.includes('arya-time-picker') && aryaControlsSource.includes('this._selectInitialValue = control.value'), 'Arya Time Picker must preserve the value and form-reset contract.');
+assert.ok(aryaControlsSource.includes('import "./arya-time-picker.js"') && timePickerSource.includes('window.AryaTextBox?.textbox') && timePickerSource.includes('kashi-time-clock') && timePickerSource.includes('form.addEventListener("reset"'), 'Arya Time Picker must compose Base TextBox, Kashi TimeClock and native form reset.');
 assert.match(html, /<arya-file-upload\b[^>]*id=["']xlsxFile["']/i, 'XLSX import must use Arya File Upload.');
 assert.doesNotMatch(html, /<input\b[^>]*type=["']file["']/i, 'Native file inputs must not remain in the application markup.');
 assert.ok(aryaControlsSource.includes('get files()') && aryaControlsSource.includes('clear()') && aryaControlsSource.includes('arya-file-upload'), 'Arya File Upload must preserve file access and clear operations.');
@@ -101,6 +102,7 @@ assert.equal(moduleManifest.modules.aryaControls.enabled, true, 'Independent Ary
 assert.ok(!moduleManifest.precache.some(asset => /modern-controls|lib\/modern-controls|\/controls\/(?:core|combo|listbox|date|time|button|checkbox|radio|file)\.js/i.test(asset)), 'Retired control assets must not be included in the offline precache.');
 assert.ok(moduleLoaderCode.includes('if (legacy && legacy.enabled === true)'), 'The central loader must fail closed unless legacy controls are explicitly enabled.');
 assert.ok(moduleManifest.precache.includes(aryaControls.script) && moduleManifest.precache.includes(aryaControls.stylesheet) && moduleManifest.precache.includes(aryaControls.themeStylesheet), 'Independent Arya controls entry, theme and stylesheet must be precached.');
+assert.ok(moduleManifest.precache.includes('/arya/arya-time-picker.js'), 'Standalone Time Picker must be precached for offline use.');
 assert.ok(moduleManifest.precache.some(asset => asset.startsWith('/vendor/kashi/elements/') && asset.endsWith('.js')), 'All lazy-loaded Kashi control chunks must be precached.');
 assert.ok(moduleManifest.modules.aryaTextBox?.enabled && moduleManifest.modules.aryaTextBox.script === '/arya/arya-textbox.js?v=1.0.0' && moduleManifest.modules.aryaTextBox.stylesheet === '/arya/arya-textbox.css?v=1.0.0', 'The standalone TextBox must be registered independently in the module manifest.');
 assert.ok(moduleManifest.precache.includes(moduleManifest.modules.aryaTextBox.script) && moduleManifest.precache.includes(moduleManifest.modules.aryaTextBox.stylesheet), 'Standalone TextBox assets must be precached for offline use.');
@@ -152,7 +154,7 @@ assert.doesNotMatch(listManagerCode, /AryaModernControls/, 'Managed lists must n
 assert.ok(aryaControlsSource.includes('configureManagedCombobox') && aryaControlsSource.includes('configureLists(provider)') && aryaControlsSource.includes('refreshLists(key)'), 'Independent managed ComboBox provider API is incomplete.');
 assert.ok(['provider.add(key, query)','provider.edit(key, row, this)','provider.remove(key, row, this)','provider.restore(key, row)'].every(part => aryaControlsSource.includes(part)), 'Managed ComboBox add, edit, delete and restore actions are incomplete.');
 assert.ok(aryaControlsSource.includes('get options()') && aryaControlsSource.includes('get selectedIndex()') && aryaControlsSource.includes('_setChoiceOptions(value)'), 'Arya Select/ComboBox compatibility API is incomplete.');
-assert.ok(aryaControlsSource.includes('arya-time-picker') && aryaControlsSource.includes('arya-date-picker') && aryaControlsSource.includes('arya-file-upload'), 'Arya Kashi control wrappers are incomplete.');
+assert.ok(aryaControlsSource.includes('import "./arya-time-picker.js"') && aryaControlsSource.includes('arya-date-picker') && aryaControlsSource.includes('arya-file-upload'), 'Arya Kashi control wrappers and standalone Time Picker registration are incomplete.');
 assert.ok(standaloneTextCode.includes('window.AryaTextBox') && standaloneTextCode.includes('customElements.define("arya-textbox"'), 'Standalone Base TextBox API is missing.');
 assert.ok(standaloneTextCode.includes('const TYPES=Object.freeze({') && ['text','multiline','integer','decimal','money','mobile','tel','nationalcode','postalcode','email','url','password','search','date','time','combo','listsearch','gridcell'].every(type=>standaloneTextCode.includes(type+':make(')), 'Standalone TextBox type registry is incomplete.');
 assert.ok(standaloneTextCode.includes('get required()') && standaloneTextCode.includes('get disabled()') && standaloneTextCode.includes('get readOnly()') && standaloneTextCode.includes('update(props={})'), 'Standalone TextBox runtime instance contract is incomplete.');

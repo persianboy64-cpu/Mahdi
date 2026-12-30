@@ -1,4 +1,4 @@
-/* وضعیت مرحله B: شبکه‌های انتخاب ماه/سال و فیلد ثانیهٔ Time Picker با توکن‌های معنایی و اندازه‌های مستقل استایل می‌گیرند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت Workstream A: سلول‌های Kashi Calendar از padding میزبان مستقل‌اند و انتخابگر ماه/سال با اندازه ذاتی، چهار رقم کامل سال را نمایش می‌دهد. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 :root {
   --arya-field-height: 40px;
   --arya-btn-size: 30px;
@@ -184,16 +184,27 @@ arya-calendar-picker.date-control {
 }
 
 .date-picker-popup .k-calendar__selects {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+  display: flex;
+  gap: var(--k-arya-calendar-gap);
   flex: 1 1 auto;
   width: 100%;
   min-width: 0;
 }
 
+/* وضعیت Workstream A: اندازه انتخابگرها از محتوای واقعی گرفته می‌شود؛ سال چهاررقمی اجازه کوچک‌شدن ندارد. */
 .date-picker-popup .k-calendar__select {
-  width: 100%;
-  min-width: 0;
+  padding-block: 4px !important;
+  padding-inline: 8px 20px !important;
+  min-height: 0 !important;
+  min-width: 8ch !important;
+  width: auto !important;
+  flex: 0 0 auto !important;
+  text-overflow: clip !important;
+}
+
+/* وضعیت Workstream A: padding داخلی شبکه روزهای Kashi از قواعد جدول میزبان مستقل است. */
+.date-picker-popup .k-calendar__grid td {
+  padding: 1px !important;
 }
 
 .date-picker-head {

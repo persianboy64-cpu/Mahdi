@@ -45,14 +45,14 @@ await mkdir(fontVendorRoot, { recursive: true });
 await copyFile(kashiFontSource, join(fontVendorRoot, "Kashi-Variable.woff2"));
 await copyFile(kashiFontLicenseSource, join(vendorRoot, "Kashi-OFL.txt"));
 await writeFile(join(vendorRoot, "kashi-font.css"),
-  '@font-face {\\n' +
-  '  font-family: "Kashi";\\n' +
-  '  src: url("/vendor/kashi/fonts/Kashi-Variable.woff2") format("woff2-variations"), url("/vendor/kashi/fonts/Kashi-Variable.woff2") format("woff2");\\n' +
-  '  font-weight: 100 900;\\n' +
-  '  font-stretch: 100% 125%;\\n' +
-  '  font-style: normal;\\n' +
-  '  font-display: swap;\\n' +
-  '}\\n', "utf8");
+  '@font-face {\n' +
+  '  font-family: "Kashi";\n' +
+  '  src: url("/vendor/kashi/fonts/Kashi-Variable.woff2") format("woff2-variations"), url("/vendor/kashi/fonts/Kashi-Variable.woff2") format("woff2");\n' +
+  '  font-weight: 100 900;\n' +
+  '  font-stretch: 100% 125%;\n' +
+  '  font-style: normal;\n' +
+  '  font-display: swap;\n' +
+  '}\n', "utf8");
 
 const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
 manifest.version = "1.0.57";

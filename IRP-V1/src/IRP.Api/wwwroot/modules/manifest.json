@@ -1,5 +1,5 @@
 {
-  "version": "1.0.54",
+  "version": "1.0.55",
   "modules": {
     "aryaControls": {
       "enabled": true,
@@ -13,12 +13,12 @@
       "enabled": true,
       "version": "1.0.0",
       "script": "/arya/arya-textbox.js?v=1.0.0",
-      "stylesheet": "/arya/arya-textbox.css?v=1.0.0"
+      "stylesheet": "/arya/arya-textbox.css?v=1.0.1"
     }
   },
   "precache": [
     "/arya/arya-textbox.js?v=1.0.0",
-    "/arya/arya-textbox.css?v=1.0.0",
+    "/arya/arya-textbox.css?v=1.0.1",
     "/arya/arya-calendar-picker.js?v=1.0.5",
     "/arya/arya-time-picker.js"
   ]

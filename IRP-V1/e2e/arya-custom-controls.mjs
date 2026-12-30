@@ -53,6 +53,8 @@ try {
     const switchControl = instances.find(control => control.localName === "arya-switch");
     const checkboxControl = instances.find(control => control.localName === "arya-checkbox");
     const fileUploadControl = instances.find(control => control.localName === "arya-file-upload");
+    const timeInstance = instances.find(control => control.localName === "arya-time-picker");
+    const timeUsesBaseTextBox = !!timeInstance?.inputElement?.parentElement?.classList.contains("arya-modern-field") && !!timeInstance.inputElement.parentElement.querySelector("[data-arya-textbox-clear]") && !!timeInstance.inputElement.parentElement.querySelector(".arya-time-open-btn");
     switchControl.tabIndex = 0;
     switchControl.focus();
     const keyboardFocusable = document.activeElement === switchControl;
@@ -163,7 +165,8 @@ try {
     return {
       count: tags.length,
       allArya: tags.every(tag => tag.startsWith("arya-")),
-      allComposed: instances.filter(control => control.localName !== "arya-textbox").every(control => control.firstElementChild?.localName === control.localName.replace("arya-", "kashi-")),
+      allComposed: instances.filter(control => !["arya-textbox", "arya-time-picker"].includes(control.localName)).every(control => control.firstElementChild?.localName === control.localName.replace("arya-", "kashi-")),
+      timeUsesBaseTextBox,
       coreControlsPresent: ["arya-combobox","arya-select","arya-date-picker","arya-time-picker","arya-button","arya-checkbox","arya-radio-group","arya-textbox"].every(tag => tags.includes(tag)),
       keyboardFocusable,
       ariaLabelForwarded: switchControl.firstElementChild?.getAttribute("aria-label") === "کنترل آزمایشی",
@@ -191,7 +194,7 @@ try {
       textboxParsed: (() => { const fields = host.querySelectorAll("arya-textbox"); return fields[fields.length - 1]?.parse(); })()
     };
   });
-  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.fileUploadRead || !result.fileUploadCleared || !result.fileUploaderPreserved || result.timeValue !== "13:45" || result.timeFormValue !== "13:45" || !result.timeSetWorks || !result.timeResetWorks || !result.managedOptionsLoaded || !result.managedAddWorks || !result.managedActionsVisible || !result.textboxStandalone || !result.textboxTypes || !result.textboxLayoutCreated || result.textboxValue !== "123" || result.textboxParsed !== 123) {
+  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.timeUsesBaseTextBox || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.fileUploadRead || !result.fileUploadCleared || !result.fileUploaderPreserved || result.timeValue !== "13:45" || result.timeFormValue !== "13:45" || !result.timeSetWorks || !result.timeResetWorks || !result.managedOptionsLoaded || !result.managedAddWorks || !result.managedActionsVisible || !result.textboxStandalone || !result.textboxTypes || !result.textboxLayoutCreated || result.textboxValue !== "123" || result.textboxParsed !== 123) {
     throw new Error("Independent Arya controls contract failed: " + JSON.stringify(result));
   }
   for (const width of [390, 1280]) {

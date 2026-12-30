@@ -127,8 +127,7 @@ async function run() {
 
   await command("Emulation.clearDeviceMetricsOverride");
   await evaluate("document.documentElement.dataset.theme = " + JSON.stringify(originalTheme) + "; true");
-  await evaluate("window.resizeTo(" + originalViewport.width + "," + originalViewport.height + "); true");
-  await evaluate("(function(){document.querySelector('button[data-page="weight"]')?.click();return true;})()");
+  await evaluate("(function(){document.querySelector('button[data-page=weight]')?.click();return true;})()");
   await waitFor(async () => await evaluate("document.querySelector('.page.active')?.id || ''") === "page-weight", 5000, "keyboard test page");
   await new Promise(resolve => setTimeout(resolve, 350));
   await evaluate("(function(){const control=document.querySelector('#page-weight arya-select button[role=combobox]');if(!control)throw new Error('Keyboard select control not found');control.focus();return true;})()");

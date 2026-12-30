@@ -1,4 +1,4 @@
-// وضعیت: مدیر PostgreSQL محلی آریا برای حالت آفلاین ویندوز؛ تغییر این بخش نیازمند تأیید است.
+// وضعیت: مدیر PostgreSQL محلی آریا؛ ثبت رویدادهای مرحله‌ای عیب‌یابی در StartAsync صرفاً تشخیصی است و تغییر منطق راه‌اندازی نیازمند تأیید جداگانه است.
 using System.Diagnostics;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -38,9 +38,24 @@ internal sealed class PostgreSqlLocalManager
         Directory.CreateDirectory(Path.GetDirectoryName(_credentialsPath)!);
 
         _credentials = LoadOrCreateCredentials();
+
+        var clusterInitialization = Stopwatch.StartNew();
+        DiagnosticService.Record("postgresql.cluster.initialize.begin");
         await EnsureClusterInitializedAsync(_credentials, cancellationToken);
+        DiagnosticService.Record("postgresql.cluster.initialize.completed",
+            new { elapsedMs = clusterInitialization.ElapsedMilliseconds });
+
+        var serverStartup = Stopwatch.StartNew();
+        DiagnosticService.Record("postgresql.server.start.begin");
         _port = await EnsureServerRunningAsync(cancellationToken);
+        DiagnosticService.Record("postgresql.server.start.completed",
+            new { elapsedMs = serverStartup.ElapsedMilliseconds, port = _port });
+
+        var databaseSetup = Stopwatch.StartNew();
+        DiagnosticService.Record("postgresql.database.setup.begin");
         await EnsureApplicationDatabaseAsync(_credentials, _port, cancellationToken);
+        DiagnosticService.Record("postgresql.database.setup.completed",
+            new { elapsedMs = databaseSetup.ElapsedMilliseconds, port = _port });
 
         var builder = new NpgsqlConnectionStringBuilder
         {

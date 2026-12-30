@@ -247,7 +247,7 @@ jobs:
             IRP-V1/src/IRP.Api/wwwroot/index.html
             IRP-V1/src/IRP.Api/wwwroot/sw.js
           commit-message: "build(kashi): update Kashi to ${{ steps.latest.outputs.version }}"
-          title: ${{ steps.latest.outputs.rollback == 'true' && format('ROLLBACK: Kashi {0}', steps.latest.outputs.version) || format('Update Kashi {0}', steps.latest.outputs.version) }}
+          title: "${{ steps.latest.outputs.rollback == 'true' && format('ROLLBACK: Kashi {0}', steps.latest.outputs.version) || format('Update Kashi {0}', steps.latest.outputs.version) }}"
           body: |
             ## Kashi dependency update
 

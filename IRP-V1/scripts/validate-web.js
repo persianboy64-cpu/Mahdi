@@ -90,11 +90,11 @@ assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.2') && listManagerCode.i
 assert.doesNotMatch(html, /modern-controls-v2\.(?:js|css)\?v=/, 'The application must not hardcode legacy control asset versions.');
 assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.2'), 'List manager must load as an independent Arya module.');
 assert.equal(moduleManifest.version, '1.0.55', 'Module manifest cache version must match the Kashi controls build.');
-assert.equal(assetVersions.shellCacheVersion, 145, 'Service-worker shell cache must match the independent controls build.');
+assert.equal(assetVersions.shellCacheVersion, 146, 'Service-worker shell cache must match the independent controls build.');
 assert.equal(assetVersions.assets['/arya/arya.css'], '1.0.1', 'Independent calendar stylesheet must be versioned for offline use.');
 
 assert.equal(assetVersions.assets['/js/modern-controls-v2.js'], undefined, 'Retired Modern Controls must not be included in the offline shell asset list.');
-assert.equal(assetVersions.assets['/js/arya-module-loader.js'], '1.0.31', 'Module loader asset version must match index and service worker.');
+assert.equal(assetVersions.assets['/js/arya-module-loader.js'], '1.0.32', 'Module loader asset version must match index and service worker.');
 const aryaControls = moduleManifest.modules.aryaControls;
 assert.ok(aryaControls?.enabled && aryaControls.version === '1.0.0' && aryaControls.script === '/arya/arya-controls.js' && aryaControls.stylesheet === '/vendor/kashi/kashi.nofont.css', 'The independent Arya controls package must be enabled in the packaged application.');
 assert.equal(moduleManifest.modules.modernControls, undefined, 'Retired Modern Controls must be absent from the source and packaged manifest.');

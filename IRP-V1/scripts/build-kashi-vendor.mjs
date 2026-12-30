@@ -39,7 +39,7 @@ await copyFile(cssSource, join(vendorRoot, "kashi.nofont.css"));
 await copyFile(licenseSource, join(vendorRoot, "LICENSE"));
 
 const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-manifest.version = "1.0.53";
+manifest.version = "1.0.54";
 manifest.modules ??= {};
 manifest.modules.aryaControls = {
   enabled: true,

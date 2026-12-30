@@ -12,10 +12,12 @@ const indexPath = path.join(web, 'index.html');
 const workerPath = path.join(web, 'sw.js');
 const loaderPath = path.join(web, 'js', 'arya-module-loader.js');
 const manifestPath = path.join(web, 'modules', 'manifest.json');
+const pagePaths = ['chart-builder.html', 'desktop-dialog.html', 'online-setup.html', 'update-manager.html'];
 let html = fs.readFileSync(indexPath, 'utf8');
 let worker = fs.readFileSync(workerPath, 'utf8');
 let loader = fs.readFileSync(loaderPath, 'utf8');
 let moduleManifestText = fs.readFileSync(manifestPath, 'utf8');
+const pages = Object.fromEntries(pagePaths.map(name => [name, fs.readFileSync(path.join(web, name), 'utf8')]));
 const moduleManifest = JSON.parse(moduleManifestText);
 if (!/^\d+\.\d+\.\d+$/.test(moduleManifest.version || '')) throw new Error('Invalid module manifest version.');
 loader = loader.replace(/\/modules\/manifest\.json(?:\?v=[^"'\s]+)?/g, '/modules/manifest.json?v=' + moduleManifest.version);
@@ -32,23 +34,30 @@ for (const [asset, version] of Object.entries(config.assets)) {
   let found = false;
   if (html.includes(asset)) { html = html.replace(pattern, replacement); found = true; }
   if (worker.includes(asset)) { worker = worker.replace(pattern, replacement); found = true; }
+  if (loader.includes(asset)) { loader = loader.replace(pattern, replacement); found = true; }
   if (moduleManifestText.includes(asset)) { moduleManifestText = moduleManifestText.replace(pattern, replacement); found = true; }
-  if (!found) throw new Error('Configured asset is not referenced by index.html, sw.js or modules/manifest.json: ' + asset);
+  for (const page of pagePaths) {
+    if (pages[page].includes(asset)) { pages[page] = pages[page].replace(pattern, replacement); found = true; }
+  }
+  if (!found) throw new Error('Configured asset is not referenced by index.html, sw.js, modules/manifest.json or a page module: ' + asset);
   hashes[asset] = hash;
 }
 const normalizedManifest = JSON.stringify(JSON.parse(moduleManifestText), null, 2) + '\n';
 const shellHash = crypto.createHash('sha256').update(JSON.stringify(hashes)).digest('hex').slice(0, 16);
 const shellPaths = [
   '/', '/index.html', '/manifest.webmanifest', '/icons/arya-192.svg', '/icons/arya-512.svg',
-  '/chart-builder.html', '/fonts/vazirmatn.css', '/fonts/sahel.css', '/fonts/shabnam.css',
-  '/fonts/samim.css', '/fonts/gandom.css',
+  ...pagePaths.map(page => '/' + page),
+  '/fonts/vazirmatn.css', '/fonts/sahel.css', '/fonts/shabnam.css', '/fonts/samim.css', '/fonts/gandom.css',
   ...Object.keys(hashes).sort().map(asset => asset + '?v=' + hashes[asset]),
   '/modules/manifest.json'
 ];
 worker = worker.replace(/const APP_SHELL = \[[\s\S]*?\];/, 'const APP_SHELL = ' + JSON.stringify(shellPaths, null, 2) + ';');
 if (!/const CACHE_NAME = 'arya-shell-v[^']+';/.test(worker)) throw new Error('Could not locate service-worker cache name.');
 worker = worker.replace(/const CACHE_NAME = 'arya-shell-v[^']+';/, "const CACHE_NAME = 'arya-shell-v" + shellHash + "';");
-const files = [[indexPath, html], [workerPath, worker], [loaderPath, loader], [manifestPath, normalizedManifest]];
+const files = [
+  [indexPath, html], [workerPath, worker], [loaderPath, loader], [manifestPath, normalizedManifest],
+  ...pagePaths.map(page => [path.join(web, page), pages[page]])
+];
 const stale = files.filter(([file, content]) => fs.readFileSync(file, 'utf8') !== content).map(([file]) => path.relative(root, file));
 if (process.argv.includes('--check')) {
   if (stale.length) {

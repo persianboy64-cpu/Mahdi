@@ -502,6 +502,31 @@ try {
         const popup = document.getElementById("datePickerPopup");
         const rect = popup?.getBoundingClientRect();
         const style = popup ? getComputedStyle(popup) : null;
+        const measureField = field => {
+          const input = field?.querySelector("input");
+          const action = field?.querySelector(".date-open-btn,.arya-time-open-btn");
+          const clear = field?.querySelector("[data-arya-textbox-clear]");
+          if (!field || !input || !action || !clear) return { found: false };
+          const hostRect = field.getBoundingClientRect();
+          const inputRect = input.getBoundingClientRect();
+          const actionRect = action.getBoundingClientRect();
+          const clearRect = clear.getBoundingClientRect();
+          return {
+            found: true,
+            height: hostRect.height,
+            actionSize: [action.offsetWidth, action.offsetHeight],
+            clearSize: [clear.offsetWidth, clear.offsetHeight],
+            actionLeftOfInput: actionRect.right <= inputRect.left + 1,
+            clearRightOfInput: clearRect.left >= inputRect.right - 1,
+            noOverlap: !(actionRect.left < inputRect.right - 1 && actionRect.right > inputRect.left + 1) &&
+              !(clearRect.left < inputRect.right - 1 && clearRect.right > inputRect.left + 1)
+          };
+        };
+        const timeControl = document.querySelector("arya-time-picker");
+        const fieldLayout = {
+          date: measureField(control?.input?.parentElement),
+          time: measureField(timeControl?.inputElement?.parentElement)
+        };
         const value = {
           width: innerWidth,
           theme: selectedTheme,
@@ -513,7 +538,8 @@ try {
           insideViewport: !!rect && rect.left >= 0 && rect.top >= 0 &&
             rect.right <= innerWidth + 1 && rect.bottom <= innerHeight + 1,
           background: style?.backgroundColor || null,
-          border: style?.borderColor || null
+          border: style?.borderColor || null,
+          fieldLayout
         };
         control?.close(false);
         return value;
@@ -525,7 +551,8 @@ try {
   const darkBackground = dateLayoutChecks.find(item => item.width === 390 && item.theme === "dark")?.background;
   if (dateLayoutChecks.length !== 4 ||
       dateLayoutChecks.some(item => !item.visible || !item.internalControlsSafe || !item.insideViewport || !item.background ||
-        item.background === "rgba(0, 0, 0, 0)") ||
+        item.background === "rgba(0, 0, 0, 0)" ||
+        [item.fieldLayout?.date, item.fieldLayout?.time].some(field => !field?.found || Math.abs(field.height - 40) > 1 || field.actionSize[0] !== 30 || field.actionSize[1] !== 30 || field.clearSize[0] !== 30 || field.clearSize[1] !== 30 || !field.actionLeftOfInput || !field.clearRightOfInput || !field.noOverlap)) ||
       lightBackground === darkBackground) {
     throw new Error("Date picker responsive/theme checks failed: " + JSON.stringify(dateLayoutChecks));
   }

@@ -9,6 +9,9 @@
   --k-arya-calendar-day-size: 30px;
   --k-arya-calendar-offset: 6px;
   --k-arya-calendar-z-index: var(--k-z-dropdown, 1000);
+  --k-arya-time-picker-width: 18rem;
+  --k-arya-time-picker-padding: 12px;
+  --k-arya-time-picker-gap: 8px;
 }
 
 /* وضعیت: قاب، اندازه و جایگاه Action/Clear تقویم فقط توسط Base TextBox مدیریت می‌شود؛ این فایل فقط ظاهر اختصاصی Picker را نگه می‌دارد. */
@@ -45,6 +48,68 @@ arya-calendar-picker.date-control {
   background: var(--k-bg-secondary);
   color: var(--k-text-primary);
   cursor: pointer;
+}
+
+/* وضعیت: Time Picker مستقل از Base TextBox قاب می‌گیرد و فقط صفحه ساعت Kashi را به‌عنوان محتوای Picker ترکیب می‌کند. */
+.arya-time-open-btn {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  flex: 0 0 var(--arya-btn-size);
+  width: var(--arya-btn-size);
+  min-width: var(--arya-btn-size);
+  height: var(--arya-btn-size);
+  min-height: var(--arya-btn-size);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--k-border-control);
+  border-radius: var(--k-radius-sm);
+  background: var(--k-bg-secondary);
+  color: var(--k-text-primary);
+  cursor: pointer;
+}
+.arya-time-picker-popup {
+  box-sizing: border-box;
+  width: var(--k-arya-time-picker-width);
+  max-width: min(calc(100vw - 24px),22rem);
+  padding: var(--k-arya-time-picker-padding);
+  border: 1px solid var(--k-border-primary);
+  border-radius: var(--k-radius-control);
+  background: var(--k-bg-elevated);
+  color: var(--k-text-primary);
+  box-shadow: var(--k-shadow-lg);
+}
+.arya-time-picker-popup > kashi-time-clock {
+  display: block;
+  width: 100%;
+}
+.arya-time-picker-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--k-arya-time-picker-gap);
+  margin-block-start: var(--k-arya-time-picker-gap);
+}
+.arya-time-picker-footer button {
+  box-sizing: border-box;
+  min-width: var(--arya-btn-size);
+  min-height: var(--arya-btn-size);
+  padding-inline: var(--k-space-3);
+  border: 1px solid var(--k-border-control);
+  border-radius: var(--k-radius-sm);
+  background: var(--k-bg-secondary);
+  color: var(--k-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+.arya-time-picker-footer button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+.arya-time-picker-footer button:focus-visible,
+.arya-time-open-btn:focus-visible {
+  outline: 2px solid var(--k-ring-brand);
+  outline-offset: 2px;
 }
 
 .date-picker-popup {

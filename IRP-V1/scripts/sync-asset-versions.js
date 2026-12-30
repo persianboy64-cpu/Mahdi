@@ -1,4 +1,4 @@
-/* وضعیت مرحله A: URL دارایی‌ها و نسخه کش پوسته از SHA-256 محتوای واقعی در زمان build تولید و با --check راستی‌آزمایی می‌شوند. */
+/* وضعیت مرحله A: URL تمام دارایی‌ها، manifest و نسخه کش پوسته از SHA-256 محتوای واقعی در زمان build تولید و با --check راستی‌آزمایی می‌شوند. */
 'use strict';
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -12,6 +12,7 @@ const indexPath = path.join(web, 'index.html');
 const workerPath = path.join(web, 'sw.js');
 const loaderPath = path.join(web, 'js', 'arya-module-loader.js');
 const manifestPath = path.join(web, 'modules', 'manifest.json');
+const loaderAsset = '/js/arya-module-loader.js';
 const pagePaths = ['chart-builder.html', 'desktop-dialog.html', 'online-setup.html', 'update-manager.html'];
 let html = fs.readFileSync(indexPath, 'utf8');
 let worker = fs.readFileSync(workerPath, 'utf8');
@@ -20,36 +21,43 @@ let moduleManifestText = fs.readFileSync(manifestPath, 'utf8');
 const pages = Object.fromEntries(pagePaths.map(name => [name, fs.readFileSync(path.join(web, name), 'utf8')]));
 const moduleManifest = JSON.parse(moduleManifestText);
 if (!/^\d+\.\d+\.\d+$/.test(moduleManifest.version || '')) throw new Error('Invalid module manifest version.');
-loader = loader.replace(/\/modules\/manifest\.json(?:\?v=[^"'\s]+)?/g, '/modules/manifest.json?v=' + moduleManifest.version);
 const hashes = {};
-for (const [asset, version] of Object.entries(config.assets)) {
-  if (!asset.startsWith('/') || !/^\d+\.\d+\.\d+$/.test(version) || asset.includes('..')) throw new Error('Invalid asset configuration: ' + asset);
-  const localPath = path.join(web, asset.slice(1).split('/').join(path.sep));
-  if (!fs.existsSync(localPath) || !fs.statSync(localPath).isFile()) throw new Error('Configured asset does not exist: ' + asset);
-  const bytes = asset === '/js/arya-module-loader.js' ? Buffer.from(loader, 'utf8') : fs.readFileSync(localPath);
-  const hash = crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+const replaceAsset = (asset, hash) => {
   const escaped = asset.replace(/[.*+?^$()|[\]\\]/g, '\\$&');
   const pattern = new RegExp(escaped + '(?:\\?v=[^"\\s,]+)?', 'g');
   const replacement = asset + '?v=' + hash;
   let found = false;
   if (html.includes(asset)) { html = html.replace(pattern, replacement); found = true; }
   if (worker.includes(asset)) { worker = worker.replace(pattern, replacement); found = true; }
-  if (loader.includes(asset)) { loader = loader.replace(pattern, replacement); found = true; }
   if (moduleManifestText.includes(asset)) { moduleManifestText = moduleManifestText.replace(pattern, replacement); found = true; }
   for (const page of pagePaths) {
     if (pages[page].includes(asset)) { pages[page] = pages[page].replace(pattern, replacement); found = true; }
   }
   if (!found) throw new Error('Configured asset is not referenced by index.html, sw.js, modules/manifest.json or a page module: ' + asset);
+};
+for (const [asset, version] of Object.entries(config.assets).sort(([a], [b]) => a.localeCompare(b))) {
+  if (!asset.startsWith('/') || !/^\d+\.\d+\.\d+$/.test(version) || asset.includes('..')) throw new Error('Invalid asset configuration: ' + asset);
+  if (asset === loaderAsset) continue;
+  const localPath = path.join(web, asset.slice(1).split('/').join(path.sep));
+  if (!fs.existsSync(localPath) || !fs.statSync(localPath).isFile()) throw new Error('Configured asset does not exist: ' + asset);
+  const hash = crypto.createHash('sha256').update(fs.readFileSync(localPath)).digest('hex').slice(0, 16);
+  replaceAsset(asset, hash);
   hashes[asset] = hash;
 }
 const normalizedManifest = JSON.stringify(JSON.parse(moduleManifestText), null, 2) + '\n';
-const shellHash = crypto.createHash('sha256').update(JSON.stringify(hashes)).digest('hex').slice(0, 16);
+const manifestHash = crypto.createHash('sha256').update(normalizedManifest, 'utf8').digest('hex').slice(0, 16);
+const manifestUrl = '/modules/manifest.json?v=' + manifestHash;
+loader = loader.replace(/\/modules\/manifest\.json(?:\?v=[^"'\s]+)?/g, manifestUrl);
+const loaderHash = crypto.createHash('sha256').update(loader, 'utf8').digest('hex').slice(0, 16);
+replaceAsset(loaderAsset, loaderHash);
+hashes[loaderAsset] = loaderHash;
+const shellHash = crypto.createHash('sha256').update(JSON.stringify({ ...hashes, '/modules/manifest.json': manifestHash })).digest('hex').slice(0, 16);
 const shellPaths = [
   '/', '/index.html', '/manifest.webmanifest', '/icons/arya-192.svg', '/icons/arya-512.svg',
   ...pagePaths.map(page => '/' + page),
   '/fonts/vazirmatn.css', '/fonts/sahel.css', '/fonts/shabnam.css', '/fonts/samim.css', '/fonts/gandom.css',
   ...Object.keys(hashes).sort().map(asset => asset + '?v=' + hashes[asset]),
-  '/modules/manifest.json'
+  manifestUrl
 ];
 worker = worker.replace(/const APP_SHELL = \[[\s\S]*?\];/, 'const APP_SHELL = ' + JSON.stringify(shellPaths, null, 2) + ';');
 if (!/const CACHE_NAME = 'arya-shell-v[^']+';/.test(worker)) throw new Error('Could not locate service-worker cache name.');
@@ -69,5 +77,5 @@ if (process.argv.includes('--check')) {
   }
 } else {
   for (const [file, content] of files) fs.writeFileSync(file, content, 'utf8');
-  console.log('Synchronized content-hash assets: ' + files.map(([file]) => path.relative(root, file)).join(', '));
+  console.log('Synchronized content-hash assets and manifest: ' + files.map(([file]) => path.relative(root, file)).join(', '));
 }

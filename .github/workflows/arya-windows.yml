@@ -411,6 +411,11 @@ jobs:
           $webView2Policy = "HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
           New-Item -Path $webView2Policy -Force | Out-Null
           New-ItemProperty -Path $webView2Policy -Name "AryaContractorManagement.exe" -Value "--remote-debugging-port=9222 --remote-allow-origins=*" -PropertyType String -Force | Out-Null
+          $machineWebView2Policy = "HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+          New-Item -Path $machineWebView2Policy -Force | Out-Null
+          New-ItemProperty -Path $machineWebView2Policy -Name "AryaContractorManagement.exe" -Value "--remote-debugging-port=9222 --remote-allow-origins=*" -PropertyType String -Force | Out-Null
+          Write-Host ("WebView2 user policy: " + (Get-ItemProperty -Path $webView2Policy -Name "AryaContractorManagement.exe")."AryaContractorManagement.exe")
+          Write-Host ("WebView2 machine policy: " + (Get-ItemProperty -Path $machineWebView2Policy -Name "AryaContractorManagement.exe")."AryaContractorManagement.exe")
           $launchedApp = Start-Process -FilePath $appExe -PassThru
           $appProcess = [pscustomobject]@{ ProcessId = $launchedApp.Id }
           Start-Sleep -Seconds 5

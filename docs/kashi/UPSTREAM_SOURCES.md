@@ -3,6 +3,7 @@
 این دو سند مستقیماً از مخزن رسمی [Sepantapouya/Kashi](https://github.com/Sepantapouya/Kashi) برداشته شده‌اند و متن آن‌ها بدون بازنویسی نگهداری می‌شود:
 
 - [README.md](https://github.com/Sepantapouya/Kashi/blob/529d7db1ab7d799c57736b1c32883e61246fb291/README.md) → `KASHI_UPSTREAM_README.md`
+- [`.claude/skills/kashi-new-component/SKILL.md`](https://github.com/Sepantapouya/Kashi/blob/529d7db1ab7d799c57736b1c32883e61246fb291/.claude/skills/kashi-new-component/SKILL.md) → `KASHI_AI_DEVELOPMENT_GUIDE.md`
 - [CONTRIBUTING.md](https://github.com/Sepantapouya/Kashi/blob/529d7db1ab7d799c57736b1c32883e61246fb291/CONTRIBUTING.md) → `CODING_GUIDE.md`
 
 **نسخهٔ منبع:** `529d7db1ab7d799c57736b1c32883e61246fb291`

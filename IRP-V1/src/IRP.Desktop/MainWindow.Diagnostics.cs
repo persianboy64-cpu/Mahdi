@@ -1,4 +1,4 @@
-/* وضعیت: ابزار عیب‌یابی میزبان ویندوز آریا؛ پس از DOMContentLoaded از کنترل‌های همان صفحهٔ فعال snapshot فقط‌خواندنی می‌گیرد و تعداد کل، ثبت‌شده و قابل‌رؤیت را گزارش می‌کند؛ هیچ استایل یا رفتار محصول را تغییر نمی‌دهد. تغییر این بخش نیازمند تأیید مالک پروژه است. */
+/* وضعیت: ابزار عیب‌یابی میزبان ویندوز آریا؛ پس از DOMContentLoaded و فرصت پایدارشدن چیدمان، از کنترل‌های همان صفحهٔ فعال snapshot فقط‌خواندنی می‌گیرد؛ هیچ استایل یا رفتار محصول را تغییر نمی‌دهد. تغییر این بخش نیازمند تأیید مالک پروژه است. */
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using System.Diagnostics;
@@ -302,7 +302,7 @@ public sealed partial class MainWindow
             if (pageKey === lastActivePageKey) return;
             lastActivePageKey = pageKey;
             clearTimeout(activePageTimer);
-            activePageTimer = setTimeout(() => renderSnapshot('page-activated:' + pageKey), 450);
+            activePageTimer = setTimeout(() => renderSnapshot('page-activated:' + pageKey), 1500);
           };
           const observeActivePages = () => {
             if (!document.documentElement || !window.MutationObserver) return;

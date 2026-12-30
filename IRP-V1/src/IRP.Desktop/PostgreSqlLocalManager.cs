@@ -1,4 +1,4 @@
-// وضعیت: مدیر PostgreSQL محلی آریا؛ ثبت رویدادهای مرحله‌ای عیب‌یابی در StartAsync صرفاً تشخیصی است و تغییر منطق راه‌اندازی نیازمند تأیید جداگانه است.
+// وضعیت: مدیر PostgreSQL محلی آریا؛ فقط اجرای pg_ctl -w start خروجی را capture نمی‌کند تا EOF فرایند فرزند مانع startup نشود؛ سایر فرمان‌ها خروجی را capture می‌کنند. تغییر بعدی این بخش نیازمند تأیید مالک پروژه است.
 using System.Diagnostics;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -216,7 +216,8 @@ internal sealed class PostgreSqlLocalManager
                 },
                 TimeSpan.FromMinutes(2),
                 allowNonZeroExit: true,
-                cancellationToken);
+                cancellationToken,
+                captureOutput: false);
             DiagnosticService.Record("postgresql.server.pg_ctl.start.completed",
                 new { port = candidate, exitCode = start.ExitCode, elapsedMs = startTimer.ElapsedMilliseconds });
 
@@ -405,15 +406,16 @@ internal sealed class PostgreSqlLocalManager
         IReadOnlyList<string> arguments,
         TimeSpan timeout,
         bool allowNonZeroExit,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool captureOutput = true)
     {
         var start = new ProcessStartInfo(executable)
         {
             WorkingDirectory = Path.GetDirectoryName(executable)!,
             UseShellExecute = false,
             CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true
+            RedirectStandardOutput = captureOutput,
+            RedirectStandardError = captureOutput
         };
         foreach (var argument in arguments) start.ArgumentList.Add(argument);
 
@@ -422,8 +424,12 @@ internal sealed class PostgreSqlLocalManager
             throw new InvalidOperationException("اجرای ابزار PostgreSQL ناموفق بود: " + Path.GetFileName(executable));
 
         var isPgCtl = Path.GetFileName(executable).Equals("pg_ctl.exe", StringComparison.OrdinalIgnoreCase);
-        var stdoutTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
-        var stderrTask = process.StandardError.ReadToEndAsync(cancellationToken);
+        var stdoutTask = captureOutput
+            ? process.StandardOutput.ReadToEndAsync(cancellationToken)
+            : Task.FromResult(string.Empty);
+        var stderrTask = captureOutput
+            ? process.StandardError.ReadToEndAsync(cancellationToken)
+            : Task.FromResult(string.Empty);
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutCts.CancelAfter(timeout);
 

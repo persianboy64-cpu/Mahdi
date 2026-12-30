@@ -227,9 +227,43 @@ arya-calendar-picker.date-control {
 .date-picker-month,
 .date-picker-year {
   width: 100%;
-  font-size: 0.8rem;
   min-width: 0;
   padding-inline: 5px;
+  font-size: 0.8rem;
+  text-align: center;
+  cursor: pointer;
+}
+.date-picker-selection-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--k-arya-calendar-gap);
+  max-height: min(18rem, 55vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.date-picker-selection-grid[data-mode="year"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.date-picker-choice {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: var(--arya-btn-size);
+  padding: 5px;
+  border: 1px solid var(--k-border-control);
+  border-radius: var(--k-radius-control);
+  background: var(--k-bg-secondary);
+  color: var(--k-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+.date-picker-choice[aria-selected="true"] {
+  border-color: var(--k-border-brand);
+  background: var(--k-bg-brand);
+  color: var(--k-text-on-brand);
+}
+.date-picker-choice:focus-visible {
+  outline: 2px solid var(--k-ring-brand);
+  outline-offset: 2px;
 }
 
 .date-picker-grid {

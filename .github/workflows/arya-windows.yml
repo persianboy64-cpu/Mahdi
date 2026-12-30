@@ -383,7 +383,7 @@ jobs:
           "ARYA_DIAGNOSTICS_DIR=$diagnosticsDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "ARYA_POSTGRES_DATA_DIR=$postgresDataDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           # وضعیت: WebView2 فقط در همین Runner برای کنترل خودکار رابط، درگاه DevTools موقت می‌گیرد؛ برنامه و رفتار محصول تغییر نمی‌کند.
-          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9222 --remote-allow-origins=*"
+          # وضعیت: تنظیم DevTools برای این میزبان از طریق policy مخصوص Arya اعمال می‌شود تا هنگام CreateAsync قابل‌خواندن باشد.
           $install = Start-Process -FilePath $installer -ArgumentList @(
             "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/DIR=$installDir"
           ) -PassThru
@@ -407,6 +407,10 @@ jobs:
           # وضعیت: برنامه نصب‌شده با runasoriginaluser اجرا شده است؛ برای انتقال قطعی متغیر DevTools، نمونه نصب‌کننده بسته و از Runner دوباره اجرا می‌شود.
           & taskkill.exe /PID $appProcess.ProcessId /T /F | Out-Null
           Start-Sleep -Seconds 2
+          Remove-Item Env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS -ErrorAction SilentlyContinue
+          $webView2Policy = "HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+          New-Item -Path $webView2Policy -Force | Out-Null
+          New-ItemProperty -Path $webView2Policy -Name "AryaContractorManagement.exe" -Value "--remote-debugging-port=9222 --remote-allow-origins=*" -PropertyType String -Force | Out-Null
           $launchedApp = Start-Process -FilePath $appExe -PassThru
           $appProcess = [pscustomobject]@{ ProcessId = $launchedApp.Id }
           Start-Sleep -Seconds 5

@@ -46,8 +46,8 @@ const shellPaths = [
   '/modules/manifest.json'
 ];
 worker = worker.replace(/const APP_SHELL = \[[\s\S]*?\];/, 'const APP_SHELL = ' + JSON.stringify(shellPaths, null, 2) + ';');
-if (!/const CACHE_NAME = 'arya-shell-[^']+';/.test(worker)) throw new Error('Could not locate service-worker cache name.');
-worker = worker.replace(/const CACHE_NAME = 'arya-shell-[^']+';/, "const CACHE_NAME = 'arya-shell-" + shellHash + "';");
+if (!/const CACHE_NAME = 'arya-shell-v[^']+';/.test(worker)) throw new Error('Could not locate service-worker cache name.');
+worker = worker.replace(/const CACHE_NAME = 'arya-shell-v[^']+';/, "const CACHE_NAME = 'arya-shell-v" + shellHash + "';");
 const files = [[indexPath, html], [workerPath, worker], [loaderPath, loader], [manifestPath, normalizedManifest]];
 const stale = files.filter(([file, content]) => fs.readFileSync(file, 'utf8') !== content).map(([file]) => path.relative(root, file));
 if (process.argv.includes('--check')) {

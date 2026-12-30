@@ -26,9 +26,9 @@ body{background:var(--bg);color:var(--ink)}
 .topbar{border-color:var(--line)}
 .status{background:var(--surface-soft);color:var(--muted)}
 .avatar{background:color-mix(in srgb,var(--blue) 14%,var(--surface));color:var(--blue)}
-th{background:var(--table-head);color:var(--muted)}
-td{color:var(--ink);border-color:var(--line)}
-tr:hover td{background:var(--surface-soft)}
+th:not(.arya-kashi-scope *){background:var(--table-head);color:var(--muted)}
+td:not(.arya-kashi-scope *){color:var(--ink);border-color:var(--line)}
+tr:hover td:not(.arya-kashi-scope *){background:var(--surface-soft)}
 .field label{color:var(--muted)}
 .field input:not(.arya-kashi-scope *),.field select:not(.arya-kashi-scope *),.toolbar input:not(.arya-kashi-scope *),.toolbar select:not(.arya-kashi-scope *),.scale-edit:not(.arya-kashi-scope *),.scale-slicer select:not(.arya-kashi-scope *),.scale-filters input:not(.arya-kashi-scope *){background:var(--input-bg);color:var(--ink);border-color:var(--line)}
 .date-display{background:var(--input-bg)!important}

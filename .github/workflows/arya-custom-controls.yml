@@ -84,6 +84,8 @@ jobs:
         run: python IRP-V1/scripts/download-fonts.py IRP-V1/src/IRP.Api/wwwroot/fonts
       - name: Generate content-hash asset URLs and service-worker cache name
         run: node IRP-V1/scripts/sync-asset-versions.js
+      - name: Verify generated content-hash asset URLs
+        run: node IRP-V1/scripts/sync-asset-versions.js --check
       - name: Browser-test real application Kashi integration
         run: node IRP-V1/e2e/arya-app-controls.mjs
       - name: Validate independent public contract

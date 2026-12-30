@@ -17,6 +17,7 @@ const wwwroot = join(repoRoot, "IRP-V1", "src", "IRP.Api", "wwwroot");
 const vendorRoot = join(wwwroot, "vendor", "kashi");
 const vendorElements = join(vendorRoot, "elements");
 const manifestPath = join(wwwroot, "modules", "manifest.json");
+const versionPinPath = join(repoRoot, "IRP-V1", "kashi-version.json");
 
 async function walk(dir) {
   const found = [];
@@ -28,9 +29,15 @@ async function walk(dir) {
   return found;
 }
 
+const pin = JSON.parse(await readFile(versionPinPath, "utf8"));
+if (pin.repository !== "Sepantapouya/Kashi" || pin.package !== "@kashi-ui/elements" || !/^[0-9a-f]{40}$/.test(pin.commit ?? "")) {
+  throw new Error("مرجع نسخهٔ Kashi در IRP-V1/kashi-version.json معتبر نیست.");
+}
 const pkg = JSON.parse(await readFile(join(elementsRoot, "package.json"), "utf8"));
 const version = pkg.version;
-if (!version) throw new Error("نسخهٔ بستهٔ Kashi مشخص نیست.");
+if (!version || version !== pin.version) {
+  throw new Error("نسخهٔ سورس Kashi (" + (version ?? "نامشخص") + ") با نسخهٔ مرجع (" + pin.version + ") یکسان نیست.");
+}
 for (const required of [join(cdnSource, "kashi-elements.js"), cssSource, fontCssSource, licenseSource]) {
   try { await readFile(required); } catch { throw new Error("خروجی Kashi ساخته نشده است: " + required); }
 }
@@ -70,6 +77,7 @@ manifest.modules.aryaControls = {
   enabled: true,
   version: "1.0.0",
   engineVersion: version,
+  engineCommit: pin.commit,
   script: "/arya/arya-controls.js",
   stylesheet: "/vendor/kashi/kashi.nofont.css",
   themeStylesheet: "/arya/arya-controls.css"
@@ -95,4 +103,4 @@ manifest.precache = [
 ];
 manifest.precache = [...new Set(manifest.precache)];
 await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\n", "utf8");
-console.log("Arya Custom Controls 1.0.0 / Kashi " + version + ": " + runtimeAssets.length + " offline assets registered, including " + fontRuntimeAssets.length + " hashed font files.");
+console.log("Arya Custom Controls 1.0.0 / Kashi " + version + " (" + pin.commit + "): " + runtimeAssets.length + " offline assets registered, including " + fontRuntimeAssets.length + " hashed font files.");

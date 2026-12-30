@@ -1,5 +1,6 @@
 // وضعیت: اعتبارسنجی مهاجرت کنترل‌های مستقل، نبود وابستگی اجرایی Legacy، قرارداد تقویم و کش آفلاین.
 const fs = require('node:fs');
+const crypto = require('node:crypto');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
@@ -34,6 +35,7 @@ const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 assert.ok(scripts.length > 0, 'No script elements found in index.html.');
 
 const readAsset = name => fs.readFileSync(htmlPath.replace('index.html', name), 'utf8');
+const contentHashUrl = asset => asset + '?v=' + crypto.createHash('sha256').update(readAsset(asset.slice(1))).digest('hex').slice(0, 16);
 const moduleManifest = JSON.parse(readAsset('modules/manifest.json'));
 const assetVersions = JSON.parse(readAsset('asset-versions.json'));
 const moduleManifestUrl = '/modules/manifest.json?v=' + moduleManifest.version;
@@ -85,10 +87,10 @@ const apiModulePaths = ['ApiServiceRegistration.cs', 'ApiMiddlewarePipeline.cs',
 const apiModuleCode = apiModulePaths.map(path => fs.readFileSync(htmlPath.replace('wwwroot/index.html', path), 'utf8')).join('\n');
 const apiCode = fs.readFileSync(apiPath, 'utf8') + '\n' + apiModuleCode;
 assert.ok(html.includes('/js/arya-module-loader.js'), 'The application must load the central module loader.');
-assert.ok(html.includes('/js/arya-users-dashboard.js?v=' + assetVersions.assets['/js/arya-users-dashboard.js']), 'The shared custom dialog theme bridge must be loaded using the central asset version.');
-assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.2') && listManagerCode.includes('async edit(key,item,sourceElement)') && listManagerCode.includes('async remove(key,item,sourceElement)'), 'List manager must forward the invoking control to custom dialogs.');
+assert.ok(html.includes(contentHashUrl('/js/arya-users-dashboard.js')), 'The shared custom dialog theme bridge must be loaded using its content hash.');
+assert.ok(html.includes(contentHashUrl('/js/arya-list-manager.js')) && listManagerCode.includes('async edit(key,item,sourceElement)') && listManagerCode.includes('async remove(key,item,sourceElement)'), 'List manager must forward the invoking control to custom dialogs.');
 assert.doesNotMatch(html, /modern-controls-v2\.(?:js|css)\?v=/, 'The application must not hardcode legacy control asset versions.');
-assert.ok(html.includes('/js/arya-list-manager.js?v=1.0.2'), 'List manager must load as an independent Arya module.');
+assert.ok(html.includes(contentHashUrl('/js/arya-list-manager.js')), 'List manager must load as an independent Arya module using its content hash.');
 assert.equal(moduleManifest.version, '1.0.57', 'Module manifest cache version must match the Kashi controls build.');
 assert.equal(assetVersions.shellCacheVersion, 150, 'Service-worker shell cache must match the independent controls build.');
 assert.equal(assetVersions.assets['/arya/arya.css'], '1.0.3', 'Independent calendar stylesheet must be versioned for offline use.');
@@ -112,15 +114,15 @@ assert.doesNotMatch(moduleLoaderCode, /legacy\.textScript/, 'The application loa
 assert.ok(!html.includes('data-mc-list'), 'Application lists must not retain legacy Modern Controls list attributes.');
 assert.ok(html.includes('/js/arya-module-loader.js'), 'The central loader must load independent Arya controls.');
 const pageModules = [
-  { page: 'chart-builder.html', js: 'js/arya-chart-builder.js?v=1.0.1', css: 'css/arya-chart-builder.css?v=1.0.2' },
-  { page: 'desktop-dialog.html', js: 'js/arya-desktop-dialog.js?v=1.0.0', css: 'css/arya-desktop-dialog.css?v=1.0.0' },
-  { page: 'online-setup.html', js: 'js/arya-online-setup.js?v=1.0.0', css: 'css/arya-online-setup.css?v=1.0.0' },
-  { page: 'update-manager.html', js: 'js/arya-update-manager.js?v=1.0.0', css: 'css/arya-update-manager.css?v=1.0.0' }
+  { page: 'chart-builder.html', js: '/js/arya-chart-builder.js', css: '/css/arya-chart-builder.css' },
+  { page: 'desktop-dialog.html', js: '/js/arya-desktop-dialog.js', css: '/css/arya-desktop-dialog.css' },
+  { page: 'online-setup.html', js: '/js/arya-online-setup.js', css: '/css/arya-online-setup.css' },
+  { page: 'update-manager.html', js: '/js/arya-update-manager.js', css: '/css/arya-update-manager.css' }
 ];
 for (const item of pageModules) {
   const pageCode = readAsset(item.page);
   assert.equal(pageCode.includes('/js/arya-module-loader.js'), item.page !== 'online-setup.html', item.page + ' must load the module loader only when it uses application modules.');
-  assert.ok(pageCode.includes('/' + item.js) && pageCode.includes('/' + item.css), item.page + ' must load its independent page modules.');
+  assert.ok(pageCode.includes(contentHashUrl(item.js)) && pageCode.includes(contentHashUrl(item.css)), item.page + ' must load its independent page modules using content hashes.');
   assert.doesNotMatch(pageCode, /modern-controls-v2\.(?:js|css)\?v=/, item.page + ' must not hardcode control versions.');
   assert.equal([...pageCode.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(m => !m[1].includes('src=') && m[2].trim()).length, 0, item.page + ' must not contain inline JavaScript.');
   assert.equal((pageCode.match(/<style\b/gi) || []).length, 0, item.page + ' must not contain inline styles.');

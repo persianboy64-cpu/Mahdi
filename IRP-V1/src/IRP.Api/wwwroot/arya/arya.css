@@ -122,6 +122,8 @@ arya-calendar-picker.date-control {
 }
 
 .date-picker-popup {
+  --k-calendar-day-size: var(--k-arya-calendar-day-size);
+  --k-datepicker-width: var(--k-arya-calendar-width);
   position: absolute;
   inset-block-start: calc(100% + var(--k-arya-calendar-offset));
   inset-inline-start: 0;
@@ -154,6 +156,19 @@ arya-calendar-picker.date-control {
 
 .date-picker-popup > kashi-calendar {
   display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.date-picker-popup .k-calendar__selects {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+.date-picker-popup .k-calendar__select {
   width: 100%;
   min-width: 0;
 }

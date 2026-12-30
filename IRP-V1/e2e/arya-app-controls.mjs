@@ -574,6 +574,23 @@ try {
         const popup = document.getElementById("datePickerPopup");
         const rect = popup?.getBoundingClientRect();
         const style = popup ? getComputedStyle(popup) : null;
+        const kashiCalendar = popup?.querySelector("kashi-calendar");
+        const monthSelect = kashiCalendar?.querySelector('.k-calendar__select[data-part="month"]');
+        const yearSelect = kashiCalendar?.querySelector('.k-calendar__select[data-part="year"]');
+        const selectedDay = kashiCalendar?.querySelector('td[aria-selected="true"] > .k-calendar__day');
+        const peerDay = kashiCalendar?.querySelector('td[aria-selected="false"] > .k-calendar__day');
+        const monthRect = monthSelect?.getBoundingClientRect();
+        const yearRect = yearSelect?.getBoundingClientRect();
+        const selectedDayRect = selectedDay?.getBoundingClientRect();
+        const peerDayRect = peerDay?.getBoundingClientRect();
+        const calendarHeaderFits = !!monthSelect && !!yearSelect &&
+          monthRect.width >= 80 && yearRect.width >= 58 &&
+          monthSelect.scrollWidth <= monthSelect.clientWidth + 1 &&
+          yearSelect.scrollWidth <= yearSelect.clientWidth + 1;
+        const selectedDayNotSqueezed = !!selectedDayRect && !!peerDayRect &&
+          selectedDayRect.width >= 32 && selectedDayRect.height >= 32 &&
+          Math.abs(selectedDayRect.width - peerDayRect.width) <= 1 &&
+          Math.abs(selectedDayRect.height - peerDayRect.height) <= 1;
         const measureField = field => {
           const input = field?.querySelector("input");
           const action = field?.querySelector(".date-open-btn,.arya-time-open-btn");
@@ -612,7 +629,11 @@ try {
             rect.right <= innerWidth + 1 && rect.bottom <= innerHeight + 1,
           background: style?.backgroundColor || null,
           border: style?.borderColor || null,
-          fieldLayout
+          fieldLayout,
+          calendarHeaderFits,
+          selectedDayNotSqueezed,
+          calendarHeaderWidths: [monthRect?.width ?? 0, yearRect?.width ?? 0],
+          selectedDaySize: [selectedDayRect?.width ?? 0, selectedDayRect?.height ?? 0]
         };
         control?.close(false);
         if (control) control.value = originalDateValue;
@@ -625,7 +646,7 @@ try {
   const lightBackground = dateLayoutChecks.find(item => item.width === 390 && item.theme === "light")?.background;
   const darkBackground = dateLayoutChecks.find(item => item.width === 390 && item.theme === "dark")?.background;
   if (dateLayoutChecks.length !== 4 ||
-      dateLayoutChecks.some(item => !item.visible || !item.internalControlsSafe || !item.insideViewport || !item.background ||
+      dateLayoutChecks.some(item => !item.visible || !item.internalControlsSafe || !item.insideViewport || !item.background || !item.calendarHeaderFits || !item.selectedDayNotSqueezed ||
         item.background === "rgba(0, 0, 0, 0)" ||
         ([item.fieldLayout?.date, item.fieldLayout?.time].some(field => !field?.found || Math.abs(field.height - 40) > 1 || field.actionSize[0] !== 30 || field.actionSize[1] !== 30 || field.clearSize[0] !== 30 || field.clearSize[1] !== 30 || !field.clearRightOfInput || !field.noOverlap) || !item.fieldLayout?.date?.actionLeftOfInput || !item.fieldLayout?.time?.actionRightOfInput)) ||
       lightBackground === darkBackground) {

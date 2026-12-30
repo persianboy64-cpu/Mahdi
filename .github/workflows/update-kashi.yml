@@ -119,6 +119,12 @@ jobs:
             await writeFile(path, JSON.stringify(pin, null, 2) + "\n");
           '
 
+      - name: Setup Node.js for Kashi build and Arya browser tests
+        if: steps.latest.outputs.update == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Build offline Kashi packages
         if: steps.latest.outputs.update == 'true'
         run: |
@@ -133,12 +139,6 @@ jobs:
           npm test -w @kashi-ui/persian --prefix third_party/kashi
           npm test -w @kashi-ui/elements --prefix third_party/kashi
           node IRP-V1/scripts/build-kashi-vendor.mjs
-
-      - name: Setup Node.js for Arya browser tests
-        if: steps.latest.outputs.update == 'true'
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
 
       - name: Install Chromium for Arya browser tests
         if: steps.latest.outputs.update == 'true'
@@ -190,6 +190,3 @@ jobs:
             The workflow built the offline packages, ran the Kashi Persian/elements tests,
             regenerated Arya's offline manifest and asset hashes, and ran the Arya browser
             control/application suites. This PR is review-only and is never auto-merged.
-          labels: |
-            dependencies
-            kashi

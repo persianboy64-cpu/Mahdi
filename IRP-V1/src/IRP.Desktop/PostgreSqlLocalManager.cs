@@ -1,4 +1,4 @@
-// وضعیت: مدیر PostgreSQL محلی آریا برای حالت آفلاین ویندوز؛ تغییر این بخش نیازمند تأیید است.
+// وضعیت مرحله A: ثبت نشانگرهای تشخیصی فقط‌خواندنی برای تعیین محل توقف راه‌اندازی PostgreSQL در آزمون WebView2؛ هیچ تنظیم یا رفتار پایگاه‌داده تغییر نمی‌کند. تغییر بعدی نیازمند تأیید مالک پروژه است.
 using System.Diagnostics;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -33,14 +33,20 @@ internal sealed class PostgreSqlLocalManager
 
     public async Task<string> StartAsync(CancellationToken cancellationToken = default)
     {
+        DiagnosticService.Record("postgresql.start.begin", new { dataDirectory = _dataDirectory, binaryDirectory = _binaryDirectory });
         EnsureBinariesExist();
+        DiagnosticService.Record("postgresql.start.binaries.ready");
         Directory.CreateDirectory(_dataDirectory);
         Directory.CreateDirectory(Path.GetDirectoryName(_credentialsPath)!);
 
         _credentials = LoadOrCreateCredentials();
+        DiagnosticService.Record("postgresql.start.credentials.ready");
         await EnsureClusterInitializedAsync(_credentials, cancellationToken);
+        DiagnosticService.Record("postgresql.start.cluster.ready");
         _port = await EnsureServerRunningAsync(cancellationToken);
+        DiagnosticService.Record("postgresql.start.server.ready", new { port = _port });
         await EnsureApplicationDatabaseAsync(_credentials, _port, cancellationToken);
+        DiagnosticService.Record("postgresql.start.database.ready", new { port = _port, database = DatabaseName });
 
         var builder = new NpgsqlConnectionStringBuilder
         {
@@ -54,6 +60,7 @@ internal sealed class PostgreSqlLocalManager
             CommandTimeout = 30,
             ApplicationName = "AryaLocalApi"
         };
+        DiagnosticService.Record("postgresql.start.completed", new { port = _port, database = DatabaseName });
         return builder.ConnectionString;
     }
 

@@ -1,5 +1,7 @@
-// وضعیت: اسکریپت یک‌باره بازسازی داده‌های آزمایشی آریا؛ اجرای آن فقط با فعال‌سازی صریح متغیر ARYA_TEST_DATA_SEED_ON_START انجام می‌شود و پس از ثبت نشانگر تکمیل، اجرای مجدد را رد می‌کند. تغییر بعدی این ماژول نیازمند تأیید مالک پروژه است.
+// وضعیت مرحله D: Seeder مخرب فقط در Development، روی loopback و دیتابیس صریحاً مجازشده با نام arya_test_* اجرا می‌شود؛ روی دیتابیس عملیاتی fail-closed است. تغییر بعدی نیازمند تأیید مالک پروژه است.
+using System.Net;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace IRP.Api;
 
@@ -19,7 +21,25 @@ internal static class AryaTestDataSeeder
 
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<IrpDb>();
+        var environment = scope.ServiceProvider.GetRequiredService<IHostEnvironment>();
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("AryaTestDataSeeder");
+
+        // این Seeder شامل DELETE چندین جدول است؛ صرف فعال‌کردن متغیر اجرا مجوز کافی نیست.
+        var connectionString = db.Database.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(connectionString))
+            throw new InvalidOperationException("اجرای Seeder آزمایشی بدون connection string مجاز نیست.");
+
+        var connection = new NpgsqlConnectionStringBuilder(connectionString);
+        var isLoopback = string.Equals(connection.Host, "localhost", StringComparison.OrdinalIgnoreCase)
+            || (IPAddress.TryParse(connection.Host, out var address) && IPAddress.IsLoopback(address));
+        var databaseName = connection.Database;
+        var isNamedTestDatabase = databaseName.StartsWith("arya_test_", StringComparison.OrdinalIgnoreCase);
+        var explicitlyAllowedDatabase = string.Equals(
+            configuration["ARYA_TEST_DATABASE"], databaseName, StringComparison.Ordinal);
+
+        if (!environment.IsDevelopment() || !isLoopback || !isNamedTestDatabase || !explicitlyAllowedDatabase)
+            throw new InvalidOperationException(
+                "Seeder مخرب فقط در محیط Development و روی loopback با دیتابیس arya_test_* که نام آن دقیقاً در ARYA_TEST_DATABASE تأیید شده باشد اجرا می‌شود.");
 
         if (await db.OperationAuditEntries.AsNoTracking().AnyAsync(x =>
                 x.EntityType == SeedMarkerType && x.Action == "completed" && x.Username == SeedMarkerUser))

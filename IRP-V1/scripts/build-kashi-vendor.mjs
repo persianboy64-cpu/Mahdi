@@ -1,4 +1,4 @@
-/* وضعیت: سازندهٔ بستهٔ آفلاین آریا؛ third_party فقط خوانده می‌شود، Modern Controls از precache حذف و manifest هرگز Legacy را به‌طور پیش‌فرض فعال نمی‌کند. */
+/* وضعیت: سازندهٔ بستهٔ آفلاین آریا؛ third_party فقط خوانده می‌شود و فقط کنترل‌های مستقل Arya/Kashi در manifest خروجی ثبت می‌شوند. */
 import { cp, copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";

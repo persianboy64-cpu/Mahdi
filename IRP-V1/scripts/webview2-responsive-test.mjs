@@ -152,10 +152,6 @@ async function run() {
     throw new Error("Kashi font setting is not correctly displayed or selected: " + JSON.stringify(settingsAudit));
   }
 
-  if (!settingsAudit.panelVisible || !settingsAudit.controlVisible || !settingsAudit.kashiOption || settingsAudit.selectedFont !== \\\"'Kashi',Tahoma,Arial,sans-serif\\\" || !settingsAudit.fontFamily.includes('Kashi')) {
-    throw new Error("Kashi font setting is not correctly displayed or selected: " + JSON.stringify(settingsAudit));
-  }
-
   report.responsiveResults = responsiveResults;
   report.keyboardResults = keyboardResults;
   report.settingsResults = settingsResults;

@@ -45,7 +45,15 @@ jobs:
         run: |
           $pin = Get-Content "IRP-V1/kashi-version.json" -Raw | ConvertFrom-Json
           if ($pin.repository -ne "Sepantapouya/Kashi" -or $pin.package -ne "@kashi-ui/elements") { throw "Kashi version pin repository/package is invalid." }
-          if ($pin.commit -notmatch '^[0-9a-f]{40}
+          if ($pin.commit.Length -ne 40 -or $pin.commit -match '[^0-9a-f]') { throw "Kashi version pin commit is invalid." }
+          "commit=$($pin.commit)" >> $env:GITHUB_OUTPUT
+      - name: Checkout pinned Kashi source (read-only build input)
+        uses: actions/checkout@v4
+        with:
+          repository: Sepantapouya/Kashi
+          ref: ${{ steps.kashi.outputs.commit }}
+          path: third_party/kashi
+          persist-credentials: false
       - name: Setup Node.js for offline Kashi controls
         uses: actions/setup-node@v4
         with:

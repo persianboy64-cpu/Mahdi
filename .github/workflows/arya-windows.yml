@@ -396,8 +396,44 @@ jobs:
           Start-Sleep -Seconds 5
           $running = Get-Process -Id $appProcess.ProcessId -ErrorAction SilentlyContinue
           if (-not $running) { throw "Installed Arya desktop process exited during startup." }
+
+          # وضعیت: آزمون WebView2 فقط‌خواندنی؛ وجود snapshot واقعی موتور و اطلاعات layout را تأیید می‌کند.
+          $diagnosticsDir = Join-Path $env:LOCALAPPDATA "AryaContractorManagement\Diagnostics"
+          $diagnosticDeadline = (Get-Date).AddSeconds(60)
+          $renderSnapshot = $null
+          do {
+            if (Test-Path -LiteralPath $diagnosticsDir) {
+              $renderSnapshot = Get-ChildItem -LiteralPath $diagnosticsDir -Filter "*.jsonl" -File |
+                Sort-Object LastWriteTime |
+                ForEach-Object {
+                  Get-Content -LiteralPath $_.FullName -ErrorAction SilentlyContinue |
+                    ForEach-Object { try { $_ | ConvertFrom-Json -ErrorAction Stop } catch { $null } }
+                } |
+                Where-Object { $_ -and $_.eventName -eq "web.webview.control-render-snapshot" } |
+                Select-Object -Last 1
+            }
+            if (-not $renderSnapshot) { Start-Sleep -Seconds 2 }
+          } while (-not $renderSnapshot -and (Get-Date) -lt $diagnosticDeadline)
+
+          if (-not $renderSnapshot) { throw "WebView2 did not emit a control rendering snapshot within 60 seconds." }
+          if ($renderSnapshot.details.runtime.userAgent -notmatch "Edg/") { throw "Rendering snapshot does not identify the WebView2 Edge engine." }
+          if ($renderSnapshot.details.runtime.viewport.width -lt 1 -or $renderSnapshot.details.runtime.viewport.height -lt 1) {
+            throw "WebView2 rendering snapshot has an invalid viewport."
+          }
+          if (@($renderSnapshot.details.stylesheets).Count -lt 1) { throw "WebView2 rendering snapshot did not report stylesheets." }
+          Write-Host "WebView2 rendering snapshot verified: $($renderSnapshot.details.controlCount) Arya/Kashi controls, $(@($renderSnapshot.details.stylesheets).Count) stylesheets, viewport $($renderSnapshot.details.runtime.viewport.width)x$($renderSnapshot.details.runtime.viewport.height)."
           Write-Host "Installed Arya desktop launched successfully from $appExe (PID $($appProcess.ProcessId))."
           Stop-Process -Id $appProcess.ProcessId -Force -ErrorAction SilentlyContinue
+
+      # وضعیت: گزارش رندر WebView2 برای بررسی واقعی CSS و ابعاد کنترل‌ها به‌صورت Artifact موقت نگهداری می‌شود.
+      - name: Upload WebView2 control rendering diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Arya-WebView2-Rendering-Diagnostics
+          path: ${{ runner.temp }}/Arya-Install-Smoke-LocalAppData/AryaContractorManagement/Diagnostics/*.jsonl
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Build minimal file-level delta package
         shell: pwsh

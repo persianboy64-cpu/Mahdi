@@ -39,6 +39,12 @@ const contentHashUrl = asset => asset + '?v=' + crypto.createHash('sha256').upda
 const moduleManifest = JSON.parse(readAsset('modules/manifest.json'));
 const assetVersions = JSON.parse(readAsset('asset-versions.json'));
 const moduleManifestUrl = contentHashUrl('/modules/manifest.json');
+const kashiFontCss = readAsset('vendor/kashi/kashi-font.css');
+const kashiFontUrls = [...kashiFontCss.matchAll(/url\(["']?([^"')]+\.woff2\?v=[a-f0-9]{16})["']?\)/g)].map(match => '/vendor/kashi/' + match[1].replace(/^\.\//, ''));
+assert.ok(html.includes(contentHashUrl('/vendor/kashi/kashi-font.css')) && html.includes("'Kashi',Tahoma,Arial,sans-serif"), 'Kashi font must be locally bundled, content-hashed and selectable in the application.');
+assert.ok(kashiFontCss.includes('font-family: "Kashi"') && kashiFontUrls.length >= 3 &&
+  moduleManifest.precache.includes(contentHashUrl('/vendor/kashi/kashi-font.css')) &&
+  kashiFontUrls.every(url => moduleManifest.precache.includes(url)), 'Kashi variable font files must be bundled, content-hashed and precached offline.');
 assert.ok(readAsset('js/arya-module-loader.js').includes(moduleManifestUrl), 'Module loader must fetch the current manifest without stale cache reuse.');
 const moduleLoaderCode = readAsset('js/arya-module-loader.js');
 new Function(moduleLoaderCode);

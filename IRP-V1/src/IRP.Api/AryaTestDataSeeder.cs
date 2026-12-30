@@ -32,7 +32,7 @@ internal static class AryaTestDataSeeder
         var connection = new NpgsqlConnectionStringBuilder(connectionString);
         var isLoopback = string.Equals(connection.Host, "localhost", StringComparison.OrdinalIgnoreCase)
             || (IPAddress.TryParse(connection.Host, out var address) && IPAddress.IsLoopback(address));
-        var databaseName = connection.Database;
+        var databaseName = connection.Database ?? string.Empty;
         var isNamedTestDatabase = databaseName.StartsWith("arya_test_", StringComparison.OrdinalIgnoreCase);
         var explicitlyAllowedDatabase = string.Equals(
             configuration["ARYA_TEST_DATABASE"], databaseName, StringComparison.Ordinal);

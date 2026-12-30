@@ -268,7 +268,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "Could not count source rows in table $tableName." }
         $restoredCount = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_restore -Atc $countSql).Trim()
         if ($LASTEXITCODE -ne 0 -or $restoredCount -ne $sourceCount) {
-            throw "PostgreSQL restore row-count mismatch in $tableName: source=$sourceCount, restored=$restoredCount."
+            throw "PostgreSQL restore row-count mismatch in ${tableName}: source=$sourceCount, restored=$restoredCount."
         }
         $sourceChecksum = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc $checksumSql).Trim()
         if ($LASTEXITCODE -ne 0) { throw "Could not checksum source rows in table $tableName." }

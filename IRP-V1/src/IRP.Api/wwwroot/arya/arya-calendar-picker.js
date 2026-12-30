@@ -366,7 +366,11 @@ class AryaCalendarPicker extends HTMLElement {
     hidden.addEventListener("change", () => {
       const value = hidden.value;
       const date = value ? new Date(value + "T00:00:00Z") : null;
-      if (this._input && document.activeElement !== this._input) this._input.value = value ? this.adapter.format(value) : "";
+      if (this._input && document.activeElement !== this._input) {
+        const display = value ? this.adapter.format(value) : "";
+        if (this._textboxApi) this._textboxApi.update({ value: display });
+        else this._input.value = display;
+      }
       this.dispatchEvent(new CustomEvent("arya-change", {
         detail: { value, date },
         bubbles: true,
@@ -547,7 +551,10 @@ class AryaCalendarPicker extends HTMLElement {
       if (this._textboxApi) this._textboxApi.update({ value: display });
       else this._input.value = display;
       this._input.setCustomValidity("");
-    } else if (document.activeElement !== this._input) this._input.value = "";
+    } else if (document.activeElement !== this._input) {
+      if (this._textboxApi) this._textboxApi.update({ value: "" });
+      else this._input.value = "";
+    }
     if (AryaCalendarPicker._active === this) this.close(false);
   }
 

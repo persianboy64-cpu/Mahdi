@@ -28,6 +28,7 @@
     "/arya/arya.css": "1.0.3",
     "/controls/adornments.css": "1.0.0",
     "/arya/arya-textbox.js": "1.0.0",
-    "/arya/arya-textbox.css": "1.0.3"
+    "/arya/arya-textbox.css": "1.0.3",
+    "/vendor/kashi/kashi-font.css": "1.0.0"
   }
 }

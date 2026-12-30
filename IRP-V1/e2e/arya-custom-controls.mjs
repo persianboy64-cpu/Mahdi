@@ -168,6 +168,7 @@ try {
     await new Promise(resolve => setTimeout(resolve, 0));
     const fileUploaderPreserved = uploadCalls.includes("after-clear.txt");
     const timeControl = document.createElement("arya-time-picker");
+    timeControl.setAttribute("seconds-label", "ثانیه");
     timeControl.setAttribute("name", "sample-time");
     timeControl.setAttribute("value", "13:45");
     timeControl.setAttribute("step", "1");
@@ -179,10 +180,26 @@ try {
     const timeSetWorks = timeControl.value === "14:20";
     timeControl.inputElement.parentElement.querySelector("[data-arya-textbox-clear]")?.click();
     const timeClearWorks = timeControl.value === "";
+    const timeQuickEntryChecks = {
+      hourOnly: timeControl.commit("1") && timeControl.value === "01:00:00",
+      hourMinute: timeControl.commit("1.1") && timeControl.value === "01:01:00",
+      hourMinuteSecond: timeControl.commit("1.1.1") && timeControl.value === "01:01:01",
+      invalidHourRejected: !timeControl.commit("24.0.0")
+    };
     timeControl.value = "13:45";
     await timeControl.open();
-    const timePopupDiagnostics = { registered: !!customElements.get("kashi-time-clock"), popup: !!timeControl.querySelector(".arya-time-picker-popup"), clock: !!timeControl.querySelector(".arya-time-picker-popup kashi-time-clock"), confirm: !!timeControl.querySelector(".arya-time-picker-popup .arya-time-confirm"), expanded: timeControl.inputElement.getAttribute("aria-expanded"), disabled: timeControl.disabled, readOnly: timeControl.inputElement.readOnly, hostHidden: timeControl.inputElement.parentElement.querySelector("[data-arya-popup-host]")?.hidden };
-    const timePopupWorks = timePopupDiagnostics.registered && timePopupDiagnostics.popup && timePopupDiagnostics.clock && timePopupDiagnostics.confirm && timePopupDiagnostics.expanded === "true";
+    const timePopupDiagnostics = { registered: !!customElements.get("kashi-time-clock"), popup: !!timeControl.querySelector(".arya-time-picker-popup"), clock: !!timeControl.querySelector(".arya-time-picker-popup kashi-time-clock"), confirm: !!timeControl.querySelector(".arya-time-picker-popup .arya-time-confirm"), secondsInput: !!timeControl.querySelector(".arya-time-picker-popup .arya-time-seconds-field input"), expanded: timeControl.inputElement.getAttribute("aria-expanded"), disabled: timeControl.disabled, readOnly: timeControl.inputElement.readOnly, hostHidden: timeControl.inputElement.parentElement.querySelector("[data-arya-popup-host]")?.hidden };
+    const timePopupWorks = timePopupDiagnostics.registered && timePopupDiagnostics.popup && timePopupDiagnostics.clock && timePopupDiagnostics.confirm && timePopupDiagnostics.secondsInput && timePopupDiagnostics.expanded === "true";
+    const secondsInput = timeControl.querySelector(".arya-time-picker-popup .arya-time-seconds-field input");
+    const clockInput = timeControl.querySelector(".arya-time-picker-popup kashi-time-clock");
+    if (secondsInput && clockInput) {
+      clockInput.value = "14:20";
+      secondsInput.value = "9";
+      timeControl.querySelector(".arya-time-picker-popup .arya-time-confirm")?.click();
+    }
+    const timeSecondsPickerWorks = timeControl.value === "14:20:09";
+    timeControl.value = "13:45";
+    await timeControl.open();
     timeControl.querySelector(".arya-time-picker-popup")?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     const timeEscapeWorks = !timeControl.querySelector(".arya-time-picker-popup") &&
       timeControl.inputElement.getAttribute("aria-expanded") === "false" && timeControl.value === "13:45";
@@ -211,6 +228,8 @@ try {
       timeFormValue,
       timeSetWorks,
       timeClearWorks,
+      timeQuickEntryChecks,
+      timeSecondsPickerWorks,
       timePopupWorks,
       timePopupDiagnostics,
       timeEscapeWorks,
@@ -225,7 +244,7 @@ try {
       textboxParsed: (() => { const fields = host.querySelectorAll("arya-textbox"); return fields[fields.length - 1]?.parse(); })()
     };
   });
-  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.timeUsesBaseTextBox || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.fileUploadRead || !result.fileUploadCleared || !result.fileUploaderPreserved || result.timeValue !== "13:45" || result.timeFormValue !== "13:45" || !result.timeSetWorks || !result.timeClearWorks || !result.timePopupWorks || !result.timeEscapeWorks || !result.timeResetWorks || !result.managedOptionsLoaded || !result.managedAddWorks || !result.managedActionsVisible || !result.textboxStandalone || !result.textboxTypes || !result.textboxLayoutCreated || result.textboxValue !== "123" || result.textboxParsed !== 123) {
+  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.timeUsesBaseTextBox || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.fileUploadRead || !result.fileUploadCleared || !result.fileUploaderPreserved || result.timeValue !== "13:45" || result.timeFormValue !== "13:45" || !result.timeSetWorks || !result.timeClearWorks || !Object.values(result.timeQuickEntryChecks || {}).every(Boolean) || !result.timeSecondsPickerWorks || !result.timePopupWorks || !result.timeEscapeWorks || !result.timeResetWorks || !result.managedOptionsLoaded || !result.managedAddWorks || !result.managedActionsVisible || !result.textboxStandalone || !result.textboxTypes || !result.textboxLayoutCreated || result.textboxValue !== "123" || result.textboxParsed !== 123) {
     throw new Error("Independent Arya controls contract failed: " + JSON.stringify(result));
   }
   for (const width of [390, 1280]) {

@@ -29,7 +29,9 @@ jobs:
         id: current
         run: |
           version="$(python3 -c 'import json; print(json.load(open("IRP-V1/kashi-version.json"))["version"])')"
+          commit="$(python3 -c 'import json; print(json.load(open("IRP-V1/kashi-version.json"))["commit"])')"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
 
       - name: Detect the newest Kashi elements tag
         id: latest
@@ -72,12 +74,22 @@ jobs:
       - name: Reject locally modified vendored Kashi source
         if: steps.latest.outputs.update == 'true'
         shell: bash
+        env:
+          CURRENT_COMMIT: ${{ steps.current.outputs.commit }}
         run: |
           set -euo pipefail
-          if git ls-files --error-unmatch third_party/kashi >/dev/null 2>&1 &&
-             ! git diff --quiet HEAD -- third_party/kashi; then
-            echo "Vendored third_party/kashi has local changes; refusing to overwrite it." >&2
-            exit 1
+          if git ls-files --error-unmatch third_party/kashi >/dev/null 2>&1; then
+            if ! git diff --quiet HEAD -- third_party/kashi; then
+              echo "Vendored third_party/kashi has working-tree changes; refusing to overwrite it." >&2
+              exit 1
+            fi
+            git fetch --no-tags --depth=1 https://github.com/Sepantapouya/Kashi.git "$CURRENT_COMMIT"
+            upstream_tree="$(git rev-parse 'FETCH_HEAD^{tree}')"
+            local_tree="$(git rev-parse 'HEAD:third_party/kashi')"
+            if [[ "$local_tree" != "$upstream_tree" ]]; then
+              echo "Vendored third_party/kashi differs from its pinned upstream commit; refusing to overwrite local customizations." >&2
+              exit 1
+            fi
           fi
 
       - name: Checkout the exact upstream Kashi commit

@@ -1,4 +1,4 @@
-/* وضعیت: ابزار عیب‌یابی میزبان ویندوز آریا؛ snapshot کنترل‌ها فقط‌خواندنی است و زنجیره والدها، وضعیت پنل‌ها و منشأ قواعد CSS مؤثر را ثبت می‌کند. هیچ استایل یا رفتاری تغییر نمی‌دهد. تغییر این بخش نیازمند تأیید مالک پروژه است. */
+/* وضعیت: ابزار عیب‌یابی میزبان ویندوز آریا؛ snapshot کنترل‌ها فقط‌خواندنی است و زنجیره والدها، وضعیت پنل‌ها، منشأ قواعد CSS و مقادیر متغیرهای محاسبه‌شده را ثبت می‌کند؛ با فعال‌شدن هر صفحه نیز snapshot می‌گیرد. هیچ استایل یا رفتاری تغییر نمی‌دهد. تغییر این بخش نیازمند تأیید مالک پروژه است. */
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using System.Diagnostics;
@@ -123,6 +123,16 @@ public sealed partial class MainWindow
                 const r = element.getBoundingClientRect();
                 return { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) };
               };
+              const customPropertyNames = [
+                '--arya-font-family', '--ui-font', '--k-font-sans',
+                '--k-type-body-family', '--k-type-label-family', '--k-type-button-family'
+              ];
+              const readCustomProperties = element => {
+                const computed = getComputedStyle(element);
+                return Object.fromEntries(customPropertyNames.map(name => [
+                  name, computed.getPropertyValue(name).trim()
+                ]));
+              };
               const style = element => {
                 const s = getComputedStyle(element);
                 return {
@@ -132,7 +142,8 @@ public sealed partial class MainWindow
                   fontFamily: s.fontFamily, fontSize: s.fontSize, lineHeight: s.lineHeight,
                   color: s.color, backgroundColor: s.backgroundColor,
                   borderColor: s.borderColor, borderRadius: s.borderRadius,
-                  overflow: s.overflow, transform: s.transform
+                  overflow: s.overflow, transform: s.transform,
+                  customProperties: readCustomProperties(element)
                 };
               };
               const describe = element => ({
@@ -250,6 +261,11 @@ public sealed partial class MainWindow
               });
               send('webview.control-render-snapshot', {
                 reason, path: location.pathname,
+                activePage: (() => {
+                  const page = document.querySelector('.page.active');
+                  return page ? { id: String(page.id || '').slice(0, 100), className: String(page.className || '').slice(0, 160) } : null;
+                })(),
+                rootCustomProperties: readCustomProperties(document.documentElement),
                 runtime: { userAgent: navigator.userAgent, devicePixelRatio: window.devicePixelRatio,
                   viewport: { width: innerWidth, height: innerHeight },
                   visualViewport: window.visualViewport ? { width: Math.round(visualViewport.width), height: Math.round(visualViewport.height), scale: visualViewport.scale } : null,
@@ -262,11 +278,35 @@ public sealed partial class MainWindow
             }
           };
           let snapshotTimer = 0;
+          let activePageTimer = 0;
+          let lastActivePageKey = '';
           const scheduleRenderSnapshot = reason => {
             clearTimeout(snapshotTimer);
             snapshotTimer = setTimeout(() => renderSnapshot(reason), 350);
           };
-          document.addEventListener('DOMContentLoaded', () => setTimeout(() => renderSnapshot('dom-content-loaded'), 1000), { once: true });
+          const scheduleActivePageSnapshot = () => {
+            const page = document.querySelector('.page.active');
+            if (!page) return;
+            const pageKey = String(page.id || page.className || page.localName);
+            if (pageKey === lastActivePageKey) return;
+            lastActivePageKey = pageKey;
+            clearTimeout(activePageTimer);
+            activePageTimer = setTimeout(() => renderSnapshot('page-activated:' + pageKey), 450);
+          };
+          const observeActivePages = () => {
+            if (!document.documentElement || !window.MutationObserver) return;
+            const pageObserver = new MutationObserver(scheduleActivePageSnapshot);
+            pageObserver.observe(document.documentElement, {
+              subtree: true, childList: true, attributes: true,
+              attributeFilter: ['class', 'hidden', 'aria-hidden', 'data-state']
+            });
+            scheduleActivePageSnapshot();
+          };
+          document.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => renderSnapshot('dom-content-loaded'), 1000);
+            observeActivePages();
+          }, { once: true });
+          if (document.readyState !== 'loading') observeActivePages();
           window.addEventListener('load', () => setTimeout(() => renderSnapshot('window-load'), 1500), { once: true });
           document.addEventListener('click', event => {
             const target = event.target?.closest?.('arya-textbox,arya-time-picker,arya-calendar-picker,arya-combobox,arya-select,arya-date-picker,kashi-calendar,kashi-time-picker,button,[role="button"]');

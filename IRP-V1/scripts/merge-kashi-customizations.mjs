@@ -47,6 +47,13 @@ try {
 
     const localPath = resolve(repoRoot, localFile);
     await readFile(localPath, "utf8");
+    const baseObject = git(["-C", sourceRoot, "cat-file", "-e", baseCommit + "^{commit}"]);
+    if (baseObject.status !== 0) {
+      const fetchedBase = git(["-C", sourceRoot, "fetch", "--no-tags", "origin", baseCommit]);
+      if (fetchedBase.status !== 0) {
+        throw new Error("Cannot fetch recorded Kashi base " + baseCommit + " for " + localFile + ": " + (fetchedBase.stderr || "unknown error"));
+      }
+    }
     const baseResult = git(["-C", sourceRoot, "show", baseCommit + ":" + upstreamPath]);
     if (baseResult.status !== 0) {
       throw new Error("Cannot read recorded Kashi base " + baseCommit + ":" + upstreamPath + " for " + localFile);

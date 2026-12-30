@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="/css/arya-app.css?v=1.0.2">
 <link rel="stylesheet" href="/arya/arya.css?v=1.0.3">
 <script src="/js/arya-module-loader.js?v=1.0.34"></script>
+<script>window.AryaCalendarSettings=()=>document.getElementById("calendarMode")?.value||"persian";</script>
 <script src="/arya/arya-calendar-picker.js?v=1.0.5"></script>
 <style>
 :root{color-scheme:light dark;--test-gap:14px}
@@ -55,7 +56,8 @@ code{direction:ltr;unicode-bidi:embed}
 <section>
 <h2>۲. انتخاب تاریخ و ساعت</h2>
 <div class="grid">
-<div class="field"><label for="testCalendar">تقویم شمسی آریا</label><arya-calendar-picker id="testCalendar" class="date-control" name="testDate" placeholder="انتخاب تاریخ" aria-label="انتخاب تاریخ آزمون"></arya-calendar-picker><span class="hint">ورود سریع تاریخ و انتخاب روز/ماه/سال را بررسی کنید.</span></div>
+<div class="field"><label for="calendarMode">نوع تقویم</label><select id="calendarMode"><option value="persian">شمسی</option><option value="gregorian">میلادی</option><option value="hijri">قمری (ام‌القری)</option></select><span class="hint">حالت را عوض کنید و تقویم را باز کنید تا هر سه موتور بررسی شوند.</span></div>
+<div class="field"><label for="testCalendar">تقویم آریا</label><arya-calendar-picker id="testCalendar" class="date-control" name="testDate" placeholder="انتخاب تاریخ" aria-label="انتخاب تاریخ آزمون"></arya-calendar-picker><span class="hint">ورود سریع تاریخ و انتخاب روز/ماه/سال را بررسی کنید.</span></div>
 <div class="field"><label for="testTime">انتخابگر ساعت آریا</label><arya-time-picker id="testTime" name="testTime" value="13:45:20" seconds-label="ثانیه" open-label="باز کردن انتخابگر ساعت" now-label="تنظیم ساعت فعلی" confirm-label="تأیید ساعت" invalid-message="ساعت معتبر نیست." step="1"></arya-time-picker></div>
 </div>
 </section>
@@ -141,6 +143,7 @@ code{direction:ltr;unicode-bidi:embed}
     phone:document.getElementById("testPhone").value,
     nationalCode:document.getElementById("testNationalCode").value,
     search:document.getElementById("testSearch").value,
+    calendar:document.getElementById("calendarMode").value,
     date:document.getElementById("testCalendar").value,
     time:document.getElementById("testTime").value,
     select:document.getElementById("testSelect").value,

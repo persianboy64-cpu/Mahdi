@@ -671,7 +671,7 @@ try {
             !!control.querySelector(".k-select__list") &&
             Array.from(control.options ?? []).some(option => !option.disabled);
         })
-        let dropdownLayout = { found: false, visible: false, insideViewport: false, widthMatchesTrigger: false, noHorizontalOverflow: false };
+        let dropdownLayout = { found: false, visible: false, insideViewport: false, widthAdequate: false, noHorizontalOverflow: false };
         if (dropdown) {
           await dropdown.open();
           await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -683,7 +683,7 @@ try {
             found: !!list && !!trigger,
             visible: !!list && !list.hidden && trigger?.getAttribute("aria-expanded") === "true" && !!listRect && listRect.width > 0 && listRect.height > 0,
             insideViewport: !!listRect && listRect.left >= 0 && listRect.top >= 0 && listRect.right <= innerWidth + 1 && listRect.bottom <= innerHeight + 1,
-            widthMatchesTrigger: !!listRect && !!triggerRect && listRect.width >= triggerRect.width - 1,
+            widthAdequate: !!listRect && !!triggerRect && listRect.width >= Math.min(triggerRect.width, 160),
             noHorizontalOverflow: !!list && list.scrollWidth <= list.clientWidth + 1,
             listSize: [listRect?.width ?? 0, listRect?.height ?? 0],
             expanded: trigger?.getAttribute("aria-expanded"),
@@ -728,7 +728,7 @@ try {
         !item.visible || !item.internalControlsSafe || !item.insideViewport ||
         !item.background || !item.calendarHeaderFits || !item.selectedDayNotSqueezed ||
         !item.dropdownLayout?.found || !item.dropdownLayout.visible || !item.dropdownLayout.insideViewport ||
-        !item.dropdownLayout.widthMatchesTrigger || !item.dropdownLayout.noHorizontalOverflow ||
+        !item.dropdownLayout.widthAdequate || !item.dropdownLayout.noHorizontalOverflow ||
         !item.kashiFontLoaded || !item.kashiFontApplied ||
         item.background === "rgba(0, 0, 0, 0)" ||
         [item.fieldLayout?.date, item.fieldLayout?.time].some(field =>

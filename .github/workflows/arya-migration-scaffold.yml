@@ -67,7 +67,7 @@ jobs:
           git commit -m "db: scaffold pending PostgreSQL model migration"
           git push origin HEAD:database-postgresql-unification
       - name: Upload generated SQL preview
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: arya-postgresql-initial-migration-sql
           path: artifacts/InitialPostgresSchema.sql

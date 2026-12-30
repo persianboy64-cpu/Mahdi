@@ -709,7 +709,7 @@ jobs:
       # وضعیت: گزارش رندر WebView2 برای بررسی واقعی CSS و ابعاد کنترل‌ها به‌صورت Artifact موقت نگهداری می‌شود.
       - name: Upload WebView2 control rendering diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Arya-WebView2-Rendering-Diagnostics
           path: ${{ runner.temp }}/arya-diagnostics/
@@ -836,7 +836,7 @@ jobs:
           } | ConvertTo-Json -Depth 4
           $manifest | Set-Content -Encoding UTF8 arya-update.json
       - name: Upload Windows installer artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Arya-Windows-Installer
           path: |

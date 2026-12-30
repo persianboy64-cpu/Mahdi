@@ -164,6 +164,16 @@ try {
     const timeFormValue = new FormData(timeForm).get("sample-time");
     timeControl.value = "14:20";
     const timeSetWorks = timeControl.value === "14:20";
+    timeControl.inputElement.parentElement.querySelector("[data-arya-textbox-clear]")?.click();
+    const timeClearWorks = timeControl.value === "";
+    timeControl.value = "13:45";
+    timeControl.open();
+    const timePopupWorks = !!timeControl.querySelector(".arya-time-picker-popup kashi-time-clock") &&
+      !!timeControl.querySelector(".arya-time-picker-popup .arya-time-confirm") &&
+      timeControl.inputElement.getAttribute("aria-expanded") === "true";
+    timeControl.querySelector(".arya-time-picker-popup")?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    const timeEscapeWorks = !timeControl.querySelector(".arya-time-picker-popup") &&
+      timeControl.inputElement.getAttribute("aria-expanded") === "false" && timeControl.value === "13:45";
     timeForm.reset(); await new Promise(resolve => setTimeout(resolve, 0));
     const timeResetWorks = timeControl.value === "13:45";
 
@@ -188,6 +198,9 @@ try {
       timeValue,
       timeFormValue,
       timeSetWorks,
+      timeClearWorks,
+      timePopupWorks,
+      timeEscapeWorks,
       timeResetWorks,
       managedOptionsLoaded,
       managedAddWorks,
@@ -199,7 +212,7 @@ try {
       textboxParsed: (() => { const fields = host.querySelectorAll("arya-textbox"); return fields[fields.length - 1]?.parse(); })()
     };
   });
-  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.timeUsesBaseTextBox || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.fileUploadRead || !result.fileUploadCleared || !result.fileUploaderPreserved || result.timeValue !== "13:45" || result.timeFormValue !== "13:45" || !result.timeSetWorks || !result.timeResetWorks || !result.managedOptionsLoaded || !result.managedAddWorks || !result.managedActionsVisible || !result.textboxStandalone || !result.textboxTypes || !result.textboxLayoutCreated || result.textboxValue !== "123" || result.textboxParsed !== 123) {
+  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.timeUsesBaseTextBox || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.fileUploadRead || !result.fileUploadCleared || !result.fileUploaderPreserved || result.timeValue !== "13:45" || result.timeFormValue !== "13:45" || !result.timeSetWorks || !result.timeClearWorks || !result.timePopupWorks || !result.timeEscapeWorks || !result.timeResetWorks || !result.managedOptionsLoaded || !result.managedAddWorks || !result.managedActionsVisible || !result.textboxStandalone || !result.textboxTypes || !result.textboxLayoutCreated || result.textboxValue !== "123" || result.textboxParsed !== 123) {
     throw new Error("Independent Arya controls contract failed: " + JSON.stringify(result));
   }
   for (const width of [390, 1280]) {

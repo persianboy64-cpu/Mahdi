@@ -196,7 +196,7 @@ try {
         !dateComponents.every(control => typeof control.open === "function" &&
           typeof control.render === "function" && typeof control.commit === "function" &&
           typeof control.refresh === "function" && control.input?.classList.contains("date-display") &&
-          control.input?.hasAttribute("data-arya-internal")) ||
+          control.input?.parentElement?.classList.contains("arya-modern-field")) ||
         /window\.AryaDateAdapter\s*=|datePickerPopup|renderDatePicker|openDatePicker|closeDatePicker/.test(appCoreSource) ||
         !datePickerSource.includes("window.AryaDateAdapter=") ||
         !datePickerSource.includes("class AryaCalendarPicker") ||
@@ -453,10 +453,12 @@ try {
       dateHiddenFieldCount: dateHiddenFields.length,
       calendarPickerElementCount: document.querySelectorAll("arya-calendar-picker").length,
       dateFieldsEnhanced: dateDisplays.every(input =>
-        input.parentElement?.localName === "arya-calendar-picker" &&
+        input.parentElement?.classList.contains("arya-modern-field") &&
+        input.parentElement?.parentElement?.localName === "arya-calendar-picker" &&
         input.getAttribute("aria-haspopup") === "dialog" &&
         input.getAttribute("aria-controls") === "datePickerPopup" &&
-        !!input.parentElement?.querySelector(".date-open-btn")
+        !!input.parentElement?.querySelector(".date-open-btn") &&
+        !!input.parentElement?.querySelector("[data-arya-textbox-clear]")
       ),
       dateCalendarChecks,
       dateShortYearChecks,
@@ -528,7 +530,7 @@ try {
     if (result.counts[tag] !== count) throw new Error(`Unexpected ${tag} count: ${result.counts[tag]} (expected ${count}).`);
   }
   if (!result.manifestAryaEnabled || !result.manifestLegacyDisabled || !result.allKashi ||
-      result.textboxTypeCount !== 49 || !result.textboxFieldsWrapped || !result.legacyGlobalsAbsent ||
+      result.textboxTypeCount !== 68 || !result.textboxFieldsWrapped || !result.legacyGlobalsAbsent ||
       !result.providerReady || !result.managedOptionsLoaded || !result.customDialogUsesAryaControls || !result.chartSettingsUseAryaControls || result.timeFormValue !== "13:45" ||
       result.timeResetValue !== "" || !result.checkboxChangeWorks || !result.fileUploadRead ||
       !result.fileUploadCleared || result.dateDisplayCount !== 19 ||

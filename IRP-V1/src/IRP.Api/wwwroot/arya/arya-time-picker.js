@@ -196,9 +196,8 @@ class AryaTimePicker extends HTMLElement {
     return button;
   }
 
-  open() {
+  async open() {
     if (!this._input || this.disabled || this._input.readOnly || this._popup) return;
-    if (!customElements.get("kashi-time-clock")) return;
     const host = this._textboxApi.popupHost;
     host.replaceChildren();
     host.hidden = false;
@@ -208,31 +207,7 @@ class AryaTimePicker extends HTMLElement {
     popup.setAttribute("role", "dialog");
     popup.setAttribute("aria-label", this.getAttribute("open-label") || this.getAttribute("aria-label") || "");
     const clock = document.createElement("kashi-time-clock");
-    for (const name of ["step"]) {
-      const value = this.getAttribute(name);
-      if (value !== null) clock.setAttribute(name, value);
-    }
-    clock.setAttribute("digits", "latin");
-    if (this.value) clock.value = this.value;
-    const footer = document.createElement("div");
-    footer.className = "arya-time-picker-footer";
-    const now = this.makeButton("arya-time-now", "↻", this.getAttribute("now-label"));
-    const confirm = this.makeButton("arya-time-confirm", "✓", this.getAttribute("confirm-label"));
-    confirm.disabled = !this.value;
-    clock.addEventListener("kashi-change", () => { confirm.disabled = false; });
-    now.addEventListener("click", () => {
-      const date = new Date();
-      const step = this.stepMinutes;
-      const minutes = clamp(Math.round((date.getHours() * 60 + date.getMinutes()) / step) * step, this.minMinutes, this.maxMinutes);
-      clock.value = formatMinutes(minutes);
-      confirm.disabled = false;
-      confirm.focus();
-    });
-    confirm.addEventListener("click", () => {
-      if (this.commit(clock.value)) this.close(true);
-    });
-    footer.append(now, confirm);
-    popup.append(clock, footer);
+    popup.append(clock);
     host.append(popup);
     this._popup = popup;
     this._input.setAttribute("aria-expanded", "true");
@@ -244,6 +219,34 @@ class AryaTimePicker extends HTMLElement {
       }
     });
     document.addEventListener("pointerdown", this._outsideHandler);
+
+    // Kashi CDN registers feature chunks lazily after their public tag enters the document.
+    await customElements.whenDefined("kashi-time-clock");
+    if (this._popup !== popup || !this.isConnected) return;
+
+    const step = this.getAttribute("step");
+    if (step !== null) clock.setAttribute("step", step);
+    clock.setAttribute("digits", "latin");
+    if (this.value) clock.value = this.value;
+    const footer = document.createElement("div");
+    footer.className = "arya-time-picker-footer";
+    const now = this.makeButton("arya-time-now", "↻", this.getAttribute("now-label"));
+    const confirm = this.makeButton("arya-time-confirm", "✓", this.getAttribute("confirm-label"));
+    confirm.disabled = !this.value;
+    clock.addEventListener("kashi-change", () => { confirm.disabled = false; });
+    now.addEventListener("click", () => {
+      const date = new Date();
+      const stepMinutes = this.stepMinutes;
+      const minutes = clamp(Math.round((date.getHours() * 60 + date.getMinutes()) / stepMinutes) * stepMinutes, this.minMinutes, this.maxMinutes);
+      clock.value = formatMinutes(minutes);
+      confirm.disabled = false;
+      confirm.focus();
+    });
+    confirm.addEventListener("click", () => {
+      if (this.commit(clock.value)) this.close(true);
+    });
+    footer.append(now, confirm);
+    popup.append(footer);
     popup.querySelector('[role="spinbutton"]')?.focus();
   }
 

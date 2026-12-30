@@ -1,4 +1,4 @@
-/* وضعیت: نسخه مستقل Base TextBox آریا؛ بدون وابستگی به کنترل‌های قدیمی یا آداپتور سازگاری. تغییر قرارداد عمومی فقط با تأیید مالک پروژه مجاز است. */
+/* وضعیت: نسخه مستقل Base TextBox آریا؛ مالک قاب و ورودی‌های متنی و زیرساخت مشترک چرخه‌عمر Picker (تک‌نمونه، Escape، کلیک بیرون، ARIA و بازگردانی فوکوس). تغییر قرارداد عمومی فقط با تأیید مالک پروژه مجاز است. */
 /* قاعده معماری لازم‌الاجرا: تمام ورودی‌های متنی باید از Base TextBox مشترک ارث‌بری/قرارداد واحد بگیرند؛ نوع و رفتار با Property تعیین شود؛ ظاهر، قاب و جایگاه دکمه‌ها فقط متعلق به پایه باشد. در RTL، Action اختصاصی داخل قاب سمت چپ و Clear داخل همان قاب سمت راست است. Picker باید زیرساخت مشترک با محتوای قابل‌تعویض (تقویم، ساعت، فهرست و...) باشد. جزئیات: DESIGN-RULES.md. این یادداشت به‌تنهایی مجوز تغییر رفتار فعلی نیست؛ تغییر ماژول نهایی فقط با تأیید صریح مالک پروژه. */
 /* وضعیت: T1 و T2 نهایی؛ T3 شامل ورودی‌های ساده و ورودی‌های مرکب تاریخ/ساعت است. Calendar Picker و Time Picker نیز از همین Base TextBox برای قاب، Action و Clear استفاده می‌کنند. تغییر بعدی فقط با تأیید صریح مالک پروژه مجاز است. */
 (function(){
@@ -7,6 +7,48 @@ function createClearButton(label="پاک کردن"){const b=document.createEleme
 function attachMessage(host){const m=document.createElement("small");m.className="arya-field-message";m.setAttribute("aria-live","polite");host.after(m);return m}
 
 const mark="data-arya-modern",instances=new WeakMap(),destroyed=new WeakSet();
+let activePicker=null,pickerSequence=0;
+function closePickerSession(session,restoreFocus=false,reason="programmatic"){
+ const active=activePicker;
+ if(!active||(session&&active.session!==session))return false;
+ activePicker=null;
+ document.removeEventListener("pointerdown",active.onPointerDown,true);
+ document.removeEventListener("keydown",active.onKeyDown,true);
+ active.input?.setAttribute("aria-expanded","false");
+ active.input?.removeAttribute("aria-controls");
+ try{active.onClose?.({reason,restoreFocus})}
+ finally{if(restoreFocus)active.input?.focus({preventScroll:true})}
+ return true;
+}
+function createPickerSession(config={}){
+ const popup=config.popup,anchor=config.anchor,input=config.input;
+ if(!popup||!anchor||!input)throw new TypeError("Picker requires popup, anchor and input elements.");
+ closePickerSession(null,false,"superseded");
+ if(!popup.id)popup.id="arya-picker-popup-"+(++pickerSequence);
+ if(!popup.hasAttribute("role"))popup.setAttribute("role","dialog");
+ input.setAttribute("aria-haspopup","dialog");
+ input.setAttribute("aria-expanded","true");
+ input.setAttribute("aria-controls",popup.id);
+ const session={
+  get active(){return activePicker?.session===session},
+  close(restoreFocus=false){return closePickerSession(session,restoreFocus)}
+ };
+ const inside=event=>{
+  const path=typeof event.composedPath==="function"?event.composedPath():[];
+  return path.includes(anchor)||path.includes(popup)||anchor.contains(event.target)||popup.contains(event.target);
+ };
+ const onPointerDown=event=>{if(!inside(event))closePickerSession(session,false,"outside")};
+ const onKeyDown=event=>{
+  if(event.key!=="Escape")return;
+  event.preventDefault();
+  closePickerSession(session,true,"escape");
+ };
+ activePicker={session,input,popup,onClose:config.onClose,onPointerDown,onKeyDown};
+ document.addEventListener("pointerdown",onPointerDown,true);
+ document.addEventListener("keydown",onKeyDown,true);
+ config.onPosition?.();
+ return session;
+}
 const latin=value=>String(value??"").replace(/[۰-۹٠-٩]/g,c=>{const n=c.charCodeAt(0);return String(n>=0x660&&n<=0x669?n-0x660:n-0x6f0)});
 const fa=value=>latin(value).replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
 const digits=value=>latin(value).replace(/\D/g,"");
@@ -89,6 +131,7 @@ function init(el,options={}){
  const onClear=()=>{if(clear.disabled)return;el.value="";validate();refresh();dispatch(el,"input");dispatch(el,"change");el.focus()};const onAdd=()=>{if(add&&!add.disabled)el.dispatchEvent(new CustomEvent("arya:add",{bubbles:true,detail:{value:el.value,control:el}}))};
  el.addEventListener("input",onInput);el.addEventListener("change",onChange);el.addEventListener("blur",onBlur);el.addEventListener("focus",onFocus);clear.addEventListener("click",onClear);if(add){add.addEventListener("mousedown",e=>e.preventDefault());add.addEventListener("click",onAdd)}
  sanitize();refresh();
+ let pickerSession=null;
  const hooks={onOpen:null,onClose:null,onCommit:null,onKey:null};
  const callHook=(name,event)=>{const fn=hooks[name];if(typeof fn==="function")fn.call(api,event,api)};
  const onKey=event=>callHook("onKey",event);
@@ -109,6 +152,8 @@ function init(el,options={}){
   get readOnly(){return el.readOnly},set readOnly(v){el.readOnly=!!v;refresh()},
   get clearable(){return spec().clearable},
   get element(){return el},get host(){return host},get popupHost(){return popup},
+  openPicker(config={}){pickerSession=createPickerSession({...config,anchor:config.anchor||host,input:config.input||el});return pickerSession},
+  closePicker(restoreFocus=false){return pickerSession?.close(restoreFocus)??false},
   get adornments(){return{start,end}},
   get hooks(){return Object.freeze({...hooks})},
   setAdornment(side,value){adorn(side==="start"?start:end,value);return api},
@@ -141,6 +186,7 @@ function init(el,options={}){
   off(event,handler){el.removeEventListener(event,handler);return api},
   runHook(name,event){if(!["onOpen","onClose","onCommit","onKey"].includes(name))throw new TypeError("Unknown TextBox hook: "+name);callHook(name,event);return api},
   destroy(){
+   pickerSession?.close(false);
    el.removeEventListener("input",onInput);el.removeEventListener("change",onChangeWithHook);el.removeEventListener("blur",blurWithHook);el.removeEventListener("focus",focusWithHook);el.removeEventListener("keydown",onKey);clear.removeEventListener("click",onClear);if(add){add.removeEventListener("click",onAdd)}delete el.__aryaTextboxClearable;
    if(host.parentNode)host.parentNode.replaceChild(el,host);message.remove();
    for(const n of [...el.getAttributeNames()])el.removeAttribute(n);

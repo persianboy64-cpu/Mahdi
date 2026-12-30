@@ -245,8 +245,8 @@ class AryaCalendarPicker extends HTMLElement {
       popup = document.createElement("div");
       popup.id = "datePickerPopup";
       popup.className = "date-picker-popup hidden";
-      popup.classList.add("arya-kashi-scope");
     }
+    popup.classList.add("arya-kashi-scope");
     popup.setAttribute("role", "dialog");
     popup.setAttribute("data-arya-internal", "true");
     const dialogLabel = document.documentElement.dataset.calendarDialogLabel;

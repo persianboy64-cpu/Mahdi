@@ -574,7 +574,10 @@ try {
         const popup = document.getElementById("datePickerPopup");
         const rect = popup?.getBoundingClientRect();
         const style = popup ? getComputedStyle(popup) : null;
+        const popupHasScope = popup?.classList.contains("arya-kashi-scope") === true;
+        const kashiStylesheetLoaded = [...document.styleSheets].some(sheet => (sheet.href || "").includes("/vendor/kashi/kashi.nofont.css"));
         const kashiCalendar = popup?.querySelector("kashi-calendar");
+        const calendarRoot = kashiCalendar?.querySelector(".k-calendar");
         const monthSelect = kashiCalendar?.querySelector('.k-calendar__select[data-part="month"]');
         const yearSelect = kashiCalendar?.querySelector('.k-calendar__select[data-part="year"]');
         const selectedDay = kashiCalendar?.querySelector('td[aria-selected="true"] > .k-calendar__day');
@@ -621,7 +624,7 @@ try {
           width: innerWidth,
           theme: selectedTheme,
           visible: !!popup && !popup.classList.contains("hidden"),
-          internalControlsSafe: !!popup && (popup.querySelector("kashi-calendar")
+          internalControlsSafe: !!popup && popupHasScope && (popup.querySelector("kashi-calendar")
             ? popup.querySelector("kashi-calendar").hasAttribute("data-arya-internal") &&
               popup.querySelector("kashi-calendar").classList.contains("arya-kashi-scope")
             : [...popup.querySelectorAll("button,select")].every(item => item.hasAttribute("data-arya-internal"))),
@@ -633,7 +636,12 @@ try {
           calendarHeaderFits,
           selectedDayNotSqueezed,
           calendarHeaderWidths: [monthRect?.width ?? 0, yearRect?.width ?? 0],
-          selectedDaySize: [selectedDayRect?.width ?? 0, selectedDayRect?.height ?? 0]
+          selectedDaySize: [selectedDayRect?.width ?? 0, selectedDayRect?.height ?? 0],
+          popupHasScope,
+          kashiStylesheetLoaded,
+          popupDaySize: style?.getPropertyValue("--k-calendar-day-size").trim() || "",
+          computedCalendarDaySize: calendarRoot ? getComputedStyle(calendarRoot).getPropertyValue("--_day").trim() : "",
+          selectedDayComputedWidth: selectedDay ? getComputedStyle(selectedDay).width : ""
         };
         control?.close(false);
         if (control) control.value = originalDateValue;

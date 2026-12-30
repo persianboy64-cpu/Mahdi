@@ -211,7 +211,7 @@ jobs:
 
       - name: Upload calendar and dropdown screenshots
         if: always() && steps.latest.outputs.update == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: kashi-layout-${{ steps.latest.outputs.version }}-${{ github.run_id }}
           path: artifacts/kashi-layout/

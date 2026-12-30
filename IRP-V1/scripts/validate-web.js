@@ -141,7 +141,6 @@ assert.doesNotMatch(appCss, /\.arya-modern-(?:combo|listbox|date|time|button|cho
 assert.ok(['button:not(.arya-kashi-scope *)','input:not(.arya-kashi-scope *)','select:not(.arya-kashi-scope *)','textarea:not(.arya-kashi-scope *)'].every(selector => appCss.includes(selector)), 'Global application control selectors must exclude Kashi internals.');
 assert.ok(appCss.includes('.irp-form-base button:not(.date-open-btn):not(.arya-kashi-scope *)') && appOverridesCss.includes('html body button:not([class*="arya-"]):not([class]):not(.arya-kashi-scope *)'), 'Form and override button rules must exclude Kashi popup internals.');
 const adornmentsCss = readAsset('controls/adornments.css');
-const chartBuilderCss = readAsset('css/arya-chart-builder.css');
 const onlineSetupCss = readAsset('css/arya-online-setup.css');
 const desktopDialogCss = readAsset('css/arya-desktop-dialog.css');
 const updateManagerCss = readAsset('css/arya-update-manager.css');

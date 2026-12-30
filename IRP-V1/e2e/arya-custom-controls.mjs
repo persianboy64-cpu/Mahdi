@@ -121,7 +121,7 @@ try {
       canManage: () => managedCanManage,
       async load(key) { managedCalls.push("load:" + key); return managedRows.slice(); },
       async add(key, name) { managedCalls.push("add:" + key + ":" + name); managedRows.push({ value: "two", label: name || "Two", canEdit: true, canDelete: true }); },
-      async edit(key, row) { managedCalls.push("edit:" + key + ":" + row.value); },
+      async edit(key, row, source, name) { managedCalls.push("edit:" + key + ":" + row.value + ":" + name); row.label = name; },
       async remove(key, row) { managedCalls.push("remove:" + key + ":" + row.value); const index = managedRows.findIndex(item => item.value === row.value); if (index >= 0) managedRows.splice(index, 1); },
       async restore(key) { managedCalls.push("restore:" + key); },
       error(error) { throw error; }
@@ -143,8 +143,12 @@ try {
     const managedAddWorks = managed.options.some(option => option.value === "two") && managedCalls.includes("add:sample-list:Two");
     const managedActionsVisible = !managed._listEditButton.hidden && !managed._listDeleteButton.hidden;
     managed._listEditButton.click();
+    const managedInlineEditOpened = !managed._listEditInput.hidden && managed._listEditInput.value === "Two";
+    managed._listEditInput.value = "Two updated";
+    managed._listSaveButton.click();
     await new Promise(resolve => setTimeout(resolve, 20));
-    const managedEditWorks = managedCalls.includes("edit:sample-list:two");
+    const managedEditWorks = managedCalls.includes("edit:sample-list:two:Two updated") &&
+      managed.options.some(option => option.value === "two" && option.label === "Two updated");
     managed._listDeleteButton.click();
     await new Promise(resolve => setTimeout(resolve, 20));
     const managedDeleteWorks = managedCalls.includes("remove:sample-list:two") && !managed.options.some(option => option.value === "two");
@@ -257,6 +261,7 @@ try {
       managedOptionsLoaded,
       managedAddWorks,
       managedEditWorks,
+      managedInlineEditOpened,
       managedDeleteWorks,
       managedListInitiallyClosed,
       managedListOpensOnInput,
@@ -270,7 +275,7 @@ try {
       textboxParsed: (() => { const fields = host.querySelectorAll("arya-textbox"); return fields[fields.length - 1]?.parse(); })()
     };
   });
-  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.timeUsesBaseTextBox || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.fileUploadRead || !result.fileUploadCleared || !result.fileUploaderPreserved || result.timeValue !== "13:45" || result.timeFormValue !== "13:45" || !result.timeSetWorks || !result.timeClearWorks || !Object.values(result.timeQuickEntryChecks || {}).every(Boolean) || !result.timeSecondsPickerWorks || !result.timePopupWorks || !result.timeEscapeWorks || !result.timeResetWorks || !result.managedOptionsLoaded || !result.managedAddWorks || !result.managedEditWorks || !result.managedDeleteWorks || !result.managedListInitiallyClosed || !result.managedListOpensOnInput || !result.managedActionsVisible || !result.managedActionsHidden || !result.unavailableActionsHidden || !result.textboxStandalone || !result.textboxTypes || !result.textboxLayoutCreated || result.textboxValue !== "123" || result.textboxParsed !== 123) {
+  if (result.count !== 32 || !result.allArya || !result.allComposed || !result.timeUsesBaseTextBox || !result.coreControlsPresent || !result.keyboardFocusable || !result.ariaLabelForwarded || !result.checkedPropertyForwarded || !result.checkboxChangeForwarded || !result.optionChildrenForwarded || !result.selectNativeApi || !result.selectChangeForwarded || result.selectFormValue !== "one" || result.selectResetValue !== "one" || !result.fileUploadRead || !result.fileUploadCleared || !result.fileUploaderPreserved || result.timeValue !== "13:45" || result.timeFormValue !== "13:45" || !result.timeSetWorks || !result.timeClearWorks || !Object.values(result.timeQuickEntryChecks || {}).every(Boolean) || !result.timeSecondsPickerWorks || !result.timePopupWorks || !result.timeEscapeWorks || !result.timeResetWorks || !result.managedOptionsLoaded || !result.managedAddWorks || !result.managedEditWorks || !result.managedInlineEditOpened || !result.managedDeleteWorks || !result.managedListInitiallyClosed || !result.managedListOpensOnInput || !result.managedActionsVisible || !result.managedActionsHidden || !result.unavailableActionsHidden || !result.textboxStandalone || !result.textboxTypes || !result.textboxLayoutCreated || result.textboxValue !== "123" || result.textboxParsed !== 123) {
     throw new Error("Independent Arya controls contract failed: " + JSON.stringify(result));
   }
   for (const width of [390, 1280]) {

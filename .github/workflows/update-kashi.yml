@@ -5,6 +5,17 @@ on:
   schedule:
     - cron: "17 6 * * 1"
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Optional @kashi-ui/elements version; an older version is an explicit rollback"
+        required: false
+        default: ""
+        type: string
+      dry_run:
+        description: "Build and test only; do not push or create/update a PR"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -29,53 +40,67 @@ jobs:
         id: current
         run: |
           version="$(python3 -c 'import json; print(json.load(open("IRP-V1/kashi-version.json"))["version"])')"
-          baseline_commit="$(python3 -c 'import json; print(json.load(open("IRP-V1/kashi-version.json"))["vendoredBaselineCommit"])')"
+          commit="$(python3 -c 'import json; print(json.load(open("IRP-V1/kashi-version.json"))["commit"])')"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "vendored_baseline_commit=$baseline_commit" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
 
-      - name: Detect the newest Kashi elements tag
+      - name: Resolve requested or latest upstream tag
         id: latest
         shell: bash
         env:
           CURRENT_VERSION: ${{ steps.current.outputs.version }}
+          CURRENT_COMMIT: ${{ steps.current.outputs.commit }}
+          INPUT_VERSION: ${{ github.event.inputs.version || '' }}
         run: |
           set -euo pipefail
           repository="https://github.com/Sepantapouya/Kashi.git"
-          tag="$(git ls-remote --tags --refs "$repository" 'refs/tags/@kashi-ui/elements@*' |
-            awk '{ sub(/^refs\/tags\//, "", $2); if ($2 ~ /^@kashi-ui\/elements@[0-9]+\.[0-9]+\.[0-9]+$/) print $2 }' |
-            sort -V | tail -n 1)"
-          if [[ -z "$tag" || "$tag" != @kashi-ui/elements@* ]]; then
-            echo "Could not resolve a published @kashi-ui/elements tag." >&2
-            exit 1
+          if [[ -z "$INPUT_VERSION" ]]; then
+            tag="$(git ls-remote --tags --refs "$repository" 'refs/tags/@kashi-ui/elements@*' |
+              awk '{ sub(/^refs\\/tags\\//, "", $2); if ($2 ~ /^@kashi-ui\\/elements@[0-9]+\\.[0-9]+\\.[0-9]+$/) print $2 }' |
+              sort -V | tail -n 1)"
+          else
+            if [[ "$INPUT_VERSION" == @kashi-ui/elements@* ]]; then tag="$INPUT_VERSION"; else tag="@kashi-ui/elements@$INPUT_VERSION"; fi
+            if [[ ! "$tag" =~ ^@kashi-ui/elements@[0-9]+\\.[0-9]+\\.[0-9]+$ ]]; then
+              echo "Invalid version; use 2.45.0 or a full @kashi-ui/elements tag." >&2
+              exit 1
+            fi
           fi
+          if [[ -z "$tag" ]]; then echo "No published Kashi elements tag found." >&2; exit 1; fi
+          tag_ref="refs/tags/$tag"
+          remote_tag="$(git ls-remote --tags --refs "$repository" "$tag_ref" | awk -v ref="$tag_ref" '$2 == ref { print $2; exit }')"
+          if [[ "$remote_tag" != "$tag_ref" ]]; then echo "Requested tag does not exist: $tag" >&2; exit 1; fi
           version="${tag##*@}"
-          if [[ "$version" == "$CURRENT_VERSION" ]]; then
-            echo "update=false" >> "$GITHUB_OUTPUT"
-            echo "Kashi is already pinned to $CURRENT_VERSION."
-            exit 0
-          fi
-          newest="$(printf '%s\n%s\n' "$CURRENT_VERSION" "$version" | sort -V | tail -n 1)"
-          if [[ "$newest" != "$version" ]]; then
-            echo "update=false" >> "$GITHUB_OUTPUT"
-            echo "Newest upstream tag $version is not newer than $CURRENT_VERSION."
-            exit 0
-          fi
-          git fetch --depth=1 "$repository" "refs/tags/$tag"
+          git fetch --depth=1 "$repository" "$tag_ref"
           commit="$(git rev-parse 'FETCH_HEAD^{commit}')"
-          if [[ ! "$commit" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "Resolved Kashi commit is invalid." >&2
-            exit 1
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid resolved commit." >&2; exit 1; }
+          rollback=false
+          newest="$(printf '%s\\n%s\\n' "$CURRENT_VERSION" "$version" | sort -V | tail -n 1)"
+          if [[ "$version" != "$CURRENT_VERSION" && "$newest" != "$version" ]]; then
+            rollback=true
+            if [[ -z "$INPUT_VERSION" ]]; then
+              echo "Latest upstream $version is older than pinned $CURRENT_VERSION; scheduled run is a no-op."
+              echo "update=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          if [[ "$version" == "$CURRENT_VERSION" && "$commit" == "$CURRENT_COMMIT" ]]; then
+            echo "Kashi is already current: $version ($commit)."
+            echo "update=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
           echo "update=true" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "rollback=$rollback" >> "$GITHUB_OUTPUT"
+          echo "old_version=$CURRENT_VERSION" >> "$GITHUB_OUTPUT"
+          echo "old_commit=$CURRENT_COMMIT" >> "$GITHUB_OUTPUT"
 
       - name: Reject locally modified vendored Kashi source
         if: steps.latest.outputs.update == 'true'
         shell: bash
         env:
-          VENDORED_BASELINE_COMMIT: ${{ steps.current.outputs.vendored_baseline_commit }}
+          CURRENT_COMMIT: ${{ steps.current.outputs.commit }}
         run: |
           set -euo pipefail
           if git ls-files --error-unmatch third_party/kashi >/dev/null 2>&1; then
@@ -83,7 +108,7 @@ jobs:
               echo "Vendored third_party/kashi has working-tree changes; refusing to overwrite it." >&2
               exit 1
             fi
-            git fetch --no-tags --depth=1 https://github.com/Sepantapouya/Kashi.git "$VENDORED_BASELINE_COMMIT"
+            git fetch --no-tags --depth=1 https://github.com/Sepantapouya/Kashi.git "$CURRENT_COMMIT"
             upstream_tree="$(git rev-parse 'FETCH_HEAD^{tree}')"
             local_tree="$(git rev-parse 'HEAD:third_party/kashi')"
             if [[ "$local_tree" != "$upstream_tree" ]]; then
@@ -130,6 +155,7 @@ jobs:
             pin.tag = process.env.KASHI_TAG;
             pin.version = process.env.KASHI_VERSION;
             pin.commit = process.env.KASHI_COMMIT;
+            delete pin.vendoredBaselineCommit;
             await writeFile(path, JSON.stringify(pin, null, 2) + "\n");
           '
 
@@ -181,13 +207,25 @@ jobs:
           node IRP-V1/e2e/arya-custom-controls.mjs
           node IRP-V1/e2e/arya-app-controls.mjs
 
-      - name: Create a review-only pull request
-        if: steps.latest.outputs.update == 'true'
+      - name: Upload calendar and dropdown screenshots
+        if: always() && steps.latest.outputs.update == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kashi-layout-${{ steps.latest.outputs.version }}-${{ github.run_id }}
+          path: artifacts/kashi-layout/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Report dry run
+        if: steps.latest.outputs.update == 'true' && github.event_name == 'workflow_dispatch' && inputs.dry_run
+        run: echo "Dry run completed; no branch or PR was pushed."
+      - name: Create or update the review-only pull request
+        if: steps.latest.outputs.update == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ github.token }}
           branch: automation/update-kashi-${{ steps.latest.outputs.version }}
-          delete-branch: true
+          delete-branch: false
           add-paths: |
             IRP-V1/kashi-version.json
             IRP-V1/src/IRP.Api/wwwroot/modules/manifest.json

@@ -106,7 +106,6 @@ code{direction:ltr;unicode-bidi:embed}
   await customElements.whenDefined("arya-file-upload");
   await customElements.whenDefined("arya-calendar-picker");
   await customElements.whenDefined("arya-time-picker");
-  await customElements.whenDefined("arya-textbox");
   await Promise.all([...document.querySelectorAll("arya-select,arya-combobox,arya-checkbox,arya-file-upload,arya-time-picker,arya-calendar-picker")].map(el=>new Promise(resolve=>{
    if(el._ready||el.localName==="arya-calendar-picker"&&el.isConnected)return resolve();
    el.addEventListener("arya-ready",resolve,{once:true});

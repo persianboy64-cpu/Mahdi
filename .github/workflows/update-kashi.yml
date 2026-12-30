@@ -86,6 +86,7 @@ jobs:
           repository: Sepantapouya/Kashi
           ref: ${{ steps.latest.outputs.commit }}
           path: third_party/kashi
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Verify the upstream checkout is clean
@@ -139,6 +140,8 @@ jobs:
           npm test -w @kashi-ui/persian --prefix third_party/kashi
           npm test -w @kashi-ui/elements --prefix third_party/kashi
           node IRP-V1/scripts/build-kashi-vendor.mjs
+          node --check IRP-V1/scripts/merge-kashi-customizations.mjs
+          node IRP-V1/scripts/merge-kashi-customizations.mjs
 
       - name: Install Chromium for Arya browser tests
         if: steps.latest.outputs.update == 'true'
@@ -175,6 +178,8 @@ jobs:
           add-paths: |
             IRP-V1/kashi-version.json
             IRP-V1/src/IRP.Api/wwwroot/modules/manifest.json
+            IRP-V1/src/IRP.Api/wwwroot/arya/arya-calendar-picker.js
+            IRP-V1/kashi-customization-report.md
             IRP-V1/src/IRP.Api/wwwroot/asset-versions.json
             IRP-V1/src/IRP.Api/wwwroot/index.html
             IRP-V1/src/IRP.Api/wwwroot/sw.js
@@ -188,5 +193,7 @@ jobs:
             - Commit: `${{ steps.latest.outputs.commit }}`
 
             The workflow built the offline packages, ran the Kashi Persian/elements tests,
-            regenerated Arya's offline manifest and asset hashes, and ran the Arya browser
-            control/application suites. This PR is review-only and is never auto-merged.
+            attempted three-way merges for mapped Arya customizations (conflicts preserve
+            local files and are listed in the committed report), regenerated Arya's offline
+            manifest and asset hashes, and ran the Arya browser control/application suites.
+            This PR is review-only and is never auto-merged.

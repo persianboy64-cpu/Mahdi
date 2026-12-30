@@ -1,0 +1,263 @@
+/* وضعیت: Time Picker مستقل آریا؛ ورودی، قاب و اعتبارسنجی از Base TextBox و چرخه‌عمر Picker (تک‌نمونه، Escape، کلیک بیرون، ARIA و فوکوس) از مدیر مشترک آن استفاده می‌کنند؛ صفحه ساعت از Kashi TimeClock عمومی ترکیب می‌شود. تغییر قرارداد عمومی نیازمند تأیید مالک پروژه است. */
+"use strict";
+
+const toLatin = value => String(value ?? "").replace(/[۰-۹٠-٩]/g, digit => {
+  const code = digit.charCodeAt(0);
+  return String(code >= 0x660 && code <= 0x669 ? code - 0x660 : code - 0x6f0);
+});
+const parseMinutes = value => {
+  const match = toLatin(value).trim().match(/^([01]?[0-9]|2[0-3]):([0-5][0-9])$/);
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+};
+const formatMinutes = value => String(Math.floor(value / 60)).padStart(2, "0") + ":" + String(value % 60).padStart(2, "0");
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+let nextPopupId = 0;
+
+class AryaTimePicker extends HTMLElement {
+  static get observedAttributes() {
+    return ["value", "name", "required", "disabled", "readonly", "min", "max", "step", "placeholder", "aria-label", "open-label", "now-label", "confirm-label", "invalid-message", "digits"];
+  }
+
+  constructor() {
+    super();
+    this._input = null;
+    this._button = null;
+    this._textboxApi = null;
+    this._popup = null;
+    this._form = null;
+    this._resetHandler = null;
+    this._pickerSession = null;
+    this._ready = false;
+  }
+
+  connectedCallback() {
+    if (this._input) return;
+    const input = document.createElement("input");
+    input.type = "text";
+    input.inputMode = "numeric";
+    input.autocomplete = "off";
+    input.dir = "ltr";
+    input.setAttribute("aria-haspopup", "dialog");
+    input.setAttribute("aria-expanded", "false");
+    const fieldLabel = this.getAttribute("aria-label") || this.getAttribute("label") || this.previousElementSibling?.textContent?.trim() || "";
+    if (this.id) input.id = this.id;
+    if (fieldLabel) input.setAttribute("aria-label", fieldLabel);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "arya-time-open-btn";
+    button.textContent = "◷";
+    const openLabel = this.getAttribute("open-label") || fieldLabel;
+    if (openLabel) button.setAttribute("aria-label", openLabel);
+    button.setAttribute("data-arya-internal", "true");
+    for (const name of ["name", "required", "disabled", "readonly", "placeholder"]) {
+      if (!this.hasAttribute(name)) continue;
+      if (name === "readonly") input.readOnly = true;
+      else if (name === "required" || name === "disabled") input[name] = true;
+      else input.setAttribute(name, this.getAttribute(name));
+    }
+    const initial = this.getAttribute("value") || "";
+    input.value = initial;
+    input.defaultValue = initial;
+    this._input = input;
+    this._button = button;
+    this.append(input);
+    const textBox = window.AryaTextBox?.textbox;
+    if (!textBox?.init) throw new Error("Base TextBox آریا پیش از Time Picker بارگذاری نشده است.");
+    this._textboxApi = textBox.init(input, { type: "time", digits: "en", startAdornment: button, clearable: true });
+    this._textboxApi.host.dir = document.documentElement.dir || "rtl";
+    button.addEventListener("click", () => this._popup ? this.close(true) : this.open());
+    input.addEventListener("keydown", event => {
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        this.open();
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        this.commit();
+      } else if (event.key === "Escape") {
+        this.close(true);
+      }
+    });
+    input.addEventListener("change", () => this.commit());
+    input.addEventListener("blur", () => this.commit());
+    this._form = input.form || this.closest("form");
+    if (this._form) {
+      this._resetHandler = () => setTimeout(() => {
+        this._textboxApi?.update({ value: input.defaultValue });
+        input.setCustomValidity("");
+      }, 0);
+      this._form.addEventListener("reset", this._resetHandler);
+    }
+    this._ready = true;
+    queueMicrotask(() => this.dispatchEvent(new CustomEvent("arya-ready", { bubbles: true })));
+  }
+
+  disconnectedCallback() {
+    this.close(false);
+    if (this._form && this._resetHandler) this._form.removeEventListener("reset", this._resetHandler);
+    this._form = null;
+    this._resetHandler = null;
+  }
+
+  attributeChangedCallback(name, oldValue, newValue) {
+    if (oldValue === newValue || !this._input) return;
+    if (name === "value") {
+      this.value = newValue ?? "";
+      this._input.defaultValue = newValue ?? "";
+      return;
+    }
+    if (name === "name") {
+      if (newValue === null) this._input.removeAttribute("name");
+      else this._input.name = newValue;
+      return;
+    }
+    if (name === "required" || name === "disabled" || name === "readonly") {
+      this._input[name === "readonly" ? "readOnly" : name] = newValue !== null;
+      this._textboxApi?.update({ required: this._input.required, disabled: this._input.disabled, readOnly: this._input.readOnly });
+      if (name === "disabled" && newValue !== null) this.close(false);
+      return;
+    }
+    if (name === "placeholder" || name === "aria-label") {
+      if (newValue === null) this._input.removeAttribute(name);
+      else this._input.setAttribute(name, newValue);
+      return;
+    }
+    if (name === "open-label") {
+      const label = newValue || this.getAttribute("aria-label") || this.previousElementSibling?.textContent?.trim() || "";
+      if (label) this._button?.setAttribute("aria-label", label);
+      else this._button?.removeAttribute("aria-label");
+    }
+  }
+
+  get inputElement() { return this._input; }
+  get value() { return this._textboxApi?.value ?? this.getAttribute("value") ?? ""; }
+  set value(value) {
+    const next = String(value ?? "");
+    if (this._textboxApi) this._textboxApi.update({ value: next });
+    else this.setAttribute("value", next);
+    if (this._input) this._input.setCustomValidity("");
+  }
+  get disabled() { return this.hasAttribute("disabled"); }
+  set disabled(value) { this.toggleAttribute("disabled", !!value); }
+  get required() { return this.hasAttribute("required"); }
+  set required(value) { this.toggleAttribute("required", !!value); }
+  focus(options) { this._input?.focus(options); }
+
+  setControlProperty(name, value) {
+    if (name === "value") { this.value = value; return; }
+    if (!["name", "required", "disabled", "readonly", "min", "max", "step", "placeholder", "aria-label", "open-label", "now-label", "confirm-label", "invalid-message", "digits"].includes(name)) {
+      throw new TypeError("خاصیت Time Picker پشتیبانی نمی‌شود: " + name);
+    }
+    if (value === null || value === false) this.removeAttribute(name);
+    else this.setAttribute(name, value === true ? "" : String(value));
+  }
+
+  get minMinutes() { return parseMinutes(this.getAttribute("min")) ?? 0; }
+  get maxMinutes() { return parseMinutes(this.getAttribute("max")) ?? 1439; }
+  get stepMinutes() { return Math.max(1, Number(this.getAttribute("step")) || 5); }
+
+  commit(value = this._input?.value ?? "") {
+    if (!this._input || !this._textboxApi) return false;
+    const raw = String(value ?? "").trim();
+    if (!raw) {
+      this._textboxApi.update({ value: "" });
+      this._input.setCustomValidity("");
+      this.dispatchEvent(new CustomEvent("arya-change", { bubbles: true, detail: { value: "" } }));
+      return true;
+    }
+    const minutes = parseMinutes(raw);
+    if (minutes === null) {
+      this._textboxApi.validate();
+      return false;
+    }
+    if (minutes < this.minMinutes || minutes > this.maxMinutes) {
+      const message = this.getAttribute("invalid-message") || "";
+      this._input.setCustomValidity(message);
+      if (message) this._input.reportValidity();
+      return false;
+    }
+    const normalized = formatMinutes(minutes);
+    this._textboxApi.update({ value: normalized });
+    this._input.setCustomValidity("");
+    this.dispatchEvent(new CustomEvent("arya-change", { bubbles: true, detail: { value: normalized } }));
+    return true;
+  }
+
+  makeButton(className, glyph, label) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = className;
+    button.textContent = glyph;
+    if (label) {
+      button.setAttribute("aria-label", label);
+      button.title = label;
+    }
+    return button;
+  }
+
+  async open() {
+    if (!this._input || this.disabled || this._input.readOnly || this._popup) return;
+    const host = this._textboxApi.popupHost;
+    host.replaceChildren();
+    host.hidden = false;
+    const popup = document.createElement("div");
+    popup.className = "arya-time-picker-popup";
+    popup.id = "arya-time-picker-popup-" + (++nextPopupId);
+    popup.setAttribute("role", "dialog");
+    popup.setAttribute("aria-label", this.getAttribute("open-label") || this.getAttribute("aria-label") || "");
+    const clock = document.createElement("kashi-time-clock");
+    popup.append(clock);
+    host.append(popup);
+    this._popup = popup;
+    this._pickerSession = this._textboxApi.openPicker({
+      popup,
+      onClose: ({ restoreFocus }) => this.finishClose(restoreFocus)
+    });
+
+    // Kashi CDN registers feature chunks lazily after their public tag enters the document.
+    await customElements.whenDefined("kashi-time-clock");
+    if (this._popup !== popup || !this.isConnected) return;
+
+    const step = this.getAttribute("step");
+    if (step !== null) clock.setAttribute("step", step);
+    clock.setAttribute("digits", "latin");
+    if (this.value) clock.value = this.value;
+    const footer = document.createElement("div");
+    footer.className = "arya-time-picker-footer";
+    const now = this.makeButton("arya-time-now", "↻", this.getAttribute("now-label"));
+    const confirm = this.makeButton("arya-time-confirm", "✓", this.getAttribute("confirm-label"));
+    confirm.disabled = !this.value;
+    clock.addEventListener("kashi-change", () => { confirm.disabled = false; });
+    now.addEventListener("click", () => {
+      const date = new Date();
+      const stepMinutes = this.stepMinutes;
+      const minutes = clamp(Math.round((date.getHours() * 60 + date.getMinutes()) / stepMinutes) * stepMinutes, this.minMinutes, this.maxMinutes);
+      clock.value = formatMinutes(minutes);
+      confirm.disabled = false;
+      confirm.focus();
+    });
+    confirm.addEventListener("click", () => {
+      if (this.commit(clock.value)) this.close(true);
+    });
+    footer.append(now, confirm);
+    popup.append(footer);
+    popup.querySelector('[role="spinbutton"]')?.focus();
+  }
+
+  close(restoreFocus = false) {
+    if (this._pickerSession?.active) {
+      this._pickerSession.close(restoreFocus);
+      return;
+    }
+    this.finishClose(restoreFocus);
+  }
+
+  finishClose(restoreFocus = false) {
+    this._pickerSession = null;
+    this._popup?.remove();
+    this._popup = null;
+    if (this._textboxApi?.popupHost) this._textboxApi.popupHost.hidden = true;
+    if (restoreFocus) this._input?.focus({ preventScroll: true });
+  }
+}
+
+if (!customElements.get("arya-time-picker")) customElements.define("arya-time-picker", AryaTimePicker);

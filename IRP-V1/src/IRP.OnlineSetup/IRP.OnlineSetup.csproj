@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- وضعیت: رابط نصب آنلاین مستقل آریا؛ دارایی‌های صفحه بدون Modern Controls و از منابع محلی تعبیه می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <UseWindowsForms>true</UseWindowsForms>
@@ -9,4 +10,12 @@
     <ApplicationIcon>..\..\assets\arya.ico</ApplicationIcon>
     <RootNamespace>AryaOnlineSetup</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\IRP.Api\wwwroot\online-setup.html" LogicalName="AryaOnlineSetup.online-setup.html" />
+    <EmbeddedResource Include="..\IRP.Api\wwwroot\css\arya-online-setup.css" LogicalName="AryaOnlineSetup.arya-online-setup.css" />
+    <EmbeddedResource Include="..\IRP.Api\wwwroot\js\arya-online-setup.js" LogicalName="AryaOnlineSetup.arya-online-setup.js" />
+  </ItemGroup>
 </Project>

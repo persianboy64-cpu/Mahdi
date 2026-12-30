@@ -1,0 +1,305 @@
+/* وضعیت: استایل اختصاصی popup تقویم/ساعت و adornmentهای هر Picker؛ قاب، ارتفاع و جایگاه Action/Clear ورودی‌ها فقط توسط Base TextBox مدیریت می‌شود. */
+:root {
+  --arya-field-height: 40px;
+  --arya-btn-size: 30px;
+  --arya-btn-gap: 4px;
+  --k-arya-calendar-width: 18rem;
+  --k-arya-calendar-padding: 12px;
+  --k-arya-calendar-gap: 4px;
+  --k-arya-calendar-day-size: 30px;
+  --k-arya-calendar-offset: 6px;
+  --k-arya-calendar-z-index: var(--k-z-dropdown, 1000);
+  --k-arya-time-picker-width: 18rem;
+  --k-arya-time-picker-padding: 12px;
+  --k-arya-time-picker-gap: 8px;
+}
+
+/* وضعیت: قاب، اندازه و جایگاه Action/Clear تقویم فقط توسط Base TextBox مدیریت می‌شود؛ این فایل فقط ظاهر اختصاصی Picker را نگه می‌دارد. */
+arya-calendar-picker.date-control {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: visible;
+  color: var(--k-text-primary);
+}
+
+.date-control .date-display {
+  text-align: center;
+  direction: ltr;
+}
+
+.date-control .date-open-btn {
+  position: static;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  flex: 0 0 var(--arya-btn-size);
+  width: var(--arya-btn-size);
+  min-width: var(--arya-btn-size);
+  height: var(--arya-btn-size);
+  min-height: var(--arya-btn-size);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--k-border-control);
+  border-radius: var(--k-radius-sm);
+  background: var(--k-bg-secondary);
+  color: var(--k-text-primary);
+  cursor: pointer;
+}
+
+/* وضعیت: Time Picker از قاب و Action مشترک Base TextBox استفاده می‌کند؛ این فایل فقط popup اختصاصی ساعت را استایل می‌دهد. */
+.arya-time-open-btn {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  flex: 0 0 var(--arya-btn-size);
+  width: var(--arya-btn-size);
+  min-width: var(--arya-btn-size);
+  height: var(--arya-btn-size);
+  min-height: var(--arya-btn-size);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--k-border-control);
+  border-radius: var(--k-radius-sm);
+  background: var(--k-bg-secondary);
+  color: var(--k-text-primary);
+  cursor: pointer;
+}
+.arya-time-picker-popup {
+  box-sizing: border-box;
+  width: var(--k-arya-time-picker-width);
+  max-width: min(calc(100vw - 24px),22rem);
+  padding: var(--k-arya-time-picker-padding);
+  border: 1px solid var(--k-border-primary);
+  border-radius: var(--k-radius-control);
+  background: var(--k-bg-elevated);
+  color: var(--k-text-primary);
+  box-shadow: var(--k-shadow-lg);
+}
+.arya-time-picker-popup > kashi-time-clock {
+  display: block;
+  width: 100%;
+}
+.arya-time-picker-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--k-arya-time-picker-gap);
+  margin-block-start: var(--k-arya-time-picker-gap);
+}
+.arya-time-picker-footer button {
+  box-sizing: border-box;
+  min-width: var(--arya-btn-size);
+  min-height: var(--arya-btn-size);
+  padding-inline: var(--k-space-3);
+  border: 1px solid var(--k-border-control);
+  border-radius: var(--k-radius-sm);
+  background: var(--k-bg-secondary);
+  color: var(--k-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+.arya-time-picker-footer button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+.arya-time-picker-footer button:focus-visible,
+.arya-time-open-btn:focus-visible {
+  outline: 2px solid var(--k-ring-brand);
+  outline-offset: 2px;
+}
+
+.date-picker-popup {
+  position: absolute;
+  inset-block-start: calc(100% + var(--k-arya-calendar-offset));
+  inset-inline-start: 0;
+  z-index: var(--k-arya-calendar-z-index);
+  box-sizing: border-box;
+  width: var(--k-arya-calendar-width);
+  max-width: min(calc(100vw - 24px), 22rem);
+  padding: var(--k-arya-calendar-padding);
+  border: 1px solid var(--k-border-primary);
+  border-radius: var(--k-radius-control);
+  background: var(--k-bg-elevated);
+  color: var(--k-text-primary);
+  box-shadow: var(--k-shadow-lg);
+  direction: inherit;
+}
+
+.date-picker-popup.hidden {
+  display: none !important;
+}
+
+.date-picker-popup.is-above {
+  inset-block-start: auto;
+  inset-block-end: calc(100% + var(--k-arya-calendar-offset));
+}
+
+.date-picker-popup.is-inline-end {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+}
+
+.date-picker-popup > kashi-calendar {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.date-picker-head {
+  display: grid;
+  grid-template-columns: var(--arya-btn-size) minmax(0, 1fr) minmax(0, 1fr) var(--arya-btn-size);
+  align-items: center;
+  gap: var(--arya-btn-gap);
+  margin-block-end: 8px;
+}
+
+.date-picker-head button,
+.date-picker-month,
+.date-picker-year {
+  box-sizing: border-box;
+  height: var(--arya-btn-size);
+  min-height: var(--arya-btn-size);
+  border: 1px solid var(--k-border-control);
+  border-radius: var(--k-radius-control);
+  background: var(--k-bg-secondary);
+  color: var(--k-text-primary);
+  font: inherit;
+}
+
+.date-picker-head button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+.date-picker-month,
+.date-picker-year {
+  width: 100%;
+  min-width: 0;
+  padding-inline: 5px;
+}
+
+.date-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--k-arya-calendar-gap);
+}
+
+.date-picker-weekday {
+  min-width: 0;
+  padding-block: 5px;
+  color: var(--k-text-secondary);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.date-picker-day {
+  box-sizing: border-box;
+  min-width: 0;
+  height: var(--k-arya-calendar-day-size);
+  min-height: var(--k-arya-calendar-day-size);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--k-radius-control);
+  background: var(--k-bg-secondary);
+  color: var(--k-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.date-picker-day.selected {
+  border-color: var(--k-border-brand);
+  background: var(--k-bg-brand);
+  color: var(--k-text-on-brand);
+}
+
+.date-picker-day.today {
+  outline: 1px solid var(--k-border-brand);
+  outline-offset: -2px;
+}
+
+.date-picker-day[disabled],
+.date-picker-day[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.date-picker-day.empty {
+  visibility: hidden;
+}
+
+.date-picker-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--k-arya-calendar-gap);
+  margin-block-start: 8px;
+}
+
+.date-picker-foot button {
+  min-height: var(--arya-btn-size);
+  padding-inline: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--k-radius-control);
+  background: transparent;
+  color: var(--k-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.date-picker-popup :focus-visible,
+.date-control :focus-visible {
+  outline: 2px solid var(--k-border-brand);
+  outline-offset: 2px;
+}
+
+.toolbar .date-control,
+.toolbar.arya-operation-filter > .date-control {
+  flex: 1 1 100%;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.toolbar.arya-operation-filter > .date-control .date-display {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding-inline: 8px;
+  font-size: 0.75rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .date-picker-popup,
+  .date-picker-popup * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .date-control,
+  .date-picker-popup,
+  .date-picker-day,
+  .date-picker-head button,
+  .date-picker-month,
+  .date-picker-year {
+    border: 1px solid CanvasText;
+  }
+
+  .date-picker-day.selected,
+  .date-control .date-open-btn {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

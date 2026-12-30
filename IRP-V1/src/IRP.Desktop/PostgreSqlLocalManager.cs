@@ -1,5 +1,8 @@
 // وضعیت: مدیر PostgreSQL محلی آریا برای حالت آفلاین ویندوز؛ تغییر این بخش نیازمند تأیید است.
 using System.Diagnostics;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -9,7 +12,9 @@ namespace AryaContractorManagement;
 
 internal sealed class PostgreSqlLocalManager
 {
-    private const int Port = 54329;
+    private const int PreferredPort = 54329;
+    private const int MaximumPort = 54379;
+    private int _port = PreferredPort;
     private const string AdminRole = "postgres";
     private const string AppRole = "arya_app";
     private const string DatabaseName = "arya_local";
@@ -34,13 +39,13 @@ internal sealed class PostgreSqlLocalManager
 
         _credentials = LoadOrCreateCredentials();
         await EnsureClusterInitializedAsync(_credentials, cancellationToken);
-        await EnsureServerRunningAsync(cancellationToken);
-        await EnsureApplicationDatabaseAsync(_credentials, cancellationToken);
+        _port = await EnsureServerRunningAsync(cancellationToken);
+        await EnsureApplicationDatabaseAsync(_credentials, _port, cancellationToken);
 
         var builder = new NpgsqlConnectionStringBuilder
         {
             Host = "127.0.0.1",
-            Port = Port,
+            Port = _port,
             Database = DatabaseName,
             Username = AppRole,
             Password = _credentials.AppPassword,
@@ -160,7 +165,8 @@ internal sealed class PostgreSqlLocalManager
         }
     }
 
-    private async Task EnsureServerRunningAsync(CancellationToken cancellationToken)
+    /* وضعیت: PostgreSQL محلی در صورت اشغال پورت پیش‌فرض، یک پورت آزاد loopback انتخاب می‌کند؛ هیچ سرویس یا پایگاه‌داده دیگری متوقف/استفاده نمی‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+    private async Task<int> EnsureServerRunningAsync(CancellationToken cancellationToken)
     {
         var pgCtl = Path.Combine(_binaryDirectory, "pg_ctl.exe");
         var status = await RunProcessAsync(
@@ -170,29 +176,160 @@ internal sealed class PostgreSqlLocalManager
             allowNonZeroExit: true,
             cancellationToken);
 
-        if (status.ExitCode == 0) return;
+        if (status.ExitCode == 0)
+            return ReadRunningPort() ?? PreferredPort;
 
-        await RunProcessAsync(
-            pgCtl,
-            new[]
+        for (var candidate = PreferredPort; candidate <= MaximumPort; candidate++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!IsPortAvailable(candidate)) continue;
+
+            var start = await RunProcessAsync(
+                pgCtl,
+                new[]
+                {
+                    "-D", _dataDirectory,
+                    "-l", Path.Combine(_dataDirectory, "server-startup.log"),
+                    "-o", $"-p {candidate} -h 127.0.0.1",
+                    "-w", "start"
+                },
+                TimeSpan.FromMinutes(2),
+                allowNonZeroExit: true,
+                cancellationToken);
+
+            if (start.ExitCode == 0)
+                return candidate;
+
+            var retryStatus = await RunProcessAsync(
+                pgCtl,
+                new[] { "-D", _dataDirectory, "status" },
+                TimeSpan.FromSeconds(20),
+                allowNonZeroExit: true,
+                cancellationToken);
+            if (retryStatus.ExitCode == 0)
+                return ReadRunningPort() ?? candidate;
+
+            // اگر پورت در فاصله بررسی تا bind توسط سرویس دیگری گرفته شده باشد،
+            // فقط پورت بعدی امتحان می‌شود؛ خطاهای دیگر بدون پنهان‌سازی گزارش می‌شوند.
+            if (!IsPortAvailable(candidate)) continue;
+
+            var details = string.Join(Environment.NewLine,
+                new[] { start.StandardOutput, start.StandardError }.Where(x => !string.IsNullOrWhiteSpace(x)));
+            throw new InvalidOperationException(
+                "راه‌اندازی PostgreSQL محلی آریا ناموفق بود." + Environment.NewLine + details);
+        }
+
+        throw new InvalidOperationException(
+            $"هیچ پورت آزادی در بازه {PreferredPort} تا {MaximumPort} برای PostgreSQL محلی آریا پیدا نشد. " +
+            "سرویس‌های دیگر را بررسی کنید؛ آریا هیچ پردازشی را متوقف نمی‌کند.");
+    }
+
+    private static bool IsPortAvailable(int port)
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, port);
+        try
+        {
+            listener.Start();
+            return true;
+        }
+        catch (SocketException)
+        {
+            return false;
+        }
+        finally
+        {
+            try { listener.Stop(); }
+            catch { }
+        }
+    }
+
+    private int? ReadRunningPort()
+    {
+        try
+        {
+            var pidFile = Path.Combine(_dataDirectory, "postmaster.pid");
+            var lines = File.ReadAllLines(pidFile);
+            return lines.Length > 3 && int.TryParse(lines[3], out var port)
+                ? port
+                : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /* وضعیت: تشخیص مالک پورت PostgreSQL با خواندن غیرهمزمان stdout و پایان‌خط صحیح؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+    private static string? DescribePortOwner(int port)
+    {
+        IPEndPoint[] listeners;
+        try
+        {
+            listeners = IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners();
+        }
+        catch
+        {
+            return null;
+        }
+
+        if (!listeners.Any(endpoint => endpoint.Port == port))
+            return null;
+
+        try
+        {
+            var netstatPath = Path.Combine(Environment.SystemDirectory, "netstat.exe");
+            var start = new ProcessStartInfo(netstatPath, "-ano -p tcp")
             {
-                "-D", _dataDirectory,
-                "-l", Path.Combine(_dataDirectory, "server-startup.log"),
-                "-o", $"-p {Port} -h 127.0.0.1",
-                "-w", "start"
-            },
-            TimeSpan.FromMinutes(2),
-            allowNonZeroExit: false,
-            cancellationToken);
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true
+            };
+            using var process = Process.Start(start);
+            if (process is not null)
+            {
+                // Begin draining stdout before waiting, preventing a full redirected pipe from deadlocking netstat.
+                var outputTask = process.StandardOutput.ReadToEndAsync();
+                if (process.WaitForExit(3000))
+                {
+                    var output = outputTask.GetAwaiter().GetResult();
+                    foreach (var line in output.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        var columns = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                        if (columns.Length < 5 ||
+                            !columns[0].Equals("TCP", StringComparison.OrdinalIgnoreCase) ||
+                            !columns[1].EndsWith(":" + port, StringComparison.OrdinalIgnoreCase) ||
+                            !columns[3].Equals("LISTENING", StringComparison.OrdinalIgnoreCase) ||
+                            !int.TryParse(columns[4], out var processId))
+                            continue;
+
+                        try
+                        {
+                            using var owner = Process.GetProcessById(processId);
+                            return owner.ProcessName + " (PID " + processId + ")";
+                        }
+                        catch
+                        {
+                            return "پردازش با شناسه " + processId;
+                        }
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // تشخیص نام پردازش اختیاری است؛ وجود listener همچنان باید به خطای روشن منجر شود.
+        }
+
+        return "فرایند دیگری (نام پردازش قابل تشخیص نیست)";
     }
 
     private static async Task EnsureApplicationDatabaseAsync(
-        LocalCredentials credentials, CancellationToken cancellationToken)
+        LocalCredentials credentials, int port, CancellationToken cancellationToken)
     {
         var adminBuilder = new NpgsqlConnectionStringBuilder
         {
             Host = "127.0.0.1",
-            Port = Port,
+            Port = port,
             Database = "postgres",
             Username = AdminRole,
             Password = credentials.AdminPassword,

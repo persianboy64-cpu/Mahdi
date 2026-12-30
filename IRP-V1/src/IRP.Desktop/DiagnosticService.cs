@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
+/* وضعیت: وضعیت ارسال ابری و اطلاعات سلامت uploader برای مرکز عیب‌یابی ویندوز؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 namespace AryaContractorManagement;
 
 internal static class DiagnosticService
@@ -24,6 +25,10 @@ internal static class DiagnosticService
 
     public static string DirectoryPath => Root;
     public static bool CloudEnabled => _cloudEnabled;
+
+    public static DiagnosticCloudStatus GetCloudStatus() => DiagnosticCloudUploader.GetStatus(
+        _cloudEnabled,
+        Assembly.GetEntryAssembly()?.GetName().Version?.ToString() ?? "unknown");
 
     public static bool RequestCloudConsent()
     {
@@ -157,6 +162,13 @@ internal static class DiagnosticService
     }
 }
 
+internal sealed record DiagnosticCloudStatus(
+    bool Enabled,
+    string AppVersion,
+    string? LastSuccessfulSendUtc,
+    string? LastError,
+    int QueuedEvents);
+
 internal static class DiagnosticCloudUploader
 {
     private const string Endpoint = "https://irp-v1-preview.onrender.com/diagnostics/ingest";
@@ -169,6 +181,20 @@ internal static class DiagnosticCloudUploader
     private static string _version = "";
     private static int _sending;
     private static volatile bool _enabled;
+    private static string? _lastSuccessfulSendUtc;
+    private static string? _lastError;
+
+    public static DiagnosticCloudStatus GetStatus(bool consentEnabled, string version)
+    {
+        DateTimeOffset? lastSuccess = DateTimeOffset.TryParse(
+            Volatile.Read(ref _lastSuccessfulSendUtc), out var parsed) ? parsed : null;
+        return new DiagnosticCloudStatus(
+            consentEnabled && _enabled,
+            version,
+            lastSuccess?.ToString("O"),
+            Volatile.Read(ref _lastError),
+            Queue.Count);
+    }
 
     public static void Start(string sessionId, string version, bool enabled)
     {
@@ -226,11 +252,21 @@ internal static class DiagnosticCloudUploader
             {
                 using var response = await Http.PostAsJsonAsync(Endpoint,
                     new CloudDiagnosticBatch(_sessionId, _version, batch), JsonOptions);
-                if (!response.IsSuccessStatusCode)
+                if (response.IsSuccessStatusCode)
+                {
+                    Volatile.Write(ref _lastSuccessfulSendUtc, DateTimeOffset.UtcNow.ToString("O"));
+                    Volatile.Write(ref _lastError, null);
+                }
+                else
+                {
+                    Volatile.Write(ref _lastError,
+                        SanitizeText($"HTTP {(int)response.StatusCode} {response.ReasonPhrase}", 250));
                     foreach (var item in batch) Queue.Enqueue(item);
+                }
             }
-            catch
+            catch (Exception ex)
             {
+                Volatile.Write(ref _lastError, SanitizeText(ex.Message, 250));
                 foreach (var item in batch) Queue.Enqueue(item);
             }
         }

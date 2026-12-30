@@ -1,0 +1,98 @@
+name: Arya Custom Controls (independent)
+# وضعیت: ساخت و آزمون مستقل کتابخانهٔ arya-* و یکپارچگی آن با فرم‌های واقعی برنامه؛ بدون تغییر third_party.
+on:
+  push:
+    branches: ["feat/kashi-base"]
+    paths:
+      - "IRP-V1/src/IRP.Api/wwwroot/arya/**"
+      - "IRP-V1/src/IRP.Api/wwwroot/modules/manifest.json"
+      - "IRP-V1/src/IRP.Api/wwwroot/js/arya-module-loader.js"
+      - "IRP-V1/src/IRP.Api/wwwroot/js/arya-app-core.js"
+      - "IRP-V1/src/IRP.Api/wwwroot/index.html"
+      - "IRP-V1/src/IRP.Api/wwwroot/css/arya-app.css"
+      - "IRP-V1/src/IRP.Api/wwwroot/js/arya-chart-engine.js"
+      - "IRP-V1/src/IRP.Api/wwwroot/js/arya-users-dashboard.js"
+      - "IRP-V1/src/IRP.Api/wwwroot/js/arya-operations.js"
+      - "IRP-V1/src/IRP.Api/wwwroot/sw.js"
+      - "IRP-V1/src/IRP.Api/wwwroot/asset-versions.json"
+      - "IRP-V1/scripts/validate-web.js"
+      - "IRP-V1/scripts/sync-asset-versions.js"
+      - "IRP-V1/scripts/validate-offline-queue.js"
+      - "IRP-V1/scripts/build-kashi-vendor.mjs"
+      - "IRP-V1/e2e/arya-custom-controls.mjs"
+      - "IRP-V1/e2e/arya-app-controls.mjs"
+      - "third_party/kashi/**"
+      - ".github/workflows/arya-custom-controls.yml"
+  pull_request:
+    paths:
+      - "IRP-V1/src/IRP.Api/wwwroot/arya/**"
+      - "IRP-V1/src/IRP.Api/wwwroot/modules/manifest.json"
+      - "IRP-V1/src/IRP.Api/wwwroot/js/arya-module-loader.js"
+      - "IRP-V1/src/IRP.Api/wwwroot/js/arya-app-core.js"
+      - "IRP-V1/src/IRP.Api/wwwroot/index.html"
+      - "IRP-V1/src/IRP.Api/wwwroot/css/arya-app.css"
+      - "IRP-V1/src/IRP.Api/wwwroot/js/arya-chart-engine.js"
+      - "IRP-V1/src/IRP.Api/wwwroot/js/arya-users-dashboard.js"
+      - "IRP-V1/src/IRP.Api/wwwroot/js/arya-operations.js"
+      - "IRP-V1/src/IRP.Api/wwwroot/sw.js"
+      - "IRP-V1/src/IRP.Api/wwwroot/asset-versions.json"
+      - "IRP-V1/scripts/validate-web.js"
+      - "IRP-V1/scripts/sync-asset-versions.js"
+      - "IRP-V1/scripts/validate-offline-queue.js"
+      - "IRP-V1/scripts/build-kashi-vendor.mjs"
+      - "IRP-V1/e2e/arya-custom-controls.mjs"
+      - "IRP-V1/e2e/arya-app-controls.mjs"
+      - "third_party/kashi/**"
+      - ".github/workflows/arya-custom-controls.yml"
+jobs:
+  custom-controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout pinned Kashi source (read-only build input)
+        uses: actions/checkout@v4
+        with:
+          repository: Sepantapouya/Kashi
+          ref: 37fc47f9c6519139a68a802e7460c807021ce897
+          path: third_party/kashi
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build offline Kashi source
+        run: |
+          npm ci --ignore-scripts --prefix third_party/kashi
+          npm run build -w @kashi-ui/tokens --prefix third_party/kashi
+          npm run build -w @kashi-ui/persian --prefix third_party/kashi
+          npm run build -w @kashi-ui/schemas --prefix third_party/kashi
+          npm run build -w @kashi-ui/bank-logos --prefix third_party/kashi
+          npm run build -w @kashi-ui/icons --prefix third_party/kashi
+          npm run build -w @kashi-ui/css --prefix third_party/kashi
+          npm run build -w @kashi-ui/elements --prefix third_party/kashi
+          node IRP-V1/scripts/build-kashi-vendor.mjs
+      - name: Browser-test independent Arya controls
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node IRP-V1/e2e/arya-custom-controls.mjs
+      - name: Setup Python for local font assets
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Bundle Persian fonts for application browser test
+        run: python IRP-V1/scripts/download-fonts.py IRP-V1/src/IRP.Api/wwwroot/fonts
+      - name: Browser-test real application Kashi integration
+        run: node IRP-V1/e2e/arya-app-controls.mjs
+      - name: Validate independent public contract
+        run: |
+          node --check IRP-V1/src/IRP.Api/wwwroot/arya/arya-controls.js
+          node --check IRP-V1/src/IRP.Api/wwwroot/arya/arya-calendar-picker.js
+          node --check IRP-V1/src/IRP.Api/wwwroot/js/arya-app-core.js
+          node --check IRP-V1/src/IRP.Api/wwwroot/arya/arya-textbox.js
+          node --check IRP-V1/src/IRP.Api/wwwroot/arya/arya-time-picker.js
+          node --check IRP-V1/scripts/build-kashi-vendor.mjs
+          node IRP-V1/scripts/sync-asset-versions.js --check
+          node IRP-V1/scripts/validate-web.js IRP-V1/src/IRP.Api/wwwroot/index.html
+          node --check IRP-V1/src/IRP.Api/wwwroot/sw.js
+          node IRP-V1/scripts/validate-offline-queue.js IRP-V1/src/IRP.Api/wwwroot/sw.js

@@ -3,12 +3,14 @@ name: Arya Windows Offline Desktop
 # Build and publish the Windows package from the standalone repository.
 on:
   push:
-    branches: ["main", "database-postgresql-unification"]
+    branches: ["main", "database-postgresql-unification", "feat/arya-controls", "feat/kashi-base"]
     paths:
       - "IRP-V1/src/IRP.Desktop/**"
       - "IRP-V1/src/IRP.Updater/**"
       - "IRP-V1/src/IRP.OnlineSetup/**"
       - "IRP-V1/src/IRP.Api/**"
+      - "IRP-V1/scripts/build-kashi-vendor.mjs"
+      - "third_party/kashi/**"
       - "IRP-V1/assets/arya.ico"
       - "scripts/**"
       - ".github/workflows/arya-windows.yml"
@@ -33,10 +35,32 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Checkout pinned Kashi source (read-only build input)
+        uses: actions/checkout@v4
+        with:
+          repository: Sepantapouya/Kashi
+          ref: 37fc47f9c6519139a68a802e7460c807021ce897
+          path: third_party/kashi
+          persist-credentials: false
+      - name: Setup Node.js for offline Kashi controls
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Setup .NET 10
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
+      - name: Build offline Kashi controls
+        run: |
+          npm ci --ignore-scripts --prefix third_party/kashi
+          npm run build -w @kashi-ui/tokens --prefix third_party/kashi
+          npm run build -w @kashi-ui/persian --prefix third_party/kashi
+          npm run build -w @kashi-ui/schemas --prefix third_party/kashi
+          npm run build -w @kashi-ui/bank-logos --prefix third_party/kashi
+          npm run build -w @kashi-ui/icons --prefix third_party/kashi
+          npm run build -w @kashi-ui/css --prefix third_party/kashi
+          npm run build -w @kashi-ui/elements --prefix third_party/kashi
+          node IRP-V1/scripts/build-kashi-vendor.mjs
       - name: Setup Python for local font assets
         uses: actions/setup-python@v5
         with:
@@ -78,18 +102,18 @@ jobs:
       - name: Restore desktop
         run: dotnet restore IRP-V1/src/IRP.Desktop/IRP.Desktop.csproj
       - name: Publish Windows desktop
-        run: dotnet publish IRP-V1/src/IRP.Desktop/IRP.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=false -p:Version=1.0.${{ github.run_number }} --output artifacts/desktop
+        run: dotnet publish IRP-V1/src/IRP.Desktop/IRP.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=false -p:Version=1.1.${{ github.run_number }} --output artifacts/desktop
       - name: Restore standalone update manager
         run: dotnet restore IRP-V1/src/IRP.Updater/IRP.Updater.csproj
       - name: Publish standalone update manager
-        run: dotnet publish IRP-V1/src/IRP.Updater/IRP.Updater.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:Version=1.0.${{ github.run_number }} --output artifacts/updater
+        run: dotnet publish IRP-V1/src/IRP.Updater/IRP.Updater.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:Version=1.1.${{ github.run_number }} --output artifacts/updater
       - name: Restore online installer
         run: dotnet restore IRP-V1/src/IRP.OnlineSetup/IRP.OnlineSetup.csproj
       - name: Publish online installer
-        run: dotnet publish IRP-V1/src/IRP.OnlineSetup/IRP.OnlineSetup.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:Version=1.0.${{ github.run_number }} --output artifacts/online-setup
+        run: dotnet publish IRP-V1/src/IRP.OnlineSetup/IRP.OnlineSetup.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:Version=1.1.${{ github.run_number }} --output artifacts/online-setup
       - name: Stage online installer release asset
         shell: pwsh
-        run: Copy-Item artifacts/online-setup/AryaOnlineSetup.exe "Arya-Online-Setup-Windows-x64-v1.0.${{ github.run_number }}.exe"
+        run: Copy-Item artifacts/online-setup/AryaOnlineSetup.exe "Arya-Online-Setup-Windows-x64-v1.1.${{ github.run_number }}.exe"
       - name: Download WebView2 runtime bootstrapper
         shell: pwsh
         run: Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile "artifacts/MicrosoftEdgeWebView2RuntimeInstallerX64.exe"
@@ -132,10 +156,10 @@ jobs:
       - name: Build Windows EXE installer
         shell: pwsh
         run: |
-          $version = "1.0.${{ github.run_number }}"
+          $version = "1.1.${{ github.run_number }}"
           $installer = "Arya-Setup-Windows-x64-v$version.exe"
           @'
-          #define MyAppVersion "1.0.${{ github.run_number }}"
+          #define MyAppVersion "1.1.${{ github.run_number }}"
           #define SourceDir "package"
           #define IsDeltaBuild "no"
           #define BaseVersion ""
@@ -147,7 +171,7 @@ jobs:
           DefaultDirName={autopf}\AryaContractorManagement
           DefaultGroupName=Arya
           OutputDir=.
-          OutputBaseFilename=Arya-Setup-Windows-x64-v1.0.${{ github.run_number }}
+          OutputBaseFilename=Arya-Setup-Windows-x64-v1.1.${{ github.run_number }}
           ArchitecturesAllowed=x64
           ArchitecturesInstallIn64BitMode=x64
           PrivilegesRequired=admin
@@ -346,10 +370,46 @@ jobs:
           $installerInfo = Get-Item -LiteralPath $installer
           if ($installerInfo.Length -lt 1MB) { throw "Installer output is unexpectedly small: $($installerInfo.Length) bytes" }
           Write-Host "Verified installer: $($installerInfo.Name) ($($installerInfo.Length) bytes)"
+      # وضعیت: نصاب کامل ویندوز پس از ساخت، روی Runner نصب و اجرای واقعی برنامه از مسیر نصب‌شده بررسی می‌شود.
+      - name: Install and launch Windows desktop smoke test
+        shell: pwsh
+        run: |
+          $version = "1.1.${{ github.run_number }}"
+          $installer = Join-Path $PWD "Arya-Setup-Windows-x64-v$version.exe"
+          $installDir = Join-Path $env:RUNNER_TEMP "Arya-Install-Smoke"
+          if (!(Test-Path -LiteralPath $installer -PathType Leaf)) { throw "Windows installer is missing: $installer" }
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP "Arya-Install-Smoke-LocalAppData"
+          New-Item -ItemType Directory -Force $env:LOCALAPPDATA | Out-Null
+          $install = Start-Process -FilePath $installer -ArgumentList @(
+            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/DIR=$installDir"
+          ) -PassThru
+          if (-not $install.WaitForExit(240000)) {
+            Stop-Process -Id $install.Id -Force -ErrorAction SilentlyContinue
+            throw "Silent installation did not finish within 240 seconds."
+          }
+          if ($install.ExitCode -ne 0) { throw "Silent installation failed with exit code $($install.ExitCode)." }
+          $appExe = Join-Path $installDir "AryaContractorManagement.exe"
+          if (!(Test-Path -LiteralPath $appExe -PathType Leaf)) { throw "Installed desktop executable is missing: $appExe" }
+          $deadline = (Get-Date).AddSeconds(45)
+          $appProcess = $null
+          do {
+            $appProcess = Get-CimInstance Win32_Process -Filter "Name='AryaContractorManagement.exe'" |
+              Where-Object { $_.ExecutablePath -ieq $appExe } |
+              Select-Object -First 1
+            if ($appProcess) { break }
+            Start-Sleep -Seconds 2
+          } while ((Get-Date) -lt $deadline)
+          if (-not $appProcess) { throw "Installed Arya desktop process did not start within 45 seconds." }
+          Start-Sleep -Seconds 5
+          $running = Get-Process -Id $appProcess.ProcessId -ErrorAction SilentlyContinue
+          if (-not $running) { throw "Installed Arya desktop process exited during startup." }
+          Write-Host "Installed Arya desktop launched successfully from $appExe (PID $($appProcess.ProcessId))."
+          Stop-Process -Id $appProcess.ProcessId -Force -ErrorAction SilentlyContinue
+
       - name: Build minimal file-level delta package
         shell: pwsh
         run: |
-          $version = "1.0.${{ github.run_number }}"
+          $version = "1.1.${{ github.run_number }}"
           $installer = "Arya-Setup-Windows-x64-v$version.exe"
           $installerHash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
           $installerSize = (Get-Item $installer).Length
@@ -368,7 +428,7 @@ jobs:
               $deltaFromVersion = $Matches[1]
               $previousRoot = Join-Path $PWD "previous-installed"
               New-Item -ItemType Directory -Force $previousRoot | Out-Null
-              # The previous installer is large (~114 MB in v1.0.186). Bound network and
+              # The previous installer is large (~114 MB in v1.1.186). Bound network and
               # installer execution so a stalled download/setup can never block a release.
               $phase = [Diagnostics.Stopwatch]::StartNew()
               Write-Host "Downloading previous installer ($([math]::Round($previousInstaller.size / 1MB, 1)) MB) with a 240-second limit."
@@ -410,7 +470,7 @@ jobs:
               $deltaScript = $deltaScript.Replace('#define SourceDir "package"', '#define SourceDir "delta-package"')
               $deltaScript = $deltaScript.Replace('#define IsDeltaBuild "no"', '#define IsDeltaBuild "yes"')
               $deltaScript = $deltaScript.Replace('#define BaseVersion ""', ('#define BaseVersion "' + $deltaFromVersion + '"'))
-              $deltaScript = $deltaScript.Replace('OutputBaseFilename=Arya-Setup-Windows-x64-v1.0.${{ github.run_number }}', 'OutputBaseFilename=Arya-Delta-Windows-x64-v1.0.${{ github.run_number }}')
+              $deltaScript = $deltaScript.Replace('OutputBaseFilename=Arya-Setup-Windows-x64-v1.1.${{ github.run_number }}', 'OutputBaseFilename=Arya-Delta-Windows-x64-v1.1.${{ github.run_number }}')
               $deltaScript | Set-Content -Encoding UTF8 "AryaDeltaSetup.iss"
               $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
               if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
@@ -441,9 +501,9 @@ jobs:
       - name: Create installer update manifest
         shell: pwsh
         run: |
-          $tag = "arya-windows-v1.0.${{ github.run_number }}"
-          $installer = "Arya-Setup-Windows-x64-v1.0.${{ github.run_number }}.exe"
-          $deltaAsset = "Arya-Delta-Windows-x64-v1.0.${{ github.run_number }}.exe"
+          $tag = "arya-windows-v1.1.${{ github.run_number }}"
+          $installer = "Arya-Setup-Windows-x64-v1.1.${{ github.run_number }}.exe"
+          $deltaAsset = "Arya-Delta-Windows-x64-v1.1.${{ github.run_number }}.exe"
           $installerUrl = "https://github.com/persianboy64-cpu/Mahdi/releases/download/$tag/$installer"
           $deltaUrl = "https://github.com/persianboy64-cpu/Mahdi/releases/download/$tag/$deltaAsset"
           $deltaFromVersions = [System.Collections.Generic.List[string]]::new()
@@ -451,7 +511,7 @@ jobs:
             [void]$deltaFromVersions.Add($env:DELTA_FROM_VERSION)
           }
           $manifest = @{
-            version = "1.0.${{ github.run_number }}"
+            version = "1.1.${{ github.run_number }}"
             downloadUrl = if ($env:IS_DELTA -eq "true") { $deltaUrl } else { $installerUrl }
             sha256 = $env:DELTA_SHA256
             sizeBytes = [long]$env:DELTA_SIZE
@@ -470,9 +530,9 @@ jobs:
         with:
           name: Arya-Windows-Installer
           path: |
-            Arya-Setup-Windows-x64-v1.0.${{ github.run_number }}.exe
-            Arya-Delta-Windows-x64-v1.0.${{ github.run_number }}.exe
-            Arya-Online-Setup-Windows-x64-v1.0.${{ github.run_number }}.exe
+            Arya-Setup-Windows-x64-v1.1.${{ github.run_number }}.exe
+            Arya-Delta-Windows-x64-v1.1.${{ github.run_number }}.exe
+            Arya-Online-Setup-Windows-x64-v1.1.${{ github.run_number }}.exe
             arya-update.json
           if-no-files-found: error
           retention-days: 30
@@ -501,16 +561,18 @@ jobs:
             if (latest.data.commit.sha !== context.sha) {
               core.setFailed("This build was superseded by a newer commit; skipping release publication.");
             }
+      # وضعیت: فقط main مجاز به انتشار Release پایدار است؛ شاخه‌های آزمایشی صرفاً Artifact آزمون تولید می‌کنند.
       - name: Publish versioned update release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: arya-windows-v1.0.${{ github.run_number }}
-          name: "آریا نسخه 1.0.${{ github.run_number }}"
+          tag_name: arya-windows-v1.1.${{ github.run_number }}
+          name: "آریا نسخه 1.1.${{ github.run_number }}"
           target_commitish: ${{ github.sha }}
           make_latest: true
           generate_release_notes: true
           files: |
-            release-assets/Arya-Setup-Windows-x64-v1.0.${{ github.run_number }}.exe
-            release-assets/Arya-Delta-Windows-x64-v1.0.${{ github.run_number }}.exe
-            release-assets/Arya-Online-Setup-Windows-x64-v1.0.${{ github.run_number }}.exe
+            release-assets/Arya-Setup-Windows-x64-v1.1.${{ github.run_number }}.exe
+            release-assets/Arya-Delta-Windows-x64-v1.1.${{ github.run_number }}.exe
+            release-assets/Arya-Online-Setup-Windows-x64-v1.1.${{ github.run_number }}.exe
             release-assets/arya-update.json

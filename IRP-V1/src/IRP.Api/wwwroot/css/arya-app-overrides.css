@@ -1,3 +1,4 @@
+/* وضعیت: قواعد عمومی فرم‌ها عناصر داخلی Kashi را از طریق .arya-kashi-scope مستثنا می‌کنند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت: اصلاحات ظاهری تکمیلی رابط آریا؛ ترتیب قواعد مطابق صفحه اصلی حفظ شده است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 
 .search-select-wrap{position:relative;width:100%;min-width:0}
@@ -14,6 +15,7 @@
 
 
 
+/* وضعیت: قواعد عمومی فرم‌ها عناصر داخلی Kashi را از طریق .arya-kashi-scope مستثنا می‌کنند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* Compact settings cards, form controls and quick actions */
 .settings-home-grid{gap:14px;margin-top:10px;margin-bottom:22px}
 .settings-home-card{min-height:176px;border-radius:17px}
@@ -22,9 +24,9 @@
 .settings-card-icon svg{width:43px;height:43px}
 .settings-card-action{left:12px;top:12px;width:38px;height:38px;border-radius:11px}
 .settings-card-action svg{width:20px;height:20px}
-.field input,.field select{min-height:32px;padding:6px 9px;font-size:11px;border-radius:7px}
-.field textarea,textarea{min-height:64px;padding:7px 9px;font-size:11px}
-.toolbar input,.toolbar select{min-height:30px;padding:6px 8px;font-size:10px}
+.field input:not(.arya-kashi-scope *),.field select:not(.arya-kashi-scope *){min-height:32px;padding:6px 9px;font-size:11px;border-radius:7px}
+.field textarea:not(.arya-kashi-scope *),textarea:not(.arya-kashi-scope *){min-height:64px;padding:7px 9px;font-size:11px}
+.toolbar input:not(.arya-kashi-scope *),.toolbar select:not(.arya-kashi-scope *){min-height:30px;padding:6px 8px;font-size:10px}
 .search-select-input{min-height:32px;padding:6px 9px;font-size:11px;border-radius:7px}
 .settings-card-main:focus-visible{outline-offset:-3px}
 @media(max-width:760px){
@@ -40,9 +42,11 @@
 
 
 
+/* وضعیت: قواعد عمومی فرم‌ها عناصر داخلی Kashi را از طریق .arya-kashi-scope مستثنا می‌کنند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* The detail header already displays the section title and description. */
 .settings-detail-panel>h2.settings-group-title:first-child{display:none!important}
 
+/* وضعیت: قواعد عمومی فرم‌ها عناصر داخلی Kashi را از طریق .arya-kashi-scope مستثنا می‌کنند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* Compact mine hero on phones: keep the dashboard data visible above the fold. */
 @media(max-width:620px){
  .content:has(#page-dashboard.active) .arya-hero{display:grid;grid-template-columns:minmax(0,1fr) 105px;align-items:center;gap:8px;height:94px;min-height:94px;max-height:94px;padding:8px 10px;margin-bottom:8px;border-radius:12px}
@@ -58,6 +62,7 @@
  .content:has(#page-dashboard.active) .arya-hero-scene{opacity:.28}
 }
 
+/* وضعیت: قواعد عمومی فرم‌ها عناصر داخلی Kashi را از طریق .arya-kashi-scope مستثنا می‌کنند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت: چیدمان واکنش‌گرای فرم‌ها؛ موبایل ۱، تبلت ۲ تا ۳، دسکتاپ متوسط ۴ و نمایشگر بزرگ ۶ کنترل در هر ردیف. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 .form-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-flow:row!important;grid-auto-columns:auto!important;grid-template-rows:none!important}
 @media(min-width:1440px){.form-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
@@ -65,6 +70,7 @@
 @media(min-width:600px) and (max-width:759px){.form-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(max-width:599px){.form-grid{grid-template-columns:1fr!important}}
 
+/* وضعیت: قواعد عمومی فرم‌ها عناصر داخلی Kashi را از طریق .arya-kashi-scope مستثنا می‌کنند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* داشبورد مطابق طرح مرجع؛ گیج سوخت تغییر نمی‌کند */
 #page-dashboard {background:#eaf1f9}
 #page-dashboard .arya-hero{position:relative;min-height:128px}
@@ -97,32 +103,39 @@
 @media(min-width:1100px){#page-dashboard#page-dashboard .arya-dashboard-shell{display:grid!important;grid-template-columns:220px minmax(0,1fr)!important;grid-template-areas:"side main"!important;gap:10px;align-items:start}#page-dashboard#page-dashboard .arya-dashboard-side{grid-area:side!important;display:flex!important;flex-direction:column!important;width:auto!important}#page-dashboard#page-dashboard .arya-dashboard-main{grid-area:main!important;min-width:0}#page-dashboard#page-dashboard .arya-filter-stack{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px}#page-dashboard#page-dashboard .arya-filter-stack>*{width:100%!important}}
 #page-dashboard .arya-kpi small{color:rgba(255,255,255,.85)}
 
+/* وضعیت: قواعد عمومی فرم‌ها عناصر داخلی Kashi را از طریق .arya-kashi-scope مستثنا می‌کنند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* M1-M5: monthly targets and fleet productivity indicators */
 .arya-monthly-metrics{grid-column:1/-1}.arya-metric-rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:18px}.arya-metric-rings>section{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;text-align:center}.arya-ring{width:142px;height:142px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--ring-color,#188b78) calc(var(--ring-pct,0)*1%),#e5eaf1 0);position:relative}.arya-ring:before{content:"";position:absolute;inset:12px;border-radius:50%;background:var(--surface,#fff)}.arya-ring strong{position:relative;font-size:25px;color:var(--ink,#17243a);direction:ltr;font-variant-numeric:tabular-nums}#fleetRing{--ring-color:#376fc5}#growthRing{--ring-color:#b58a37}.arya-metric-rings small,.arya-metric-notes p{color:var(--muted,#758198);font-size:11px}.arya-monthly-detail{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,1fr);gap:18px;padding:0 16px 16px}.arya-monthly-detail h4{margin:0 0 10px;font-size:13px}.arya-metric-notes{align-self:center;line-height:1.9}.arya-load-target-input{width:100%;min-width:130px;max-width:260px}@media(max-width:680px){.arya-metric-rings{gap:8px;padding:12px}.arya-ring{width:96px;height:96px}.arya-ring strong{font-size:18px}.arya-monthly-detail{grid-template-columns:1fr;padding:0 10px 12px}}
 
 
+/* وضعیت: قواعد عمومی فرم‌ها عناصر داخلی Kashi را از طریق .arya-kashi-scope مستثنا می‌کنند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت: L1-L2 ـ قواعد عمومی فقط روی دکمه‌های بدون کلاس اعمال می‌شوند تا تایپوگرافی کلاس‌های برنامه مانند مرجع cf01799 بماند؛ تغییر بعدی فقط با تأیید مالک پروژه. */
 :root:not([data-theme="dark"]){--arya-control-border:#e8edf4}
 :root[data-theme="dark"]{--arya-control-border:#344256}
 :root[data-theme="contrast"]{--arya-control-border:#000}
 @media(prefers-color-scheme:dark){:root:not([data-theme]){--arya-control-border:#344256}}
 @media(prefers-contrast:more){:root:not([data-theme="dark"]),:root[data-theme="dark"]{--arya-control-border:var(--arya-control-ink)}}
-html body button:not([class*="arya-"]):not([class]){font:inherit}
+html body button:not([class*="arya-"]):not([class]):not(.arya-kashi-scope *){font:inherit}
 #datePickerPopup{background:var(--arya-control-bg);color:var(--arya-control-ink);border-color:var(--arya-control-border)}
 
+/* وضعیت: قواعد عمومی فرم‌ها عناصر داخلی Kashi را از طریق .arya-kashi-scope مستثنا می‌کنند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت: M0 ـ تطبیق دقیق ظاهر با مرجع cf01799؛ هر تغییر بعدی در این قواعد نیازمند تأیید مالک پروژه است. */
 :root:not([data-theme="dark"]){--arya-control-border:#d0d5dd}
 html body button.mobile-menu{font:inherit}
 .arya-modern-field .arya-text-add{color:var(--blue,#4778f5)}
 
 
+/* وضعیت: قواعد عمومی فرم‌ها عناصر داخلی Kashi را از طریق .arya-kashi-scope مستثنا می‌کنند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت: M0 ـ بازگردانی مقادیر ظاهری دقیق مرجع cf01799؛ تغییرات بعدی فقط با تأیید مالک پروژه. */
 :root:not([data-theme="dark"]){--arya-control-border:#d0d5dd}
 html body button.mobile-menu{font:inherit}
 .arya-modern-field .arya-text-add{color:var(--blue,#4778f5)!important}
 
+/* وضعیت: قواعد عمومی فرم‌ها عناصر داخلی Kashi را از طریق .arya-kashi-scope مستثنا می‌کنند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت: M0 ـ حفظ کنتراست دسترس‌پذیری؛ در حالت prefers-contrast: more مرز کنترل با رنگ متن پرکنتراست هماهنگ می‌شود. تغییر بعدی فقط با تأیید مالک پروژه. */
+/* وضعیت: قواعد عمومی فرم‌ها عناصر داخلی Kashi را از طریق .arya-kashi-scope مستثنا می‌کنند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت: M0 ـ حالت کنتراست بالا باید توکن هر دو هسته قدیمی و مستقل را تقویت کند؛ تغییر بعدی فقط با تأیید مالک پروژه. */
 @media(prefers-contrast:more){:root:not([data-theme="dark"]),:root[data-theme="dark"]{--arya-control-border:var(--arya-control-ink);--mc-control-border:var(--mc-control-ink)}}
+/* وضعیت: قواعد عمومی فرم‌ها عناصر داخلی Kashi را از طریق .arya-kashi-scope مستثنا می‌کنند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت: M0 ـ اصلاح رنگ دکمه افزودن Combo در پیاده‌سازی واقعی mc-*؛ تغییر بعدی فقط با تأیید مالک پروژه. */
 .mc-control-add.mc-v2-combo-action{color:rgb(37,99,235)!important}

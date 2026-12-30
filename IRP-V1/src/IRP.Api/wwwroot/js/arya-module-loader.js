@@ -1,7 +1,7 @@
 /* وضعیت: بارگذار مستقل آریا؛ تنها ماژول‌هایی با enabled=true بارگذاری می‌شوند و Modern Controls به‌صورت پیش‌فرض خاموش است. */
 (function(){ "use strict";
   var request = new XMLHttpRequest();
-  request.open("GET", "/modules/manifest.json?v=1.0.55", false);
+  request.open("GET", "/modules/manifest.json?v=1.0.56", false);
   request.send(null);
   if (request.status < 200 || request.status >= 300) throw new Error("بارگذاری فهرست ماژول‌های آریا ناموفق بود.");
   var manifest = JSON.parse(request.responseText);

@@ -44,12 +44,12 @@ const aryaListManager={
   await api(routes[normalizedKey],{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.trim()})});
   await this.refresh(key);
  },
- async edit(key,item,sourceElement){
+ async edit(key,item,sourceElement,nextName=null){
   if(!this.canManage())throw new Error('سطح دسترسی برای ویرایش کافی نیست.');
   if(key==='devices'||key==='devices-all'){go('devices');editDevice(item.id);return}
   if(key==='contractors'){go('contractors');editContractor(item.id);return}
   if(key==='base-mappings'){go('reports');assignBaseMapping(item.id);return}
-  const name=await aryaDialog('prompt','نام جدید را وارد کنید:',{placeholder:item.name,sourceElement});
+  const name=nextName===null?await aryaDialog('prompt','نام جدید را وارد کنید:',{placeholder:item.name,sourceElement}):String(nextName);
   if(name===null)return;
   if(!name.trim())throw new Error('نام نمی‌تواند خالی باشد.');
   const routes={'pellas':'/api/pellas/','base-categories':'/api/base-categories/','base-categories-id':'/api/base-categories/','base-categories-name':'/api/base-categories/','fuel-types':'/api/fuel/types/'};

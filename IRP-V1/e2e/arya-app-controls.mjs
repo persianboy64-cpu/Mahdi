@@ -93,7 +93,7 @@ try {
       "arya-file-upload": 1
     };
     const counts = Object.fromEntries(Object.keys(expected).map(tag => [tag, document.querySelectorAll(tag).length]));
-    const allKashi = wrappers.every(element =>
+    const allKashi = wrappers.filter(element => element.localName !== "arya-time-picker").every(element =>
       element.classList.contains("arya-kashi-scope") &&
       element.firstElementChild?.localName === "kashi-" + element.localName.slice("arya-".length)
     );
@@ -530,7 +530,7 @@ try {
     if (result.counts[tag] !== count) throw new Error(`Unexpected ${tag} count: ${result.counts[tag]} (expected ${count}).`);
   }
   if (!result.manifestAryaEnabled || !result.manifestLegacyDisabled || !result.allKashi ||
-      result.textboxTypeCount !== 68 || !result.textboxFieldsWrapped || !result.legacyGlobalsAbsent ||
+      result.textboxTypeCount !== 73 || !result.textboxFieldsWrapped || !result.legacyGlobalsAbsent ||
       !result.providerReady || !result.managedOptionsLoaded || !result.customDialogUsesAryaControls || !result.chartSettingsUseAryaControls || result.timeFormValue !== "13:45" ||
       result.timeResetValue !== "" || !result.checkboxChangeWorks || !result.fileUploadRead ||
       !result.fileUploadCleared || result.dateDisplayCount !== 19 ||

@@ -11,12 +11,6 @@ on:
     paths:
       - .github/workflows/import-kashi-source.yml
   workflow_dispatch:
-    inputs:
-      source_ref:
-        description: "Kashi source branch or tag"
-        required: true
-        default: "main"
-        type: string
 
 permissions:
   contents: write
@@ -40,6 +34,14 @@ jobs:
           fetch-depth: 0
           token: ${{ github.token }}
 
+      - name: Read the single Kashi version pin
+        id: kashi
+        run: |
+          set -euo pipefail
+          commit="$(python3 -c 'import json; print(json.load(open("IRP-V1/kashi-version.json"))["commit"])')"
+          if [[ ! "$commit" =~ ^[0-9a-f]{40}$ ]]; then echo "Invalid Kashi pin." >&2; exit 1; fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
       - name: Install Git Subtree
         run: |
           sudo apt-get update
@@ -61,14 +63,16 @@ jobs:
           git config user.email "358448595+persianboy64-cpu@users.noreply.github.com"
           git config commit.gpgsign true
 
-      - name: Fetch Kashi source
+      - name: Fetch the pinned Kashi source
         env:
-          SOURCE_REF: ${{ github.event.inputs.source_ref || 'main' }}
+          KASHI_COMMIT: ${{ steps.kashi.outputs.commit }}
         run: |
+          set -euo pipefail
           git remote add kashi https://github.com/Sepantapouya/Kashi.git
-          git fetch --no-tags kashi "$SOURCE_REF"
-          KASHI_COMMIT="$(git rev-parse FETCH_HEAD)"
-          echo "KASHI_COMMIT=$KASHI_COMMIT" >> "$GITHUB_ENV"
+          git fetch --no-tags kashi "$KASHI_COMMIT"
+          RESOLVED_COMMIT="$(git rev-parse FETCH_HEAD^{commit})"
+          [[ "$RESOLVED_COMMIT" == "$KASHI_COMMIT" ]]
+          echo "KASHI_COMMIT=$RESOLVED_COMMIT" >> "$GITHUB_ENV"
 
       - name: Create import branch
         env:

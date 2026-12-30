@@ -1,5 +1,5 @@
 # وضعیت مرحله C: به‌روزرسانی زمان‌بندی‌شدهٔ Kashi با آزمون و ساخت PR بازبینی؛ ادغام خودکار ممنوع است. تغییرات بعدی نیازمند تأیید مالک پروژه است.
-name: Update Kashi dependency
+name: Kashi update
 
 on:
   schedule:
@@ -56,11 +56,11 @@ jobs:
           repository="https://github.com/Sepantapouya/Kashi.git"
           if [[ -z "$INPUT_VERSION" ]]; then
             tag="$(git ls-remote --tags --refs "$repository" 'refs/tags/@kashi-ui/elements@*' |
-              awk '{ sub(/^refs\\/tags\\//, "", $2); if ($2 ~ /^@kashi-ui\\/elements@[0-9]+\\.[0-9]+\\.[0-9]+$/) print $2 }' |
+              awk '{ sub(/^refs\/tags\//, "", $2); if ($2 ~ /^@kashi-ui\/elements@[0-9]+\.[0-9]+\.[0-9]+$/) print $2 }' |
               sort -V | tail -n 1)"
           else
             if [[ "$INPUT_VERSION" == @kashi-ui/elements@* ]]; then tag="$INPUT_VERSION"; else tag="@kashi-ui/elements@$INPUT_VERSION"; fi
-            if [[ ! "$tag" =~ ^@kashi-ui/elements@[0-9]+\\.[0-9]+\\.[0-9]+$ ]]; then
+            if [[ ! "$tag" =~ ^@kashi-ui/elements@[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
               echo "Invalid version; use 2.45.0 or a full @kashi-ui/elements tag." >&2
               exit 1
             fi
@@ -74,7 +74,7 @@ jobs:
           commit="$(git rev-parse 'FETCH_HEAD^{commit}')"
           [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid resolved commit." >&2; exit 1; }
           rollback=false
-          newest="$(printf '%s\\n%s\\n' "$CURRENT_VERSION" "$version" | sort -V | tail -n 1)"
+          newest="$(printf '%s\n%s\n' "$CURRENT_VERSION" "$version" | sort -V | tail -n 1)"
           if [[ "$version" != "$CURRENT_VERSION" && "$newest" != "$version" ]]; then
             rollback=true
             if [[ -z "$INPUT_VERSION" ]]; then
@@ -241,16 +241,16 @@ jobs:
             IRP-V1/src/IRP.Api/wwwroot/index.html
             IRP-V1/src/IRP.Api/wwwroot/sw.js
           commit-message: "build(kashi): update Kashi to ${{ steps.latest.outputs.version }}"
-          title: "build(kashi): update Kashi to ${{ steps.latest.outputs.version }}"
+          title: ${{ steps.latest.outputs.rollback == 'true' && format('ROLLBACK: Kashi {0}', steps.latest.outputs.version) || format('Update Kashi {0}', steps.latest.outputs.version) }}
           body: |
             ## Kashi dependency update
 
+            ${{ steps.latest.outputs.rollback == 'true' && '> **ROLLBACK:** explicit downgrade requested.' || '' }}
+            - Previous version: `${{ steps.latest.outputs.old_version }}`
             - Upstream tag: `${{ steps.latest.outputs.tag }}`
             - Version: `${{ steps.latest.outputs.version }}`
             - Commit: `${{ steps.latest.outputs.commit }}`
+            - Changelog: ${{ steps.latest.outputs.rollback == 'true' && format('https://github.com/Sepantapouya/Kashi/compare/{0}...{1}', steps.latest.outputs.version, steps.latest.outputs.old_version) || format('https://github.com/Sepantapouya/Kashi/compare/{0}...{1}', steps.latest.outputs.old_version, steps.latest.outputs.version) }}
 
-            The workflow built the offline packages, ran the Kashi Persian/elements tests,
-            attempted three-way merges for mapped Arya customizations (conflicts preserve
-            local files and are listed in the committed report), regenerated Arya's offline
-            manifest and asset hashes, and ran the Arya browser control/application suites.
-            This PR is review-only and is never auto-merged.
+            The workflow builds all offline packages, runs package and Arya browser tests, verifies calendar/dropdown layout, regenerates manifest engineVersion, asset query hashes and service-worker cache, and uploads screenshots.
+            All checks run here because GITHUB_TOKEN PRs do not trigger other workflows. This PR is review-only and is never auto-merged.

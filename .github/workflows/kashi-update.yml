@@ -237,6 +237,7 @@ jobs:
           add-paths: |
             IRP-V1/kashi-version.json
             IRP-V1/src/IRP.Api/wwwroot/modules/manifest.json
+            IRP-V1/src/IRP.Api/wwwroot/vendor/kashi/
             IRP-V1/src/IRP.Api/wwwroot/js/arya-module-loader.js
             IRP-V1/src/IRP.Api/wwwroot/arya/arya-calendar-picker.js
             IRP-V1/src/IRP.Api/wwwroot/chart-builder.html

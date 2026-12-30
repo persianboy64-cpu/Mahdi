@@ -101,6 +101,12 @@ try {
     const textboxFieldsWrapped = typedInputs.every(input =>
       input.parentElement?.classList.contains("arya-modern-field")
     );
+    const timeFields = [...document.querySelectorAll("arya-time-picker")];
+    const timeFieldsBaseTextBox = timeFields.length === 5 && timeFields.every(control =>
+      control.inputElement?.parentElement?.classList.contains("arya-modern-field") &&
+      !!control.inputElement.parentElement.querySelector("[data-arya-textbox-clear]") &&
+      !!control.inputElement.parentElement.querySelector(".arya-time-open-btn")
+    );
 
     const combo = document.querySelector('arya-combobox[data-arya-list="devices"]');
     const provider = window.AryaControls.listProvider;
@@ -438,6 +444,7 @@ try {
       allKashi,
       textboxTypeCount: typedInputs.length,
       textboxFieldsWrapped,
+      timeFieldsBaseTextBox,
       legacyGlobalsAbsent: !window.ModernControls && !window.AryaModernControls && !window.AryaControlsCore,
       customDialogUsesAryaControls,
       chartSettingsUseAryaControls,
@@ -530,7 +537,7 @@ try {
     if (result.counts[tag] !== count) throw new Error(`Unexpected ${tag} count: ${result.counts[tag]} (expected ${count}).`);
   }
   if (!result.manifestAryaEnabled || !result.manifestLegacyDisabled || !result.allKashi ||
-      result.textboxTypeCount !== 73 || !result.textboxFieldsWrapped || !result.legacyGlobalsAbsent ||
+      result.textboxTypeCount !== 73 || !result.textboxFieldsWrapped || !result.timeFieldsBaseTextBox || !result.legacyGlobalsAbsent ||
       !result.providerReady || !result.managedOptionsLoaded || !result.customDialogUsesAryaControls || !result.chartSettingsUseAryaControls || result.timeFormValue !== "13:45" ||
       result.timeResetValue !== "" || !result.checkboxChangeWorks || !result.fileUploadRead ||
       !result.fileUploadCleared || result.dateDisplayCount !== 19 ||

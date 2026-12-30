@@ -140,6 +140,16 @@ const appOverridesCss = readAsset('css/arya-app-overrides.css');
 assert.doesNotMatch(appCss, /\.arya-modern-(?:combo|listbox|date|time|button|choice)|\.mc-modern-/, 'Application CSS must not retain retired control selectors.');
 assert.ok(['button:not(.arya-kashi-scope *)','input:not(.arya-kashi-scope *)','select:not(.arya-kashi-scope *)','textarea:not(.arya-kashi-scope *)'].every(selector => appCss.includes(selector)), 'Global application control selectors must exclude Kashi internals.');
 assert.ok(appCss.includes('.irp-form-base button:not(.date-open-btn):not(.arya-kashi-scope *)') && appOverridesCss.includes('html body button:not([class*="arya-"]):not([class]):not(.arya-kashi-scope *)'), 'Form and override button rules must exclude Kashi popup internals.');
+const adornmentsCss = readAsset('controls/adornments.css');
+const chartBuilderCss = readAsset('css/arya-chart-builder.css');
+const onlineSetupCss = readAsset('css/arya-online-setup.css');
+const desktopDialogCss = readAsset('css/arya-desktop-dialog.css');
+const updateManagerCss = readAsset('css/arya-update-manager.css');
+assert.ok(adornmentsCss.includes('input:not([type=hidden]):not(.arya-kashi-scope *)') &&
+  chartBuilderCss.includes('input:not(.arya-kashi-scope *)') && chartBuilderCss.includes('button:not(.arya-kashi-scope *)') &&
+  onlineSetupCss.includes('button:not(.arya-kashi-scope *)') && desktopDialogCss.includes('.prompt input:not(.arya-kashi-scope *)') &&
+  updateManagerCss.includes('.path-field input:not(.arya-kashi-scope *)'), 'All loaded page-level form-control rules must exclude Kashi popup internals.');
+
 assert.ok(calendarPickerSource.includes('popup.classList.add("arya-kashi-scope")') && timePickerSource.includes('arya-kashi-scope'), 'Date and time popup roots must carry the Kashi style isolation scope.');
 assert.ok(calendarPickerSource.includes('createElementNS') && timePickerSource.includes('createElementNS') && !calendarPickerSource.includes('▦') && !timePickerSource.includes('◷'), 'Date and time action icons must use inline SVG rather than text glyphs.');
 assert.ok(calendarPickerSource.includes('requiredAfterInteraction: true') && timePickerSource.includes('requiredAfterInteraction: true') && timePickerSource.includes('endAdornment: button'), 'Picker required validation must be deferred and the clock action must be positioned on the right.');

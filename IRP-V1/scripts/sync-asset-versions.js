@@ -1,53 +1,64 @@
-/* وضعیت: همگام‌سازی نسخه دارایی‌های پوسته و کش از asset-versions.json؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت مرحله A: URL دارایی‌ها و نسخه کش پوسته از SHA-256 محتوای واقعی در زمان build تولید و با --check راستی‌آزمایی می‌شوند. */
 'use strict';
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const web = path.join(root, 'src', 'IRP.Api', 'wwwroot');
 const config = JSON.parse(fs.readFileSync(path.join(web, 'asset-versions.json'), 'utf8'));
 if (!Number.isInteger(config.shellCacheVersion) || config.shellCacheVersion < 1) throw new Error('Invalid shellCacheVersion.');
-if (!config.assets || typeof config.assets !== 'object' || Object.keys(config.assets).length === 0) throw new Error('No versioned app assets are configured.');
-const moduleManifest = JSON.parse(fs.readFileSync(path.join(web, 'modules', 'manifest.json'), 'utf8'));
-if (!/^\d+\.\d+\.\d+$/.test(moduleManifest.version || '')) throw new Error('Invalid module manifest version.');
+if (!config.assets || typeof config.assets !== 'object' || Object.keys(config.assets).length === 0) throw new Error('No assets are configured for content-hash versioning.');
 const indexPath = path.join(web, 'index.html');
 const workerPath = path.join(web, 'sw.js');
 const loaderPath = path.join(web, 'js', 'arya-module-loader.js');
+const manifestPath = path.join(web, 'modules', 'manifest.json');
 let html = fs.readFileSync(indexPath, 'utf8');
 let worker = fs.readFileSync(workerPath, 'utf8');
 let loader = fs.readFileSync(loaderPath, 'utf8');
+let moduleManifestText = fs.readFileSync(manifestPath, 'utf8');
+const moduleManifest = JSON.parse(moduleManifestText);
+if (!/^\d+\.\d+\.\d+$/.test(moduleManifest.version || '')) throw new Error('Invalid module manifest version.');
+loader = loader.replace(/\/modules\/manifest\.json(?:\?v=[^"'\s]+)?/g, '/modules/manifest.json?v=' + moduleManifest.version);
+const hashes = {};
 for (const [asset, version] of Object.entries(config.assets)) {
-  if (!asset.startsWith('/') || !/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Invalid asset version entry: ' + asset);
-  const escaped = asset.replace(/[.*+?^\${}()|[\]\\]/g, '\\$&');
-  // Match only the URL token; preserve its surrounding quote and array delimiter.
-  const pattern = new RegExp(escaped + '(?:\\?v=[^"\'\\s,]+)?', 'g');
-  const replacement = asset + '?v=' + version;
-  if (!html.includes(asset) && !worker.includes(asset)) throw new Error('Configured asset is not referenced by index.html or sw.js: ' + asset);
-  html = html.replace(pattern, replacement);
+  if (!asset.startsWith('/') || !/^\d+\.\d+\.\d+$/.test(version) || asset.includes('..')) throw new Error('Invalid asset configuration: ' + asset);
+  const localPath = path.join(web, asset.slice(1).split('/').join(path.sep));
+  if (!fs.existsSync(localPath) || !fs.statSync(localPath).isFile()) throw new Error('Configured asset does not exist: ' + asset);
+  const bytes = asset === '/js/arya-module-loader.js' ? Buffer.from(loader, 'utf8') : fs.readFileSync(localPath);
+  const hash = crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+  const escaped = asset.replace(/[.*+?^$()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp(escaped + '(?:\\?v=[^"\\s,]+)?', 'g');
+  const replacement = asset + '?v=' + hash;
+  let found = false;
+  if (html.includes(asset)) { html = html.replace(pattern, replacement); found = true; }
+  if (worker.includes(asset)) { worker = worker.replace(pattern, replacement); found = true; }
+  if (moduleManifestText.includes(asset)) { moduleManifestText = moduleManifestText.replace(pattern, replacement); found = true; }
+  if (!found) throw new Error('Configured asset is not referenced by index.html, sw.js or modules/manifest.json: ' + asset);
+  hashes[asset] = hash;
 }
+const normalizedManifest = JSON.stringify(JSON.parse(moduleManifestText), null, 2) + '\n';
+const shellHash = crypto.createHash('sha256').update(JSON.stringify(hashes)).digest('hex').slice(0, 16);
 const shellPaths = [
   '/', '/index.html', '/manifest.webmanifest', '/icons/arya-192.svg', '/icons/arya-512.svg',
   '/chart-builder.html', '/fonts/vazirmatn.css', '/fonts/sahel.css', '/fonts/shabnam.css',
   '/fonts/samim.css', '/fonts/gandom.css',
-  ...Object.entries(config.assets).map(([asset, version]) => asset + '?v=' + version),
+  ...Object.keys(hashes).sort().map(asset => asset + '?v=' + hashes[asset]),
   '/modules/manifest.json'
 ];
 worker = worker.replace(/const APP_SHELL = \[[\s\S]*?\];/, 'const APP_SHELL = ' + JSON.stringify(shellPaths, null, 2) + ';');
-const cacheName = 'arya-shell-v' + config.shellCacheVersion;
-worker = worker.replace(/const CACHE_NAME = 'arya-shell-v[0-9]+';/, "const CACHE_NAME = '" + cacheName + "';");
-if (!worker.includes("const CACHE_NAME = '" + cacheName + "';")) throw new Error('Could not update Service Worker cache name.');
-const manifestPath = '/modules/manifest.json';
-const manifestPattern = /\/modules\/manifest\.json(?:\?v=[^"'\s]+)?/g;
-const manifestUrl = manifestPath + '?v=' + moduleManifest.version;
-loader = loader.replace(manifestPattern, manifestUrl);
-const files = [[indexPath, html], [workerPath, worker], [loaderPath, loader]];
+if (!/const CACHE_NAME = 'arya-shell-[^']+';/.test(worker)) throw new Error('Could not locate service-worker cache name.');
+worker = worker.replace(/const CACHE_NAME = 'arya-shell-[^']+';/, "const CACHE_NAME = 'arya-shell-" + shellHash + "';");
+const files = [[indexPath, html], [workerPath, worker], [loaderPath, loader], [manifestPath, normalizedManifest]];
 const stale = files.filter(([file, content]) => fs.readFileSync(file, 'utf8') !== content).map(([file]) => path.relative(root, file));
 if (process.argv.includes('--check')) {
   if (stale.length) {
-    console.error('Versioned assets are out of sync. Run: node IRP-V1/scripts/sync-asset-versions.js');
+    console.error('Content-hash asset URLs or service-worker cache are out of sync. Run: node IRP-V1/scripts/sync-asset-versions.js');
     console.error(stale.join('\n'));
     process.exitCode = 1;
-  } else console.log('Asset versions and PWA shell cache are synchronized.');
+  } else {
+    console.log('Content-hash asset URLs and PWA shell cache are synchronized.');
+  }
 } else {
   for (const [file, content] of files) fs.writeFileSync(file, content, 'utf8');
-  console.log('Synchronized: ' + files.map(([file]) => path.relative(root, file)).join(', '));
+  console.log('Synchronized content-hash assets: ' + files.map(([file]) => path.relative(root, file)).join(', '));
 }

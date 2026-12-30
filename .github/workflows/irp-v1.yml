@@ -2,7 +2,7 @@ name: Arya application validation
  # وضعیت: اعتبارسنجی مستقل آریا؛ تغییرات بعدی نیازمند تأیید است.
 on:
   push:
-    branches: ["main", "feat/arya-controls"]
+    branches: ["main", "feat/arya-controls", "feat/kashi-base", "fix/all-issues"]
     paths: ["IRP-V1/**"]
   pull_request:
     paths: ["IRP-V1/**"]
@@ -33,6 +33,8 @@ jobs:
           npm run build -w @kashi-ui/css --prefix third_party/kashi
           npm run build -w @kashi-ui/elements --prefix third_party/kashi
           node IRP-V1/scripts/build-kashi-vendor.mjs
+      - name: Generate content-hash asset URLs and service-worker cache name
+        run: node IRP-V1/scripts/sync-asset-versions.js
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x

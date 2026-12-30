@@ -2,7 +2,7 @@
 name: Arya Quality Gates
 on:
   push:
-    branches: ["database-postgresql-unification", "feat/arya-controls"]
+    branches: ["database-postgresql-unification", "feat/arya-controls", "feat/kashi-base", "fix/all-issues"]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -38,6 +38,8 @@ jobs:
           npm run build -w @kashi-ui/css --prefix third_party/kashi
           npm run build -w @kashi-ui/elements --prefix third_party/kashi
           node IRP-V1/scripts/build-kashi-vendor.mjs
+      - name: Generate content-hash asset URLs and service-worker cache name
+        run: node IRP-V1/scripts/sync-asset-versions.js
       - name: Verify centralized asset versions
         run: node IRP-V1/scripts/sync-asset-versions.js --check
       - name: Validate web client

@@ -1,7 +1,24 @@
-/* وضعیت: کنترل مستقل تقویم آریا؛ محتوای تاریخ و جای‌گذاری اختصاصی در این ماژول است؛ چرخه‌عمر Picker، Escape، کلیک بیرون، ARIA و فوکوس با Base TextBox مشترک مدیریت می‌شود. تغییر قرارداد این ماژول نیازمند تأیید مالک پروژه است. */
+/* وضعیت مرحله A: Popup تقویم در محدوده استایل مستقل نگه داشته شده، آیکون برداری است و اعتبارسنجی اجباری پس از تعامل/ارسال فرم نمایش داده می‌شود. تغییر این ماژول فقط با تأیید مالک پروژه مجاز است. */
 /* وضعیت: موتور سه‌تقویمی و کنترل تاریخ مستقل آریا؛ تمام تبدیل‌ها، اعتبارسنجی، popup، پیمایش، رویدادها و دسترس‌پذیری در همین ماژول قرار دارند. تنظیم تقویم برنامه از طریق callback عمومی تزریق می‌شود. تغییر این قرارداد نیازمند تأیید مالک پروژه است. */
 const calendarName=(type=window.AryaCalendarSettings?.())=>type==='gregorian'?'gregory':type==='hijri'?'islamic-umalqura':'persian';
 const dateLocale=()=>'fa-IR-u-nu-arabext';
+const pickerIcon=kind=>{
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+ svg.setAttribute("viewBox","0 0 24 24");
+ svg.setAttribute("width","18");
+ svg.setAttribute("height","18");
+ svg.setAttribute("fill","none");
+ svg.setAttribute("stroke","currentColor");
+ svg.setAttribute("stroke-width","1.8");
+ svg.setAttribute("stroke-linecap","round");
+ svg.setAttribute("stroke-linejoin","round");
+ svg.setAttribute("aria-hidden","true");
+ svg.setAttribute("focusable","false");
+ const path=document.createElementNS("http://www.w3.org/2000/svg","path");
+ path.setAttribute("d",kind==="calendar"?"M7 3v3m10-3v3M4 9h16M6 5h12a2 2 0 0 1 2 2v12H4V7a2 2 0 0 1 2-2Z":"M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z");
+ svg.append(path);
+ return svg;
+};
 /*
  * Derived from Kashi's Persian date conversion (Borkowski / jalaali-js).
  * Copyright (c) 2026 Kashi contributors
@@ -228,6 +245,7 @@ class AryaCalendarPicker extends HTMLElement {
       popup = document.createElement("div");
       popup.id = "datePickerPopup";
       popup.className = "date-picker-popup hidden";
+      popup.classList.add("arya-kashi-scope");
     }
     popup.setAttribute("role", "dialog");
     popup.setAttribute("data-arya-internal", "true");
@@ -332,7 +350,7 @@ class AryaCalendarPicker extends HTMLElement {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "date-open-btn";
-    button.textContent = "▦";
+    button.append(pickerIcon("calendar"));
     if (this.messages.open) button.setAttribute("aria-label", this.messages.open);
     button.setAttribute("data-arya-internal", "true");
 
@@ -342,7 +360,7 @@ class AryaCalendarPicker extends HTMLElement {
     this.append(input, hidden, button);
     const textBox = window.AryaTextBox?.textbox;
     if (!textBox?.init) throw new Error("Base TextBox آریا پیش از Calendar Picker بارگذاری نشده است.");
-    this._textboxApi = textBox.init(input, { type: "text", startAdornment: button, clearable: true });
+    this._textboxApi = textBox.init(input, { type: "text", startAdornment: button, clearable: true, requiredAfterInteraction: true });
 
     input.addEventListener("click", () => this.open());
     button.addEventListener("click", () => this.open());
@@ -527,6 +545,7 @@ class AryaCalendarPicker extends HTMLElement {
     if (!this._input || !this._hidden || !this.adapter) return false;
     const raw = this._input.value.trim();
     if (!raw) {
+      if (this._textboxApi && !this._textboxApi.validate()) return false;
       this._input.setCustomValidity("");
       if (this._hidden.value) {
         this._hidden.value = "";

@@ -2,7 +2,7 @@ name: Arya Custom Controls (independent)
 # وضعیت: ساخت و آزمون مستقل کتابخانهٔ arya-* و یکپارچگی آن با فرم‌های واقعی برنامه؛ بدون تغییر third_party.
 on:
   push:
-    branches: ["feat/kashi-base"]
+    branches: ["feat/kashi-base", "fix/all-issues"]
     paths:
       - "IRP-V1/src/IRP.Api/wwwroot/arya/**"
       - "IRP-V1/src/IRP.Api/wwwroot/modules/manifest.json"
@@ -92,6 +92,7 @@ jobs:
           node --check IRP-V1/src/IRP.Api/wwwroot/arya/arya-textbox.js
           node --check IRP-V1/src/IRP.Api/wwwroot/arya/arya-time-picker.js
           node --check IRP-V1/scripts/build-kashi-vendor.mjs
+          node IRP-V1/scripts/sync-asset-versions.js
           node IRP-V1/scripts/sync-asset-versions.js --check
           node IRP-V1/scripts/validate-web.js IRP-V1/src/IRP.Api/wwwroot/index.html
           node --check IRP-V1/src/IRP.Api/wwwroot/sw.js

@@ -1,12 +1,12 @@
-/* وضعیت: استایل اختصاصی popup تقویم/ساعت و adornmentهای هر Picker؛ قاب، ارتفاع و جایگاه Action/Clear ورودی‌ها فقط توسط Base TextBox مدیریت می‌شود. */
+/* وضعیت مرحله A: آیکون‌های برداری و popupهای کنترل‌های تاریخ/ساعت با محدوده مستقل و اندازه‌های اصلاح‌شده نمایش داده می‌شوند. تغییر این ماژول فقط با تأیید مالک پروژه مجاز است. */
 :root {
   --arya-field-height: 40px;
   --arya-btn-size: 30px;
   --arya-btn-gap: 4px;
-  --k-arya-calendar-width: 18rem;
+  --k-arya-calendar-width: 20rem;
   --k-arya-calendar-padding: 12px;
   --k-arya-calendar-gap: 4px;
-  --k-arya-calendar-day-size: 30px;
+  --k-arya-calendar-day-size: 34px;
   --k-arya-calendar-offset: 6px;
   --k-arya-calendar-z-index: var(--k-z-dropdown, 1000);
   --k-arya-time-picker-width: 18rem;
@@ -107,6 +107,15 @@ arya-calendar-picker.date-control {
   cursor: default;
 }
 .arya-time-picker-footer button:focus-visible,
+.date-control .date-open-btn > svg,
+.arya-time-open-btn > svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  pointer-events: none;
+}
+
 .arya-time-open-btn:focus-visible {
   outline: 2px solid var(--k-ring-brand);
   outline-offset: 2px;
@@ -151,7 +160,7 @@ arya-calendar-picker.date-control {
 
 .date-picker-head {
   display: grid;
-  grid-template-columns: var(--arya-btn-size) minmax(0, 1fr) minmax(0, 1fr) var(--arya-btn-size);
+  grid-template-columns: var(--arya-btn-size) minmax(0, 1.2fr) minmax(0, .8fr) var(--arya-btn-size);
   align-items: center;
   gap: var(--arya-btn-gap);
   margin-block-end: 8px;
@@ -180,6 +189,7 @@ arya-calendar-picker.date-control {
 .date-picker-month,
 .date-picker-year {
   width: 100%;
+  font-size: 0.8rem;
   min-width: 0;
   padding-inline: 5px;
 }
@@ -198,8 +208,9 @@ arya-calendar-picker.date-control {
   text-align: center;
 }
 
-.date-picker-day {
+ .date-picker-day {
   box-sizing: border-box;
+  width: 100%;
   min-width: 0;
   height: var(--k-arya-calendar-day-size);
   min-height: var(--k-arya-calendar-day-size);

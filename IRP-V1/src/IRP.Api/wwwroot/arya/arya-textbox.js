@@ -15,7 +15,6 @@ function closePickerSession(session,restoreFocus=false,reason="programmatic"){
  document.removeEventListener("pointerdown",active.onPointerDown,true);
  document.removeEventListener("keydown",active.onKeyDown,true);
  active.input?.setAttribute("aria-expanded","false");
- active.input?.removeAttribute("aria-controls");
  try{active.onClose?.({reason,restoreFocus})}
  finally{if(restoreFocus)active.input?.focus({preventScroll:true})}
  return true;

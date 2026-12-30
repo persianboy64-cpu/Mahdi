@@ -1,7 +1,7 @@
-/* وضعیت مرحله C: صفحهٔ مستقل controls-test.html نیز با موتور واقعی آریا در مرورگر آزمون می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت Workstream C: layout تقویم و dropdown در دو عرض و دو تم آزموده و screenshotها در artifacts/kashi-layout ذخیره می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت مرحله A: آزمون DOM واقعی در 390/1280 و تم روشن/تیره؛ Action باید راست و Clear چپ باشد. */
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
@@ -60,6 +60,8 @@ const server = createServer(async (req, res) => {
 await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 const address = server.address();
 const browser = await chromium.launch({ headless: true });
+const screenshotsDir = fileURLToPath(new URL("../../artifacts/kashi-layout/", import.meta.url));
+await mkdir(screenshotsDir, { recursive: true });
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, timezoneId: "America/Los_Angeles" });
   const errors = [];
@@ -659,9 +661,64 @@ try {
         control?.close(false);
         if (control) control.value = originalDateValue;
         if (timeControl) timeControl.value = originalTimeValue;
+
+        const dropdown = [...document.querySelectorAll("arya-select")].find(item => {
+          const control = item._control;
+          const trigger = control?.querySelector("button.k-select__control");
+          const rect = trigger?.getBoundingClientRect();
+          return !!trigger && rect.width > 0 && rect.height > 0 && !trigger.disabled &&
+            !control.hasAttribute("disabled") && !control.hasAttribute("readonly") &&
+            !!control.querySelector(".k-select__list") &&
+            Array.from(control.options ?? []).some(option => !option.disabled);
+        })
+        let dropdownLayout = { found: false, visible: false, insideViewport: false, widthAdequate: false, noHorizontalOverflow: false };
+        if (dropdown) {
+          await dropdown.open();
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          const list = dropdown._control.querySelector(".k-select__list");
+          const trigger = dropdown._control.querySelector(".k-select__control");
+          const listRect = list?.getBoundingClientRect();
+          const triggerRect = trigger?.getBoundingClientRect();
+          dropdownLayout = {
+            found: !!list && !!trigger,
+            visible: !!list && !list.hidden && trigger?.getAttribute("aria-expanded") === "true" && !!listRect && listRect.width > 0 && listRect.height > 0,
+            insideViewport: !!listRect && listRect.left >= 0 && listRect.top >= 0 && listRect.right <= innerWidth + 1 && listRect.bottom <= innerHeight + 1,
+            widthAdequate: !!listRect && !!triggerRect && listRect.width >= Math.min(triggerRect.width, 160),
+            noHorizontalOverflow: !!list && list.scrollWidth <= list.clientWidth + 1,
+            listSize: [listRect?.width ?? 0, listRect?.height ?? 0],
+            expanded: trigger?.getAttribute("aria-expanded"),
+            optionCount: dropdown._control.options?.length ?? 0
+          };
+          dropdown.close();
+        }
+        value.dropdownLayout = dropdownLayout;
         return value;
       }, theme);
       dateLayoutChecks.push(check);
+
+      await page.evaluate(async () => {
+        const control = document.querySelector("arya-calendar-picker");
+        if (control) { control.value = "2026-03-21"; control.open(); }
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
+      await page.screenshot({ path: join(screenshotsDir, "calendar-" + width + "-" + theme + ".png"), fullPage: true });
+      await page.evaluate(() => document.querySelector("arya-calendar-picker")?.close(false));
+
+      await page.evaluate(async () => {
+        const dropdown = [...document.querySelectorAll("arya-select")].find(item => {
+          const control = item._control;
+          const trigger = control?.querySelector("button.k-select__control");
+          const rect = trigger?.getBoundingClientRect();
+          return !!trigger && rect.width > 0 && rect.height > 0 && !trigger.disabled &&
+            !control.hasAttribute("disabled") && !control.hasAttribute("readonly") &&
+            !!control.querySelector(".k-select__list") &&
+            (control.options ?? []).some(option => !option.disabled);
+        })
+        if (dropdown) await dropdown.open();
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
+      await page.screenshot({ path: join(screenshotsDir, "dropdown-" + width + "-" + theme + ".png"), fullPage: true });
+      await page.evaluate(() => [...document.querySelectorAll("arya-select")].forEach(item => item.close?.()));
     }
   }
   const lightBackground = dateLayoutChecks.find(item => item.width === 390 && item.theme === "light")?.background;
@@ -670,6 +727,8 @@ try {
       dateLayoutChecks.some(item =>
         !item.visible || !item.internalControlsSafe || !item.insideViewport ||
         !item.background || !item.calendarHeaderFits || !item.selectedDayNotSqueezed ||
+        !item.dropdownLayout?.found || !item.dropdownLayout.visible || !item.dropdownLayout.insideViewport ||
+        !item.dropdownLayout.widthAdequate || !item.dropdownLayout.noHorizontalOverflow ||
         !item.kashiFontLoaded || !item.kashiFontApplied ||
         item.background === "rgba(0, 0, 0, 0)" ||
         [item.fieldLayout?.date, item.fieldLayout?.time].some(field =>

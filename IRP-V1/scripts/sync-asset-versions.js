@@ -45,18 +45,21 @@ for (const [asset, version] of Object.entries(config.assets).sort(([a], [b]) => 
   hashes[asset] = hash;
 }
 const normalizedManifest = JSON.stringify(JSON.parse(moduleManifestText), null, 2) + '\n';
+const fontAssets = (JSON.parse(normalizedManifest).precache || []).filter(asset => asset.startsWith('/vendor/kashi/fonts/'));
+if (fontAssets.length < 3 || fontAssets.some(asset => !/\.woff2\?v=[a-f0-9]{16}$/.test(asset))) throw new Error('Kashi font assets are missing content-hash URLs from the offline manifest.');
 const manifestHash = crypto.createHash('sha256').update(normalizedManifest, 'utf8').digest('hex').slice(0, 16);
 const manifestUrl = '/modules/manifest.json?v=' + manifestHash;
 loader = loader.replace(/\/modules\/manifest\.json(?:\?v=[^"'\s]+)?/g, manifestUrl);
 const loaderHash = crypto.createHash('sha256').update(loader, 'utf8').digest('hex').slice(0, 16);
 replaceAsset(loaderAsset, loaderHash);
 hashes[loaderAsset] = loaderHash;
-const shellHash = crypto.createHash('sha256').update(JSON.stringify({ ...hashes, '/modules/manifest.json': manifestHash })).digest('hex').slice(0, 16);
+const shellHash = crypto.createHash('sha256').update(JSON.stringify({ assets: hashes, manifest: manifestHash, kashiFontAssets: fontAssets })).digest('hex').slice(0, 16);
 const shellPaths = [
   '/', '/index.html', '/manifest.webmanifest', '/icons/arya-192.svg', '/icons/arya-512.svg',
   ...pagePaths.map(page => '/' + page),
   '/fonts/vazirmatn.css', '/fonts/sahel.css', '/fonts/shabnam.css', '/fonts/samim.css', '/fonts/gandom.css',
   ...Object.keys(hashes).sort().map(asset => asset + '?v=' + hashes[asset]),
+  ...fontAssets,
   manifestUrl
 ];
 worker = worker.replace(/const APP_SHELL = \[[\s\S]*?\];/, 'const APP_SHELL = ' + JSON.stringify(shellPaths, null, 2) + ';');

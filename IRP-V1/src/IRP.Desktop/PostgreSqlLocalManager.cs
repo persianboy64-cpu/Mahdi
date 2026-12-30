@@ -184,12 +184,16 @@ internal sealed class PostgreSqlLocalManager
     private async Task<int> EnsureServerRunningAsync(CancellationToken cancellationToken)
     {
         var pgCtl = Path.Combine(_binaryDirectory, "pg_ctl.exe");
+        var statusTimer = Stopwatch.StartNew();
+        DiagnosticService.Record("postgresql.server.pg_ctl.status.begin");
         var status = await RunProcessAsync(
             pgCtl,
             new[] { "-D", _dataDirectory, "status" },
             TimeSpan.FromSeconds(20),
             allowNonZeroExit: true,
             cancellationToken);
+        DiagnosticService.Record("postgresql.server.pg_ctl.status.completed",
+            new { exitCode = status.ExitCode, elapsedMs = statusTimer.ElapsedMilliseconds });
 
         if (status.ExitCode == 0)
             return ReadRunningPort() ?? PreferredPort;
@@ -199,6 +203,8 @@ internal sealed class PostgreSqlLocalManager
             cancellationToken.ThrowIfCancellationRequested();
             if (!IsPortAvailable(candidate)) continue;
 
+            var startTimer = Stopwatch.StartNew();
+            DiagnosticService.Record("postgresql.server.pg_ctl.start.begin", new { port = candidate });
             var start = await RunProcessAsync(
                 pgCtl,
                 new[]
@@ -211,6 +217,8 @@ internal sealed class PostgreSqlLocalManager
                 TimeSpan.FromMinutes(2),
                 allowNonZeroExit: true,
                 cancellationToken);
+            DiagnosticService.Record("postgresql.server.pg_ctl.start.completed",
+                new { port = candidate, exitCode = start.ExitCode, elapsedMs = startTimer.ElapsedMilliseconds });
 
             if (start.ExitCode == 0)
                 return candidate;

@@ -359,8 +359,10 @@ jobs:
             begin
               if '{#EnableRollbackFault}' = 'yes' then
               begin
-                if not SaveStringToFile(ExpandConstant('{app}\\rollback-probe.txt'), 'partial-install', False) then
+                if not SaveStringToFile(ExpandConstant('{app}\rollback-probe.txt'), 'partial-install', False) then
                   RaiseException('Could not write rollback fault-injection probe.');
+                if not SaveStringToFile(ExpandConstant('{localappdata}\AryaContractorManagement\Updates\rollback-fault-injected.marker'), 'injected', False) then
+                  RaiseException('Could not write rollback fault-injection confirmation marker.');
                 RaiseException('Intentional post-install rollback fault injected by CI.');
               end;
               InstallCompleted := True;
@@ -744,7 +746,12 @@ jobs:
           if ($probeValue -ne "stable-before-update") { throw "Rollback did not restore the previous file content: $probeValue" }
           if (!(Test-Path -LiteralPath $appExe -PathType Leaf)) { throw "Rollback did not restore the installed Arya executable." }
           if (!(Test-Path -LiteralPath $pgVersion -PathType Leaf)) { throw "Rollback test damaged the local PostgreSQL data directory." }
-          $recoveryError = Join-Path $env:LOCALAPPDATA "AryaContractorManagement\Updates\installer-recovery-error.log"
+          $updatesDir = Join-Path $env:LOCALAPPDATA "AryaContractorManagement\Updates"
+          $injectedMarker = Join-Path $updatesDir "rollback-fault-injected.marker"
+          if (!(Test-Path -LiteralPath $injectedMarker -PathType Leaf)) { throw "Fault-injection marker is missing; the installer may have failed before reaching the rollback hook." }
+          if ((Get-Content -LiteralPath $injectedMarker -Raw).Trim() -ne "injected") { throw "Fault-injection confirmation marker has unexpected content." }
+          Remove-Item -LiteralPath $injectedMarker -Force
+          $recoveryError = Join-Path $updatesDir "installer-recovery-error.log"
           if (Test-Path -LiteralPath $recoveryError) { throw "Installer recorded a rollback recovery error: $(Get-Content -LiteralPath $recoveryError -Raw)" }
           Get-CimInstance Win32_Process -Filter "Name='AryaContractorManagement.exe'" |
             Where-Object { $_.ExecutablePath -ieq $appExe } |

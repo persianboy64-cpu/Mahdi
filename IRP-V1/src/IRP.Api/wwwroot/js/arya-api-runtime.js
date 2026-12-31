@@ -76,7 +76,7 @@ const api=async(path,opts={})=>{
  const headers={...(opts.headers||{}),Authorization:'Bearer '+token};
  if(idempotencyKey)headers['Idempotency-Key']=idempotencyKey;
  const retryWrite=isWrite&&(!opts.body||(typeof opts.body==='string'&&(opts.headers?.['Content-Type']||'').includes('application/json')));
- const requestKey=isWrite?method+'|'+path+'|'+(opts.body||''):null;
+ const requestKey=retryWrite?method+'|'+path+'|'+(opts.body||''):null;
  if(requestKey&&pendingApiWrites.has(requestKey)){
   try{return await pendingApiWrites.get(requestKey)}
   finally{releaseApiForm(submitForm)}

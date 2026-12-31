@@ -850,7 +850,15 @@ try {
     throw new Error("Standalone controls test page failed: " + JSON.stringify(controlsTestPage));
   }
   const serviceWorkerUpgrade = await page.evaluate(async () => {
-    await navigator.serviceWorker.ready;
+    const ready = await Promise.race([
+      navigator.serviceWorker.ready.then(() => true),
+      new Promise(resolve => setTimeout(() => resolve(false), 30000))
+    ]);
+    if (!ready) return {
+      controlled: false,
+      oldCacheRetained: await caches.has("arya-shell-old-upgrade-fixture"),
+      currentShellCache: (await caches.keys()).some(key => key.startsWith("arya-shell-") && key !== "arya-shell-old-upgrade-fixture")
+    };
     const deadline = Date.now() + 10000;
     while (!navigator.serviceWorker.controller && Date.now() < deadline)
       await new Promise(resolve => setTimeout(resolve, 100));

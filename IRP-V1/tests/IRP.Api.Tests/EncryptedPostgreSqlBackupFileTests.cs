@@ -2,6 +2,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using IRP.Api;
+using Xunit;
 
 namespace IRP.Api.Tests;
 

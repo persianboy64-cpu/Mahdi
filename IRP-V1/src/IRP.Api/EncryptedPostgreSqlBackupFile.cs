@@ -40,6 +40,7 @@ internal static class EncryptedPostgreSqlBackupFile
         var partialPath = destination + ".partial";
         byte[]? macKey = null;
         byte[]? iv = null;
+        var ownsPartialFile = false;
         try
         {
             await using var encrypted = new FileStream(
@@ -91,9 +92,10 @@ internal static class EncryptedPostgreSqlBackupFile
 
             await using (var plaintext = new CryptoStream(
                 boundedCiphertext, aes.CreateDecryptor(), CryptoStreamMode.Read, leaveOpen: false))
-            await using (var output = new FileStream(
-                partialPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, BufferSize, useAsync: true))
             {
+                await using var output = new FileStream(
+                    partialPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, BufferSize, useAsync: true);
+                ownsPartialFile = true;
                 await plaintext.CopyToAsync(output, BufferSize, cancellationToken);
                 await output.FlushAsync(cancellationToken);
             }
@@ -109,7 +111,7 @@ internal static class EncryptedPostgreSqlBackupFile
                 CryptographicOperations.ZeroMemory(iv);
             try
             {
-                if (File.Exists(partialPath))
+                if (ownsPartialFile && File.Exists(partialPath))
                     File.Delete(partialPath);
             }
             catch

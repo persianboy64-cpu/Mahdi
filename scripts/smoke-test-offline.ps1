@@ -1,5 +1,5 @@
 $ErrorActionPreference = "Stop"
-# وضعیت مرحله B: آزمون CRUD واقعی فهرست‌های قابل مدیریت ComboBox از مسیر API روی PostgreSQL، همراه با آزمون یکپارچگی، پشتیبان‌گیری/بازیابی و بار همزمان.
+# وضعیت مرحله D: آزمون یکپارچه Windows برای WAL archiving، pg_basebackup، اعتبارسنجی manifest و بازیابی نقطه‌ای در زمان؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
 $root = (Get-Location).Path
 $server = Join-Path $root "artifacts/local-server/IRP.Api.exe"
 if (!(Test-Path $server)) { throw "Published local API executable was not found: $server" }
@@ -20,6 +20,11 @@ if (!(Test-Path $pgCtl) -or !(Test-Path $initdb) -or !(Test-Path $createdb)) { t
 $env:PATH = "$pgBin;$env:PATH"
 & $initdb -D $pgData -U postgres --encoding=UTF8 --auth=trust
 if ($LASTEXITCODE -ne 0) { throw "PostgreSQL initdb failed." }
+$walArchive = Join-Path $temp "wal-archive"
+New-Item -ItemType Directory -Force $walArchive | Out-Null
+$archiveCommand = "archive_command = 'copy /Y `"%p`" `"$($walArchive)\%f`" >NUL'"
+Add-Content -Path (Join-Path $pgData "postgresql.conf") -Value @("wal_level = replica", "archive_mode = on", "archive_timeout = 1", $archiveCommand)
+Add-Content -Path (Join-Path $pgData "pg_hba.conf") -Value "host replication postgres 127.0.0.1/32 trust"
 & $pgCtl -D $pgData -l $pgLog -o "-h 127.0.0.1 -p $pgPort" -w start
 if ($LASTEXITCODE -ne 0) { throw "PostgreSQL server failed to start." }
 & $createdb -h 127.0.0.1 -p $pgPort -U postgres arya_smoke
@@ -29,6 +34,11 @@ $env:ASPNETCORE_URLS = $url
 $env:ASPNETCORE_ENVIRONMENT = "Production"
 $env:IRP_STORAGE = "postgresql"
 $env:ConnectionStrings__Irp = "Host=127.0.0.1;Port=$pgPort;Database=arya_smoke;Username=postgres;Pooling=true"
+$backupDirectory = Join-Path $temp "backups"
+$env:Arya__Backup__Directory = $backupDirectory
+$env:Arya__Backup__AdminConnection = "Host=127.0.0.1;Port=$pgPort;Database=postgres;Username=postgres;Pooling=false"
+$env:Arya__Backup__PhysicalBaseBackupEnabled = "true"
+$env:Arya__Backup__MinimumFreeSpaceMb = "64"
 $env:Jwt__Issuer = "Arya.Smoke"
 $env:Jwt__Audience = "Arya.Smoke.Client"
 $env:Jwt__SigningKey = "smoke-test-signing-key-which-is-longer-than-thirty-two-characters"
@@ -236,6 +246,50 @@ try {
     if ($backupJson.users | Where-Object { $_.PSObject.Properties.Name -contains "PasswordHash" }) { throw "Backup must not export password hashes." }
     if (!$backupJson.fuelTypes -or !$backupJson.fuelPurchases -or !$backupJson.financialTransactions) { throw "Backup omitted fuel inventory or finance data." }
 
+    # Verify a PostgreSQL physical base backup and recover to a point before a later committed row.
+    $pgBaseBackup = Join-Path $pgBin "pg_basebackup.exe"
+    $pgVerifyBackup = Join-Path $pgBin "pg_verifybackup.exe"
+    $psql = Join-Path $pgBin "psql.exe"
+    if (!(Test-Path $pgBaseBackup) -or !(Test-Path $pgVerifyBackup) -or !(Test-Path $psql)) { throw "PostgreSQL PITR utilities were not packaged." }
+    & $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -v ON_ERROR_STOP=1 -c 'CREATE TABLE IF NOT EXISTS public."PitrProbe" (id integer PRIMARY KEY, value text NOT NULL);'
+    if ($LASTEXITCODE -ne 0) { throw "Could not create the PITR probe table." }
+    $verifyResponse = Invoke-WebRequest -Method Post -Uri "$url/api/backup/verify" -UseBasicParsing -TimeoutSec 3900
+    if ($verifyResponse.StatusCode -ne 200) { throw "Verified backup/PITR preparation endpoint failed." }
+    $verifyBody = $verifyResponse.Content | ConvertFrom-Json
+    if (!$verifyBody.verified) { throw "Verified backup endpoint did not report success." }
+    $null = Invoke-WebRequest -Method Post -Uri "$url/api/backup/verify/release" -UseBasicParsing -TimeoutSec 10
+    $baseBackup = Get-ChildItem (Join-Path $backupDirectory "PITR") -Directory -Filter "arya-base-*" | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+    if (!$baseBackup -or !(Test-Path (Join-Path $baseBackup.FullName "backup_manifest"))) { throw "A physical PostgreSQL base backup with manifest was not created." }
+    & $pgVerifyBackup $baseBackup.FullName
+    if ($LASTEXITCODE -ne 0) { throw "pg_verifybackup rejected the physical base backup." }
+    $targetTime = [DateTime]::UtcNow.AddSeconds(3)
+    Start-Sleep -Seconds 4
+    & $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -v ON_ERROR_STOP=1 -c 'INSERT INTO public."PitrProbe" (id, value) VALUES (1, ''after-target''); SELECT pg_switch_wal();'
+    if ($LASTEXITCODE -ne 0) { throw "Could not create post-target WAL for PITR verification." }
+    $pitrPort = $pgPort + 1
+    $pitrData = Join-Path $temp "pitr-restore-data"
+    $pitrLog = Join-Path $temp "pitr-restore.log"
+    Copy-Item $baseBackup.FullName $pitrData -Recurse -Force
+    $targetText = $targetTime.ToString("yyyy-MM-dd HH:mm:ss.fff+00", [Globalization.CultureInfo]::InvariantCulture)
+    $restoreCommand = "restore_command = 'copy /Y `"$($walArchive)\%f`" `"%p`" >NUL'"
+    Add-Content -Path (Join-Path $pitrData "postgresql.auto.conf") -Value @($restoreCommand, "recovery_target_time = '$targetText'", "recovery_target_action = 'promote'", "recovery_target_timeline = 'latest'")
+    New-Item -ItemType File -Path (Join-Path $pitrData "recovery.signal") -Force | Out-Null
+    & $pgCtl -D $pitrData -l $pitrLog -o "-h 127.0.0.1 -p $pitrPort" -w start
+    if ($LASTEXITCODE -ne 0) { throw "PITR recovery cluster did not start." }
+    try {
+        $promoted = $false
+        for ($attempt = 0; $attempt -lt 120; $attempt++) {
+            $state = (& $psql -h 127.0.0.1 -p $pitrPort -U postgres -d arya_smoke -Atc "SELECT pg_is_in_recovery()")
+            if ($LASTEXITCODE -eq 0 -and $state.Trim() -eq "f") { $promoted = $true; break }
+            Start-Sleep -Seconds 1
+        }
+        if (!$promoted) { throw "PITR recovery did not reach and promote the requested target time. $((Get-Content $pitrLog -Raw -ErrorAction SilentlyContinue))" }
+        $recoveredRows = (& $psql -h 127.0.0.1 -p $pitrPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM public."PitrProbe" WHERE id = 1').Trim()
+        if ($LASTEXITCODE -ne 0 -or $recoveredRows -ne "0") { throw "PITR did not restore the expected pre-insert database state." }
+    } finally {
+        & $pgCtl -D $pitrData -m fast -w stop | Out-Null
+    }
+    Write-Host "PASS: PostgreSQL WAL archive, pg_basebackup manifest verification, and point-in-time recovery to a pre-transaction target passed."
     # Verify a native PostgreSQL physical backup/restore cycle in an isolated database.
     $pgDump = Join-Path $pgBin "pg_dump.exe"
     $pgRestore = Join-Path $pgBin "pg_restore.exe"

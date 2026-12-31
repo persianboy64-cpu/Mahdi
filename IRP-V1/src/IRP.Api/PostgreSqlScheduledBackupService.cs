@@ -165,8 +165,8 @@ internal sealed class PostgreSqlScheduledBackupService(
             await File.AppendAllTextAsync(Path.Combine(stagingDirectory, "postgresql.auto.conf"), recoverySettings, new UTF8Encoding(false), cancellationToken);
             await File.WriteAllTextAsync(Path.Combine(stagingDirectory, "recovery.signal"), string.Empty, cancellationToken);
 
-            await RunPostgreSqlToolAsync(pgCtl, new[] { "-D", stagingDirectory, "-l", stagingLog, "-o", "-h 127.0.0.1 -p " + stagingPort, "-w", "start" }, TimeSpan.FromMinutes(3), cancellationToken);
             stagingStarted = true;
+            await RunPostgreSqlToolAsync(pgCtl, new[] { "-D", stagingDirectory, "-l", stagingLog, "-o", "-h 127.0.0.1 -p " + stagingPort, "-w", "start" }, TimeSpan.FromMinutes(3), cancellationToken);
 
             var stagingAdmin = new NpgsqlConnectionStringBuilder(configuration["Arya:Backup:AdminConnection"] ?? liveConnection.ConnectionString)
             { Port = stagingPort, Database = liveConnection.Database, Pooling = false, Timeout = 3, CommandTimeout = 10 };

@@ -38,10 +38,10 @@ namespace IRP.Api.Migrations
                         .HasColumnType("integer");
 
                     b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
 
                     b.Property<DateTime?>("LockoutUntilUtc")
                         .HasColumnType("timestamp with time zone");
-                        .HasColumnType("boolean");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()

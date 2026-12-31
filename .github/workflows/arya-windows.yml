@@ -182,6 +182,9 @@ jobs:
           #define SourceDir "package"
           #define IsDeltaBuild "no"
           #define BaseVersion ""
+          #ifndef EnableRollbackFault
+            #define EnableRollbackFault "no"
+          #endif
           [Setup]
           AppId={{A4F5B6E1-5D8C-4D30-9A2C-4A7A20261217}}
           AppName=Arya Contractor Management
@@ -353,7 +356,15 @@ jobs:
             if (CurStep = ssInstall) and not IsExtractOnly() then
               CreatePreUpdateBackup();
             if CurStep = ssPostInstall then
+            begin
+              if '{#EnableRollbackFault}' = 'yes' then
+              begin
+                if not SaveStringToFile(ExpandConstant('{app}\\rollback-probe.txt'), 'partial-install', False) then
+                  RaiseException('Could not write rollback fault-injection probe.');
+                RaiseException('Intentional post-install rollback fault injected by CI.');
+              end;
               InstallCompleted := True;
+            end;
           end;
 
           procedure DeinitializeSetup();
@@ -701,6 +712,44 @@ jobs:
 
           # وضعیت مرحله D: آزمون حذف نصب به Job مستقل منتقل شده است؛ این Job فقط نصب، راه‌اندازی و توقف امن PostgreSQL را آماده می‌کند.
           Write-Host "PASS: Windows installer installed and launched Arya; PostgreSQLData was initialized and PostgreSQL stopped cleanly for the independent uninstaller job."
+
+      # وضعیت مرحله F: آزمون rollback با خطای کنترل‌شده پس از کپی فایل‌ها؛ فقط installer آزمایشی با macro اختصاصی فعال می‌شود.
+      - name: Verify installer rollback after injected post-install failure
+        shell: pwsh
+        run: |
+          $installDir = Join-Path $env:RUNNER_TEMP "Arya-Install-Smoke"
+          $appExe = Join-Path $installDir "AryaContractorManagement.exe"
+          $probe = Join-Path $installDir "rollback-probe.txt"
+          $dataDir = $env:ARYA_POSTGRES_DATA_DIR
+          $pgVersion = Join-Path $dataDir "PG_VERSION"
+          if (!(Test-Path -LiteralPath $appExe -PathType Leaf)) { throw "Previously installed executable is missing before rollback test." }
+          if (!(Test-Path -LiteralPath $pgVersion -PathType Leaf)) { throw "PostgreSQL data directory is missing before rollback test." }
+          "stable-before-update" | Set-Content -LiteralPath $probe -Encoding ascii
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path -LiteralPath $iscc)) { throw "Inno Setup compiler not found: $iscc" }
+          $testInstaller = Join-Path $env:RUNNER_TEMP "Arya-Rollback-Fault-Test.exe"
+          & $iscc "/DEnableRollbackFault=yes" "/O$env:RUNNER_TEMP" "/FArya-Rollback-Fault-Test" "AryaSetup.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Rollback fault-injection installer compilation failed: $LASTEXITCODE" }
+          if (!(Test-Path -LiteralPath $testInstaller -PathType Leaf)) { throw "Rollback fault-injection installer output is missing." }
+          $setup = Start-Process -FilePath $testInstaller -ArgumentList @(
+            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/DIR=$installDir", "/NOAUTOLAUNCH"
+          ) -PassThru
+          if (-not $setup.WaitForExit(240000)) {
+            & taskkill.exe /PID $setup.Id /T /F | Out-Null
+            throw "Rollback fault-injection installer did not finish within 240 seconds."
+          }
+          if ($setup.ExitCode -eq 0) { throw "Fault-injection installer unexpectedly succeeded; rollback path was not exercised." }
+          if (!(Test-Path -LiteralPath $probe -PathType Leaf)) { throw "Rollback did not restore the pre-update probe file." }
+          $probeValue = (Get-Content -LiteralPath $probe -Raw).Trim()
+          if ($probeValue -ne "stable-before-update") { throw "Rollback did not restore the previous file content: $probeValue" }
+          if (!(Test-Path -LiteralPath $appExe -PathType Leaf)) { throw "Rollback did not restore the installed Arya executable." }
+          if (!(Test-Path -LiteralPath $pgVersion -PathType Leaf)) { throw "Rollback test damaged the local PostgreSQL data directory." }
+          $recoveryError = Join-Path $env:LOCALAPPDATA "AryaContractorManagement\Updates\installer-recovery-error.log"
+          if (Test-Path -LiteralPath $recoveryError) { throw "Installer recorded a rollback recovery error: $(Get-Content -LiteralPath $recoveryError -Raw)" }
+          Get-CimInstance Win32_Process -Filter "Name='AryaContractorManagement.exe'" |
+            Where-Object { $_.ExecutablePath -ieq $appExe } |
+            ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+          Write-Host "PASS: injected post-install failure returned nonzero and restored the previous app files while preserving PostgreSQLData."
 
       # وضعیت: همه گزارش‌ها پیش از آپلود در یک پوشه از volume مربوط به Runner.Temp تجمیع می‌شوند.
       - name: Stage WebView2 diagnostics artifact

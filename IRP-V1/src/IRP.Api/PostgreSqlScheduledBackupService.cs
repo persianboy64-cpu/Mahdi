@@ -332,7 +332,8 @@ internal sealed class PostgreSqlScheduledBackupService(
         throw new FileNotFoundException("PostgreSQL utility was not found: " + executableName, executableName);
     }
 
-    private async Task RestoreBackupAsync(string fileName, CancellationToken cancellationToken)    {
+    internal async Task RestoreBackupAsync(string fileName, CancellationToken cancellationToken)
+    {
         await backupGate.WaitAsync(cancellationToken);
         try
         {

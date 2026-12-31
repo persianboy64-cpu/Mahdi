@@ -200,7 +200,7 @@ assert.ok(gallerySource.includes('<arya-textbox') && gallerySource.includes('<ar
 assert.ok(gallerySource.includes('window.AryaControls.configureLists') && !/ModernControls|data-mc-/.test(gallerySource), 'Controls gallery must not depend on legacy controls.');
 assert.equal((html.match(/<arya-select\b/gi) || []).length, 28, 'All plain selects must use Arya Select.');
 assert.equal((html.match(/<arya-combobox\b/gi) || []).length, 11, 'All managed lists must use Arya Combobox.');
-assert.equal((html.match(/<arya-time-picker\b/gi) || []).length, 5, 'All time inputs must use Arya Time Picker.');
+assert.equal((html.match(/<arya-time-picker\b/gi) || []).length, 6, 'All time inputs must use Arya Time Picker.');
 assert.equal((html.match(/<arya-checkbox\b/gi) || []).length, 2, 'All application checkboxes must use Arya Checkbox.');
 assert.equal((html.match(/<arya-file-upload\b/gi) || []).length, 1, 'XLSX import must use Arya File Upload.');
 assert.doesNotMatch(html, /<select\b|<input\b[^>]*type=["'](?:time|checkbox|file)["']/i, 'No native select, time, checkbox or file control may remain in application markup.');

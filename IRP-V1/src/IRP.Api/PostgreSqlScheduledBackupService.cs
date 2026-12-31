@@ -322,6 +322,9 @@ internal sealed class PostgreSqlScheduledBackupService(
 
     private async Task EnsurePhysicalBaseBackupAsync(CancellationToken cancellationToken)
     {
+        if (!bool.TryParse(configuration["Arya:Backup:PhysicalBaseBackupEnabled"], out var physicalBackupEnabled) || !physicalBackupEnabled)
+            return;
+
         var adminConnectionString = configuration["Arya:Backup:AdminConnection"];
         if (string.IsNullOrWhiteSpace(adminConnectionString))
         {

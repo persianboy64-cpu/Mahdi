@@ -52,6 +52,7 @@ public sealed partial class MainWindow
             start.Environment["ConnectionStrings__Irp"] = postgresConnectionString;
             // رمز مدیریتی فقط در محیط پردازش فرزند قرار می‌گیرد؛ در فایل‌ها یا لاگ‌ها نوشته نمی‌شود.
             start.Environment["Arya__Backup__AdminConnection"] = _postgres.AdminConnectionString;
+            start.Environment["Arya__Backup__PhysicalBaseBackupEnabled"] = "true";
             start.Environment["Jwt__Issuer"] = "Arya.Local";
             start.Environment["Jwt__Audience"] = "Arya.Desktop";
             start.Environment["Jwt__SigningKey"] = Convert.ToHexString(RandomNumberGenerator.GetBytes(48));

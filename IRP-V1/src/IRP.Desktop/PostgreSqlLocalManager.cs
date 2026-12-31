@@ -113,7 +113,7 @@ internal sealed class PostgreSqlLocalManager
 
     private void EnsureBinariesExist()
     {
-        foreach (var executable in new[] { "initdb.exe", "pg_ctl.exe", "postgres.exe", "psql.exe", "pg_basebackup.exe" })
+        foreach (var executable in new[] { "initdb.exe", "pg_ctl.exe", "postgres.exe", "psql.exe" })
         {
             var path = Path.Combine(_binaryDirectory, executable);
             if (!File.Exists(path))

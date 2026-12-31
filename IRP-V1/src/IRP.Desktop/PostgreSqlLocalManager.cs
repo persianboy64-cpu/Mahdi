@@ -28,7 +28,7 @@ internal sealed class PostgreSqlLocalManager
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "AryaContractorManagement", "Data", "postgres.credentials");
 
-    private LocalCredentials? _credentials;
+    private LocalPostgreSqlCredentials? _credentials;
 
     public string DataDirectory => _dataDirectory;
     public string BinaryDirectory => _binaryDirectory;
@@ -68,7 +68,7 @@ internal sealed class PostgreSqlLocalManager
         Directory.CreateDirectory(_dataDirectory);
         Directory.CreateDirectory(Path.GetDirectoryName(_credentialsPath)!);
 
-        _credentials = LoadOrCreateCredentials();
+        _credentials = PostgreSqlCredentialStore.LoadOrCreate(_credentialsPath);
         DiagnosticService.Record("postgresql.start.credentials.ready");
         await EnsureClusterInitializedAsync(_credentials, cancellationToken);
         DiagnosticService.Record("postgresql.start.cluster.ready");
@@ -132,59 +132,8 @@ internal sealed class PostgreSqlLocalManager
     public string InitialAdminPassword => _credentials?.ApplicationAdminPassword
         ?? throw new InvalidOperationException("اعتبارنامه مدیر اولیه PostgreSQL هنوز آماده نیست.");
 
-    private LocalCredentials LoadOrCreateCredentials()
-    {
-        LocalCredentials credentials;
-        if (File.Exists(_credentialsPath))
-        {
-            var protectedBytes = File.ReadAllBytes(_credentialsPath);
-            var clearBytes = ProtectedData.Unprotect(protectedBytes, null, DataProtectionScope.CurrentUser);
-            credentials = JsonSerializer.Deserialize<LocalCredentials>(clearBytes)
-                ?? throw new InvalidDataException("فایل امن اعتبارنامه PostgreSQL قابل خواندن نیست.");
-
-            if (string.IsNullOrWhiteSpace(credentials.ApplicationAdminPassword))
-            {
-                credentials = credentials with
-                {
-                    ApplicationAdminPassword = Convert.ToHexString(RandomNumberGenerator.GetBytes(32))
-                };
-                PersistCredentials(credentials);
-            }
-
-            return credentials;
-        }
-
-        credentials = new LocalCredentials(
-            Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),
-            Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),
-            Convert.ToHexString(RandomNumberGenerator.GetBytes(32)));
-        PersistCredentials(credentials);
-        return credentials;
-    }
-
-    private void PersistCredentials(LocalCredentials credentials)
-    {
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(credentials);
-        var protectedData = ProtectedData.Protect(bytes, null, DataProtectionScope.CurrentUser);
-        var temporaryPath = _credentialsPath + "." + Guid.NewGuid().ToString("N") + ".partial";
-        try
-        {
-            File.WriteAllBytes(temporaryPath, protectedData);
-            if (File.Exists(_credentialsPath))
-                File.Move(temporaryPath, _credentialsPath, overwrite: true);
-            else
-                File.Move(temporaryPath, _credentialsPath);
-            File.SetAttributes(_credentialsPath, File.GetAttributes(_credentialsPath) | FileAttributes.Hidden);
-        }
-        finally
-        {
-            try { if (File.Exists(temporaryPath)) File.Delete(temporaryPath); }
-            catch { }
-        }
-    }
-
     private async Task EnsureClusterInitializedAsync(
-        LocalCredentials credentials, CancellationToken cancellationToken)
+        LocalPostgreSqlCredentials credentials, CancellationToken cancellationToken)
     {
         var versionFile = Path.Combine(_dataDirectory, "PG_VERSION");
         if (File.Exists(versionFile)) return;
@@ -543,6 +492,5 @@ internal sealed class PostgreSqlLocalManager
         return result;
     }
 
-    private sealed record LocalCredentials(string AdminPassword, string AppPassword, string? ApplicationAdminPassword = null);
     private sealed record ProcessResult(int ExitCode, string StandardOutput, string StandardError);
 }

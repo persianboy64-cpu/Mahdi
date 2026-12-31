@@ -73,6 +73,7 @@ $decryptedDump = Join-Path $temporaryRoot "verified-backup.dump"
 
 try {
     $key = [Convert]::FromBase64String($env:ARYA_BACKUP_TEST_ENCRYPTION_KEY)
+    $env:ARYA_BACKUP_TEST_ENCRYPTION_KEY = $null
     if ($key.Length -ne 32) { throw "ARYA_BACKUP_TEST_ENCRYPTION_KEY must decode to exactly 32 bytes." }
 
     $uncRoot = [IO.Path]::GetFullPath($UncPath)

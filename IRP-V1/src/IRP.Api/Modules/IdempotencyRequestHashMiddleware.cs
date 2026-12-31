@@ -14,7 +14,21 @@ internal sealed class IdempotencyRequestHashMiddleware(RequestDelegate next)
         var method = context.Request.Method;
         var isWrite = HttpMethods.IsPost(method) || HttpMethods.IsPut(method)
             || HttpMethods.IsPatch(method) || HttpMethods.IsDelete(method);
-        if (!isWrite || !context.Request.Headers.ContainsKey("Idempotency-Key"))
+        var path = context.Request.Path.Value ?? "";
+        var idempotentRoute = path.StartsWith("/api/contractors", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/devices", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/rates", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/operations", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/fuel", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/finance", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/soft-delete", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/pellas", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/base-categories", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/base-mappings", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/load-types", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/fuel-types", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/reports", StringComparison.OrdinalIgnoreCase);
+        if (!isWrite || !idempotentRoute || !context.Request.Headers.ContainsKey("Idempotency-Key"))
         {
             await next(context);
             return;

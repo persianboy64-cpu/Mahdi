@@ -60,7 +60,11 @@ internal static class ImportExportEndpoints
             }
         }).AllowAnonymous();
 
-        api.MapPost("/import/scale-preview-xlsx", async (HttpRequest request, IrpDb db) =>
+        api.MapPost("/import/scale-preview-xlsx", async (
+            HttpRequest request,
+            IrpDb db,
+            IEnumerable<IHostedService> hostedServices,
+            CancellationToken cancellationToken) =>
         {
             if (!request.HasFormContentType) return Results.BadRequest("فرمت ارسال فایل معتبر نیست.");
             var form = await request.ReadFormAsync();
@@ -158,13 +162,22 @@ internal static class ImportExportEndpoints
                 var existingKeys=await db.BaseMappings.AsNoTracking().Where(x=>discoveredKeys.Contains(x.MatchKey)).Select(x=>x.MatchKey).ToListAsync();
                 var existingSet=existingKeys.ToHashSet(StringComparer.Ordinal);
                 var additions=newlyDiscovered.Where(x=>!existingSet.Contains(x.Key)).Select(x=>x.Value).ToList();
-                if(additions.Count>0){db.BaseMappings.AddRange(additions);await db.SaveChangesAsync();}
+                if (additions.Count > 0)
+                {
+                    await CreateVerifiedBackupBeforeWriteAsync(hostedServices, cancellationToken);
+                    db.BaseMappings.AddRange(additions);
+                    await db.SaveChangesAsync();
+                }
             }
             return Results.Ok(new { total = rows.Count, ready, rows,
                 devices = activeLoaders.Select(x => new { code = x.Code, name = x.Name, workRole = x.WorkRole, type = x.Type }), pellas = activePellas });
         }).DisableAntiforgery();
 
-        api.MapPost("/import/scale-finalize", async (ScaleImportFinalizeInput input, IrpDb db) =>
+        api.MapPost("/import/scale-finalize", async (
+            ScaleImportFinalizeInput input,
+            IrpDb db,
+            IEnumerable<IHostedService> hostedServices,
+            CancellationToken cancellationToken) =>
         {
             if (input.Rows is null || input.Rows.Count == 0) return Results.BadRequest("ردیفی برای ثبت وجود ندارد.");
             if (input.Rows.Count > 10000) return Results.BadRequest("حداکثر ۱۰ هزار ردیف در هر بار قابل ثبت است.");
@@ -223,6 +236,7 @@ internal static class ImportExportEndpoints
                     UnitRate = rate?.Amount ?? 0m, Amount = totalWeight * (rate?.Amount ?? 0m), SourceReference = "SCALE_IMPORT"
                 });
             }
+            await CreateVerifiedBackupBeforeWriteAsync(hostedServices, cancellationToken);
             db.RawScaleRecords.AddRange(raw);
             db.WeightOperations.AddRange(operations);
             // EF Core SaveChanges wraps both sets in one atomic transaction and remains compatible with Npgsql retry execution strategy.
@@ -245,4 +259,12 @@ internal static class ImportExportEndpoints
         });
     }
 
+    private static async Task CreateVerifiedBackupBeforeWriteAsync(
+        IEnumerable<IHostedService> hostedServices,
+        CancellationToken cancellationToken)
+    {
+        var backupService = hostedServices.OfType<PostgreSqlScheduledBackupService>().FirstOrDefault()
+            ?? throw new InvalidOperationException("ثبت داده متوقف شد؛ سرویس پشتیبان‌گیری در دسترس نیست.");
+        await backupService.CreateBackupAsync(cancellationToken);
+    }
 }

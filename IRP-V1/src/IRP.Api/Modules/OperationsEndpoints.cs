@@ -47,8 +47,6 @@ internal static class OperationsEndpoints
             var storedWeight = companySettings.WeightUnit == "kg" ? input.Weight / 1000m : input.Weight;
             var entity = new WeightOperation { OperationDate = input.OperationDate, OperationTime = input.OperationTime, DeviceCode = input.DeviceCode, BaseName = string.IsNullOrWhiteSpace(mappedCategory) ? resolvedBaseName : "", BaseCategoryName = mappedCategory, CargoType = canonicalLoadType, Origin = input.Origin?.Trim() ?? "", Pella = input.Pella?.Trim() ?? "", Destination = input.Destination?.Trim() ?? "", Weight = storedWeight, Services = input.Services, UnitRate = unitRate, Amount = storedWeight * unitRate, SourceReference = input.SourceReference };
             db.WeightOperations.Add(entity); await db.SaveChangesAsync();
-            db.OperationAuditEntries.Add(OperationAudit.Create("weight", entity.Id, "create", principal.Identity?.Name,
-                null, new { entity.OperationDate, entity.OperationTime, entity.DeviceCode, entity.BaseName, entity.BaseCategoryName, entity.CargoType, entity.Origin, entity.Pella, entity.Destination, entity.Weight, entity.Services, entity.UnitRate, entity.Amount, entity.SourceReference }, entity.CreatedAtUtc));
             await db.SaveChangesAsync(); return Results.Created($"/api/operations/weight/{entity.Id}", entity);
         });
 
@@ -73,8 +71,6 @@ internal static class OperationsEndpoints
             var settings=await db.CompanySettings.AsNoTracking().SingleAsync(x=>x.Id==1);
             var weight=settings.WeightUnit=="kg"?input.Weight/1000m:input.Weight;
             entity.OperationDate=input.OperationDate;entity.OperationTime=input.OperationTime;entity.DeviceCode=input.DeviceCode;entity.BaseName=string.IsNullOrWhiteSpace(mappedCategory)?resolvedBaseName:"";entity.BaseCategoryName=mappedCategory;entity.CargoType=canonicalLoadType;entity.Origin=input.Origin?.Trim()??"";entity.Pella=input.Pella?.Trim()??"";entity.Destination=input.Destination?.Trim()??"";entity.Weight=weight;entity.Services=input.Services;entity.UnitRate=rate?.Amount??0m;entity.Amount=weight*entity.UnitRate;entity.SourceReference=input.SourceReference;
-            db.OperationAuditEntries.Add(OperationAudit.Create("weight", entity.Id, "update", principal.Identity?.Name, before,
-                new { entity.OperationDate, entity.OperationTime, entity.DeviceCode, entity.BaseName, entity.BaseCategoryName, entity.CargoType, entity.Origin, entity.Pella, entity.Destination, entity.Weight, entity.Services, entity.UnitRate, entity.Amount, entity.SourceReference }));
             try { await db.SaveChangesAsync(); } catch (DbUpdateConcurrencyException) { return Results.Conflict("عملیات وزنی هم‌زمان تغییر کرده است؛ اطلاعات را دوباره بارگیری کنید."); }
             return Results.Ok(entity);
         });
@@ -84,9 +80,6 @@ internal static class OperationsEndpoints
             if (version is null || version.Value != entity.Version) return Results.Conflict("نسخه عملیات وزنی تغییر کرده است؛ فهرست را تازه‌سازی کنید.");
             var deletedAt = DateTime.UtcNow;
             entity.IsDeleted = true; entity.DeletedAtUtc = deletedAt; entity.DeletedBy = principal.Identity?.Name;
-            db.OperationAuditEntries.Add(OperationAudit.Create("weight", entity.Id, "delete", principal.Identity?.Name,
-                new { entity.OperationDate, entity.OperationTime, entity.DeviceCode, entity.BaseName, entity.BaseCategoryName, entity.CargoType, entity.Origin, entity.Pella, entity.Destination, entity.Weight, entity.Services, entity.UnitRate, entity.Amount, entity.SourceReference },
-                new { entity.IsDeleted, entity.DeletedAtUtc }));
             try { await db.SaveChangesAsync(); }
             catch (DbUpdateConcurrencyException) { return Results.Conflict("عملیات وزنی هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
             return Results.NoContent();
@@ -121,8 +114,6 @@ internal static class OperationsEndpoints
             var workType=input.WorkType?.Trim()??"";var isOvertime=workType.Contains("اضافه",StringComparison.OrdinalIgnoreCase);
             var before = new { entity.OperationDate, entity.DeviceCode, entity.StartTime, entity.EndTime, entity.BreakHours, entity.WorkType, entity.IsApproved, entity.Notes, entity.RegularHours, entity.OvertimeHours, entity.Amount };
             entity.OperationDate=input.OperationDate;entity.DeviceCode=input.DeviceCode;entity.RegularHours=isOvertime?0:totalHours;entity.OvertimeHours=isOvertime?totalHours:0;entity.StartTime=input.StartTime;entity.EndTime=input.EndTime;entity.BreakHours=input.BreakHours;entity.WorkType=workType;entity.IsApproved=input.IsApproved;entity.Notes=input.Notes?.Trim();
-            db.OperationAuditEntries.Add(OperationAudit.Create("hours", entity.Id, "update", principal.Identity?.Name, before,
-                new { entity.OperationDate, entity.DeviceCode, entity.StartTime, entity.EndTime, entity.BreakHours, entity.WorkType, entity.IsApproved, entity.Notes, entity.RegularHours, entity.OvertimeHours, entity.Amount }));
             try { await db.SaveChangesAsync(); } catch (DbUpdateConcurrencyException) { return Results.Conflict("ساعات کارکرد هم‌زمان تغییر کرده است؛ اطلاعات را دوباره بارگیری کنید."); }
             return Results.Ok(entity);
         });
@@ -132,9 +123,6 @@ internal static class OperationsEndpoints
             if (version is null || version.Value != entity.Version) return Results.Conflict("نسخه ساعات کارکرد تغییر کرده است؛ فهرست را تازه‌سازی کنید.");
             var deletedAt = DateTime.UtcNow;
             entity.IsDeleted = true; entity.DeletedAtUtc = deletedAt; entity.DeletedBy = principal.Identity?.Name;
-            db.OperationAuditEntries.Add(OperationAudit.Create("hours", entity.Id, "delete", principal.Identity?.Name,
-                new { entity.OperationDate, entity.DeviceCode, entity.StartTime, entity.EndTime, entity.BreakHours, entity.WorkType, entity.IsApproved, entity.Notes, entity.RegularHours, entity.OvertimeHours, entity.Amount },
-                new { entity.IsDeleted, entity.DeletedAtUtc }));
             try { await db.SaveChangesAsync(); }
             catch (DbUpdateConcurrencyException) { return Results.Conflict("ساعات کارکرد هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
             return Results.NoContent();
@@ -219,8 +207,6 @@ internal static class OperationsEndpoints
             var entity = new FuelOperation { OperationDate = input.OperationDate, DeviceCode = device.Code, Purchase = 0m, Consumption = input.Consumption, FuelType = input.FuelType?.Trim() ?? "سوخت دولتی از شرکت نفت" };
             db.FuelOperations.Add(entity);
             await db.SaveChangesAsync();
-            db.OperationAuditEntries.Add(OperationAudit.Create("fuel", entity.Id, "create", principal.Identity?.Name, null,
-                new { entity.OperationDate, entity.DeviceCode, entity.FuelType, entity.Purchase, entity.Consumption }, entity.CreatedAtUtc));
             await db.SaveChangesAsync();
             return Results.Created($"/api/operations/fuel/{entity.Id}", entity);
         });
@@ -243,8 +229,6 @@ internal static class OperationsEndpoints
             var before = new { entity.OperationDate, entity.DeviceCode, entity.FuelType, entity.Purchase, entity.Consumption };
             entity.OperationDate = input.OperationDate; entity.DeviceCode = device.Code;
             entity.Purchase = 0m; entity.Consumption = input.Consumption; entity.FuelType = input.FuelType?.Trim() ?? "سوخت دولتی از شرکت نفت";
-            db.OperationAuditEntries.Add(OperationAudit.Create("fuel", entity.Id, "update", principal.Identity?.Name, before,
-                new { entity.OperationDate, entity.DeviceCode, entity.FuelType, entity.Purchase, entity.Consumption }));
             try { await db.SaveChangesAsync(); } catch (DbUpdateConcurrencyException) { return Results.Conflict("گردش سوخت هم‌زمان تغییر کرده است؛ اطلاعات را دوباره بارگیری کنید."); }
             return Results.Ok(entity);
         });
@@ -255,9 +239,6 @@ internal static class OperationsEndpoints
             if (version is null || version.Value != entity.Version) return Results.Conflict("نسخه گردش سوخت تغییر کرده است؛ فهرست را تازه‌سازی کنید.");
             var deletedAt = DateTime.UtcNow;
             entity.IsDeleted = true; entity.DeletedAtUtc = deletedAt; entity.DeletedBy = principal.Identity?.Name;
-            db.OperationAuditEntries.Add(OperationAudit.Create("fuel", entity.Id, "delete", principal.Identity?.Name,
-                new { entity.OperationDate, entity.DeviceCode, entity.FuelType, entity.Purchase, entity.Consumption },
-                new { entity.IsDeleted, entity.DeletedAtUtc }));
             try { await db.SaveChangesAsync(); }
             catch (DbUpdateConcurrencyException) { return Results.Conflict("گردش سوخت هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
             return Results.NoContent();

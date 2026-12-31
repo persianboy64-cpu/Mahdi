@@ -1,4 +1,4 @@
-/* وضعیت: بخش به‌روزرسان از میزبان ویندوز آریا؛ انتقال به فایل partial بدون تغییر رفتار. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت مرحله D: پیش از به‌روزرسانی، WebView متوقف و نسخه منطقیِ restore-verified به‌همراه نسخه فیزیکی WAL/PITR تهیه می‌شود؛ مهلت HTTP برای این فرایند ۱۲۵ دقیقه است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using System.Diagnostics;

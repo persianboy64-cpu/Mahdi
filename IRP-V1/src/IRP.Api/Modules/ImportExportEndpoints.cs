@@ -1,4 +1,4 @@
-/* وضعیت: ماژول مستقل API آریا؛ مسیرها و رفتار فعلی حفظ شده‌اند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت مرحله D: endpointهای backup/restore و PITR فقط برای Admin و loopback فعال‌اند؛ پیش از بازیابی نقطه‌ای نسخه ایمنی گرفته و درخواست‌های شبکه تخلیه می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using Microsoft.Extensions.Hosting;

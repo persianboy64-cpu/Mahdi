@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Microsoft.EntityFrameworkCore.Storage;
 using System.Globalization;
 using System.Linq.Expressions;
 using System.Security.Claims;
@@ -39,13 +38,9 @@ public sealed class IrpDb(DbContextOptions<IrpDb> options, IHttpContextAccessor?
         var pending = CapturePendingAudit();
         if (pending.Count == 0) return base.SaveChanges(true);
 
-        using var transaction = Database.IsRelational() && Database.CurrentTransaction is null
-            ? Database.BeginTransaction()
-            : null;
         var result = base.SaveChanges(true);
         AddAuditEntries(pending);
         base.SaveChanges(true);
-        transaction?.Commit();
         return result;
     }
 
@@ -55,13 +50,9 @@ public sealed class IrpDb(DbContextOptions<IrpDb> options, IHttpContextAccessor?
         var pending = CapturePendingAudit();
         if (pending.Count == 0) return await base.SaveChangesAsync(true, cancellationToken);
 
-        await using var transaction = Database.IsRelational() && Database.CurrentTransaction is null
-            ? await Database.BeginTransactionAsync(cancellationToken)
-            : null;
         var result = await base.SaveChangesAsync(true, cancellationToken);
         AddAuditEntries(pending);
         await base.SaveChangesAsync(true, cancellationToken);
-        if (transaction is not null) await transaction.CommitAsync(cancellationToken);
         return result;
     }
 

@@ -13,20 +13,20 @@ async function setDeviceStatus(id,isActive,version){try{await api('/api/devices/
 function editRate(id){const x=cachedRates.find(r=>r.id===id);if(!x)return;editingRateId=id;editingRateVersion=x.version;const f=$('rateForm');f.elements.effectiveDate.value=x.effectiveDate;refreshDateControls();f.elements.deviceCode.value=x.deviceCode;f.elements.rateType.value=x.rateType;f.elements.amount.value=companySettings?.currencyUnit==='toman'?x.amount/10:x.amount;f.querySelector('button[type=submit]').textContent='ذخیره تغییرات';f.scrollIntoView({behavior:'smooth',block:'center'})}
 function emptyRow(n){return '<tr><td colspan="'+n+'" class="empty">اطلاعاتی برای نمایش وجود ندارد.</td></tr>'}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-let editingWeightId=null;
-function resetWeightForm(){editingWeightId=null;$('weightForm').reset();$('saveWeightBtn').textContent='ثبت و محاسبه عملیات';$('cancelWeightEdit').hidden=true;refreshDateControls()}
-$('weightForm').addEventListener('submit',async e=>{e.preventDefault();if(e.target.dataset.loading==='true')return;const f=new FormData(e.target),payload={operationDate:f.get('operationDate'),operationTime:f.get('operationTime')||null,deviceCode:f.get('deviceCode'),baseName:'',baseCategoryName:'',cargoType:f.get('cargoType'),origin:f.get('origin'),pella:f.get('pella'),destination:f.get('destination'),weight:Number(f.get('weight')),services:1};try{const x=await api(editingWeightId?'/api/operations/weight/'+editingWeightId:'/api/operations/weight',{method:editingWeightId?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});toast(editingWeightId?'عملیات وزنی ویرایش شد.':'عملیات ثبت شد؛ مبلغ محاسبه‌شده: '+fmtMoney(x.amount)+' '+moneyUnit());resetWeightForm();await Promise.all([loadSummary(),loadRecords()])}catch(err){toast(err.message)}});
+let editingWeightId=null,editingWeightVersion=null;
+function resetWeightForm(){editingWeightId=null;editingWeightVersion=null;$('weightForm').reset();$('saveWeightBtn').textContent='ثبت و محاسبه عملیات';$('cancelWeightEdit').hidden=true;refreshDateControls()}
+$('weightForm').addEventListener('submit',async e=>{e.preventDefault();if(e.target.dataset.loading==='true')return;const f=new FormData(e.target),payload={operationDate:f.get('operationDate'),operationTime:f.get('operationTime')||null,deviceCode:f.get('deviceCode'),baseName:'',baseCategoryName:'',cargoType:f.get('cargoType'),origin:f.get('origin'),pella:f.get('pella'),destination:f.get('destination'),weight:Number(f.get('weight')),services:1,version:editingWeightVersion};try{const x=await api(editingWeightId?'/api/operations/weight/'+editingWeightId:'/api/operations/weight',{method:editingWeightId?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});toast(editingWeightId?'عملیات وزنی ویرایش شد.':'عملیات ثبت شد؛ مبلغ محاسبه‌شده: '+fmtMoney(x.amount)+' '+moneyUnit());resetWeightForm();await Promise.all([loadSummary(),loadRecords()])}catch(err){toast(err.message)}});
 $('fuelForm').addEventListener('submit',async e=>{
- e.preventDefault();if(e.target.dataset.loading==='true')return;const f=new FormData(e.target),payload={operationDate:f.get('operationDate'),deviceCode:f.get('deviceCode'),fuelType:f.get('fuelType'),purchase:0,consumption:Number(f.get('consumption'))};
+ e.preventDefault();if(e.target.dataset.loading==='true')return;const f=new FormData(e.target),payload={operationDate:f.get('operationDate'),deviceCode:f.get('deviceCode'),fuelType:f.get('fuelType'),purchase:0,consumption:Number(f.get('consumption')),version:editingFuelVersion};
  if(payload.consumption<=0)return toast('مقدار مصرف باید بیشتر از صفر باشد.');
  try{
   await api(editingFuelId?'/api/operations/fuel/'+editingFuelId:'/api/operations/fuel',{method:editingFuelId?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   toast(editingFuelId?'گردش سوخت ویرایش شد.':'گردش سوخت ثبت شد.');resetFuelForm();await loadFuel();
  }catch(err){toast(err.message)}
 });
-let editingHourId=null;
-function resetHourForm(){editingHourId=null;$('hoursForm').reset();$('saveHourBtn').textContent='ثبت ساعات کارکرد';$('cancelHourEdit').hidden=true;refreshDateControls()}
-$('hoursForm').addEventListener('submit',async e=>{e.preventDefault();if(e.target.dataset.loading==='true')return;const f=new FormData(e.target),start=f.get('startTime'),end=f.get('endTime'),breakHours=Number(f.get('breakHours')||0);let total=0;if(start&&end){const [sh,sm]=start.split(':').map(Number),[eh,em]=end.split(':').map(Number);total=(eh*60+em-sh*60-sm)/60;if(total<0)total+=24;if(breakHours>total)return toast('مدت توقف نمی‌تواند از کل بازه بیشتر باشد.');total=Math.max(0,total-breakHours)}const payload={operationDate:f.get('operationDate'),deviceCode:f.get('deviceCode'),regularHours:total,overtimeHours:0,startTime:start||null,endTime:end||null,breakHours,workType:f.get('workType'),isApproved:f.get('isApproved')==='true',notes:f.get('notes')};try{await api(editingHourId?'/api/operations/hours/'+editingHourId:'/api/operations/hours',{method:editingHourId?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});toast(editingHourId?'ساعات کارکرد ویرایش شد.':'ساعات کارکرد با موفقیت ثبت شد.');resetHourForm();await Promise.all([loadSummary(),loadHours()])}catch(err){toast(err.message)}});
+let editingHourId=null,editingHourVersion=null;
+function resetHourForm(){editingHourId=null;editingHourVersion=null;$('hoursForm').reset();$('saveHourBtn').textContent='ثبت ساعات کارکرد';$('cancelHourEdit').hidden=true;refreshDateControls()}
+$('hoursForm').addEventListener('submit',async e=>{e.preventDefault();if(e.target.dataset.loading==='true')return;const f=new FormData(e.target),start=f.get('startTime'),end=f.get('endTime'),breakHours=Number(f.get('breakHours')||0);let total=0;if(start&&end){const [sh,sm]=start.split(':').map(Number),[eh,em]=end.split(':').map(Number);total=(eh*60+em-sh*60-sm)/60;if(total<0)total+=24;if(breakHours>total)return toast('مدت توقف نمی‌تواند از کل بازه بیشتر باشد.');total=Math.max(0,total-breakHours)}const payload={operationDate:f.get('operationDate'),deviceCode:f.get('deviceCode'),regularHours:total,overtimeHours:0,startTime:start||null,endTime:end||null,breakHours,workType:f.get('workType'),isApproved:f.get('isApproved')==='true',notes:f.get('notes'),version:editingHourVersion};try{await api(editingHourId?'/api/operations/hours/'+editingHourId:'/api/operations/hours',{method:editingHourId?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});toast(editingHourId?'ساعات کارکرد ویرایش شد.':'ساعات کارکرد با موفقیت ثبت شد.');resetHourForm();await Promise.all([loadSummary(),loadHours()])}catch(err){toast(err.message)}});
 $('deviceIdentityMode').addEventListener('change',e=>{
  const byPlate=e.target.value==='plate';
  $('deviceNameField').style.display=byPlate?'none':'';
@@ -167,7 +167,7 @@ async function editWeightOperation(id){
  f.dataset.loading='true';controls.forEach(el=>el.disabled=true);
  try{
   const x=await api('/api/operations/weight/'+id);if(!x)return;
-  editingWeightId=id;go('weight');
+  editingWeightId=id;editingWeightVersion=x.version;go('weight');
   f.elements.operationDate.value=x.operationDate;f.elements.operationTime.value=x.operationTime||'';f.elements.deviceCode.value=x.deviceCode;f.elements.cargoType.value=x.cargoType||'';f.elements.origin.value=x.origin||'';f.elements.pella.value=x.pella||'';f.elements.destination.value=x.destination||'';
   f.elements.weight.value=Number(companySettings?.weightUnit==='kg'?x.weight*1000:x.weight);
   refreshDateControls();$('saveWeightBtn').textContent='ذخیره تغییرات';$('cancelWeightEdit').hidden=false;
@@ -175,8 +175,8 @@ async function editWeightOperation(id){
  }catch(err){toast(err.message)}
  finally{f.dataset.loading='false';controls.forEach(el=>el.disabled=false)}
 }
-let fuelRows=[],editingFuelId=null;
-function resetFuelForm(){editingFuelId=null;$('fuelForm').reset();$('saveFuelBtn').textContent='ثبت گردش سوخت';$('cancelFuelEdit').style.display='none';refreshDateControls()}
+let fuelRows=[],editingFuelId=null,editingFuelVersion=null;
+function resetFuelForm(){editingFuelId=null;editingFuelVersion=null;$('fuelForm').reset();$('saveFuelBtn').textContent='ثبت گردش سوخت';$('cancelFuelEdit').style.display='none';refreshDateControls()}
 let fuelSearchTimer=null;
 function filterFuelRows(){clearTimeout(fuelSearchTimer);fuelSearchTimer=setTimeout(()=>loadFuel(false,false),250)}
 function renderFuelRows(rows){
@@ -199,7 +199,7 @@ async function editFuel(id){
  f.dataset.loading='true';controls.forEach(el=>el.disabled=true);
  try{
   const x=await api('/api/operations/fuel/'+id);if(!x)return;
-  editingFuelId=id;f.elements.operationDate.value=x.operationDate;f.elements.deviceCode.value=x.deviceCode;f.elements.fuelType.value=x.fuelType||'سوخت دولتی از شرکت نفت';f.elements.consumption.value=x.consumption;
+  editingFuelId=id;editingFuelVersion=x.version;f.elements.operationDate.value=x.operationDate;f.elements.deviceCode.value=x.deviceCode;f.elements.fuelType.value=x.fuelType||'سوخت دولتی از شرکت نفت';f.elements.consumption.value=x.consumption;
   refreshDateControls();$('saveFuelBtn').textContent='ذخیره تغییرات';$('cancelFuelEdit').style.display='';
   f.scrollIntoView({behavior:'smooth',block:'center'});
  }catch(err){toast(err.message)}
@@ -239,7 +239,7 @@ async function editHourOperation(id){
  f.dataset.loading='true';controls.forEach(el=>el.disabled=true);
  try{
   const x=await api('/api/operations/hours/'+id);if(!x)return;
-  editingHourId=id;go('hours');
+  editingHourId=id;editingHourVersion=x.version;go('hours');
   f.elements.operationDate.value=x.operationDate;f.elements.deviceCode.value=x.deviceCode;f.elements.startTime.value=x.startTime||'';f.elements.endTime.value=x.endTime||'';f.elements.breakHours.value=x.breakHours||0;f.elements.workType.value=x.workType||'';f.elements.isApproved.value=String(!!x.isApproved);f.elements.notes.value=x.notes||'';
   refreshDateControls();$('saveHourBtn').textContent='ذخیره تغییرات';$('cancelHourEdit').hidden=false;
   f.scrollIntoView({behavior:'smooth',block:'center'});

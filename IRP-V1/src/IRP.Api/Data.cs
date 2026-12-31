@@ -48,11 +48,26 @@ public sealed class IrpDb(DbContextOptions<IrpDb> options, IHttpContextAccessor?
 
         // بدون تراکنش فراخواننده، تغییر اصلی و Audit باید در یک تراکنش PostgreSQL ثبت شوند.
         var generatedAuditEntries = new List<OperationAuditEntry>();
+        var saveSnapshots = ChangeTracker.Entries()
+            .Where(entry => entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+            .Select(entry => (Entry: entry, State: entry.State, Current: entry.CurrentValues.Clone(), Original: entry.OriginalValues.Clone()))
+            .ToList();
+        var firstAttempt = true;
         var strategy = Database.CreateExecutionStrategy();
         return strategy.Execute(() =>
         {
-            foreach (var audit in generatedAuditEntries) Entry(audit).State = EntityState.Detached;
-            generatedAuditEntries.Clear();
+            if (!firstAttempt)
+            {
+                foreach (var audit in generatedAuditEntries) Entry(audit).State = EntityState.Detached;
+                generatedAuditEntries.Clear();
+                foreach (var snapshot in saveSnapshots)
+                {
+                    snapshot.Entry.CurrentValues.SetValues(snapshot.Current);
+                    snapshot.Entry.OriginalValues.SetValues(snapshot.Original);
+                    snapshot.Entry.State = snapshot.State;
+                }
+            }
+            firstAttempt = false;
             var pending = CapturePendingAudit();
             using var transaction = Database.BeginTransaction();
             try
@@ -87,11 +102,26 @@ public sealed class IrpDb(DbContextOptions<IrpDb> options, IHttpContextAccessor?
 
         // تراکنش داخلی همراه execution strategy؛ وضعیت ChangeTracker تا commit حفظ می‌شود.
         var generatedAuditEntries = new List<OperationAuditEntry>();
+        var saveSnapshots = ChangeTracker.Entries()
+            .Where(entry => entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+            .Select(entry => (Entry: entry, State: entry.State, Current: entry.CurrentValues.Clone(), Original: entry.OriginalValues.Clone()))
+            .ToList();
+        var firstAttempt = true;
         var strategy = Database.CreateExecutionStrategy();
         return await strategy.ExecuteAsync(async () =>
         {
-            foreach (var audit in generatedAuditEntries) Entry(audit).State = EntityState.Detached;
-            generatedAuditEntries.Clear();
+            if (!firstAttempt)
+            {
+                foreach (var audit in generatedAuditEntries) Entry(audit).State = EntityState.Detached;
+                generatedAuditEntries.Clear();
+                foreach (var snapshot in saveSnapshots)
+                {
+                    snapshot.Entry.CurrentValues.SetValues(snapshot.Current);
+                    snapshot.Entry.OriginalValues.SetValues(snapshot.Original);
+                    snapshot.Entry.State = snapshot.State;
+                }
+            }
+            firstAttempt = false;
             var pending = CapturePendingAudit();
             await using var transaction = await Database.BeginTransactionAsync(cancellationToken);
             try

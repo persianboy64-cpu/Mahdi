@@ -292,7 +292,7 @@ try {
     }
     $pitrRequest = @{ baseBackupDirectoryName = $baseBackup.Name; targetTimeUtc = $targetTime.ToString("o", [Globalization.CultureInfo]::InvariantCulture) }
     try {
-        $pitrResponse = Invoke-WebRequest -Method Post -Uri "$url/api/backup/pitr/restore" -Headers @{ Authorization = "Bearer $adminToken" } -ContentType "application/json" -Body ($pitrRequest | ConvertTo-Json -Compress) -UseBasicParsing -TimeoutSec 600
+        $pitrResponse = Invoke-WebRequest -Method Post -Uri "$url/api/backup/pitr/restore" -Headers @{ Authorization = "Bearer $adminToken" } -ContentType "application/json" -Body ($pitrRequest | ConvertTo-Json -Compress) -UseBasicParsing -TimeoutSec 1200
     } catch {
         $apiStderr = (Get-Content $stderr -Tail 160 -ErrorAction SilentlyContinue) -join "`n"
         $apiStdout = (Get-Content $stdout -Tail 160 -ErrorAction SilentlyContinue) -join "`n"

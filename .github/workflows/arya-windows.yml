@@ -334,7 +334,8 @@ jobs:
 
           function ShouldLaunchApp(): Boolean;
           begin
-            Result := not IsExtractOnly();
+            // وضعیت مرحله D: آزمون Uninstaller با /NOAUTOLAUNCH برنامه را فقط یک‌بار و به‌صورت صریح اجرا می‌کند؛ نصب عادی همچنان رفتار قبلی را دارد.
+            Result := not IsExtractOnly() and (Pos('/NOAUTOLAUNCH', Uppercase(GetCmdTail)) = 0);
           end;
 
           function GetLaunchParameters(Param: String): String;
@@ -409,7 +410,7 @@ jobs:
           # وضعیت: WebView2 فقط در همین Runner برای کنترل خودکار رابط، درگاه DevTools موقت می‌گیرد؛ برنامه و رفتار محصول تغییر نمی‌کند.
           # وضعیت: تنظیم DevTools برای این میزبان از طریق policy مخصوص Arya اعمال می‌شود تا هنگام CreateAsync قابل‌خواندن باشد.
           $install = Start-Process -FilePath $installer -ArgumentList @(
-            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/DIR=$installDir"
+            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/NOAUTOLAUNCH", "/DIR=$installDir"
           ) -PassThru
           if (-not $install.WaitForExit(240000)) {
             Stop-Process -Id $install.Id -Force -ErrorAction SilentlyContinue

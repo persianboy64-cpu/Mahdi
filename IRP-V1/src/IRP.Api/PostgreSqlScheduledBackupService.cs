@@ -1,4 +1,4 @@
-// وضعیت مرحله D: پشتیبان‌گیری زمان‌بندی‌شده PostgreSQL با pg_dump؛ فایل‌ها خارج از مسیر نصب ذخیره می‌شوند. این ماژول فقط backup می‌سازد و تا زمان آزمون restore، نسخه را «تأییدشده» تلقی نمی‌کند. تغییر بعدی نیازمند تأیید مالک پروژه است.
+// وضعیت مرحله D: پشتیبان‌گیری زمان‌بندی‌شده PostgreSQL با pg_dump، نگهداری محدود و کنترل فضای آزاد؛ تا زمان آزمون restore، خروجی «پشتیبان تأییدشده» محسوب نمی‌شود. تغییر بعدی این ماژول نیازمند تأیید مالک پروژه است.
 using System.Diagnostics;
 using Npgsql;
 
@@ -16,15 +16,11 @@ internal sealed class PostgreSqlScheduledBackupService(
             return;
         }
 
-        var intervalHours = int.TryParse(configuration["Arya:Backup:IntervalHours"], out var configuredHours)
-            && configuredHours is >= 1 and <= 168
-                ? configuredHours
-                : 24;
+        var intervalHours = ReadBoundedSetting("Arya:Backup:IntervalHours", 24, 1, 168);
         var interval = TimeSpan.FromHours(intervalHours);
 
         try
         {
-            // Give the application and its database initializer time to finish startup.
             await Task.Delay(TimeSpan.FromMinutes(2), stoppingToken);
             while (!stoppingToken.IsCancellationRequested)
             {
@@ -38,7 +34,7 @@ internal sealed class PostgreSqlScheduledBackupService(
                 }
                 catch (Exception exception)
                 {
-                    logger.LogError(exception, "Scheduled PostgreSQL backup failed. The previous backups were left untouched.");
+                    logger.LogError(exception, "Scheduled PostgreSQL backup failed. Existing backups were preserved.");
                 }
 
                 await Task.Delay(interval, stoppingToken);
@@ -69,7 +65,17 @@ internal sealed class PostgreSqlScheduledBackupService(
         if (string.IsNullOrWhiteSpace(backupDirectory))
             throw new InvalidOperationException("A backup directory could not be resolved.");
 
+        backupDirectory = Path.GetFullPath(backupDirectory);
         Directory.CreateDirectory(backupDirectory);
+
+        var retentionDays = ReadBoundedSetting("Arya:Backup:RetentionDays", 30, 1, 3650);
+        var maxBackupCount = ReadBoundedSetting("Arya:Backup:MaxBackupCount", 30, 2, 365);
+        var minimumFreeSpaceMb = ReadBoundedSetting("Arya:Backup:MinimumFreeSpaceMb", 512, 64, 65536);
+
+        // Prune only this service's completed dump files. Always retain the newest backup.
+        ApplyRetention(backupDirectory, retentionDays, maxBackupCount);
+        EnsureMinimumFreeSpace(backupDirectory, minimumFreeSpaceMb);
+
         var pgDump = ResolvePgDumpPath(configuration["Arya:Backup:PgDumpPath"]);
         var stamp = DateTime.UtcNow.ToString("yyyyMMdd'T'HHmmssfff'Z'", System.Globalization.CultureInfo.InvariantCulture);
         var finalPath = Path.Combine(backupDirectory, "arya-" + stamp + ".dump");
@@ -142,9 +148,10 @@ internal sealed class PostgreSqlScheduledBackupService(
                 throw new InvalidDataException("pg_dump completed without producing a non-empty backup file.");
 
             File.Move(partialPath, finalPath);
+            var deletedCount = ApplyRetention(backupDirectory, retentionDays, maxBackupCount);
             logger.LogInformation(
-                "PostgreSQL backup created at {BackupPath} ({BackupBytes} bytes). Restore verification is not part of this step.",
-                finalPath, backupInfo.Length);
+                "PostgreSQL backup created at {BackupPath} ({BackupBytes} bytes). Retention removed {DeletedBackupCount} old backup(s). Restore verification is not part of this step.",
+                finalPath, backupInfo.Length, deletedCount);
         }
         catch
         {
@@ -159,6 +166,69 @@ internal sealed class PostgreSqlScheduledBackupService(
             }
             throw;
         }
+    }
+
+    private void EnsureMinimumFreeSpace(string backupDirectory, int minimumFreeSpaceMb)
+    {
+        var root = Path.GetPathRoot(backupDirectory);
+        if (string.IsNullOrWhiteSpace(root))
+            throw new InvalidOperationException("The backup directory volume could not be determined.");
+
+        var availableBytes = new DriveInfo(root).AvailableFreeSpace;
+        var requiredBytes = (long)minimumFreeSpaceMb * 1024 * 1024;
+        if (availableBytes < requiredBytes)
+        {
+            throw new IOException(
+                $"PostgreSQL backup was skipped because the destination has {availableBytes / (1024 * 1024)} MB free; at least {minimumFreeSpaceMb} MB is required. Existing backups were preserved.");
+        }
+    }
+
+    private int ApplyRetention(string backupDirectory, int retentionDays, int maxBackupCount)
+    {
+        var cutoff = DateTime.UtcNow.AddDays(-retentionDays);
+        var backups = Directory.EnumerateFiles(backupDirectory, "arya-*.dump", SearchOption.TopDirectoryOnly)
+            .Select(path => new FileInfo(path))
+            .Where(file => file.Exists && file.Length > 0)
+            .OrderByDescending(file => file.LastWriteTimeUtc)
+            .ToArray();
+
+        var deletedCount = 0;
+        for (var index = 0; index < backups.Length; index++)
+        {
+            var backup = backups[index];
+            var expired = backup.LastWriteTimeUtc < cutoff;
+            var overCount = index >= maxBackupCount;
+            if ((!expired && !overCount) || index == 0)
+                continue;
+
+            try
+            {
+                backup.Delete();
+                deletedCount++;
+            }
+            catch (Exception exception)
+            {
+                logger.LogWarning(exception, "Could not remove expired PostgreSQL backup {BackupPath}.", backup.FullName);
+            }
+        }
+
+        return deletedCount;
+    }
+
+    private int ReadBoundedSetting(string key, int defaultValue, int minimum, int maximum)
+    {
+        if (!int.TryParse(configuration[key], out var value))
+            return defaultValue;
+
+        if (value < minimum || value > maximum)
+        {
+            logger.LogWarning(
+                "Backup setting {SettingKey} was outside the allowed range {Minimum}-{Maximum}; using default {DefaultValue}.",
+                key, minimum, maximum, defaultValue);
+            return defaultValue;
+        }
+
+        return value;
     }
 
     private static NpgsqlConnectionStringBuilder BuildConnectionString(string value)

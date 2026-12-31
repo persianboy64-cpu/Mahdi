@@ -1,5 +1,5 @@
 # وضعیت مرحله C: ساخت و آزمون وب از مرجع واحد نسخهٔ Kashi استفاده می‌کند. تغییر بعدی نیازمند تأیید مالک پروژه است.
-# وضعیت مرحله D: دروازهٔ یکپارچهٔ بازیابی نسخهٔ رمزگذاری‌شده PostgreSQL با کلید آزمایشی و دیتابیس موقت CI؛ تغییر این گردش‌کار نیازمند تأیید مالک پروژه است.
+# وضعیت مرحله D: مسیر ابزارهای PostgreSQL 16 برای آزمون بازیابی رمزگذاری‌شده، با تأیید مالک پروژه تثبیت شد؛ تغییر دوبارهٔ این گردش‌کار نیازمند تأیید مالک پروژه است.
 name: Arya Quality Gates
 on:
   push:
@@ -92,8 +92,17 @@ jobs:
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo ${VERSION_CODENAME})-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
           sudo apt-get update
           sudo apt-get install -y postgresql-client-16
-          pg_dump --version
-          pg_restore --version
+          pg_bin="/usr/lib/postgresql/16/bin"
+          test -x "$pg_bin/pg_dump"
+          test -x "$pg_bin/pg_restore"
+          echo "$pg_bin" >> "$GITHUB_PATH"
+          export PATH="$pg_bin:$PATH"
+          test "$(command -v pg_dump)" = "$pg_bin/pg_dump"
+          test "$(command -v pg_restore)" = "$pg_bin/pg_restore"
+          pg_dump --version | tee /tmp/pg_dump-version.txt
+          pg_restore --version | tee /tmp/pg_restore-version.txt
+          grep -Eq 'PostgreSQL\\) 16\\.' /tmp/pg_dump-version.txt
+          grep -Eq 'PostgreSQL\\) 16\\.' /tmp/pg_restore-version.txt
       - name: Restore and build API
         run: |
           dotnet restore IRP-V1/src/IRP.Api/IRP.Api.csproj

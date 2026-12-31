@@ -1,4 +1,4 @@
-/* وضعیت مرحله D: پیش از به‌روزرسانی، WebView متوقف و نسخه منطقیِ restore-verified به‌همراه نسخه فیزیکی WAL/PITR تهیه می‌شود؛ مهلت HTTP برای این فرایند ۱۲۵ دقیقه است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت مرحله D: پیش از به‌روزرسانی، WebView متوقف و نسخه منطقیِ restore-verified به‌همراه نسخه فیزیکی WAL/PITR تهیه می‌شود؛ مهلت HTTP برای این فرایند ۱۶۰ دقیقه است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using System.Diagnostics;
@@ -585,7 +585,7 @@ public sealed partial class MainWindow
 
                 webViewPrepared = true;
                 _status.Text = "در حال تهیه و آزمون بازیابی نسخه پشتیبان پیش از به‌روزرسانی...";
-                using (var backupClient = new HttpClient { Timeout = TimeSpan.FromMinutes(125) })
+                using (var backupClient = new HttpClient { Timeout = TimeSpan.FromMinutes(160) })
                 using (var backupResponse = await backupClient.PostAsync(LocalUrl + "/api/backup/verify", content: null))
                 {
                     if (!backupResponse.IsSuccessStatusCode)

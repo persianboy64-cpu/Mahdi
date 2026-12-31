@@ -34,13 +34,6 @@ concurrency:
 permissions:
   contents: write
 jobs:
-  # وضعیت: job تشخیصی موقت برای اثبات اینکه GitHub Actions فایل workflow شاخه را parse و jobها را ایجاد می‌کند؛ پس از تأیید حذف می‌شود.
-  workflow-parse-probe:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Confirm workflow job scheduling
-        run: |
-          echo "PASS: Arya Windows workflow was parsed and scheduled."
   publish-windows:
     runs-on: windows-latest
     timeout-minutes: 45

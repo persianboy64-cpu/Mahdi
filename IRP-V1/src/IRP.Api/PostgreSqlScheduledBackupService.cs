@@ -73,6 +73,115 @@ internal sealed class PostgreSqlScheduledBackupService(
         }
     }
 
+    internal IReadOnlyList<PostgreSqlBackupEntry> ListCompletedBackups()
+    {
+        var directory = ResolveBackupDirectory();
+        if (!Directory.Exists(directory)) return Array.Empty<PostgreSqlBackupEntry>();
+
+        return Directory.EnumerateFiles(directory, "arya-*.dump", SearchOption.TopDirectoryOnly)
+            .Select(path => new FileInfo(path))
+            .Where(file => file.Length > 0 && !file.Name.EndsWith(".partial", StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(file => file.LastWriteTimeUtc)
+            .Select(file => new PostgreSqlBackupEntry(file.Name, file.Length, file.LastWriteTimeUtc))
+            .ToArray();
+    }
+
+    internal async Task RestoreBackupAsync(string fileName, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(fileName) ||
+            !System.Text.RegularExpressions.Regex.IsMatch(fileName, @"^arya-\\d{8}T\\d{9}Z\\.dump$", System.Text.RegularExpressions.RegexOptions.CultureInvariant))
+            throw new InvalidDataException("نام فایل نسخه پشتیبان معتبر نیست.");
+
+        var directory = ResolveBackupDirectory();
+        var backupPath = Path.GetFullPath(Path.Combine(directory, fileName));
+        var prefix = Path.GetFullPath(directory) + Path.DirectorySeparatorChar;
+        if (!backupPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || !File.Exists(backupPath))
+            throw new FileNotFoundException("نسخه پشتیبان انتخاب‌شده در مسیر اصلی پیدا نشد.", fileName);
+
+        var connectionString = configuration.GetConnectionString("Irp")
+            ?? throw new InvalidOperationException("ConnectionStrings:Irp is required for restore.");
+        var connection = BuildConnectionString(connectionString);
+        var pgRestore = ResolvePgRestorePath(configuration["Arya:Backup:PgRestorePath"]);
+        var start = new ProcessStartInfo(pgRestore)
+        {
+            WorkingDirectory = directory,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardError = true
+        };
+        foreach (var argument in new[]
+        {
+            "--no-password", "--clean", "--if-exists", "--no-owner", "--no-privileges",
+            "--exit-on-error", "--single-transaction", "--host", connection.Host,
+            "--port", connection.Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            "--username", connection.Username, "--dbname", connection.Database!, backupPath
+        })
+            start.ArgumentList.Add(argument);
+        start.Environment["PGPASSWORD"] = connection.Password;
+        start.Environment["PGCONNECT_TIMEOUT"] = "15";
+        start.Environment["PGAPPNAME"] = "AryaVerifiedBackupRestore";
+        start.Environment["PGSSLMODE"] = connection.SslMode switch
+        {
+            SslMode.Disable => "disable",
+            SslMode.Allow => "allow",
+            SslMode.Prefer => "prefer",
+            SslMode.Require => "require",
+            SslMode.VerifyCA => "verify-ca",
+            SslMode.VerifyFull => "verify-full",
+            _ => "prefer"
+        };
+
+        using (var process = new Process { StartInfo = start })
+        {
+            if (!process.Start())
+                throw new InvalidOperationException("pg_restore could not be started for database restore.");
+            var errorTask = process.StandardError.ReadToEndAsync();
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromMinutes(45));
+            try
+            {
+                await process.WaitForExitAsync(timeout.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+                catch { }
+                if (cancellationToken.IsCancellationRequested) throw;
+                throw new TimeoutException("PostgreSQL restore exceeded the 45-minute time limit.");
+            }
+
+            var error = await errorTask;
+            if (process.ExitCode != 0)
+                throw new InvalidOperationException("pg_restore failed with exit code " + process.ExitCode + ". " + error);
+        }
+
+        await using var restored = new NpgsqlConnection(connection.ConnectionString);
+        await restored.OpenAsync(cancellationToken);
+        await using var verify = new NpgsqlCommand(
+            """
+            SELECT COUNT(*)
+            FROM pg_catalog.pg_class AS c
+            INNER JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
+            WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
+              AND n.nspname NOT LIKE 'pg_toast%'
+              AND c.relkind IN ('r', 'p')
+            """, restored);
+        var tableCount = Convert.ToInt64(await verify.ExecuteScalarAsync(cancellationToken));
+        if (tableCount <= 0)
+            throw new InvalidDataException("The restored database contains no user tables.");
+        logger.LogInformation("PostgreSQL database restore completed from {BackupFile}; {TableCount} user tables verified.", fileName, tableCount);
+    }
+
+    private string ResolveBackupDirectory()
+    {
+        var configuredDirectory = configuration["Arya:Backup:Directory"];
+        var directory = string.IsNullOrWhiteSpace(configuredDirectory)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "AryaContractorManagement", "Backups")
+            : configuredDirectory;
+        return Path.GetFullPath(directory);
+    }
+
     private async Task<string> CreateBackupCoreAsync(CancellationToken stoppingToken)
     {
         var connectionString = configuration.GetConnectionString("Irp");

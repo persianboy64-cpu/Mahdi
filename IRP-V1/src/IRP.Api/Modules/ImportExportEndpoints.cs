@@ -26,6 +26,57 @@ internal static class ImportExportEndpoints
 {
     internal static void Map(RouteGroupBuilder api)
     {
+        api.MapGet("/backup/list", (HttpContext context, IEnumerable<IHostedService> hostedServices) =>
+        {
+            if (!IPAddress.IsLoopback(context.Connection.RemoteIpAddress)) return Results.Forbid();
+            var backupService = hostedServices.OfType<PostgreSqlScheduledBackupService>().FirstOrDefault();
+            if (backupService is null) return Results.Problem(title: "سرویس پشتیبان‌گیری در دسترس نیست.", statusCode: StatusCodes.Status503ServiceUnavailable);
+            return Results.Ok(backupService.ListCompletedBackups());
+        }).AllowAnonymous();
+
+        api.MapPost("/backup/restore", async Task<IResult> (
+            HttpContext context,
+            BackupRestoreRequest request,
+            IEnumerable<IHostedService> hostedServices,
+            ILogger<PostgreSqlScheduledBackupService> logger,
+            CancellationToken cancellationToken) =>
+        {
+            if (!IPAddress.IsLoopback(context.Connection.RemoteIpAddress)) return Results.Forbid();
+            var backupService = hostedServices.OfType<PostgreSqlScheduledBackupService>().FirstOrDefault();
+            if (backupService is null) return Results.Problem(title: "سرویس پشتیبان‌گیری در دسترس نیست.", statusCode: StatusCodes.Status503ServiceUnavailable);
+
+            try
+            {
+                await ApiWriteMaintenanceGate.LockAndDrainAsync(cancellationToken);
+            }
+            catch (InvalidOperationException)
+            {
+                return Results.Conflict("یک عملیات آماده‌سازی یا بازیابی دیگر در حال اجرا است.");
+            }
+
+            try
+            {
+                var safetyBackup = await backupService.CreateBackupAsync(cancellationToken);
+                await backupService.RestoreBackupAsync(request.FileName, cancellationToken);
+                return Results.Ok(new { restored = true, safetyBackup = Path.GetFileName(safetyBackup), restoredFile = request.FileName });
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                ApiWriteMaintenanceGate.Unlock();
+                throw;
+            }
+            catch (Exception exception)
+            {
+                ApiWriteMaintenanceGate.Unlock();
+                logger.LogError(exception, "Database restore failed; the pre-restore safety backup was preserved.");
+                return Results.Problem(title: "بازیابی انجام نشد. نسخه پشتیبان ایمنی پیش از بازیابی حفظ شده است.", statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+            finally
+            {
+                ApiWriteMaintenanceGate.Unlock();
+            }
+        }).AllowAnonymous();
+
         api.MapPost("/backup/verify", async Task<IResult> (
             HttpContext context,
             IEnumerable<IHostedService> hostedServices,
@@ -287,3 +338,6 @@ internal static class ImportExportEndpoints
             hostedServices, cancellationToken);
     }
 }
+
+
+internal sealed record BackupRestoreRequest(string FileName);

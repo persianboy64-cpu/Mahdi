@@ -10,7 +10,7 @@ public sealed class ApiWriteMaintenanceGateTests
     public async Task MaintenanceLock_DrainsActiveWritesAndRejectsNewWrites()
     {
         ApiWriteMaintenanceGate.Unlock();
-        Assert.True(ApiWriteMaintenanceGate.TryEnterWrite());
+        Assert.True(ApiWriteMaintenanceGate.TryEnterRequest());
 
         try
         {
@@ -20,7 +20,7 @@ public sealed class ApiWriteMaintenanceGateTests
             Assert.False(lockTask.IsCompleted);
             Assert.False(ApiWriteMaintenanceGate.TryEnterWrite());
 
-            ApiWriteMaintenanceGate.ExitWrite();
+            ApiWriteMaintenanceGate.ExitRequest();
             await lockTask.WaitAsync(TimeSpan.FromSeconds(5));
 
             Assert.True(ApiWriteMaintenanceGate.IsLocked);

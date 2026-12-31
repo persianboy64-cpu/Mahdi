@@ -228,6 +228,46 @@ public sealed class EncryptedPostgreSqlBackupFileTests
         }
     }
 
+    [Fact]
+    public async Task ScheduledBackup_WhenRestoreToolIsUnavailable_PreservesExistingBackups()
+    {
+        var connectionString = Environment.GetEnvironmentVariable("ARYA_BACKUP_INTEGRATION_CONNECTION");
+        if (string.IsNullOrWhiteSpace(connectionString))
+            return;
+
+        var root = CreateTempDirectory();
+        var existingBackup = Path.Combine(root, "arya-existing.dump");
+        try
+        {
+            await File.WriteAllTextAsync(existingBackup, "previous verified backup");
+            var settings = new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Irp"] = connectionString,
+                ["Arya:Backup:Enabled"] = "true",
+                ["Arya:Backup:Directory"] = root,
+                ["Arya:Backup:MinimumFreeSpaceMb"] = "64",
+                ["Arya:Backup:PgRestorePath"] = Path.Combine(root, "missing-pg_restore")
+            };
+            var configuration = new ConfigurationBuilder()
+                .AddInMemoryCollection(settings)
+                .Build();
+            var service = new PostgreSqlScheduledBackupService(
+                configuration,
+                NullLogger<PostgreSqlScheduledBackupService>.Instance);
+
+            await Assert.ThrowsAsync<FileNotFoundException>(() =>
+                service.CreateBackupAsync(CancellationToken.None));
+
+            Assert.Equal("previous verified backup", await File.ReadAllTextAsync(existingBackup));
+            Assert.Single(Directory.EnumerateFiles(root, "arya-*.dump", SearchOption.TopDirectoryOnly));
+            Assert.Empty(Directory.EnumerateFiles(root, "*.partial", SearchOption.TopDirectoryOnly));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     private static async Task<long> ReadContractorCountAsync(string connectionString)
     {
         await using var connection = new NpgsqlConnection(connectionString);

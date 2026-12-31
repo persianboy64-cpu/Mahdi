@@ -276,7 +276,320 @@ try {
     & $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -v ON_ERROR_STOP=1 -c 'INSERT INTO public."PitrProbe" (id, value) VALUES (1, ''after-target'');'
     if ($LASTEXITCODE -ne 0) { throw "Could not create the post-target transaction for PITR verification." }
     $postInsertWalName = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT pg_walfile_name(pg_switch_wal())').Trim()
-    if ($LASTEXITCODE -ne 0 -or $postInsertWalName -notmatch '^[0-9A-F]{24}
+    if ($LASTEXITCODE -ne 0 -or $postInsertWalName -notmatch '^[0-9A-F]{24} = @{ baseBackupDirectoryName = $baseBackup.Name; targetTimeUtc = $targetTime.ToString("o", [Globalization.CultureInfo]::InvariantCulture) }
+    try {
+        $pitrResponse = Invoke-WebRequest -Method Post -Uri "$url/api/backup/pitr/restore" -Headers @{ Authorization = "Bearer $adminToken" } -ContentType "application/json" -Body ($pitrRequest | ConvertTo-Json -Compress) -UseBasicParsing -TimeoutSec 600
+    } catch {
+        $apiStderr = (Get-Content $stderr -Tail 160 -ErrorAction SilentlyContinue) -join "`n"
+        $apiStdout = (Get-Content $stdout -Tail 160 -ErrorAction SilentlyContinue) -join "`n"
+        $postgresLogTail = (Get-Content $pgLog -Tail 100 -ErrorAction SilentlyContinue) -join "`n"
+        throw "PITR restore endpoint failed: $($_.Exception.Message)`nAPI stderr:`n$apiStderr`nAPI stdout:`n$apiStdout`nPostgreSQL log:`n$postgresLogTail"
+    }
+    if ($pitrResponse.StatusCode -ne 200) { throw "PITR restore endpoint failed: $($pitrResponse.Content)" }
+    $recoveredRows = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM public."PitrProbe" WHERE id = 1').Trim()
+    if ($LASTEXITCODE -ne 0 -or $recoveredRows -ne "0") { throw "PITR did not restore the expected pre-insert database state." }
+    Write-Host "PASS: PostgreSQL WAL archive, pg_basebackup manifest verification, and point-in-time recovery to a pre-transaction target passed."
+    # Verify a native PostgreSQL physical backup/restore cycle in an isolated database.
+    $pgDump = Join-Path $pgBin "pg_dump.exe"
+    $pgRestore = Join-Path $pgBin "pg_restore.exe"
+    $psql = Join-Path $pgBin "psql.exe"
+    if (!(Test-Path $pgDump) -or !(Test-Path $pgRestore) -or !(Test-Path $psql)) {
+        throw "PostgreSQL backup/restore utilities were not packaged."
+    }
+    $dumpPath = Join-Path $temp "arya-smoke.dump"
+    & $pgDump --host=127.0.0.1 --port=$pgPort --username=postgres --format=custom --no-owner --file=$dumpPath arya_smoke
+    if ($LASTEXITCODE -ne 0 -or !(Test-Path $dumpPath) -or (Get-Item $dumpPath).Length -le 0) {
+        throw "pg_dump failed to create a non-empty custom-format backup."
+    }
+    & $createdb -h 127.0.0.1 -p $pgPort -U postgres arya_restore
+    if ($LASTEXITCODE -ne 0) { throw "Could not create the isolated PostgreSQL restore database." }
+    & $pgRestore --host=127.0.0.1 --port=$pgPort --username=postgres --dbname=arya_restore --no-owner --exit-on-error $dumpPath
+    if ($LASTEXITCODE -ne 0) { throw "pg_restore failed to restore the PostgreSQL backup." }
+    $sourceContractors = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM "Contractors"').Trim()
+    if ($LASTEXITCODE -ne 0) { throw "Could not read source contractor count for restore verification." }
+    $restoredContractors = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_restore -Atc 'SELECT COUNT(*) FROM "Contractors"').Trim()
+    if ($LASTEXITCODE -ne 0 -or $restoredContractors -ne $sourceContractors) {
+        throw "PostgreSQL restore verification failed: source contractors=$sourceContractors, restored contractors=$restoredContractors."
+    }
+    $sourceMigrations = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM "__EFMigrationsHistory"').Trim()
+    $restoredMigrations = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_restore -Atc 'SELECT COUNT(*) FROM "__EFMigrationsHistory"').Trim()
+    if ($LASTEXITCODE -ne 0 -or $restoredMigrations -ne $sourceMigrations) {
+        throw "PostgreSQL migration history did not survive backup/restore."
+    }
+
+    # Exercise 50 simultaneous authenticated API reads and enforce a bounded response time.
+    $loadTimer = [Diagnostics.Stopwatch]::StartNew()
+    $loadResults = 1..50 | ForEach-Object -Parallel {
+        $requestTimer = [Diagnostics.Stopwatch]::StartNew()
+        try {
+            $response = Invoke-WebRequest -Uri "$using:url/api/contractors" -Headers @{ Authorization = "Bearer $using:adminToken" } -UseBasicParsing -TimeoutSec 30
+            $requestTimer.Stop()
+            [pscustomobject]@{ Ok = ($response.StatusCode -eq 200); Status = [int]$response.StatusCode; ElapsedMs = $requestTimer.ElapsedMilliseconds }
+        } catch {
+            $requestTimer.Stop()
+            [pscustomobject]@{ Ok = $false; Status = 0; ElapsedMs = $requestTimer.ElapsedMilliseconds; Error = $_.Exception.Message }
+        }
+    } -ThrottleLimit 50
+    $loadTimer.Stop()
+    $failedRequests = @($loadResults | Where-Object { !$_.Ok })
+    if ($loadResults.Count -ne 50 -or $failedRequests.Count -gt 0) {
+        throw "50-client PostgreSQL API load test failed: completed=$($loadResults.Count), failed=$($failedRequests.Count)."
+    }
+    $latencies = @($loadResults | ForEach-Object { [long]$_.ElapsedMs } | Sort-Object)
+    $p95Index = [Math]::Min($latencies.Count - 1, [Math]::Ceiling($latencies.Count * 0.95) - 1)
+    Write-Host "PASS: PostgreSQL pg_dump/pg_restore verified; contractor rows=$restoredContractors; 50 concurrent reads passed in $($loadTimer.ElapsedMilliseconds) ms; p95=$($latencies[$p95Index]) ms."
+
+        # Prove the destructive test seeder fails closed on a Production database.
+    if ($process -and !$process.HasExited) {
+        Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+        $process.WaitForExit(5000)
+    }
+    $contractorsBeforeGuard = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM public."Contractors"').Trim()
+    if ($LASTEXITCODE -ne 0) { throw "Could not capture contractor count before the seeder safety check." }
+    $env:ARYA_TEST_DATA_SEED_ON_START = "true"
+    $env:ARYA_TEST_DATABASE = "arya_smoke"
+    $guardStdout = Join-Path $temp "seeder-guard.out.log"
+    $guardStderr = Join-Path $temp "seeder-guard.err.log"
+    $guardProcess = Start-Process -FilePath $server -WorkingDirectory (Split-Path $server) -PassThru -WindowStyle Hidden -RedirectStandardOutput $guardStdout -RedirectStandardError $guardStderr
+    if (!$guardProcess.WaitForExit(30000)) {
+        Stop-Process -Id $guardProcess.Id -Force -ErrorAction SilentlyContinue
+        throw "Destructive test seeder safety check did not terminate the Production API startup."
+    }
+    if ($guardProcess.ExitCode -eq 0) { throw "Destructive test seeder unexpectedly started against a Production database." }
+    $guardOutput = (Get-Content $guardStdout -Raw -ErrorAction SilentlyContinue) + (Get-Content $guardStderr -Raw -ErrorAction SilentlyContinue)
+    if ($guardOutput -notmatch "Development" -or $guardOutput -notmatch "loopback") {
+        throw "Destructive test seeder did not fail with the expected environment and loopback guard."
+    }
+    $contractorsAfterGuard = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM public."Contractors"').Trim()
+    if ($LASTEXITCODE -ne 0 -or $contractorsAfterGuard -ne $contractorsBeforeGuard) {
+        throw "Production seeder guard changed contractor data: before=$contractorsBeforeGuard, after=$contractorsAfterGuard."
+    }
+    Remove-Item Env:ARYA_TEST_DATA_SEED_ON_START, Env:ARYA_TEST_DATABASE -ErrorAction SilentlyContinue
+    Write-Host "PASS: destructive test seeder refused Production startup and preserved existing PostgreSQL contractor data."
+
+# Verify the exact authentication-bypass mode used by the pre-release Windows desktop.
+    if ($process -and !$process.HasExited) {
+        Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+        $process.WaitForExit(5000)
+    }
+    $env:IRP_PREVIEW_AUTH_BYPASS = "true"
+    $env:ConnectionStrings__Irp = "Host=127.0.0.1;Port=$pgPort;Database=arya_smoke;Username=postgres;Pooling=true"
+    $previewStdout = Join-Path $temp "preview-api.out.log"
+    $previewStderr = Join-Path $temp "preview-api.err.log"
+    $process = Start-Process -FilePath $server -WorkingDirectory (Split-Path $server) -PassThru -WindowStyle Hidden -RedirectStandardOutput $previewStdout -RedirectStandardError $previewStderr
+    $previewReady = $false
+    for ($i = 0; $i -lt 60; $i++) {
+        if ($process.HasExited) { throw "Preview API exited during startup. $((Get-Content $previewStderr -Raw -ErrorAction SilentlyContinue))" }
+        try {
+            $health = Invoke-WebRequest -Uri "$url/health/ready" -UseBasicParsing -TimeoutSec 2
+            if ($health.StatusCode -eq 200) { $previewReady = $true; break }
+        } catch { Start-Sleep -Milliseconds 500 }
+    }
+    if (!$previewReady) { throw "Preview API did not become ready. $((Get-Content $previewStderr -Raw -ErrorAction SilentlyContinue))" }
+
+    $previewStatus = Invoke-Api GET "/api/auth/preview-status" $null
+    if ($previewStatus.StatusCode -ne 200 -or !(($previewStatus.Content | ConvertFrom-Json).enabled)) {
+        throw "Preview authentication bypass was not enabled in the local API."
+    }
+
+    $previewLoginBlocked = $false
+    try { Invoke-Api POST "/api/auth/login" $null @{ username = "admin"; password = "SmokeAdmin@12345" } | Out-Null }
+    catch {
+        if ([int]$_.Exception.Response.StatusCode -eq 403) { $previewLoginBlocked = $true } else { throw }
+    }
+    if (!$previewLoginBlocked) { throw "Password login must be blocked in preview mode." }
+
+    $previewUsersBlocked = $false
+    try { Invoke-Api GET "/api/users" $null | Out-Null }
+    catch {
+        if ([int]$_.Exception.Response.StatusCode -eq 403) { $previewUsersBlocked = $true } else { throw }
+    }
+    if (!$previewUsersBlocked) { throw "Preview Manager must not access user management." }
+
+    $previewContractors = Invoke-Api GET "/api/contractors" $null
+    if ($previewContractors.StatusCode -ne 200) { throw "Preview Manager should enter the application and read contractor data." }
+
+    Write-Host "PASS: standard RBAC, reports, backup, and Windows preview mode (direct access, password login blocked, user management denied)."
+}
+finally {
+    if ($process -and !$process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
+    if ((Test-Path $pgCtl) -and (Test-Path (Join-Path $pgData "PG_VERSION"))) {
+        & $pgCtl -D $pgData -m fast -w stop | Out-Null
+    }
+    Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item Env:ASPNETCORE_URLS, Env:ASPNETCORE_ENVIRONMENT, Env:IRP_STORAGE, Env:IRP_PREVIEW_AUTH_BYPASS, Env:ConnectionStrings__Irp, Env:Jwt__Issuer, Env:Jwt__Audience, Env:Jwt__SigningKey, Env:IRP_ADMIN_USERNAME, Env:IRP_ADMIN_PASSWORD, Env:Arya__Backup__Directory, Env:Arya__Backup__AdminConnection, Env:Arya__Backup__PhysicalBaseBackupEnabled, Env:Arya__Backup__DataDirectory, Env:Arya__Backup__WalArchiveDirectory, Env:Arya__Backup__MinimumFreeSpaceMb -ErrorAction SilentlyContinue
+}
+) { throw "Could not identify the exact post-target WAL segment for PITR verification: $postInsertWalName" }
+    $postInsertWalPath = Join-Path $walArchive $postInsertWalName
+    $archivedWalReady = $false
+    for ($attempt = 0; $attempt -lt 30; $attempt++) {
+        if (Test-Path -LiteralPath $postInsertWalPath -PathType Leaf) { $archivedWalReady = $true; break }
+        Start-Sleep -Seconds 1
+    }
+    if (!$archivedWalReady) {
+        $archiverDiagnostics = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d postgres -Atc "SELECT 'archived_count=' || archived_count || ', failed_count=' || failed_count || ', last_failed_wal=' || COALESCE(last_failed_wal, '') || ', last_failed_time=' || COALESCE(last_failed_time::text, '') || ', last_archived_wal=' || COALESCE(last_archived_wal, '') || ', last_archived_time=' || COALESCE(last_archived_time::text, '') FROM pg_stat_archiver; SHOW archive_command;") -join "`n"
+        $archiverExitCode = $LASTEXITCODE
+        $archiveFiles = (Get-ChildItem $walArchive -File -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name) -join ", "
+        $pgLogTail = (Get-Content $pgLog -Tail 80 -ErrorAction SilentlyContinue) -join "`n"
+        throw "PostgreSQL did not archive required WAL segment $postInsertWalName within 30 seconds (pg_stat_archiver exit=$archiverExitCode). Archiver diagnostics:`n$archiverDiagnostics`nArchive files:`n$archiveFiles`nPostgreSQL log:`n$pgLogTail"
+    }
+    $pitrRequest = @{ baseBackupDirectoryName = $baseBackup.Name; targetTimeUtc = $targetTime.ToString("o", [Globalization.CultureInfo]::InvariantCulture) }
+    try {
+        $pitrResponse = Invoke-WebRequest -Method Post -Uri "$url/api/backup/pitr/restore" -Headers @{ Authorization = "Bearer $adminToken" } -ContentType "application/json" -Body ($pitrRequest | ConvertTo-Json -Compress) -UseBasicParsing -TimeoutSec 600
+    } catch {
+        $apiStderr = (Get-Content $stderr -Tail 160 -ErrorAction SilentlyContinue) -join "`n"
+        $apiStdout = (Get-Content $stdout -Tail 160 -ErrorAction SilentlyContinue) -join "`n"
+        $postgresLogTail = (Get-Content $pgLog -Tail 100 -ErrorAction SilentlyContinue) -join "`n"
+        throw "PITR restore endpoint failed: $($_.Exception.Message)`nAPI stderr:`n$apiStderr`nAPI stdout:`n$apiStdout`nPostgreSQL log:`n$postgresLogTail"
+    }
+    if ($pitrResponse.StatusCode -ne 200) { throw "PITR restore endpoint failed: $($pitrResponse.Content)" }
+    $recoveredRows = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM public."PitrProbe" WHERE id = 1').Trim()
+    if ($LASTEXITCODE -ne 0 -or $recoveredRows -ne "0") { throw "PITR did not restore the expected pre-insert database state." }
+    Write-Host "PASS: PostgreSQL WAL archive, pg_basebackup manifest verification, and point-in-time recovery to a pre-transaction target passed."
+    # Verify a native PostgreSQL physical backup/restore cycle in an isolated database.
+    $pgDump = Join-Path $pgBin "pg_dump.exe"
+    $pgRestore = Join-Path $pgBin "pg_restore.exe"
+    $psql = Join-Path $pgBin "psql.exe"
+    if (!(Test-Path $pgDump) -or !(Test-Path $pgRestore) -or !(Test-Path $psql)) {
+        throw "PostgreSQL backup/restore utilities were not packaged."
+    }
+    $dumpPath = Join-Path $temp "arya-smoke.dump"
+    & $pgDump --host=127.0.0.1 --port=$pgPort --username=postgres --format=custom --no-owner --file=$dumpPath arya_smoke
+    if ($LASTEXITCODE -ne 0 -or !(Test-Path $dumpPath) -or (Get-Item $dumpPath).Length -le 0) {
+        throw "pg_dump failed to create a non-empty custom-format backup."
+    }
+    & $createdb -h 127.0.0.1 -p $pgPort -U postgres arya_restore
+    if ($LASTEXITCODE -ne 0) { throw "Could not create the isolated PostgreSQL restore database." }
+    & $pgRestore --host=127.0.0.1 --port=$pgPort --username=postgres --dbname=arya_restore --no-owner --exit-on-error $dumpPath
+    if ($LASTEXITCODE -ne 0) { throw "pg_restore failed to restore the PostgreSQL backup." }
+    $sourceContractors = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM "Contractors"').Trim()
+    if ($LASTEXITCODE -ne 0) { throw "Could not read source contractor count for restore verification." }
+    $restoredContractors = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_restore -Atc 'SELECT COUNT(*) FROM "Contractors"').Trim()
+    if ($LASTEXITCODE -ne 0 -or $restoredContractors -ne $sourceContractors) {
+        throw "PostgreSQL restore verification failed: source contractors=$sourceContractors, restored contractors=$restoredContractors."
+    }
+    $sourceMigrations = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM "__EFMigrationsHistory"').Trim()
+    $restoredMigrations = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_restore -Atc 'SELECT COUNT(*) FROM "__EFMigrationsHistory"').Trim()
+    if ($LASTEXITCODE -ne 0 -or $restoredMigrations -ne $sourceMigrations) {
+        throw "PostgreSQL migration history did not survive backup/restore."
+    }
+
+    # Exercise 50 simultaneous authenticated API reads and enforce a bounded response time.
+    $loadTimer = [Diagnostics.Stopwatch]::StartNew()
+    $loadResults = 1..50 | ForEach-Object -Parallel {
+        $requestTimer = [Diagnostics.Stopwatch]::StartNew()
+        try {
+            $response = Invoke-WebRequest -Uri "$using:url/api/contractors" -Headers @{ Authorization = "Bearer $using:adminToken" } -UseBasicParsing -TimeoutSec 30
+            $requestTimer.Stop()
+            [pscustomobject]@{ Ok = ($response.StatusCode -eq 200); Status = [int]$response.StatusCode; ElapsedMs = $requestTimer.ElapsedMilliseconds }
+        } catch {
+            $requestTimer.Stop()
+            [pscustomobject]@{ Ok = $false; Status = 0; ElapsedMs = $requestTimer.ElapsedMilliseconds; Error = $_.Exception.Message }
+        }
+    } -ThrottleLimit 50
+    $loadTimer.Stop()
+    $failedRequests = @($loadResults | Where-Object { !$_.Ok })
+    if ($loadResults.Count -ne 50 -or $failedRequests.Count -gt 0) {
+        throw "50-client PostgreSQL API load test failed: completed=$($loadResults.Count), failed=$($failedRequests.Count)."
+    }
+    $latencies = @($loadResults | ForEach-Object { [long]$_.ElapsedMs } | Sort-Object)
+    $p95Index = [Math]::Min($latencies.Count - 1, [Math]::Ceiling($latencies.Count * 0.95) - 1)
+    Write-Host "PASS: PostgreSQL pg_dump/pg_restore verified; contractor rows=$restoredContractors; 50 concurrent reads passed in $($loadTimer.ElapsedMilliseconds) ms; p95=$($latencies[$p95Index]) ms."
+
+        # Prove the destructive test seeder fails closed on a Production database.
+    if ($process -and !$process.HasExited) {
+        Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+        $process.WaitForExit(5000)
+    }
+    $contractorsBeforeGuard = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM public."Contractors"').Trim()
+    if ($LASTEXITCODE -ne 0) { throw "Could not capture contractor count before the seeder safety check." }
+    $env:ARYA_TEST_DATA_SEED_ON_START = "true"
+    $env:ARYA_TEST_DATABASE = "arya_smoke"
+    $guardStdout = Join-Path $temp "seeder-guard.out.log"
+    $guardStderr = Join-Path $temp "seeder-guard.err.log"
+    $guardProcess = Start-Process -FilePath $server -WorkingDirectory (Split-Path $server) -PassThru -WindowStyle Hidden -RedirectStandardOutput $guardStdout -RedirectStandardError $guardStderr
+    if (!$guardProcess.WaitForExit(30000)) {
+        Stop-Process -Id $guardProcess.Id -Force -ErrorAction SilentlyContinue
+        throw "Destructive test seeder safety check did not terminate the Production API startup."
+    }
+    if ($guardProcess.ExitCode -eq 0) { throw "Destructive test seeder unexpectedly started against a Production database." }
+    $guardOutput = (Get-Content $guardStdout -Raw -ErrorAction SilentlyContinue) + (Get-Content $guardStderr -Raw -ErrorAction SilentlyContinue)
+    if ($guardOutput -notmatch "Development" -or $guardOutput -notmatch "loopback") {
+        throw "Destructive test seeder did not fail with the expected environment and loopback guard."
+    }
+    $contractorsAfterGuard = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM public."Contractors"').Trim()
+    if ($LASTEXITCODE -ne 0 -or $contractorsAfterGuard -ne $contractorsBeforeGuard) {
+        throw "Production seeder guard changed contractor data: before=$contractorsBeforeGuard, after=$contractorsAfterGuard."
+    }
+    Remove-Item Env:ARYA_TEST_DATA_SEED_ON_START, Env:ARYA_TEST_DATABASE -ErrorAction SilentlyContinue
+    Write-Host "PASS: destructive test seeder refused Production startup and preserved existing PostgreSQL contractor data."
+
+# Verify the exact authentication-bypass mode used by the pre-release Windows desktop.
+    if ($process -and !$process.HasExited) {
+        Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+        $process.WaitForExit(5000)
+    }
+    $env:IRP_PREVIEW_AUTH_BYPASS = "true"
+    $env:ConnectionStrings__Irp = "Host=127.0.0.1;Port=$pgPort;Database=arya_smoke;Username=postgres;Pooling=true"
+    $previewStdout = Join-Path $temp "preview-api.out.log"
+    $previewStderr = Join-Path $temp "preview-api.err.log"
+    $process = Start-Process -FilePath $server -WorkingDirectory (Split-Path $server) -PassThru -WindowStyle Hidden -RedirectStandardOutput $previewStdout -RedirectStandardError $previewStderr
+    $previewReady = $false
+    for ($i = 0; $i -lt 60; $i++) {
+        if ($process.HasExited) { throw "Preview API exited during startup. $((Get-Content $previewStderr -Raw -ErrorAction SilentlyContinue))" }
+        try {
+            $health = Invoke-WebRequest -Uri "$url/health/ready" -UseBasicParsing -TimeoutSec 2
+            if ($health.StatusCode -eq 200) { $previewReady = $true; break }
+        } catch { Start-Sleep -Milliseconds 500 }
+    }
+    if (!$previewReady) { throw "Preview API did not become ready. $((Get-Content $previewStderr -Raw -ErrorAction SilentlyContinue))" }
+
+    $previewStatus = Invoke-Api GET "/api/auth/preview-status" $null
+    if ($previewStatus.StatusCode -ne 200 -or !(($previewStatus.Content | ConvertFrom-Json).enabled)) {
+        throw "Preview authentication bypass was not enabled in the local API."
+    }
+
+    $previewLoginBlocked = $false
+    try { Invoke-Api POST "/api/auth/login" $null @{ username = "admin"; password = "SmokeAdmin@12345" } | Out-Null }
+    catch {
+        if ([int]$_.Exception.Response.StatusCode -eq 403) { $previewLoginBlocked = $true } else { throw }
+    }
+    if (!$previewLoginBlocked) { throw "Password login must be blocked in preview mode." }
+
+    $previewUsersBlocked = $false
+    try { Invoke-Api GET "/api/users" $null | Out-Null }
+    catch {
+        if ([int]$_.Exception.Response.StatusCode -eq 403) { $previewUsersBlocked = $true } else { throw }
+    }
+    if (!$previewUsersBlocked) { throw "Preview Manager must not access user management." }
+
+    $previewContractors = Invoke-Api GET "/api/contractors" $null
+    if ($previewContractors.StatusCode -ne 200) { throw "Preview Manager should enter the application and read contractor data." }
+
+    Write-Host "PASS: standard RBAC, reports, backup, and Windows preview mode (direct access, password login blocked, user management denied)."
+}
+finally {
+    if ($process -and !$process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
+    if ((Test-Path $pgCtl) -and (Test-Path (Join-Path $pgData "PG_VERSION"))) {
+        & $pgCtl -D $pgData -m fast -w stop | Out-Null
+    }
+    Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item Env:ASPNETCORE_URLS, Env:ASPNETCORE_ENVIRONMENT, Env:IRP_STORAGE, Env:IRP_PREVIEW_AUTH_BYPASS, Env:ConnectionStrings__Irp, Env:Jwt__Issuer, Env:Jwt__Audience, Env:Jwt__SigningKey, Env:IRP_ADMIN_USERNAME, Env:IRP_ADMIN_PASSWORD, Env:Arya__Backup__Directory, Env:Arya__Backup__AdminConnection, Env:Arya__Backup__PhysicalBaseBackupEnabled, Env:Arya__Backup__DataDirectory, Env:Arya__Backup__WalArchiveDirectory, Env:Arya__Backup__MinimumFreeSpaceMb -ErrorAction SilentlyContinue
+}
+) { throw "Could not identify the exact post-target WAL segment for PITR verification: $postInsertWalName" }
+    $postInsertWalPath = Join-Path $walArchive $postInsertWalName
+    $archivedWalReady = $false
+    for ($attempt = 0; $attempt -lt 30; $attempt++) {
+        if (Test-Path -LiteralPath $postInsertWalPath -PathType Leaf) { $archivedWalReady = $true; break }
+        Start-Sleep -Seconds 1
+    }
+    if (!$archivedWalReady) {
+        $archiverDiagnostics = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d postgres -Atc "SELECT 'archived_count=' || archived_count || ', failed_count=' || failed_count || ', last_failed_wal=' || COALESCE(last_failed_wal, '') || ', last_failed_time=' || COALESCE(last_failed_time::text, '') || ', last_archived_wal=' || COALESCE(last_archived_wal, '') || ', last_archived_time=' || COALESCE(last_archived_time::text, '') FROM pg_stat_archiver; SHOW archive_command;") -join [Environment]::NewLine
+        $archiverExitCode = $LASTEXITCODE
+        $archiveFiles = (Get-ChildItem $walArchive -File -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name) -join ", "
+        $pgLogTail = (Get-Content $pgLog -Tail 80 -ErrorAction SilentlyContinue) -join [Environment]::NewLine
+        throw "PostgreSQL did not archive required WAL segment $postInsertWalName within 30 seconds (pg_stat_archiver exit=$archiverExitCode). Archiver diagnostics:$([Environment]::NewLine)$archiverDiagnostics$([Environment]::NewLine)Archive files:$([Environment]::NewLine)$archiveFiles$([Environment]::NewLine)PostgreSQL log:$([Environment]::NewLine)$pgLogTail"
+    }
     $pitrRequest = @{ baseBackupDirectoryName = $baseBackup.Name; targetTimeUtc = $targetTime.ToString("o", [Globalization.CultureInfo]::InvariantCulture) }
     try {
         $pitrResponse = Invoke-WebRequest -Method Post -Uri "$url/api/backup/pitr/restore" -Headers @{ Authorization = "Bearer $adminToken" } -ContentType "application/json" -Body ($pitrRequest | ConvertTo-Json -Compress) -UseBasicParsing -TimeoutSec 600

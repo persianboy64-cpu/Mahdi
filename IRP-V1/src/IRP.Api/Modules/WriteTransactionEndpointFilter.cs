@@ -177,7 +177,8 @@ internal sealed class WriteTransactionEndpointFilter : IEndpointFilter
 
     private static IResult Replay(IdempotencyRecord record)
     {
-        if (record.ResponseJson is null) return Results.NoContent();
+        // پاسخ بدون بدنه باید status اصلی (مثلاً 201 یا 204) را حفظ کند.
+        if (record.ResponseJson is null) return Results.StatusCode(record.StatusCode);
         return Results.Content(record.ResponseJson, record.ContentType ?? "application/json", Encoding.UTF8, record.StatusCode);
     }
 }

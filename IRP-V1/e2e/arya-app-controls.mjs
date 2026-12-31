@@ -1,3 +1,4 @@
+/* وضعیت مرحله D: ورودی مقصد پشتیبان‌گیری نیز در شمار ورودی‌های تایپ‌دار رابط قرار دارد؛ آزمون پوشش‌دهی کنترل‌ها متناسب با آن به‌روز شده است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت Workstream C: layout تقویم و dropdown در دو عرض و دو تم آزموده و screenshotها در artifacts/kashi-layout ذخیره می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت مرحله A: آزمون DOM واقعی در 390/1280 و تم روشن/تیره؛ Action باید راست و Clear چپ باشد. */
 import { createServer } from "node:http";
@@ -749,7 +750,7 @@ try {
     if (result.counts[tag] !== count) throw new Error(`Unexpected ${tag} count: ${result.counts[tag]} (expected ${count}).`);
   }
   if (!result.manifestAryaEnabled || !result.manifestLegacyDisabled || !result.allKashi ||
-      result.textboxTypeCount !== 73 || !result.textboxFieldsWrapped || !result.timeFieldsBaseTextBox || !result.legacyGlobalsAbsent ||
+      result.textboxTypeCount !== 74 || !result.textboxFieldsWrapped || !result.timeFieldsBaseTextBox || !result.legacyGlobalsAbsent ||
       !result.providerReady || !result.managedOptionsLoaded || !result.customDialogUsesAryaControls || !result.chartSettingsUseAryaControls || result.timeFormValue !== "13:45" ||
       result.timeResetValue !== "" || !result.checkboxChangeWorks || !result.fileUploadRead ||
       !result.fileUploadCleared || result.dateDisplayCount !== 19 ||

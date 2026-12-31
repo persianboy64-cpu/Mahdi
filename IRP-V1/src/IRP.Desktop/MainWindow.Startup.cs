@@ -61,7 +61,8 @@ public sealed partial class MainWindow
             start.Environment["Jwt__Audience"] = "Arya.Desktop";
             start.Environment["Jwt__SigningKey"] = Convert.ToHexString(RandomNumberGenerator.GetBytes(48));
             start.Environment["IRP_ADMIN_USERNAME"] = "admin";
-            start.Environment["IRP_ADMIN_PASSWORD"] = "Arya@12345";
+            // وضعیت مرحله E: رمز مدیر اولیه از اعتبارنامه تصادفی DPAPI نصب جاری دریافت می‌شود؛ هیچ رمز ثابتی در کد وجود ندارد.
+            start.Environment["IRP_ADMIN_PASSWORD"] = _postgres.InitialAdminPassword;
             start.Environment["Cors__Origins__0"] = LocalUrl;
             start.Environment["Arya__Backup__Enabled"] = "true";
             start.Environment["Arya__Backup__Directory"] = Path.Combine(_dataDirectory, "Backups");

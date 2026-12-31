@@ -178,10 +178,21 @@ internal sealed class PostgreSqlScheduledBackupService(
                 ?? throw new InvalidOperationException("PostgreSQL did not return the WAL segment name.");
         }
         var archiveDeadline = DateTime.UtcNow.AddSeconds(60);
-        while (!File.Exists(Path.Combine(walArchive, switchedWalFile)) && DateTime.UtcNow < archiveDeadline)
-            await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
-        if (!File.Exists(Path.Combine(walArchive, switchedWalFile)))
-            throw new TimeoutException("PostgreSQL did not archive the latest WAL segment within 60 seconds.");
+        var archived = false;
+        await using (var archiveProbe = new NpgsqlConnection(adminConnection.ConnectionString))
+        {
+            await archiveProbe.OpenAsync(cancellationToken);
+            await using var archiveStatus = new NpgsqlCommand("SELECT COALESCE(last_archived_wal = @wal_file, false) FROM pg_stat_archiver;", archiveProbe);
+            archiveStatus.Parameters.AddWithValue("wal_file", switchedWalFile);
+            while (DateTime.UtcNow < archiveDeadline)
+            {
+                archived = Convert.ToBoolean(await archiveStatus.ExecuteScalarAsync(cancellationToken));
+                if (archived && File.Exists(Path.Combine(walArchive, switchedWalFile))) break;
+                await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
+            }
+        }
+        if (!archived || !File.Exists(Path.Combine(walArchive, switchedWalFile)))
+            throw new TimeoutException("PostgreSQL did not finish archiving the latest WAL segment within 60 seconds.");
         var pgCtl = ResolvePostgreSqlToolPath("pg_ctl");
         var pgDump = ResolvePgDumpPath(configuration["Arya:Backup:PgDumpPath"]);
         var pgRestore = ResolvePgRestorePath(configuration["Arya:Backup:PgRestorePath"]);

@@ -214,7 +214,7 @@ internal sealed class PostgreSqlScheduledBackupService(
             var stagedWalSegments = Directory.EnumerateFiles(stagedWalDirectory, "*", SearchOption.TopDirectoryOnly)
                 .Where(path => System.Text.RegularExpressions.Regex.IsMatch(
                     Path.GetFileName(path),
-                    @"^[0-9A-F]{24}(?:\\.partial)?$",
+                    @"^[0-9A-F]{24}(?:\.partial)?$",
                     System.Text.RegularExpressions.RegexOptions.CultureInvariant))
                 .ToArray();
             foreach (var walSegment in stagedWalSegments)

@@ -217,7 +217,17 @@ internal sealed class PostgreSqlScheduledBackupService(
             await File.WriteAllTextAsync(Path.Combine(stagingDirectory, "recovery.signal"), string.Empty, cancellationToken);
 
             stagingStarted = true;
-            await RunPostgreSqlToolAsync(pgCtl, new[] { "-D", stagingDirectory, "-l", stagingLog, "-o", "-h 127.0.0.1 -p " + stagingPort, "-w", "start" }, TimeSpan.FromMinutes(3), cancellationToken);
+            try
+            {
+                await RunPostgreSqlToolAsync(pgCtl, new[] { "-D", stagingDirectory, "-l", stagingLog, "-o", "-h 127.0.0.1 -p " + stagingPort, "-w", "start" }, TimeSpan.FromMinutes(3), cancellationToken);
+            }
+            catch (Exception exception) when (File.Exists(stagingLog))
+            {
+                var startupLogTail = string.Join(Environment.NewLine, File.ReadLines(stagingLog).TakeLast(100));
+                throw new InvalidOperationException(
+                    "The temporary PostgreSQL PITR cluster failed to start. Startup log: " + startupLogTail,
+                    exception);
+            }
 
             var stagingAdmin = new NpgsqlConnectionStringBuilder(configuration["Arya:Backup:AdminConnection"] ?? liveConnection.ConnectionString)
             { Port = stagingPort, Database = liveConnection.Database, Pooling = false, Timeout = 3, CommandTimeout = 10 };

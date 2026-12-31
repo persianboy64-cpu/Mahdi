@@ -66,8 +66,7 @@ internal static class FuelEndpoints
             if(!await db.FuelTypes.AnyAsync(x=>x.Name==type&&x.IsActive))return Results.BadRequest("نوع سوخت تعریف‌شده یا فعال نیست.");
             var entity=new FuelPurchase{OperationDate=input.OperationDate,FuelType=type,Quantity=input.Quantity,UnitPrice=input.UnitPrice,TotalAmount=input.Quantity*input.UnitPrice,Supplier=input.Supplier?.Trim(),InvoiceNumber=input.InvoiceNumber?.Trim(),Notes=input.Notes?.Trim()};
             db.FuelPurchases.Add(entity);await db.SaveChangesAsync();
-            db.FinancialTransactions.Add(new FinancialTransaction{TransactionDate=input.OperationDate,Direction="expense",Category="سوخت",Amount=entity.TotalAmount,Party=entity.Supplier,Account="صندوق",Reference="FUELPURCHASE:"+entity.Id,Description="خرید سوخت مخزن - "+entity.FuelType+" - "+(entity.InvoiceNumber??"")});
-            db.OperationAuditEntries.Add(OperationAudit.Create("fuel-purchase",entity.Id,"create",principal.Identity?.Name,null,entity,entity.CreatedAtUtc));await db.SaveChangesAsync();return Results.Created($"/api/fuel/purchases/{entity.Id}",entity);
+            db.FinancialTransactions.Add(new FinancialTransaction{TransactionDate=input.OperationDate,Direction="expense",Category="سوخت",Amount=entity.TotalAmount,Party=entity.Supplier,Account="صندوق",Reference="FUELPURCHASE:"+entity.Id,Description="خرید سوخت مخزن - "+entity.FuelType+" - "+(entity.InvoiceNumber??"")});await db.SaveChangesAsync();return Results.Created($"/api/fuel/purchases/{entity.Id}",entity);
         });
         api.MapDelete("/fuel/purchases/{id:long}", async (long id, uint? version, IrpDb db, ClaimsPrincipal principal) =>
         {
@@ -86,8 +85,6 @@ internal static class FuelEndpoints
                 transaction.DeletedAtUtc = deletedAt;
                 transaction.DeletedBy = principal.Identity?.Name;
             }
-            db.OperationAuditEntries.Add(OperationAudit.Create("fuel-purchase", entity.Id, "delete", principal.Identity?.Name, entity,
-                new { entity.IsDeleted, entity.DeletedAtUtc }));
             try { await db.SaveChangesAsync(); }
             catch (DbUpdateConcurrencyException) { return Results.Conflict("خرید سوخت یا تراکنش مالی مرتبط هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
             return Results.NoContent();

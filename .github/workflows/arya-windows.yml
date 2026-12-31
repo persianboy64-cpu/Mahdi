@@ -228,6 +228,7 @@ jobs:
             InstallBackupReady: Boolean;
             InstallCompleted: Boolean;
             BackupDirectory: String;
+            RollbackFaultInjected: Boolean;
 
           function InitializeSetup(): Boolean;
           var
@@ -362,8 +363,21 @@ jobs:
               RaiseException('Could not write partial-install rollback probe.');
             if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-fault-injected.marker'), 'after-file-install', False) then
               RaiseException('Could not write rollback fault-injection confirmation marker.');
-            // AfterInstall exceptions do not abort Setup; close the wizard to exercise its normal cancel/rollback teardown.
+            // AfterInstall exceptions do not abort Setup; close the visible wizard to exercise normal cancel/rollback teardown.
+            RollbackFaultInjected := True;
             WizardForm.Close;
+          end;
+
+          // وضعیت آزمون rollback مرحله F: فقط در اجرای تزریق خطا، لغو Wizard بدون پیام تأیید انجام و ثبت می‌شود.
+          procedure CancelButtonClick(CurPageID: Integer; var Cancel, Confirm: Boolean);
+          begin
+            if RollbackFaultInjected then
+            begin
+              Cancel := True;
+              Confirm := False;
+              if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-cancel-confirmation.marker'), 'cancel-confirmed', False) then
+                Log('Could not write rollback cancellation confirmation marker.');
+            end;
           end;
 
           procedure CurStepChanged(CurStep: TSetupStep);
@@ -382,6 +396,9 @@ jobs:
             RestoreSucceeded: Boolean;
           begin
             ResultCode := -1;
+            if RollbackFaultInjected then
+              if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-deinitialize.marker'), 'deinitialize-setup', False) then
+                Log('Could not write rollback DeinitializeSetup marker.');
             if InstallBackupReady and not InstallCompleted then
             begin
               RestoreSucceeded := Exec(
@@ -742,8 +759,9 @@ jobs:
           & $iscc "/DEnableRollbackFault=yes" "/O$env:RUNNER_TEMP" "/FArya-Rollback-Fault-Test" "AryaSetup.iss"
           if ($LASTEXITCODE -ne 0) { throw "Rollback fault-injection installer compilation failed: $LASTEXITCODE" }
           if (!(Test-Path -LiteralPath $testInstaller -PathType Leaf)) { throw "Rollback fault-injection installer output is missing." }
+          $rollbackLog = Join-Path $env:RUNNER_TEMP "Arya-Rollback-Fault-Test.log"
           $setup = Start-Process -FilePath $testInstaller -ArgumentList @(
-            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/DIR=$installDir", "/NOAUTOLAUNCH"
+            "/NORESTART", "/SP-", "/DIR=$installDir", "/NOAUTOLAUNCH", "/LOG=$rollbackLog"
           ) -PassThru
           if (-not $setup.WaitForExit(240000)) {
             & taskkill.exe /PID $setup.Id /T /F | Out-Null
@@ -757,7 +775,11 @@ jobs:
             throw "Fault-injection hook did not create its marker. Installer exit code: $($setup.ExitCode); rollback probe: $partialProbe. Check the compile-time macro and AfterInstall callback."
           }
           if ((Get-Content -LiteralPath $injectedMarker -Raw).Trim() -ne "after-file-install") { throw "Fault-injection marker does not confirm an AfterInstall callback." }
-          if ($setup.ExitCode -eq 0) { throw "AfterInstall fault injection ran, but Setup did not fail as expected." }
+          if ($setup.ExitCode -ne 5) { throw "Wizard cancellation did not return the expected Inno Setup cancel exit code 5; received $($setup.ExitCode). See $rollbackLog." }
+          $cancelMarker = Join-Path $updatesDir "rollback-cancel-confirmation.marker"
+          if (!(Test-Path -LiteralPath $cancelMarker -PathType Leaf)) { throw "CancelButtonClick did not confirm the injected Wizard cancellation. See $rollbackLog." }
+          $deinitializeMarker = Join-Path $updatesDir "rollback-deinitialize.marker"
+          if (!(Test-Path -LiteralPath $deinitializeMarker -PathType Leaf)) { throw "DeinitializeSetup did not run after the injected cancellation. See $rollbackLog." }
           if (Test-Path -LiteralPath $partialProbe) { throw "Rollback left the partial-install probe behind." }
           if (!(Test-Path -LiteralPath $probe -PathType Leaf)) { throw "Rollback did not restore the pre-update probe file." }
           $probeValue = (Get-Content -LiteralPath $probe -Raw).Trim()

@@ -191,7 +191,7 @@ internal sealed class PostgreSqlScheduledBackupService(
                 await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
             }
         }
-        if (!archived || !File.Exists(Path.Combine(walArchive, switchedWalFile)))
+        if (!archived || !File.Exists(Path.Combine(walArchive, archivedWalFile)))
             throw new TimeoutException("PostgreSQL did not finish archiving the latest WAL segment within 60 seconds.");
         var pgCtl = ResolvePostgreSqlToolPath("pg_ctl");
         var pgDump = ResolvePgDumpPath(configuration["Arya:Backup:PgDumpPath"]);

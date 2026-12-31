@@ -31,6 +31,7 @@ public sealed class IrpDb(DbContextOptions<IrpDb> options, IHttpContextAccessor?
     public DbSet<AppUser> Users => Set<AppUser>();
     public DbSet<CompanySettings> CompanySettings => Set<CompanySettings>();
     public DbSet<OperationAuditEntry> OperationAuditEntries => Set<OperationAuditEntry>();
+    public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
@@ -59,7 +60,7 @@ public sealed class IrpDb(DbContextOptions<IrpDb> options, IHttpContextAccessor?
     private List<PendingAudit> CapturePendingAudit()
     {
         return ChangeTracker.Entries()
-            .Where(entry => entry.Entity is not OperationAuditEntry &&
+            .Where(entry => entry.Entity is not OperationAuditEntry && entry.Entity is not IdempotencyRecord &&
                 entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
             .Select(entry =>
             {

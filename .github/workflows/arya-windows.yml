@@ -28,9 +28,10 @@ on:
       - "scripts/**"
       - ".github/workflows/arya-windows.yml"
   workflow_dispatch:
+# وضعیت مرحله D: هر اجرای CI شناسهٔ هم‌زمانی مستقل دارد تا اجرای جدید، آزمون Windows قبلی را لغو یا در صف جایگزین نکند.
 concurrency:
-  group: arya-windows-${{ github.ref }}
-  cancel-in-progress: true
+  group: arya-windows-${{ github.run_id }}
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
@@ -884,6 +885,94 @@ jobs:
             arya-update.json
           if-no-files-found: error
           retention-days: 30
+  # وضعیت مرحله D: آزمون مستقل نصب و حذف نصب ویندوز از Artifact ساخته‌شده اجرا می‌شود؛ حفظ PostgreSQLData در LOCALAPPDATA شرط موفقیت است.
+  windows-uninstaller-validation:
+    name: Windows uninstaller and data preservation
+    needs: publish-windows
+    if: always() && needs.publish-windows.result == 'success'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Download verified Windows installer artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Arya-Windows-Installer
+          path: installer
+      - name: Install, launch, uninstall, and verify local data preservation
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem -LiteralPath installer -Filter "Arya-Setup-Windows-x64-*.exe" -File |
+            Where-Object { $_.Name -notlike "Arya-Delta-*" } |
+            Select-Object -First 1
+          if (-not $installer) { throw "Verified full Windows installer artifact is missing." }
+
+          $localAppData = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
+          $env:LOCALAPPDATA = $localAppData
+          $appDataRoot = Join-Path $localAppData "AryaContractorManagement"
+          $diagnosticsDir = Join-Path $appDataRoot "Diagnostics"
+          $postgresDataDir = Join-Path $appDataRoot "PostgreSQLData"
+          New-Item -ItemType Directory -Force $diagnosticsDir | Out-Null
+          '{"enabled":false}' | Set-Content -LiteralPath (Join-Path $diagnosticsDir "cloud-consent.json") -Encoding utf8
+
+          $installDir = Join-Path $env:RUNNER_TEMP "Arya-Uninstaller-Validation"
+          $install = Start-Process -FilePath $installer.FullName -ArgumentList @(
+            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/DIR=$installDir"
+          ) -PassThru
+          if (-not $install.WaitForExit(240000)) {
+            Stop-Process -Id $install.Id -Force -ErrorAction SilentlyContinue
+            throw "Windows installer did not finish within 240 seconds."
+          }
+          if ($install.ExitCode -ne 0) { throw "Windows installer failed with exit code $($install.ExitCode)." }
+
+          $appExe = Join-Path $installDir "AryaContractorManagement.exe"
+          if (!(Test-Path -LiteralPath $appExe -PathType Leaf)) { throw "Installed Arya executable is missing." }
+          $appProcess = Start-Process -FilePath $appExe -PassThru
+          $deadline = (Get-Date).AddSeconds(420)
+          while ((Get-Date) -lt $deadline -and !(Test-Path -LiteralPath (Join-Path $postgresDataDir "PG_VERSION") -PathType Leaf)) {
+            if ($appProcess.HasExited) { throw "Arya exited before creating its local PostgreSQL data directory." }
+            Start-Sleep -Seconds 2
+          }
+          if (!(Test-Path -LiteralPath (Join-Path $postgresDataDir "PG_VERSION") -PathType Leaf)) {
+            throw "Arya did not initialize PostgreSQLData within 420 seconds."
+          }
+
+          Stop-Process -Id $appProcess.Id -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
+          $pgCtl = Join-Path $installDir "PostgreSQL\pgsql\bin\pg_ctl.exe"
+          if (!(Test-Path -LiteralPath $pgCtl -PathType Leaf)) { throw "Bundled PostgreSQL pg_ctl.exe is missing." }
+          & $pgCtl -D $postgresDataDir status | Out-Null
+          $pgStatus = $LASTEXITCODE
+          if ($pgStatus -eq 0) {
+            & $pgCtl -D $postgresDataDir -m fast -w stop
+            if ($LASTEXITCODE -ne 0) { throw "Could not stop PostgreSQL before uninstall." }
+          } elseif ($pgStatus -ne 3) {
+            throw "PostgreSQL status returned unexpected exit code $pgStatus."
+          }
+
+          $marker = Join-Path $appDataRoot "uninstall-preserve-probe.txt"
+          Set-Content -LiteralPath $marker -Value "Arya uninstaller preservation validation" -Encoding utf8
+          $uninstaller = Join-Path $installDir "unins000.exe"
+          if (!(Test-Path -LiteralPath $uninstaller -PathType Leaf)) { throw "Inno Setup uninstaller is missing." }
+          $uninstall = Start-Process -FilePath $uninstaller -ArgumentList @(
+            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-"
+          ) -PassThru
+          if (-not $uninstall.WaitForExit(240000)) {
+            Stop-Process -Id $uninstall.Id -Force -ErrorAction SilentlyContinue
+            throw "Silent uninstall did not finish within 240 seconds."
+          }
+          if ($uninstall.ExitCode -ne 0) { throw "Uninstaller failed with exit code $($uninstall.ExitCode)." }
+          if (Test-Path -LiteralPath $appExe) { throw "Uninstaller left Arya application files behind." }
+          if (!(Test-Path -LiteralPath (Join-Path $postgresDataDir "PG_VERSION") -PathType Leaf)) {
+            throw "Uninstaller removed PostgreSQLData from LOCALAPPDATA."
+          }
+          if (!(Test-Path -LiteralPath $marker -PathType Leaf)) {
+            throw "Uninstaller removed the LOCALAPPDATA preservation marker."
+          }
+          Remove-Item -LiteralPath $marker -Force
+          Write-Host "PASS: independent Windows job installed and launched Arya, ran the actual Inno Setup uninstaller, and verified PostgreSQLData preservation."
+
   publish-versioned-release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: publish-windows

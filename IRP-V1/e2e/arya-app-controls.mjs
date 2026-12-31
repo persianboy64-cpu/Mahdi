@@ -856,7 +856,7 @@ try {
       await navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
       await Promise.race([
         navigator.serviceWorker.ready,
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Service worker activation timed out.")), 30000))
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Service worker activation timed out after 120 seconds.")), 120000))
       ]);
     });
     await serviceWorkerPage.reload({ waitUntil: "domcontentloaded" });

@@ -59,7 +59,12 @@ internal static class SoftDeleteEndpoints
                         if (row.Version != version) return Results.Conflict("رکورد دستگاه تغییر کرده است؛ فهرست حذف‌شده‌ها را تازه‌سازی کنید.");
                         if (await db.Devices.IgnoreQueryFilters().AnyAsync(x => x.Id != id && !x.IsDeleted && (x.Code == row.Code || (row.LicensePlateNormalized != null && x.LicensePlateNormalized == row.LicensePlateNormalized))))
                             return Results.Conflict("کد یا پلاک این دستگاه اکنون به دستگاه فعال دیگری اختصاص دارد.");
-                        Restore(row); await db.SaveChangesAsync(); return Results.Ok(row);
+                        var deletedAt = row.DeletedAtUtc;
+                        Restore(row);
+                        var relatedRates = await db.Rates.IgnoreQueryFilters()
+                            .Where(x => x.IsDeleted && x.DeviceCode == row.Code && x.DeletedAtUtc == deletedAt).ToListAsync();
+                        foreach (var rate in relatedRates) Restore(rate);
+                        await db.SaveChangesAsync(); return Results.Ok(row);
                     }
                     case "rate":
                     {

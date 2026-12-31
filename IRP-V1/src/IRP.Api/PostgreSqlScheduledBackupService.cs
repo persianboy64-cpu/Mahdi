@@ -1,5 +1,7 @@
-// وضعیت مرحله D: پشتیبان‌گیری زمان‌بندی‌شده PostgreSQL با pg_dump، نگهداری محدود و کنترل فضای آزاد؛ تا زمان آزمون restore، خروجی «پشتیبان تأییدشده» محسوب نمی‌شود. تغییر بعدی این ماژول نیازمند تأیید مالک پروژه است.
+// وضعیت مرحله D: پشتیبان‌گیری زمان‌بندی‌شده PostgreSQL با نگهداری محدود، کنترل فضای آزاد و کپی رمزگذاری‌شده اختیاری روی مسیر شبکه UNC؛ قابلیت کپی ثانویه تا زمان تنظیم مقصد و کلید معتبر، عملیاتی/تأییدشده نیست و restore نیز هنوز آزمون نشده است. تغییر بعدی این ماژول نیازمند تأیید مالک پروژه است.
 using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
 using Npgsql;
 
 namespace IRP.Api;
@@ -148,6 +150,7 @@ internal sealed class PostgreSqlScheduledBackupService(
                 throw new InvalidDataException("pg_dump completed without producing a non-empty backup file.");
 
             File.Move(partialPath, finalPath);
+            await CreateEncryptedSecondaryCopyAsync(finalPath, retentionDays, maxBackupCount, stoppingToken);
             var deletedCount = ApplyRetention(backupDirectory, retentionDays, maxBackupCount);
             logger.LogInformation(
                 "PostgreSQL backup created at {BackupPath} ({BackupBytes} bytes). Retention removed {DeletedBackupCount} old backup(s). Restore verification is not part of this step.",
@@ -229,6 +232,172 @@ internal sealed class PostgreSqlScheduledBackupService(
         }
 
         return value;
+    }
+
+
+    private async Task CreateEncryptedSecondaryCopyAsync(
+        string sourcePath,
+        int retentionDays,
+        int maxBackupCount,
+        CancellationToken cancellationToken)
+    {
+        var secondaryDirectory = configuration["Arya:Backup:SecondaryDirectory"];
+        var encodedKey = configuration["Arya:Backup:EncryptionKey"];
+        if (string.IsNullOrWhiteSpace(secondaryDirectory) && string.IsNullOrWhiteSpace(encodedKey))
+        {
+            logger.LogWarning(
+                "Encrypted secondary PostgreSQL backup is not configured. Set Arya:Backup:SecondaryDirectory to a Windows UNC share and Arya:Backup:EncryptionKey to a base64-encoded 32-byte key.");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(secondaryDirectory) || string.IsNullOrWhiteSpace(encodedKey))
+        {
+            logger.LogError(
+                "Encrypted secondary PostgreSQL backup is disabled because both SecondaryDirectory and EncryptionKey must be configured.");
+            return;
+        }
+
+        byte[]? encryptionKey = null;
+        string? partialPath = null;
+        try
+        {
+            if (!OperatingSystem.IsWindows()
+                || !(secondaryDirectory.StartsWith(@"\\", StringComparison.Ordinal)
+                    || secondaryDirectory.StartsWith("//", StringComparison.Ordinal)))
+            {
+                throw new InvalidOperationException(
+                    "The encrypted secondary backup destination must be a Windows UNC network share (for example, \\\\server\\share\\AryaBackups).");
+            }
+
+            encryptionKey = Convert.FromBase64String(encodedKey);
+            if (encryptionKey.Length != 32)
+                throw new InvalidOperationException("Arya:Backup:EncryptionKey must decode to exactly 32 bytes (AES-256).");
+
+            var destinationDirectory = Path.GetFullPath(secondaryDirectory);
+            Directory.CreateDirectory(destinationDirectory);
+            var fileName = Path.GetFileName(sourcePath) + ".enc";
+            var destinationPath = Path.Combine(destinationDirectory, fileName);
+            partialPath = destinationPath + ".partial";
+            if (File.Exists(destinationPath))
+                throw new IOException("An encrypted secondary backup with the same timestamp already exists.");
+
+            var nonce = RandomNumberGenerator.GetBytes(16);
+            var header = Encoding.ASCII.GetBytes("ARYABKP1");
+            var macKey = HMACSHA256.HashData(encryptionKey, Encoding.ASCII.GetBytes("AryaBackupFileMac-v1"));
+
+            try
+            {
+                await using (var output = new FileStream(
+                    partialPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 128 * 1024, useAsync: true))
+                {
+                    await output.WriteAsync(header, cancellationToken);
+                    await output.WriteAsync(nonce, cancellationToken);
+
+                    using var aes = Aes.Create();
+                    aes.KeySize = 256;
+                    aes.BlockSize = 128;
+                    aes.Mode = CipherMode.CBC;
+                    aes.Padding = PaddingMode.PKCS7;
+                    aes.Key = encryptionKey;
+                    aes.IV = nonce;
+
+                    await using (var encrypted = new CryptoStream(
+                        output, aes.CreateEncryptor(), CryptoStreamMode.Write, leaveOpen: true))
+                    await using (var input = new FileStream(
+                        sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read, 128 * 1024, useAsync: true))
+                    {
+                        await input.CopyToAsync(encrypted, 128 * 1024, cancellationToken);
+                    }
+
+                    await output.FlushAsync(cancellationToken);
+                }
+
+                byte[] authenticationTag;
+                using (var hmac = new HMACSHA256(macKey))
+                await using (var encryptedFile = new FileStream(
+                    partialPath, FileMode.Open, FileAccess.Read, FileShare.Read, 128 * 1024, useAsync: true))
+                {
+                    authenticationTag = hmac.ComputeHash(encryptedFile);
+                }
+
+                await using (var output = new FileStream(
+                    partialPath, FileMode.Append, FileAccess.Write, FileShare.None, 4096, useAsync: true))
+                {
+                    await output.WriteAsync(authenticationTag, cancellationToken);
+                    await output.FlushAsync(cancellationToken);
+                }
+
+                File.Move(partialPath, destinationPath);
+                partialPath = null;
+                var removed = ApplyEncryptedSecondaryRetention(destinationDirectory, retentionDays, maxBackupCount);
+                logger.LogInformation(
+                    "Encrypted secondary PostgreSQL backup copied to the configured UNC destination. Retention removed {DeletedBackupCount} encrypted backup(s).",
+                    removed);
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(macKey);
+                CryptographicOperations.ZeroMemory(nonce);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(
+                exception,
+                "Encrypted secondary PostgreSQL backup failed. The completed primary backup was preserved.");
+        }
+        finally
+        {
+            if (encryptionKey is not null)
+                CryptographicOperations.ZeroMemory(encryptionKey);
+
+            if (partialPath is not null)
+            {
+                try
+                {
+                    if (File.Exists(partialPath))
+                        File.Delete(partialPath);
+                }
+                catch (Exception cleanupException)
+                {
+                    logger.LogWarning(cleanupException, "Could not remove incomplete encrypted secondary backup file.");
+                }
+            }
+        }
+    }
+
+    private int ApplyEncryptedSecondaryRetention(string directory, int retentionDays, int maxBackupCount)
+    {
+        var cutoff = DateTime.UtcNow.AddDays(-retentionDays);
+        var backups = Directory.EnumerateFiles(directory, "arya-*.dump.enc", SearchOption.TopDirectoryOnly)
+            .Select(path => new FileInfo(path))
+            .Where(file => file.Exists && file.Length > 0)
+            .OrderByDescending(file => file.LastWriteTimeUtc)
+            .ToArray();
+
+        var deletedCount = 0;
+        for (var index = 0; index < backups.Length; index++)
+        {
+            var backup = backups[index];
+            if (index == 0 || (backup.LastWriteTimeUtc >= cutoff && index < maxBackupCount))
+                continue;
+
+            try
+            {
+                backup.Delete();
+                deletedCount++;
+            }
+            catch (Exception exception)
+            {
+                logger.LogWarning(exception, "Could not remove expired encrypted secondary backup {BackupPath}.", backup.FullName);
+            }
+        }
+
+        return deletedCount;
     }
 
     private static NpgsqlConnectionStringBuilder BuildConnectionString(string value)

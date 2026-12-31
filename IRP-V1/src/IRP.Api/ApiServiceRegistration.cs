@@ -1,4 +1,4 @@
-// وضعیت: ثبت مستقل سرویس‌های API آریا؛ وابستگی‌های زیرساختی در این ماژول ثبت می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است.
+// وضعیت مرحله E: HttpContextAccessor تک‌نمونه برای ثبت هویت عامل Audit در DbContext pool ثبت می‌شود؛ وابستگی‌های زیرساختی API در این ماژول نگهداری می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است.
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;

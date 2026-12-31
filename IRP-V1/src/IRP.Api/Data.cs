@@ -50,7 +50,8 @@ public sealed class IrpDb(DbContextOptions<IrpDb> options, IHttpContextAccessor?
         var generatedAuditEntries = new List<OperationAuditEntry>();
         var saveSnapshots = ChangeTracker.Entries()
             .Where(entry => entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
-            .Select(entry => (Entry: entry, State: entry.State, Current: entry.CurrentValues.Clone(), Original: entry.OriginalValues.Clone()))
+            .Select(entry => (Entry: entry, State: entry.State, Current: entry.CurrentValues.Clone(), Original: entry.OriginalValues.Clone(),
+                TemporaryProperties: entry.Properties.Where(property => property.IsTemporary).Select(property => property.Metadata.Name).ToArray()))
             .ToList();
         var firstAttempt = true;
         var strategy = Database.CreateExecutionStrategy();
@@ -65,6 +66,8 @@ public sealed class IrpDb(DbContextOptions<IrpDb> options, IHttpContextAccessor?
                     snapshot.Entry.CurrentValues.SetValues(snapshot.Current);
                     snapshot.Entry.OriginalValues.SetValues(snapshot.Original);
                     snapshot.Entry.State = snapshot.State;
+                    foreach (var propertyName in snapshot.TemporaryProperties)
+                        snapshot.Entry.Property(propertyName).IsTemporary = true;
                 }
             }
             firstAttempt = false;
@@ -104,7 +107,8 @@ public sealed class IrpDb(DbContextOptions<IrpDb> options, IHttpContextAccessor?
         var generatedAuditEntries = new List<OperationAuditEntry>();
         var saveSnapshots = ChangeTracker.Entries()
             .Where(entry => entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
-            .Select(entry => (Entry: entry, State: entry.State, Current: entry.CurrentValues.Clone(), Original: entry.OriginalValues.Clone()))
+            .Select(entry => (Entry: entry, State: entry.State, Current: entry.CurrentValues.Clone(), Original: entry.OriginalValues.Clone(),
+                TemporaryProperties: entry.Properties.Where(property => property.IsTemporary).Select(property => property.Metadata.Name).ToArray()))
             .ToList();
         var firstAttempt = true;
         var strategy = Database.CreateExecutionStrategy();
@@ -119,6 +123,8 @@ public sealed class IrpDb(DbContextOptions<IrpDb> options, IHttpContextAccessor?
                     snapshot.Entry.CurrentValues.SetValues(snapshot.Current);
                     snapshot.Entry.OriginalValues.SetValues(snapshot.Original);
                     snapshot.Entry.State = snapshot.State;
+                    foreach (var propertyName in snapshot.TemporaryProperties)
+                        snapshot.Entry.Property(propertyName).IsTemporary = true;
                 }
             }
             firstAttempt = false;

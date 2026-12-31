@@ -1,4 +1,4 @@
-// وضعیت مرحله E: گذرواژه مدیر اولیهٔ برنامه تصادفی و DPAPI-protected و مختص هر نصب است؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
+// وضعیت مرحله E: اعتبارنامه مختص نصب با DPAPI و نقش برنامه PostgreSQL بدون مجوزهای مدیریتی خوشه؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
 // وضعیت مرحله A: راه‌اندازی pg_ctl بدون pipe خروجیِ موروثی از پردازش PostgreSQL انجام می‌شود تا انتظار EOF متوقف‌کننده نشود؛ لاگ راه‌اندازی در فایل محلی حفظ می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است.
 using System.Diagnostics;
 using System.Net;
@@ -411,8 +411,8 @@ internal sealed class PostgreSqlLocalManager
             var passwordLiteral = "'" + credentials.AppPassword.Replace("'", "''", StringComparison.Ordinal) + "'";
             await using var roleCommand = new NpgsqlCommand(
                 exists
-                    ? $"ALTER ROLE arya_app WITH LOGIN PASSWORD {passwordLiteral};"
-                    : $"CREATE ROLE arya_app LOGIN PASSWORD {passwordLiteral};",
+                    ? $"ALTER ROLE arya_app WITH LOGIN PASSWORD {passwordLiteral} NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;"
+                    : $"CREATE ROLE arya_app LOGIN PASSWORD {passwordLiteral} NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;",
                 connection);
             await roleCommand.ExecuteNonQueryAsync(cancellationToken);
         }
@@ -436,7 +436,7 @@ internal sealed class PostgreSqlLocalManager
         await using var appConnection = new NpgsqlConnection(appBuilder.ConnectionString);
         await appConnection.OpenAsync(cancellationToken);
         await using var grant = new NpgsqlCommand(
-            "GRANT ALL ON SCHEMA public TO arya_app; ALTER SCHEMA public OWNER TO arya_app;",
+            "REVOKE ALL ON DATABASE arya_local FROM PUBLIC; GRANT CONNECT, TEMPORARY ON DATABASE arya_local TO arya_app; REVOKE CREATE ON SCHEMA public FROM PUBLIC; GRANT ALL ON SCHEMA public TO arya_app; ALTER SCHEMA public OWNER TO arya_app;",
             appConnection);
         await grant.ExecuteNonQueryAsync(cancellationToken);
     }

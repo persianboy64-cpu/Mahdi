@@ -6,7 +6,6 @@ public sealed class WeightOperationConfiguration : IEntityTypeConfiguration<Weig
 {
     public void Configure(EntityTypeBuilder<WeightOperation> b)
     {
-        b.Property(x => x.Version).IsRowVersion();
         b.HasIndex(x => new { x.OperationDate, x.DeviceCode, x.BaseName });
         b.Property(x => x.Weight).HasPrecision(18, 3);
         b.Property(x => x.UnitRate).HasPrecision(18, 2);
@@ -17,7 +16,6 @@ public sealed class HourOperationConfiguration : IEntityTypeConfiguration<HourOp
 {
     public void Configure(EntityTypeBuilder<HourOperation> b)
     {
-        b.Property(x => x.Version).IsRowVersion();
         b.HasIndex(x => new { x.OperationDate, x.DeviceCode });
         b.Property(x => x.BreakHours).HasPrecision(10, 2);
         b.Property(x => x.RegularHours).HasPrecision(10, 2);

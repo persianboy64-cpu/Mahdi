@@ -123,8 +123,8 @@ if(backupCard)backupCard.hidden=!desktopBackupHost;
 const desktopBackupPanel=$('desktopBackupSettings'),webBackupPanel=$('webBackupInfo');
 if(desktopBackupPanel)desktopBackupPanel.hidden=!desktopBackupHost;
 if(webBackupPanel)webBackupPanel.hidden=desktopBackupHost;
-$('openBackupSettings')?.addEventListener('click',()=>openSettingsDetail('backup'));
-$('openBackupSettingsQuick')?.addEventListener('click',()=>openSettingsDetail('backup'));
+$('openBackupSettings')?.addEventListener('click',()=>{openSettingsDetail('backup');if(desktopBackupHost)loadBackupList()});
+$('openBackupSettingsQuick')?.addEventListener('click',()=>{openSettingsDetail('backup');if(desktopBackupHost)loadBackupList()});
 $('browseBackupDirectory')?.addEventListener('click',()=>window.chrome?.webview?.postMessage({type:'arya-browse-backup-folder'}));
 $('saveBackupSettings')?.addEventListener('click',()=>{
  const path=$('backupSecondaryDirectory')?.value?.trim()||'';

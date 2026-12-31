@@ -6,7 +6,8 @@ public sealed class BaseMappingConfiguration : IEntityTypeConfiguration<BaseMapp
 {
     public void Configure(EntityTypeBuilder<BaseMapping> b)
     {
-        b.HasIndex(x => x.MatchKey).IsUnique();
+        b.Property(x => x.Version).HasColumnName("xmin").HasColumnType("xid").IsRowVersion();
+        b.HasIndex(x => x.MatchKey).IsUnique().HasFilter("\"IsDeleted\" = false");
         b.HasOne(x => x.BaseCategory).WithMany().HasForeignKey(x => x.BaseCategoryId).IsRequired(false).OnDelete(DeleteBehavior.Restrict);
     }
 }

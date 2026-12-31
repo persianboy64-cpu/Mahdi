@@ -1,4 +1,4 @@
-// وضعیت: پیکربندی DbContext و نگاشت PostgreSQL؛ موجودیت‌ها در Models و به تفکیک حوزه نگهداری می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است.
+// وضعیت مرحله E: DbContext مسئول query filter حذف نرم و ثبت خودکار Audit با پالایش داده‌های حساس است؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;

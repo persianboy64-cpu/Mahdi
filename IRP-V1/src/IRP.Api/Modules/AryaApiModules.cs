@@ -9,15 +9,17 @@ internal static class AryaApiModules
     internal static void MapAll(WebApplication app)
     {
         var api = app.MapGroup("/api").RequireAuthorization();
+        var transactionalApi = app.MapGroup("/api").RequireAuthorization()
+            .AddEndpointFilter(new WriteTransactionEndpointFilter());
         DiagnosticsEndpoints.Map(api);
-        IdentitySettingsEndpoints.Map(api);
-        ContractorDeviceRateEndpoints.Map(api);
-        OperationsEndpoints.Map(api);
-        FuelEndpoints.Map(api);
-        FinanceEndpoints.Map(api);
-        SoftDeleteEndpoints.Map(api);
-        ReportsEndpoints.Map(api);
-        ReferenceDataEndpoints.Map(api);
+        IdentitySettingsEndpoints.Map(transactionalApi);
+        ContractorDeviceRateEndpoints.Map(transactionalApi);
+        OperationsEndpoints.Map(transactionalApi);
+        FuelEndpoints.Map(transactionalApi);
+        FinanceEndpoints.Map(transactionalApi);
+        SoftDeleteEndpoints.Map(transactionalApi);
+        ReportsEndpoints.Map(transactionalApi);
+        ReferenceDataEndpoints.Map(transactionalApi);
         LoadPlanningEndpoints.Map(api);
         ImportExportEndpoints.Map(api);
     }

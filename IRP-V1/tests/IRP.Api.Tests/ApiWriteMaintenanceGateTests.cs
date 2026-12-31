@@ -18,20 +18,20 @@ public sealed class ApiWriteMaintenanceGateTests
             await Task.Delay(100);
 
             Assert.False(lockTask.IsCompleted);
-            Assert.False(ApiWriteMaintenanceGate.TryEnterWrite());
+            Assert.False(ApiWriteMaintenanceGate.TryEnterRequest());
 
             ApiWriteMaintenanceGate.ExitRequest();
             await lockTask.WaitAsync(TimeSpan.FromSeconds(5));
 
             Assert.True(ApiWriteMaintenanceGate.IsLocked);
-            Assert.False(ApiWriteMaintenanceGate.TryEnterWrite());
+            Assert.False(ApiWriteMaintenanceGate.TryEnterRequest());
         }
         finally
         {
             ApiWriteMaintenanceGate.Unlock();
         }
 
-        Assert.True(ApiWriteMaintenanceGate.TryEnterWrite());
-        ApiWriteMaintenanceGate.ExitWrite();
+        Assert.True(ApiWriteMaintenanceGate.TryEnterRequest());
+        ApiWriteMaintenanceGate.ExitRequest();
     }
 }

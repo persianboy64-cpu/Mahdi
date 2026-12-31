@@ -88,8 +88,21 @@ internal sealed class PostgreSqlScheduledBackupService(
 
     internal async Task RestoreBackupAsync(string fileName, CancellationToken cancellationToken)
     {
+        await backupGate.WaitAsync(cancellationToken);
+        try
+        {
+            await RestoreBackupCoreAsync(fileName, cancellationToken);
+        }
+        finally
+        {
+            backupGate.Release();
+        }
+    }
+
+    private async Task RestoreBackupCoreAsync(string fileName, CancellationToken cancellationToken)
+    {
         if (string.IsNullOrWhiteSpace(fileName) ||
-            !System.Text.RegularExpressions.Regex.IsMatch(fileName, @"^arya-\\d{8}T\\d{9}Z\\.dump$", System.Text.RegularExpressions.RegexOptions.CultureInvariant))
+            !System.Text.RegularExpressions.Regex.IsMatch(fileName, @"^arya-\d{8}T\d{9}Z\.dump$", System.Text.RegularExpressions.RegexOptions.CultureInvariant))
             throw new InvalidDataException("نام فایل نسخه پشتیبان معتبر نیست.");
 
         var directory = ResolveBackupDirectory();
@@ -776,3 +789,5 @@ internal sealed class PostgreSqlScheduledBackupService(
             executableName);
     }
 }
+
+internal sealed record PostgreSqlBackupEntry(string FileName, long SizeBytes, DateTime LastWriteTimeUtc);

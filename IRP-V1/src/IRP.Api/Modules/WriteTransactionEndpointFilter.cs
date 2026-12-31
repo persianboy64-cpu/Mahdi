@@ -2,6 +2,8 @@
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,6 +13,10 @@ namespace IRP.Api.Modules;
 
 internal sealed class WriteTransactionEndpointFilter : IEndpointFilter
 {
+    private static readonly JsonSerializerOptions ResponseJsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        ReferenceHandler = ReferenceHandler.IgnoreCycles
+    };
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         var request = context.HttpContext.Request;
@@ -30,7 +36,12 @@ internal sealed class WriteTransactionEndpointFilter : IEndpointFilter
             {
                 IdempotencyRecord? ledgerRecord = null;
                 var key = request.Headers["Idempotency-Key"].ToString().Trim();
-                if (key.Length > 0)
+                var path = request.Path.Value ?? "/";
+                var supportsIdempotency = key.Length > 0
+                    && !path.StartsWith("/api/auth", StringComparison.OrdinalIgnoreCase)
+                    && !path.StartsWith("/api/users", StringComparison.OrdinalIgnoreCase)
+                    && !path.StartsWith("/api/settings", StringComparison.OrdinalIgnoreCase);
+                if (supportsIdempotency)
                 {
                     if (key.Length is < 8 or > 128 || key.Any(char.IsWhiteSpace))
                     {
@@ -43,7 +54,6 @@ internal sealed class WriteTransactionEndpointFilter : IEndpointFilter
                         ?? principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
                         ?? "anonymous";
                     if (userName.Length > 256) userName = userName[..256];
-                    var path = request.Path.Value ?? "/";
                     if (path.Length > 512)
                     {
                         await transaction.RollbackAsync(cancellationToken);
@@ -121,12 +131,49 @@ internal sealed class WriteTransactionEndpointFilter : IEndpointFilter
     private static string? SerializeResult(object? result)
     {
         if (result is not IValueHttpResult valueResult || valueResult.Value is null) return null;
-        return JsonSerializer.Serialize(valueResult.Value, valueResult.Value.GetType(), new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var json = JsonSerializer.Serialize(valueResult.Value, valueResult.Value.GetType(), ResponseJsonOptions);
+        var node = JsonNode.Parse(json);
+        RedactSensitiveProperties(node);
+        return node?.ToJsonString(ResponseJsonOptions);
     }
+
+    private static void RedactSensitiveProperties(JsonNode? node)
+    {
+        if (node is JsonObject obj)
+        {
+            foreach (var property in obj.ToList())
+            {
+                if (IsSensitiveProperty(property.Key))
+                    obj.Remove(property.Key);
+                else
+                    RedactSensitiveProperties(property.Value);
+            }
+        }
+        else if (node is JsonArray array)
+        {
+            foreach (var item in array) RedactSensitiveProperties(item);
+        }
+    }
+
+    private static bool IsSensitiveProperty(string name)
+        => name.Contains("password", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("secret", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("token", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("connection", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("credential", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("signingkey", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("encryptionkey", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("nationalid", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("accountnumber", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("bankaccount", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("Iban", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("phone", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("mobile", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("licenseplate", StringComparison.OrdinalIgnoreCase);
 
     private static IResult Replay(IdempotencyRecord record)
     {
-        if (record.ResponseJson is null) return Results.StatusCode(record.StatusCode);
+        if (record.ResponseJson is null) return Results.NoContent();
         return Results.Content(record.ResponseJson, record.ContentType ?? "application/json", Encoding.UTF8, record.StatusCode);
     }
 }

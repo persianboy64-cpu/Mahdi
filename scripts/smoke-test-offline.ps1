@@ -266,11 +266,17 @@ try {
     Start-Sleep -Seconds 4
     & $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -v ON_ERROR_STOP=1 -c 'INSERT INTO public."PitrProbe" (id, value) VALUES (1, ''after-target''); SELECT pg_switch_wal();'
     if ($LASTEXITCODE -ne 0) { throw "Could not create post-target WAL for PITR verification." }
+    $archivedWalReady = $false
+    for ($attempt = 0; $attempt -lt 30; $attempt++) {
+        if ((Get-ChildItem $walArchive -File -ErrorAction SilentlyContinue | Measure-Object).Count -gt 0) { $archivedWalReady = $true; break }
+        Start-Sleep -Seconds 1
+    }
+    if (!$archivedWalReady) { throw "PostgreSQL did not archive WAL within 30 seconds. $((Get-Content $pgLog -Raw -ErrorAction SilentlyContinue))" }
     $pitrPort = $pgPort + 1
     $pitrData = Join-Path $temp "pitr-restore-data"
     $pitrLog = Join-Path $temp "pitr-restore.log"
     Copy-Item $baseBackup.FullName $pitrData -Recurse -Force
-    $targetText = $targetTime.ToString("yyyy-MM-dd HH:mm:ss.fff+00", [Globalization.CultureInfo]::InvariantCulture)
+    $targetText = $targetTime.ToString("yyyy-MM-dd HH:mm:ss.fffzzz", [Globalization.CultureInfo]::InvariantCulture)
     $restoreCommand = "restore_command = 'copy /Y `"$($walArchive)\%f`" `"%p`" >NUL'"
     Add-Content -Path (Join-Path $pitrData "postgresql.auto.conf") -Value @($restoreCommand, "recovery_target_time = '$targetText'", "recovery_target_action = 'promote'", "recovery_target_timeline = 'latest'")
     New-Item -ItemType File -Path (Join-Path $pitrData "recovery.signal") -Force | Out-Null
@@ -418,5 +424,5 @@ finally {
         & $pgCtl -D $pgData -m fast -w stop | Out-Null
     }
     Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
-    Remove-Item Env:ASPNETCORE_URLS, Env:ASPNETCORE_ENVIRONMENT, Env:IRP_STORAGE, Env:IRP_PREVIEW_AUTH_BYPASS, Env:ConnectionStrings__Irp, Env:Jwt__Issuer, Env:Jwt__Audience, Env:Jwt__SigningKey, Env:IRP_ADMIN_USERNAME, Env:IRP_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+    Remove-Item Env:ASPNETCORE_URLS, Env:ASPNETCORE_ENVIRONMENT, Env:IRP_STORAGE, Env:IRP_PREVIEW_AUTH_BYPASS, Env:ConnectionStrings__Irp, Env:Jwt__Issuer, Env:Jwt__Audience, Env:Jwt__SigningKey, Env:IRP_ADMIN_USERNAME, Env:IRP_ADMIN_PASSWORD, Env:Arya__Backup__Directory, Env:Arya__Backup__AdminConnection, Env:Arya__Backup__PhysicalBaseBackupEnabled, Env:Arya__Backup__MinimumFreeSpaceMb -ErrorAction SilentlyContinue
 }

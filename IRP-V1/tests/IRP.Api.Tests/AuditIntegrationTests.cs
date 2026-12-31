@@ -1,6 +1,8 @@
 // وضعیت مرحله E: آزمون ثبت خودکار Audit برای ایجاد، ویرایش، حذف نرم و بازیابی با پالایش داده‌های حساس؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
 using IRP.Api;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 using Xunit;
 
 namespace IRP.Api.Tests;
@@ -25,7 +27,14 @@ public sealed class AuditIntegrationTests
         int contractorId;
         try
         {
-            await using (var db = new IrpDb(options))
+            var accessor = new HttpContextAccessor
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ClaimTypes.Name, "audit-test-user") }, "test"))
+                }
+            };
+            await using (var db = new IrpDb(options, accessor))
             {
                 var contractor = new Contractor
                 {
@@ -67,7 +76,7 @@ public sealed class AuditIntegrationTests
                 Assert.DoesNotContain(privateNationalId, createdJson);
                 Assert.DoesNotContain(privateAccount, createdJson);
                 Assert.DoesNotContain(privateIban, createdJson);
-                Assert.All(audits, x => Assert.Equal("system", x.Username));
+                Assert.All(audits, x => Assert.Equal("audit-test-user", x.Username));
             }
         }
         finally

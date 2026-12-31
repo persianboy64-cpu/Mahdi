@@ -850,6 +850,7 @@ try {
     throw new Error("Standalone controls test page failed: " + JSON.stringify(controlsTestPage));
   }
   const serviceWorkerUpgrade = await page.evaluate(async () => {
+    await navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
     const ready = await Promise.race([
       navigator.serviceWorker.ready.then(() => true),
       new Promise(resolve => setTimeout(() => resolve(false), 30000))

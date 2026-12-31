@@ -75,13 +75,14 @@ const api=async(path,opts={})=>{
  const idempotencyKey=isWrite?(opts.headers?.['Idempotency-Key']||crypto.randomUUID()):null;
  const headers={...(opts.headers||{}),Authorization:'Bearer '+token};
  if(idempotencyKey)headers['Idempotency-Key']=idempotencyKey;
+ const retryWrite=isWrite&&(!opts.body||(typeof opts.body==='string'&&(opts.headers?.['Content-Type']||'').includes('application/json')));
  const requestKey=isWrite?method+'|'+path+'|'+(opts.body||''):null;
  if(requestKey&&pendingApiWrites.has(requestKey)){
   try{return await pendingApiWrites.get(requestKey)}
   finally{releaseApiForm(submitForm)}
  }
  const execute=async()=>{
-  const attempts=method==='GET'?3:2;
+  const attempts=method==='GET'?3:(retryWrite?2:1);
   let lastError;
   try{
    for(let attempt=0;attempt<attempts;attempt++){

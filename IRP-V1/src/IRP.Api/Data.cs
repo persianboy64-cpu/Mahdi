@@ -1,5 +1,6 @@
 // وضعیت: پیکربندی DbContext و نگاشت PostgreSQL؛ موجودیت‌ها در Models و به تفکیک حوزه نگهداری می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است.
 using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
 
 namespace IRP.Api;
 
@@ -29,5 +30,15 @@ public sealed class IrpDb(DbContextOptions<IrpDb> options) : DbContext(options)
     {
         base.OnModelCreating(b);
         b.ApplyConfigurationsFromAssembly(typeof(IrpDb).Assembly);
+        foreach (var entityType in b.Model.GetEntityTypes().Where(x => typeof(ISoftDeletable).IsAssignableFrom(x.ClrType)))
+        {
+            var parameter = Expression.Parameter(entityType.ClrType, "entity");
+            var isDeleted = Expression.Property(parameter, nameof(ISoftDeletable.IsDeleted));
+            var filter = Expression.Lambda(Expression.Not(isDeleted), parameter);
+            var entity = b.Entity(entityType.ClrType);
+            entity.HasQueryFilter(filter);
+            entity.Property(nameof(ISoftDeletable.IsDeleted)).HasDefaultValue(false);
+            entity.Property(nameof(ISoftDeletable.DeletedBy)).HasMaxLength(256);
+        }
     }
 }

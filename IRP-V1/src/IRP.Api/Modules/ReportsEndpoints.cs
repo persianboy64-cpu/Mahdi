@@ -81,8 +81,6 @@ internal static class ReportsEndpoints
             var workType=input.WorkType?.Trim()??"";var isOvertime=workType.Contains("اضافه",StringComparison.OrdinalIgnoreCase);
             var entity = new HourOperation { OperationDate = input.OperationDate, DeviceCode = input.DeviceCode, RegularHours = isOvertime?0:totalHours, OvertimeHours = isOvertime?totalHours:0, StartTime = input.StartTime, EndTime = input.EndTime, BreakHours = input.BreakHours, WorkType = workType, IsApproved = input.IsApproved, Notes = input.Notes?.Trim() };
             db.HourOperations.Add(entity); await db.SaveChangesAsync();
-            db.OperationAuditEntries.Add(OperationAudit.Create("hours", entity.Id, "create", principal.Identity?.Name, null,
-                new { entity.OperationDate, entity.DeviceCode, entity.StartTime, entity.EndTime, entity.BreakHours, entity.WorkType, entity.IsApproved, entity.Notes, entity.RegularHours, entity.OvertimeHours, entity.Amount }, entity.CreatedAtUtc));
             await db.SaveChangesAsync(); return Results.Created($"/api/operations/hours/{entity.Id}", entity);
         });
         api.MapGet("/reports/contractor-monthly", async (DateOnly? from, DateOnly? to, IrpDb db) =>

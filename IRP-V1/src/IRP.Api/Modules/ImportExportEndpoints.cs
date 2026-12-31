@@ -41,8 +41,14 @@ internal static class ImportExportEndpoints
                     title: "سرویس پشتیبان‌گیری در دسترس نیست.",
                     statusCode: StatusCodes.Status503ServiceUnavailable);
 
-            if (!ApiWriteMaintenanceGate.TryLock())
+            try
+            {
+                await ApiWriteMaintenanceGate.LockAndDrainAsync(cancellationToken);
+            }
+            catch (InvalidOperationException)
+            {
                 return Results.Conflict("یک عملیات آماده‌سازی یا به‌روزرسانی دیگر در حال اجرا است.");
+            }
 
             try
             {

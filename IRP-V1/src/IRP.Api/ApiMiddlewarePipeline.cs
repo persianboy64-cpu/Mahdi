@@ -85,15 +85,20 @@ internal static class ApiMiddlewarePipeline
             if (isApiWrite)
             {
                 var path = context.Request.Path.Value ?? "";
-                var maintenanceRelease = path.Equals("/api/backup/verify/release", StringComparison.OrdinalIgnoreCase);
-                if (ApiWriteMaintenanceGate.IsLocked && !maintenanceRelease &&
-                    !path.Equals("/api/auth/login", StringComparison.OrdinalIgnoreCase) &&
-                    !path.Equals("/api/auth/change-password", StringComparison.OrdinalIgnoreCase))
+                var maintenanceControl = path.Equals("/api/backup/verify", StringComparison.OrdinalIgnoreCase)
+                    || path.Equals("/api/backup/verify/release", StringComparison.OrdinalIgnoreCase);
+                var publicAuthWrite = path.Equals("/api/auth/login", StringComparison.OrdinalIgnoreCase)
+                    || path.Equals("/api/auth/change-password", StringComparison.OrdinalIgnoreCase);
+                var trackedWrite = !maintenanceControl && !publicAuthWrite;
+                if (trackedWrite && !ApiWriteMaintenanceGate.TryEnterWrite())
                 {
                     context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
                     await context.Response.WriteAsJsonAsync(new { message = "به‌روزرسانی آریا در حال آماده‌سازی است؛ نوشتن اطلاعات موقتاً متوقف شده است." });
                     return;
                 }
+
+                try
+                {
                 var publicLogin = path.Equals("/api/auth/login", StringComparison.OrdinalIgnoreCase);
                 var selfService = path.Equals("/api/auth/change-password", StringComparison.OrdinalIgnoreCase);
                 if (!publicLogin && !selfService)
@@ -115,7 +120,17 @@ internal static class ApiMiddlewarePipeline
                     }
                 }
             }
-            await next();
+                    await next();
+                }
+                finally
+                {
+                    if (trackedWrite) ApiWriteMaintenanceGate.ExitWrite();
+                }
+            }
+            else
+            {
+                await next();
+            }
         });
         app.UseDefaultFiles();
         app.UseStaticFiles(new StaticFileOptions
@@ -138,6 +153,7 @@ internal static class ApiMiddlewarePipeline
 internal static class ApiWriteMaintenanceGate
 {
     private static long _lockedUntilUtcTicks;
+    private static int _activeWrites;
 
     internal static bool IsLocked
     {
@@ -151,11 +167,35 @@ internal static class ApiWriteMaintenanceGate
         }
     }
 
-    internal static bool TryLock(TimeSpan? duration = null)
+    internal static bool TryEnterWrite()
     {
         if (IsLocked) return false;
-        var expires = DateTimeOffset.UtcNow.Add(duration ?? TimeSpan.FromMinutes(90)).Ticks;
-        return Interlocked.CompareExchange(ref _lockedUntilUtcTicks, expires, 0) == 0;
+        Interlocked.Increment(ref _activeWrites);
+        if (!IsLocked) return true;
+        Interlocked.Decrement(ref _activeWrites);
+        return false;
+    }
+
+    internal static void ExitWrite() => Interlocked.Decrement(ref _activeWrites);
+
+    internal static async Task LockAndDrainAsync(CancellationToken cancellationToken)
+    {
+        if (IsLocked || Interlocked.CompareExchange(
+            ref _lockedUntilUtcTicks,
+            DateTimeOffset.UtcNow.AddMinutes(90).Ticks,
+            0) != 0)
+            throw new InvalidOperationException("یک عملیات آماده‌سازی یا به‌روزرسانی دیگر در حال اجرا است.");
+
+        try
+        {
+            while (Volatile.Read(ref _activeWrites) > 0)
+                await Task.Delay(TimeSpan.FromMilliseconds(50), cancellationToken);
+        }
+        catch
+        {
+            Unlock();
+            throw;
+        }
     }
 
     internal static void Unlock() => Interlocked.Exchange(ref _lockedUntilUtcTicks, 0);

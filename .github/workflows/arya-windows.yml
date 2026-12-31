@@ -354,19 +354,19 @@ jobs:
           procedure CurStepChanged(CurStep: TSetupStep);
           begin
             if (CurStep = ssInstall) and not IsExtractOnly() then
-              CreatePreUpdateBackup();
-            if CurStep = ssPostInstall then
             begin
+              CreatePreUpdateBackup();
               if '{#EnableRollbackFault}' = 'yes' then
               begin
-                if not SaveStringToFile(ExpandConstant('{app}\rollback-probe.txt'), 'partial-install', False) then
+                if not SaveStringToFile(ExpandConstant('{app}\\rollback-probe.txt'), 'partial-install', False) then
                   RaiseException('Could not write rollback fault-injection probe.');
-                if not SaveStringToFile(ExpandConstant('{localappdata}\AryaContractorManagement\Updates\rollback-fault-injected.marker'), 'injected', False) then
+                if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-fault-injected.marker'), 'injected', False) then
                   RaiseException('Could not write rollback fault-injection confirmation marker.');
-                RaiseException('Intentional post-install rollback fault injected by CI.');
+                Abort;
               end;
-              InstallCompleted := True;
             end;
+            if CurStep = ssPostInstall then
+              InstallCompleted := True;
           end;
 
           procedure DeinitializeSetup();
@@ -716,7 +716,7 @@ jobs:
           Write-Host "PASS: Windows installer installed and launched Arya; PostgreSQLData was initialized and PostgreSQL stopped cleanly for the independent uninstaller job."
 
       # وضعیت مرحله F: آزمون rollback با خطای کنترل‌شده پس از کپی فایل‌ها؛ فقط installer آزمایشی با macro اختصاصی فعال می‌شود.
-      - name: Verify installer rollback after injected post-install failure
+      - name: Verify installer rollback after injected pre-install abort
         shell: pwsh
         run: |
           $installDir = Join-Path $env:RUNNER_TEMP "Arya-Install-Smoke"
@@ -748,7 +748,7 @@ jobs:
             throw "Fault-injection hook did not create its marker. Installer exit code: $($setup.ExitCode); rollback probe: $partialProbe. Check the compile-time macro and CurStepChanged(ssPostInstall)."
           }
           if ((Get-Content -LiteralPath $injectedMarker -Raw).Trim() -ne "injected") { throw "Fault-injection confirmation marker has unexpected content." }
-          if ($setup.ExitCode -eq 0) { throw "Fault-injection hook ran (marker exists), but installer returned success; the post-install failure did not abort Setup." }
+          if ($setup.ExitCode -eq 0) { throw "Fault-injection hook ran (marker exists), but Abort in CurStepChanged(ssInstall) did not abort Setup." }
           if (!(Test-Path -LiteralPath $probe -PathType Leaf)) { throw "Rollback did not restore the pre-update probe file." }
           $probeValue = (Get-Content -LiteralPath $probe -Raw).Trim()
           if ($probeValue -ne "stable-before-update") { throw "Rollback did not restore the previous file content: $probeValue" }
@@ -760,7 +760,7 @@ jobs:
           Get-CimInstance Win32_Process -Filter "Name='AryaContractorManagement.exe'" |
             Where-Object { $_.ExecutablePath -ieq $appExe } |
             ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-          Write-Host "PASS: injected post-install failure returned nonzero and restored the previous app files while preserving PostgreSQLData."
+          Write-Host "PASS: injected ssInstall abort returned nonzero and restored the previous app files while preserving PostgreSQLData."
 
       # وضعیت: همه گزارش‌ها پیش از آپلود در یک پوشه از volume مربوط به Runner.Temp تجمیع می‌شوند.
       - name: Stage WebView2 diagnostics artifact

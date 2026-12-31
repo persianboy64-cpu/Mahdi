@@ -280,9 +280,9 @@ try {
     $restoreCommand = "restore_command = 'copy /Y `"$($walArchive)\%f`" `"%p`" >NUL'"
     Add-Content -Path (Join-Path $pitrData "postgresql.auto.conf") -Value @($restoreCommand, "recovery_target_time = '$targetText'", "recovery_target_action = 'promote'", "recovery_target_timeline = 'latest'")
     New-Item -ItemType File -Path (Join-Path $pitrData "recovery.signal") -Force | Out-Null
-    & $pgCtl -D $pitrData -l $pitrLog -o "-h 127.0.0.1 -p $pitrPort" -w start
-    if ($LASTEXITCODE -ne 0) { throw "PITR recovery cluster did not start." }
     try {
+        & $pgCtl -D $pitrData -l $pitrLog -o "-h 127.0.0.1 -p $pitrPort" -w start
+        if ($LASTEXITCODE -ne 0) { throw "PITR recovery cluster did not start." }
         $promoted = $false
         for ($attempt = 0; $attempt -lt 120; $attempt++) {
             $state = (& $psql -h 127.0.0.1 -p $pitrPort -U postgres -d arya_smoke -Atc "SELECT pg_is_in_recovery()")

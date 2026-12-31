@@ -134,27 +134,35 @@ $('saveBackupSettings')?.addEventListener('click',()=>{
 
 const desktopBackupRestorePanel=$('desktopBackupRestore');
 if(desktopBackupRestorePanel)desktopBackupRestorePanel.hidden=!desktopBackupHost;
+let selectedBackupFileName='';
 async function loadBackupList(){
- const select=$('backupRestoreFile'),status=$('backupRestoreStatus');if(!select)return;
+ const options=$('backupRestoreOptions'),status=$('backupRestoreStatus');if(!options)return;
  if(status)status.textContent='در حال دریافت فهرست نسخه‌های پشتیبان…';
  try{
   const response=await fetch('/api/backup/list',{cache:'no-store'});
   if(!response.ok)throw new Error('دریافت فهرست نسخه‌های پشتیبان ناموفق بود (HTTP '+response.status+').');
-  const backups=await response.json();select.replaceChildren();
+  const backups=await response.json();options.replaceChildren();selectedBackupFileName='';
   if(!Array.isArray(backups)||backups.length===0){
-   const option=document.createElement('option');option.value='';option.textContent='نسخه پشتیبان موجود نیست';select.append(option);
+   const empty=document.createElement('span');empty.className='muted';empty.textContent='نسخه پشتیبان موجود نیست';options.append(empty);
    if(status)status.textContent='نسخه پشتیبان کامل و قابل بازیابی پیدا نشد.';return;
   }
   for(const backup of backups){
-   const option=document.createElement('option');option.value=backup.fileName;
+   const button=document.createElement('button');button.type='button';button.className='btn secondary';
+   button.setAttribute('aria-pressed','false');
    const size=(Number(backup.sizeBytes||0)/1024/1024).toFixed(1)+' MB';
-   option.textContent=backup.fileName+' — '+size;select.append(option);
+   button.textContent=backup.fileName+' — '+size;
+   button.addEventListener('click',()=>{
+    selectedBackupFileName=backup.fileName;
+    options.querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+    if(status)status.textContent='نسخه انتخاب‌شده: '+backup.fileName;
+   });
+   options.append(button);
   }
-  if(status)status.textContent=backups.length+' نسخه پشتیبان کامل پیدا شد.';
+  if(status)status.textContent=backups.length+' نسخه پشتیبان کامل پیدا شد؛ یکی را انتخاب کنید.';
  }catch(error){if(status)status.textContent=error.message||'خطا در دریافت فهرست نسخه‌ها.'}
 }
 async function restoreSelectedBackup(){
- const select=$('backupRestoreFile'),button=$('restoreBackup'),status=$('backupRestoreStatus'),fileName=select?.value||'';
+ const button=$('restoreBackup'),status=$('backupRestoreStatus'),fileName=selectedBackupFileName;
  if(!fileName){if(status)status.textContent='ابتدا یک نسخه پشتیبان انتخاب کنید.';return;}
  if(!confirm('بازیابی نسخه انتخاب‌شده، اطلاعات فعلی پایگاه‌داده را با اطلاعات نسخه پشتیبان جایگزین می‌کند. قبل از آن نسخه ایمنی خودکار ساخته می‌شود. ادامه می‌دهید؟'))return;
  if(button)button.disabled=true;if(status)status.textContent='در حال تهیه نسخه ایمنی و بازیابی پایگاه‌داده؛ لطفاً برنامه را نبندید…';

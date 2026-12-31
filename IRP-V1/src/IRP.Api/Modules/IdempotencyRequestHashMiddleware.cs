@@ -34,9 +34,8 @@ internal sealed class IdempotencyRequestHashMiddleware(RequestDelegate next)
             return;
         }
 
-        var hasBody = context.Request.ContentLength is > 0
-            || context.Request.Headers.ContainsKey("Transfer-Encoding");
-        if (hasBody && !(context.Request.ContentType?.StartsWith("application/json", StringComparison.OrdinalIgnoreCase) ?? false))
+        var isJsonBody = context.Request.ContentType?.StartsWith("application/json", StringComparison.OrdinalIgnoreCase) ?? false;
+        if (!isJsonBody && context.Request.ContentLength is not 0)
         {
             await next(context);
             return;

@@ -20,6 +20,14 @@ internal sealed class IdempotencyRequestHashMiddleware(RequestDelegate next)
             return;
         }
 
+        var hasBody = context.Request.ContentLength is > 0
+            || context.Request.Headers.ContainsKey("Transfer-Encoding");
+        if (hasBody && !(context.Request.ContentType?.StartsWith("application/json", StringComparison.OrdinalIgnoreCase) ?? false))
+        {
+            await next(context);
+            return;
+        }
+
         if (context.Request.ContentLength is > MaximumBodyBytes)
         {
             context.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;

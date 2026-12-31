@@ -80,7 +80,7 @@ internal sealed class PostgreSqlScheduledBackupService(
 
         return Directory.EnumerateFiles(directory, "arya-*.dump", SearchOption.TopDirectoryOnly)
             .Select(path => new FileInfo(path))
-            .Where(file => file.Length > 0 && !file.Name.EndsWith(".partial", StringComparison.OrdinalIgnoreCase))
+            .Where(file => file.Length > 0 && System.Text.RegularExpressions.Regex.IsMatch(file.Name, @"^arya-\d{8}T\d{9}Z\.dump$", System.Text.RegularExpressions.RegexOptions.CultureInvariant))
             .OrderByDescending(file => file.LastWriteTimeUtc)
             .Select(file => new PostgreSqlBackupEntry(file.Name, file.Length, file.LastWriteTimeUtc))
             .ToArray();

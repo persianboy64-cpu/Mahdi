@@ -171,6 +171,7 @@ async function restoreSelectedBackup(){
   if(status)status.textContent='بازیابی با موفقیت انجام شد. نسخه ایمنی: '+(body.safetyBackup||'ثبت شد');
   toast('بازیابی نسخه پشتیبان با موفقیت انجام شد.');
   await loadBackupList();
+  setTimeout(()=>window.location.reload(),1200);
  }catch(error){if(status)status.textContent=error.message||'بازیابی ناموفق بود.';toast(error.message||'بازیابی ناموفق بود.')}
  finally{if(button)button.disabled=false}
 }

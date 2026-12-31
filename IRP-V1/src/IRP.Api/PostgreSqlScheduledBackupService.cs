@@ -1,4 +1,4 @@
-// وضعیت مرحله D: نسخه منطقی فقط پس از restore آزمایشی معتبر می‌شود؛ در میزبان ویندوز دارای اتصال مدیریتی، نسخه فیزیکی پایه برای WAL/PITR نیز ساخته می‌شود. بازیابی نقطه‌ای هنوز عملیاتی نشده است.
+// وضعیت مرحله D: نسخه منطقی و فیزیکی پایه هر دو بررسی می‌شوند؛ بازیابی PITR در خوشه موقت انجام و سپس در تراکنش روی پایگاه اصلی اعمال می‌شود.
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
@@ -234,6 +234,8 @@ internal sealed class PostgreSqlScheduledBackupService(
             }
             try { if (Directory.Exists(stagingDirectory)) Directory.Delete(stagingDirectory, recursive: true); }
             catch (Exception exception) { logger.LogWarning(exception, "Could not remove temporary PITR directory {StagingDirectory}.", stagingDirectory); }
+            try { if (File.Exists(stagingLog)) File.Delete(stagingLog); }
+            catch (Exception exception) { logger.LogWarning(exception, "Could not remove temporary PITR log {StagingLog}.", stagingLog); }
             try { if (File.Exists(stagedDump)) File.Delete(stagedDump); }
             catch (Exception exception) { logger.LogWarning(exception, "Could not remove temporary PITR dump {DumpPath}.", stagedDump); }
         }

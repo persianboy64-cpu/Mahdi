@@ -242,7 +242,7 @@ internal sealed class PostgreSqlScheduledBackupService(
     private static ProcessStartInfo CreatePgToolStartInfo(string executable, NpgsqlConnectionStringBuilder connection, string outputPath)
     {
         var start = new ProcessStartInfo(executable) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
-        foreach (var argument in new[] { "--no-password", "--host", connection.Host, "--port", connection.Port.ToString(System.Globalization.CultureInfo.InvariantCulture), "--username", connection.Username, "--dbname", connection.Database!, "--file", outputPath }) start.ArgumentList.Add(argument);
+        foreach (var argument in new[] { "--no-password", "--host", connection.Host ?? "127.0.0.1", "--port", connection.Port.ToString(System.Globalization.CultureInfo.InvariantCulture), "--username", connection.Username ?? "postgres", "--dbname", connection.Database!, "--file", outputPath }) start.ArgumentList.Add(argument);
         start.Environment["PGPASSWORD"] = connection.Password;
         start.Environment["PGCONNECT_TIMEOUT"] = "15";
         start.Environment["PGAPPNAME"] = "AryaPointInTimeRecovery";
@@ -601,7 +601,7 @@ internal sealed class PostgreSqlScheduledBackupService(
             CreateNoWindow = true,
             RedirectStandardError = true
         };
-        foreach (var argument in new[] { "--no-password", "--format=plain", "--wal-method=stream", "--checkpoint=fast", "--pgdata", partialDirectory, "--host", admin.Host, "--port", admin.Port.ToString(System.Globalization.CultureInfo.InvariantCulture), "--username", admin.Username })
+        foreach (var argument in new[] { "--no-password", "--format=plain", "--wal-method=stream", "--checkpoint=fast", "--pgdata", partialDirectory, "--host", admin.Host ?? "127.0.0.1", "--port", admin.Port.ToString(System.Globalization.CultureInfo.InvariantCulture), "--username", admin.Username ?? "postgres" })
             start.ArgumentList.Add(argument);
         start.Environment["PGPASSWORD"] = admin.Password;
         start.Environment["PGCONNECT_TIMEOUT"] = "15";

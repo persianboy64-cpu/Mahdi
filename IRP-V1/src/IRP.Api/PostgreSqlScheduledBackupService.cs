@@ -203,13 +203,23 @@ internal sealed class PostgreSqlScheduledBackupService(
         CancellationToken cancellationToken)
     {
         var restoreDatabase = "arya_verify_" + Guid.NewGuid().ToString("N");
-        var maintenanceConnection = new NpgsqlConnectionStringBuilder(sourceConnection.ConnectionString)
-        {
-            Database = "postgres",
-            Pooling = false,
-            Timeout = 15,
-            CommandTimeout = 30
-        };
+        var configuredAdminConnection = configuration["Arya:Backup:AdminConnection"];
+        var maintenanceConnection = string.IsNullOrWhiteSpace(configuredAdminConnection)
+            ? new NpgsqlConnectionStringBuilder(sourceConnection.ConnectionString)
+            {
+                Database = "postgres",
+                Pooling = false,
+                Timeout = 15,
+                CommandTimeout = 30
+            }
+            : new NpgsqlConnectionStringBuilder(configuredAdminConnection)
+            {
+                Database = "postgres",
+                Pooling = false,
+                Timeout = 15,
+                CommandTimeout = 30,
+                ApplicationName = "AryaBackupRestoreAdmin"
+            };
         var restoreConnection = new NpgsqlConnectionStringBuilder(sourceConnection.ConnectionString)
         {
             Database = restoreDatabase,
@@ -224,7 +234,8 @@ internal sealed class PostgreSqlScheduledBackupService(
             await using (var admin = new NpgsqlConnection(maintenanceConnection.ConnectionString))
             {
                 await admin.OpenAsync(cancellationToken);
-                await using var create = new NpgsqlCommand($"CREATE DATABASE \"{restoreDatabase}\"" , admin);
+                var ownerRole = "\"" + sourceConnection.Username.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+                await using var create = new NpgsqlCommand($"CREATE DATABASE \\"{restoreDatabase}\\" OWNER {ownerRole}", admin);
                 await create.ExecuteNonQueryAsync(cancellationToken);
                 databaseCreated = true;
             }

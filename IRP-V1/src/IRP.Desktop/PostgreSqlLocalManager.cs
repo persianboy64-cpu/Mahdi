@@ -31,6 +31,29 @@ internal sealed class PostgreSqlLocalManager
 
     public string DataDirectory => _dataDirectory;
 
+    /* وضعیت مرحله D: رشته اتصال مدیریتی فقط از اعتبارنامه محافظت‌شده DPAPI در حافظه ساخته و فقط به پردازش فرزند API تحویل می‌شود؛ در فایل تنظیمات ذخیره نمی‌شود. */
+    public string AdminConnectionString
+    {
+        get
+        {
+            if (_credentials is null || _port <= 0)
+                throw new InvalidOperationException("اعتبارنامه مدیریتی PostgreSQL پیش از راه‌اندازی کامل در دسترس نیست.");
+
+            return new NpgsqlConnectionStringBuilder
+            {
+                Host = "127.0.0.1",
+                Port = _port,
+                Database = "postgres",
+                Username = AdminRole,
+                Password = _credentials.AdminPassword,
+                Pooling = false,
+                Timeout = 15,
+                CommandTimeout = 30,
+                ApplicationName = "AryaLocalApiBackupAdmin"
+            }.ConnectionString;
+        }
+    }
+
     public async Task<string> StartAsync(CancellationToken cancellationToken = default)
     {
         DiagnosticService.Record("postgresql.start.begin", new { dataDirectory = _dataDirectory, binaryDirectory = _binaryDirectory });

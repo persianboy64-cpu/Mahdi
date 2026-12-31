@@ -1,5 +1,5 @@
 $ErrorActionPreference = "Stop"
-# وضعیت مرحله D: آزمون یکپارچه Windows برای WAL archiving و PITR، به‌علاوه کپی واقعی روی SMB/UNC، احراز HMAC، رمزگشایی و restore نسخه ثانویه. تغییر بعدی نیازمند تأیید مالک پروژه است.
+# وضعیت مرحله F: آزمون Windows برای PITR/SMB، بازیابی رمزگذاری‌شده و توقف نوشتن هنگام آماده‌سازی به‌روزرسانی. تغییر بعدی نیازمند تأیید مالک پروژه است.
 $root = (Get-Location).Path
 $server = Join-Path $root "artifacts/local-server/IRP.Api.exe"
 if (!(Test-Path $server)) { throw "Published local API executable was not found: $server" }
@@ -279,6 +279,16 @@ try {
     if ($verifyResponse.StatusCode -ne 200) { throw "Verified backup/PITR preparation endpoint failed." }
     $verifyBody = $verifyResponse.Content | ConvertFrom-Json
     if (!$verifyBody.verified) { throw "Verified backup endpoint did not report success." }
+
+    # در پنجره نگهداری که به‌روزرسانی را شبیه‌سازی می‌کند، API نباید هیچ نوشتن جدیدی بپذیرد.
+    $maintenanceWriteBlocked = $false
+    try {
+        Invoke-Api POST "/api/pellas" $managerToken @{ name = "Must Not Write During Update" } | Out-Null
+    } catch {
+        if ([int]$_.Exception.Response.StatusCode -eq 503) { $maintenanceWriteBlocked = $true } else { throw }
+    }
+    if (!$maintenanceWriteBlocked) { throw "API accepted a write while the update maintenance gate was locked." }
+    Write-Host "PASS: API rejected writes while update maintenance was locked."
 
     # وضعیت: فایل ثانویه روی SMB/UNC بررسی، HMAC آن احراز و سپس dump رمزگشایی‌شده واقعاً restore می‌شود.
     $encryptedDeadline = (Get-Date).AddSeconds(30)

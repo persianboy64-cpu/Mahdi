@@ -228,6 +228,20 @@ try {
     $viewerToken = ($viewerLogin.Content | ConvertFrom-Json).accessToken
     if (!$viewerToken) { throw "Viewer login failed." }
 
+    $lockoutUser = Invoke-Api POST "/api/users" $adminToken @{ username = "lockout-smoke"; password = "LockoutSmoke@12345"; role = "Operator" }
+    if ($lockoutUser.StatusCode -ne 201) { throw "Could not create persistent lockout smoke account." }
+    for ($attempt = 1; $attempt -le 5; $attempt++) {
+        $failedLoginRejected = $false
+        try { Invoke-Api POST "/api/auth/login" $null @{ username = "lockout-smoke"; password = "WrongSmoke@12345" } | Out-Null }
+        catch { if ([int]$_.Exception.Response.StatusCode -eq 401) { $failedLoginRejected = $true } else { throw } }
+        if (!$failedLoginRejected) { throw "Failed login attempt $attempt was not rejected with HTTP 401." }
+    }
+    $lockedLoginRejected = $false
+    try { Invoke-Api POST "/api/auth/login" $null @{ username = "lockout-smoke"; password = "LockoutSmoke@12345" } | Out-Null }
+    catch { if ([int]$_.Exception.Response.StatusCode -eq 429) { $lockedLoginRejected = $true } else { throw } }
+    if (!$lockedLoginRejected) { throw "Persistent account lockout did not reject the correct password after five failures." }
+    Write-Host "PASS: PostgreSQL-backed login lockout rejected the sixth login attempt."
+
     $read = Invoke-Api GET "/api/contractors" $viewerToken
     if ($read.StatusCode -ne 200) { throw "Viewer should be able to read contractor data." }
 

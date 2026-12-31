@@ -928,12 +928,60 @@ jobs:
             throw "Arya did not finish PostgreSQL initialization and start its local API within 420 seconds."
           }
 
+          # وضعیت مرحله D: درخواست بستن پنجره پس از Refresh پردازش انجام می‌شود؛ اگر MainWindowHandle در Process cache نشده باشد، WM_CLOSE فقط به پنجره‌های قابل‌مشاهده همان PID ارسال می‌شود تا FormClosed و توقف امن PostgreSQL اجرا شوند.
           # Close the desktop normally so FormClosed can stop PostgreSQL cleanly; never kill it during database initialization.
-          if (!$appProcess.CloseMainWindow()) {
-            throw "Could not request a graceful Arya shutdown after the local API became ready."
+          Start-Sleep -Seconds 2
+          $appProcess.Refresh()
+          $closeRequested = $appProcess.CloseMainWindow()
+          if (!$closeRequested) {
+            Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+
+          public static class AryaWindowCloseRequest
+          {
+              private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+              [DllImport("user32.dll")]
+              private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
+
+              [DllImport("user32.dll")]
+              private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+              [DllImport("user32.dll")]
+              private static extern bool IsWindowVisible(IntPtr hWnd);
+
+              [DllImport("user32.dll", SetLastError = true)]
+              private static extern bool PostMessage(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam);
+
+              public static int RequestClose(int targetProcessId)
+              {
+                  const uint WM_CLOSE = 0x0010;
+                  int posted = 0;
+                  EnumWindows((hWnd, lParam) =>
+                  {
+                      uint ownerProcessId;
+                      GetWindowThreadProcessId(hWnd, out ownerProcessId);
+                      if (ownerProcessId == (uint)targetProcessId && IsWindowVisible(hWnd) &&
+                          PostMessage(hWnd, WM_CLOSE, IntPtr.Zero, IntPtr.Zero))
+                      {
+                          posted++;
+                      }
+                      return true;
+                  }, IntPtr.Zero);
+                  return posted;
+              }
+          }
+          '@
+            $postedCloseMessages = [AryaWindowCloseRequest]::RequestClose($appProcess.Id)
+            if ($postedCloseMessages -lt 1) {
+              $appProcess.Refresh()
+              throw "Could not find a visible Arya window to close gracefully (PID $($appProcess.Id), MainWindowHandle $($appProcess.MainWindowHandle))."
+            }
+            Write-Host "CloseMainWindow returned false; posted WM_CLOSE to $postedCloseMessages visible Arya window(s) owned by PID $($appProcess.Id)."
           }
           if (!$appProcess.WaitForExit(90000)) {
-            throw "Arya did not shut down gracefully within 90 seconds."
+            throw "Arya did not shut down gracefully within 90 seconds after WM_CLOSE was requested."
           }
           Start-Sleep -Seconds 2
           $pgCtl = Join-Path $installDir "PostgreSQL\pgsql\bin\pg_ctl.exe"

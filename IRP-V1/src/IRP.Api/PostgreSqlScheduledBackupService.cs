@@ -241,7 +241,11 @@ internal sealed class PostgreSqlScheduledBackupService(
             stagingStarted = true;
             try
             {
-                await RunPostgreSqlToolAsync(pgCtl, new[] { "-D", stagingDirectory, "-l", stagingLog, "-o", "-h 127.0.0.1 -p " + stagingPort, "-w", "start" }, TimeSpan.FromMinutes(3), cancellationToken);
+                var restoreCommandValue = "copy /Y \"" + archiveForCommand + "\\%f\" \"%p\" >>\"" + restoreCommandLog + "\" 2>&1";
+                var restoreCommandOption = " -c \"restore_command=" + restoreCommandValue.Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
+                var postgresStartupOptions = "-h 127.0.0.1 -p " +
+                    stagingPort.ToString(System.Globalization.CultureInfo.InvariantCulture) + restoreCommandOption;
+                await RunPostgreSqlToolAsync(pgCtl, new[] { "-D", stagingDirectory, "-l", stagingLog, "-o", postgresStartupOptions, "-w", "start" }, TimeSpan.FromMinutes(3), cancellationToken);
             }
             catch (Exception exception) when (File.Exists(stagingLog))
             {

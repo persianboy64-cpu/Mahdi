@@ -82,23 +82,25 @@ internal static class ApiMiddlewarePipeline
             var isApiWrite = context.Request.Path.StartsWithSegments("/api") &&
                 (HttpMethods.IsPost(context.Request.Method) || HttpMethods.IsPut(context.Request.Method) ||
                  HttpMethods.IsPatch(context.Request.Method) || HttpMethods.IsDelete(context.Request.Method));
-            if (isApiWrite)
+            if (!isApiWrite)
             {
-                var path = context.Request.Path.Value ?? "";
-                var maintenanceControl = path.Equals("/api/backup/verify", StringComparison.OrdinalIgnoreCase)
-                    || path.Equals("/api/backup/verify/release", StringComparison.OrdinalIgnoreCase);
-                var publicAuthWrite = path.Equals("/api/auth/login", StringComparison.OrdinalIgnoreCase)
-                    || path.Equals("/api/auth/change-password", StringComparison.OrdinalIgnoreCase);
-                var trackedWrite = !maintenanceControl && !publicAuthWrite;
-                if (trackedWrite && !ApiWriteMaintenanceGate.TryEnterWrite())
-                {
-                    context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
-                    await context.Response.WriteAsJsonAsync(new { message = "به‌روزرسانی آریا در حال آماده‌سازی است؛ نوشتن اطلاعات موقتاً متوقف شده است." });
-                    return;
-                }
+                await next();
+                return;
+            }
 
-                try
-                {
+            var path = context.Request.Path.Value ?? "";
+            var maintenanceControl = path.Equals("/api/backup/verify", StringComparison.OrdinalIgnoreCase)
+                || path.Equals("/api/backup/verify/release", StringComparison.OrdinalIgnoreCase);
+            var trackedWrite = !maintenanceControl;
+            if (trackedWrite && !ApiWriteMaintenanceGate.TryEnterWrite())
+            {
+                context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                await context.Response.WriteAsJsonAsync(new { message = "به‌روزرسانی آریا در حال آماده‌سازی است؛ نوشتن اطلاعات موقتاً متوقف شده است." });
+                return;
+            }
+
+            try
+            {
                 var publicLogin = path.Equals("/api/auth/login", StringComparison.OrdinalIgnoreCase);
                 var selfService = path.Equals("/api/auth/change-password", StringComparison.OrdinalIgnoreCase);
                 if (!publicLogin && !selfService)
@@ -119,17 +121,12 @@ internal static class ApiMiddlewarePipeline
                         return;
                     }
                 }
-            }
-                    await next();
-                }
-                finally
-                {
-                    if (trackedWrite) ApiWriteMaintenanceGate.ExitWrite();
-                }
-            }
-            else
-            {
+
                 await next();
+            }
+            finally
+            {
+                if (trackedWrite) ApiWriteMaintenanceGate.ExitWrite();
             }
         });
         app.UseDefaultFiles();

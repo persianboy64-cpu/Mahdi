@@ -63,9 +63,9 @@ const aryaListManager={
   if(key==='pellas'||key.startsWith('base-categories')||key==='fuel-types'){
    const routes={'pellas':'/api/pellas/','base-categories':'/api/base-categories/','base-categories-id':'/api/base-categories/','base-categories-name':'/api/base-categories/','fuel-types':'/api/fuel/types/'};
    await api(routes[key]+item.id+'/status',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({isActive:false})});
-  }else if(key==='base-mappings')await api('/api/base-mappings/'+item.id,{method:'DELETE'});
-  else if(key==='devices'||key==='devices-all')await api('/api/devices/'+item.id,{method:'DELETE'});
-  else if(key==='contractors')await api('/api/contractors/'+item.id,{method:'DELETE'});
+  }else if(key==='base-mappings')await api('/api/base-mappings/'+item.id+'?version='+encodeURIComponent(item.version),{method:'DELETE'});
+  else if(key==='devices'||key==='devices-all')await api('/api/devices/'+item.id+'?version='+encodeURIComponent(item.version),{method:'DELETE'});
+  else if(key==='contractors')await api('/api/contractors/'+item.id+'?version='+encodeURIComponent(item.version),{method:'DELETE'});
   await this.refresh(key);
  },
  async restore(key,item){

@@ -75,7 +75,8 @@ const api=async(path,opts={})=>{
  const idempotencyKey=isWrite?(opts.headers?.['Idempotency-Key']||crypto.randomUUID()):null;
  const headers={...(opts.headers||{}),Authorization:'Bearer '+token};
  if(idempotencyKey)headers['Idempotency-Key']=idempotencyKey;
- const retryWrite=isWrite&&(!opts.body||(typeof opts.body==='string'&&(opts.headers?.['Content-Type']||'').includes('application/json')));
+ const idempotentRoute=['/api/contractors','/api/devices','/api/rates','/api/operations','/api/fuel','/api/finance','/api/soft-delete','/api/pellas','/api/base-categories','/api/base-mappings','/api/load-types','/api/fuel-types','/api/reports'].some(prefix=>path.startsWith(prefix));
+ const retryWrite=isWrite&&idempotentRoute&&(!opts.body||(typeof opts.body==='string'&&(opts.headers?.['Content-Type']||'').includes('application/json')));
  const requestKey=retryWrite?method+'|'+path+'|'+(opts.body||''):null;
  if(requestKey&&pendingApiWrites.has(requestKey)){
   try{return await pendingApiWrites.get(requestKey)}

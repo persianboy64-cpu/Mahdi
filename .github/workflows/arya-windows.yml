@@ -39,7 +39,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Confirm workflow job scheduling
-        run: echo "PASS: Arya Windows workflow was parsed and scheduled."
+        run: |
+          echo "PASS: Arya Windows workflow was parsed and scheduled."
   publish-windows:
     runs-on: windows-latest
     timeout-minutes: 45

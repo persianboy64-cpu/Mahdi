@@ -2,6 +2,7 @@
 <!-- وضعیت: فیلترهای داشبورد خودکارند؛ روند تناژ و خدمات در یک نمودار ترکیبی نمایش داده می‌شود و موتور مشترک نمودارها از تنظیمات Modern Controls 2 و گرادیانت پشتیبانی می‌کند. تغییر بعدی نیازمند تأیید مالک پروژه است. -->
 <!-- وضعیت مرحله A: فونت Kashi به‌صورت آفلاین از بستهٔ محلی vendor بارگذاری می‌شود و گزینهٔ پیش‌فرض رابط است. -->
 <!-- وضعیت مرحله B: تمام نمونه‌های Time Picker برچسب فارسی فیلد ثانیه را از seconds-label دریافت می‌کنند. تغییر بعدی نیازمند تأیید مالک پروژه است. -->
+<!-- وضعیت مرحله D: مسیر کپی ثانویه پشتیبان‌گیری از تنظیمات میزبان ویندوز قابل انتخاب است؛ third_party دست‌نخورده می‌ماند. -->
 <html lang="fa" dir="rtl" data-calendar-input-label="تاریخ" data-calendar-open-label="باز کردن تقویم" data-calendar-dialog-label="انتخاب تاریخ" data-calendar-previous-label="ماه قبل" data-calendar-next-label="ماه بعد" data-calendar-month-label="ماه" data-calendar-year-label="سال" data-calendar-today-label="امروز" data-calendar-clear-label="پاک کردن" data-calendar-invalid-message="تاریخ معتبر نیست یا خارج از محدوده مجاز است" data-list-edit-input-label="نام جدید گزینه" data-list-edit-save-label="ذخیره تغییر نام" data-list-edit-cancel-label="لغو ویرایش">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -398,6 +399,10 @@
       <button class="settings-card-main" type="button" onclick="openSettingsDetail('updates')" aria-label="تنظیمات به‌روزرسانی" title="تنظیمات به‌روزرسانی"><span class="settings-card-icon"><svg viewBox="0 0 48 48"><path d="M39 15V6l-7 7M9 33v9l7-7"/><path d="M11 19a15 15 0 0 1 25-6l3 2M37 29a15 15 0 0 1-25 6l-3-2"/></svg></span><span class="settings-card-copy"><b>به‌روزرسانی</b><small>بررسی نسخه جدید و دریافت به‌روزرسانی</small></span></button>
       <button class="settings-card-action" type="button" aria-label="بررسی به‌روزرسانی" title="بررسی و شروع دریافت نسخه جدید" onclick="settingsQuickAction(event,'updates')"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 9a7 7 0 0 1 12-2l2 5M4 12l2 5a7 7 0 0 0 12-2"/></svg></button>
      </article>
+     <article class="settings-home-card" id="backupSettingsCard" hidden>
+      <button class="settings-card-main" id="openBackupSettings" type="button" aria-label="تنظیمات پشتیبان‌گیری" title="تنظیمات پشتیبان‌گیری"><span class="settings-card-icon"><svg viewBox="0 0 48 48"><path d="M8 9h32v30H8zM8 18h32M17 9v9m14-9v9M16 27h16M16 33h10"/></svg></span><span class="settings-card-copy"><b>پشتیبان‌گیری</b><small>انتخاب مسیر ذخیره نسخه ثانویه و شبکه‌ای</small></span></button>
+      <button class="settings-card-action" id="openBackupSettingsQuick" type="button" aria-label="تنظیم مسیر پشتیبان‌گیری" title="تنظیم مسیر پشتیبان‌گیری"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+     </article>
      <article class="settings-home-card">
       <button class="settings-card-main" type="button" onclick="openSettingsDetail('about')" aria-label="درباره برنامه" title="درباره برنامه"><span class="settings-card-icon"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><path d="M24 21v12m0-19h.02"/></svg></span><span class="settings-card-copy"><b>درباره برنامه</b><small>معرفی آریا، قابلیت‌ها و نسخه نصب‌شده</small></span></button>
       <button class="settings-card-action" type="button" aria-label="نمایش اطلاعات برنامه" title="نمایش اطلاعات برنامه" onclick="openSettingsDetail('about')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9h.01"/></svg></button>
@@ -520,6 +525,17 @@
     <div class="form-actions"><button type="button" class="btn" onclick="requestDesktopUpdateCheck()">بررسی و دریافت نسخه جدید</button><small class="muted" id="desktopUpdateState">در انتظار دریافت تنظیمات از برنامه ویندوزی</small></div>
    </div>
    <div class="panel" id="webUpdateInfo" hidden><p class="muted">نسخه وب به‌صورت مرکزی به‌روزرسانی می‌شود و نیازی به دریافت فایل از این بخش ندارد.</p></div></div>
+    <div id="settingsDetailBackup" class="settings-detail-panel" hidden>
+     <h2 class="settings-group-title">پشتیبان‌گیری</h2>
+     <div class="panel" id="desktopBackupSettings" hidden>
+      <div class="panel-head"><div><h3>مسیرهای پشتیبان‌گیری</h3><p class="muted">نسخه اصلی روی رایانه ذخیره می‌شود. مسیر زیر فقط برای کپی ثانویه رمزگذاری‌شده است و می‌تواند یک پوشه شبکه‌ای باشد.</p></div><span class="badge">ویندوز</span></div>
+      <div class="field"><label for="backupPrimaryDirectory">مسیر نسخه اصلی (خودکار)</label><div id="backupPrimaryDirectory" class="notice" dir="ltr">در حال دریافت مسیر…</div></div>
+      <div class="field" style="margin-top:14px"><label for="backupSecondaryDirectory">مسیر کپی ثانویه</label><input id="backupSecondaryDirectory" type="text" maxlength="1024" placeholder="مثلاً \\Server\Share\AryaBackups" dir="ltr" autocomplete="off"></div>
+      <div class="form-actions"><button type="button" class="btn secondary" id="browseBackupDirectory">انتخاب پوشه…</button><button type="button" class="btn" id="saveBackupSettings">آزمایش دسترسی و ذخیره مسیر</button><small id="backupSettingsStatus" class="muted" aria-live="polite">در انتظار دریافت تنظیمات از میزبان ویندوز</small></div>
+      <p class="notice" style="margin-top:14px">برای فعال‌شدن کپی رمزگذاری‌شده، کلید ۳۲ بایتی باید جداگانه و به‌صورت امن در محیط میزبان تنظیم شده باشد. این صفحه کلید محرمانه را نمایش یا ذخیره نمی‌کند.</p>
+     </div>
+     <div class="panel" id="webBackupInfo" hidden><p class="muted">تنظیم مسیر پشتیبان‌گیری فقط در نسخه ویندوز و از طریق میزبان محلی در دسترس است.</p></div>
+    </div>
     <div id="settingsDetailAbout" class="settings-detail-panel" hidden>
      <div class="panel">
       <h3 style="margin:0 0 10px">سامانه هوشمند مدیریت پیمانکار آریا</h3>
@@ -546,7 +562,7 @@
 <script src="/arya/arya-calendar-picker.js?v=64e292cff4f908c0"></script>
 <script src="/js/arya-app-core.js?v=77c6e187d313ed03"></script>
 <script src="/js/arya-api-runtime.js?v=624530a1a804becf"></script>
-<script src="/js/arya-auth-settings.js?v=b5b9e3aefb537113"></script>
+<script src="/js/arya-auth-settings.js?v=backup-settings-1"></script>
 <script src="/js/arya-load-planning.js?v=e15b4f4d5d401ce6"></script>
 <script src="/js/arya-users-dashboard.js?v=9d0d22cf44c7963a"></script>
 <script src="/js/arya-operations.js?v=44bbcb2f71ba4dec"></script>

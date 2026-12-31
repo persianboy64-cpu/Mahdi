@@ -1,4 +1,4 @@
-/* وضعیت: راه‌اندازی مستقل میزبان ویندوز آریا؛ آغاز سرویس محلی، PostgreSQL و WebView2 در این ماژول نگهداری می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: راه‌اندازی میزبان ویندوز؛ تنظیم مسیر پشتیبان ثانویه از فایل قابل بازخوانی زنده به سرویس محلی معرفی می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 // وضعیت: میزبان اصلی پنجره آریا؛ مسئول هماهنگی راه‌اندازی و نمایش است. منطق به‌روزرسان، WebView، چرخه‌عمر و عیب‌یابی در فایل‌های partial مستقل نگهداری می‌شوند.
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -58,6 +58,7 @@ public sealed partial class MainWindow
             start.Environment["Cors__Origins__0"] = LocalUrl;
             start.Environment["Arya__Backup__Enabled"] = "true";
             start.Environment["Arya__Backup__Directory"] = Path.Combine(_dataDirectory, "Backups");
+            start.Environment["Arya__Backup__SettingsFile"] = Path.Combine(_dataDirectory, "backup-settings.json");
             start.Environment["Arya__Backup__IntervalHours"] = "24";
 
             _server = Process.Start(start) ?? throw new InvalidOperationException("سرویس محلی اجرا نشد.");
@@ -133,6 +134,7 @@ public sealed partial class MainWindow
                     : "بارگذاری رابط آریا ناموفق بود.";
                 if (e.IsSuccess) UpdateDesktopStatusBar();
                 if (e.IsSuccess) SendUpdatePreferencesToWebView();
+                if (e.IsSuccess) SendBackupPreferencesToWebView();
                 if (e.IsSuccess) SendApplicationInfoToWebView();
             };
             _web.Source = new Uri(LocalUrl);

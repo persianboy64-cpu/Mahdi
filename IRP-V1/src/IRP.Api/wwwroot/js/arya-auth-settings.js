@@ -1,4 +1,4 @@
-/* وضعیت: ماژول احراز هویت، ناوبری، درباره برنامه و عیب‌یابی؛ وابستگی‌ها از طریق قراردادهای مشترک رابط مصرف می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: ماژول احراز هویت و تنظیمات رابط؛ پنل پشتیبان‌گیری ویندوز برای انتخاب پوشه و ذخیره مسیر از میزبان محلی استفاده می‌کند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 'use strict';
 function showShell(user,role){currentUser=user||'کاربر';currentUserRole=role||currentUserRole||'';const isAdmin=currentUserRole==='Admin',canManage=isAdmin||currentUserRole==='Manager',isViewer=currentUserRole==='Viewer';document.body.dataset.role=currentUserRole;$('settingsUsersPanel').hidden=!isAdmin;$('usersNav').hidden=!isAdmin;$('usersNav').closest('.nav-entry').hidden=!isAdmin;$('companySettingsPanel').hidden=false;const settingsReadOnlyHint=$('companySettingsReadOnlyHint');if(settingsReadOnlyHint)settingsReadOnlyHint.hidden=isAdmin;document.querySelectorAll('#settingsForm input,#settingsForm select').forEach(el=>el.disabled=!isAdmin);$('baseMappingPanel').hidden=!canManage;const monthlyTargetsPanel=$('monthlyLoadTargetsPanel');if(monthlyTargetsPanel)monthlyTargetsPanel.hidden=!canManage;$('scaleImportPanel').hidden=!canManage;['deviceForm','contractorForm','rateForm','pellaForm','baseCategoryForm'].forEach(id=>{const form=$(id);if(form){const panel=form.closest('.panel');if(panel)panel.hidden=!canManage}});if(isViewer)['weightForm','hoursForm','fuelForm'].forEach(id=>{const form=$(id);if(form){const panel=form.closest('.panel');if(panel)panel.hidden=true}});$('loginScreen').classList.add('hidden');$('shell').classList.remove('hidden');$('sideUser').textContent=currentUser;const avatar=$('avatar');if(avatar)avatar.textContent=currentUser.slice(0,1);$('todayLabel').textContent=dateFmt(new Date().toISOString(),{dateStyle:'full'});}
 async function login(){
@@ -62,10 +62,28 @@ async function loadAboutInfo(){
   else{if(status)status.textContent=error?.message||'دریافت اطلاعات نسخه ناموفق بود.';const v=$('aboutInstalledVersion');if(v)v.textContent='نامشخص';}
  }
 }
-window.addEventListener('message',event=>{if(event.data?.type==='arya-application-info')renderAboutInfo(event.data);});
-if(window.chrome?.webview)window.chrome.webview.addEventListener('message',event=>{if(event.data?.type==='arya-application-info')renderAboutInfo(event.data);});
+function handleDesktopSettingsMessage(message){
+ if(!message)return;
+ if(message.type==='arya-application-info')renderAboutInfo(message);
+ if(message.type==='arya-backup-preferences'){
+  const primary=$('backupPrimaryDirectory'),secondary=$('backupSecondaryDirectory');
+  if(primary)primary.textContent=message.primaryDirectory||'نامشخص';
+  if(secondary&&document.activeElement!==secondary)secondary.value=message.secondaryDirectory||'';
+  const status=$('backupSettingsStatus');if(status)status.textContent='تنظیمات مسیر از میزبان ویندوز دریافت شد.';
+ }
+ if(message.type==='arya-backup-folder-selected'){
+  const secondary=$('backupSecondaryDirectory');if(secondary){secondary.value=message.path||'';secondary.focus();}
+ }
+ if(message.type==='arya-backup-settings-result'){
+  const status=$('backupSettingsStatus');if(status)status.textContent=message.message||'';
+  if(message.success)toast(message.message||'مسیر پشتیبان‌گیری ذخیره شد.');
+  else if(message.message)toast(message.message);
+ }
+}
+window.addEventListener('message',event=>handleDesktopSettingsMessage(event.data));
+if(window.chrome?.webview)window.chrome.webview.addEventListener('message',event=>handleDesktopSettingsMessage(event.data));
 /* وضعیت: بخش «درباره برنامه» اطلاعات نسخه واقعی میزبان و پوسته نصب‌شده را نمایش می‌دهد؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
-const settingsDetailMeta={general:['عمومی و محاسبات','مشخصات شرکت، زبان، تقویم و واحدهای محاسباتی'],security:['حساب و امنیت','مدیریت رمز عبور و سطح دسترسی حساب'],appearance:['ظاهر و تجربه کاربری','پوسته، فونت، اندازه نوشته‌ها و حرکت صفحات'],updates:['به‌روزرسانی','بررسی نسخه جدید و مدیریت دریافت خودکار'],about:['درباره برنامه','معرفی سامانه، قابلیت‌ها و مشخصات نسخه نصب‌شده']};
+const settingsDetailMeta={general:['عمومی و محاسبات','مشخصات شرکت، زبان، تقویم و واحدهای محاسباتی'],security:['حساب و امنیت','مدیریت رمز عبور و سطح دسترسی حساب'],appearance:['ظاهر و تجربه کاربری','پوسته، فونت، اندازه نوشته‌ها و حرکت صفحات'],updates:['به‌روزرسانی','بررسی نسخه جدید و مدیریت دریافت خودکار'],backup:['پشتیبان‌گیری','انتخاب مسیر نسخه ثانویه و شبکه‌ای'],about:['درباره برنامه','معرفی سامانه، قابلیت‌ها و مشخصات نسخه نصب‌شده']};
 function openSettingsDetail(key){
  const meta=settingsDetailMeta[key];if(!meta)return;
  $('settingsHomeView').hidden=true;$('settingsDetailView').hidden=false;
@@ -78,6 +96,7 @@ function openSettingsDetail(key){
  if(key==='general'){loadSettings();if(currentUserRole==='Manager'||currentUserRole==='Admin')loadPlanningSettings();}
  if(key==='security'&&currentUserRole==='Admin')loadUsers();
  if(key==='about')loadAboutInfo();
+ if(key==='backup'&&window.chrome?.webview)window.chrome.webview.postMessage({type:'arya-get-backup-preferences'});
 }
 function backToSettingsMenu(){
  $('settingsDetailView').hidden=true;$('settingsHomeView').hidden=false;
@@ -97,6 +116,20 @@ function settingsQuickAction(event,key){
  if(key==='security')setTimeout(()=>$('selfCurrentPassword')?.focus(),120);
 }
 function scrollToSettingsGroup(id){const target=$(id);if(!target)return;target.scrollIntoView({behavior:uiPreferences.animation==='none'?'auto':'smooth',block:'start'});target.classList.remove('settings-group-focus');void target.offsetWidth;target.classList.add('settings-group-focus');setTimeout(()=>target.classList.remove('settings-group-focus'),900)}
+const desktopBackupHost=!!window.chrome?.webview;
+const backupCard=$('backupSettingsCard');
+if(backupCard)backupCard.hidden=!desktopBackupHost;
+const desktopBackupPanel=$('desktopBackupSettings'),webBackupPanel=$('webBackupInfo');
+if(desktopBackupPanel)desktopBackupPanel.hidden=!desktopBackupHost;
+if(webBackupPanel)webBackupPanel.hidden=desktopBackupHost;
+$('openBackupSettings')?.addEventListener('click',()=>openSettingsDetail('backup'));
+$('openBackupSettingsQuick')?.addEventListener('click',()=>openSettingsDetail('backup'));
+$('browseBackupDirectory')?.addEventListener('click',()=>window.chrome?.webview?.postMessage({type:'arya-browse-backup-folder'}));
+$('saveBackupSettings')?.addEventListener('click',()=>{
+ const path=$('backupSecondaryDirectory')?.value?.trim()||'';
+ const status=$('backupSettingsStatus');if(status)status.textContent='در حال بررسی دسترسی و ذخیره مسیر…';
+ window.chrome?.webview?.postMessage({type:'arya-save-backup-settings',secondaryDirectory:path});
+});
 document.querySelectorAll('.nav button[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 function quickAdd(page){
  if(page==='reports'){go(page);requestAnimationFrame(()=>{$('baseMappingPanel')?.scrollIntoView({behavior:'smooth',block:'center'});$('mapCargo')?.focus({preventScroll:true})});return}

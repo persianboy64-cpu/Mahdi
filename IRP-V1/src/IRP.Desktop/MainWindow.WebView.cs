@@ -1,4 +1,4 @@
-/* وضعیت: بخش ارتباط WebView2 از میزبان ویندوز آریا؛ انتقال به فایل partial بدون تغییر رفتار. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت: پل WebView2 میزبان ویندوز؛ انتخاب و ذخیره مسیر پشتیبان ثانویه با اعتبارسنجی دسترسی و تنظیمات قابل بازخوانی زنده. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using System.Diagnostics;
@@ -58,6 +58,18 @@ public sealed partial class MainWindow
                     SaveUpdatePreferences();
                     _status.Text = _updatePreferences.Enabled ? "زمان‌بندی به‌روزرسانی خودکار ذخیره شد." : "به‌روزرسانی خودکار غیرفعال است.";
                 }
+                else if (type == "arya-get-backup-preferences")
+                {
+                    SendBackupPreferencesToWebView();
+                }
+                else if (type == "arya-browse-backup-folder")
+                {
+                    BrowseBackupFolder();
+                }
+                else if (type == "arya-save-backup-settings")
+                {
+                    SaveBackupSettings(root);
+                }
                 else if (type == "arya-check-updates")
                 {
                     _ = CheckForUpdatesAsync(showNoUpdate: true, automatic: false);
@@ -72,7 +84,8 @@ public sealed partial class MainWindow
             }
             catch (Exception ex)
             {
-                _status.Text = "ذخیره تنظیمات به‌روزرسانی ناموفق بود: " + ex.Message;
+                _status.Text = "عملیات تنظیمات ناموفق بود: " + ex.Message;
+                SendBackupSettingsResult(false, ex.Message);
             }
         }
 
@@ -92,6 +105,94 @@ public sealed partial class MainWindow
                 shellVersion = "پوسته محلی همراه بسته نصب"
             });
             _web.CoreWebView2.PostWebMessageAsJson(payload);
+        }
+
+
+        private string BackupSettingsPath => Path.Combine(_dataDirectory, "backup-settings.json");
+
+        private string ReadSecondaryBackupDirectory()
+        {
+            try
+            {
+                if (!File.Exists(BackupSettingsPath)) return string.Empty;
+                using var document = JsonDocument.Parse(File.ReadAllText(BackupSettingsPath));
+                return document.RootElement.GetProperty("Arya").GetProperty("Backup")
+                    .GetProperty("SecondaryDirectory").GetString() ?? string.Empty;
+            }
+            catch { return string.Empty; }
+        }
+
+        private void SendBackupPreferencesToWebView()
+        {
+            if (_web.CoreWebView2 is null) return;
+            _web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new
+            {
+                type = "arya-backup-preferences",
+                secondaryDirectory = ReadSecondaryBackupDirectory(),
+                primaryDirectory = Path.Combine(_dataDirectory, "Backups")
+            }));
+        }
+
+        private void BrowseBackupFolder()
+        {
+            using var dialog = new FolderBrowserDialog
+            {
+                Description = "پوشه مقصد کپی ثانویه پشتیبان‌گیری را انتخاب کنید.",
+                UseDescriptionForTitle = true,
+                ShowNewFolderButton = true,
+                SelectedPath = ReadSecondaryBackupDirectory()
+            };
+            if (dialog.ShowDialog(this) != DialogResult.OK || _web.CoreWebView2 is null) return;
+            _web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new
+            {
+                type = "arya-backup-folder-selected",
+                path = dialog.SelectedPath
+            }));
+        }
+
+        private void SaveBackupSettings(JsonElement root)
+        {
+            var directory = root.TryGetProperty("secondaryDirectory", out var value)
+                ? value.GetString()?.Trim() ?? string.Empty
+                : string.Empty;
+
+            if (!string.IsNullOrWhiteSpace(directory))
+            {
+                if (!Path.IsPathFullyQualified(directory))
+                    throw new InvalidOperationException("مسیر مقصد باید یک مسیر کامل ویندوز یا UNC باشد.");
+
+                directory = Path.GetFullPath(directory);
+                Directory.CreateDirectory(directory);
+                var probePath = Path.Combine(directory, ".arya-write-test-" + Guid.NewGuid().ToString("N"));
+                using (new FileStream(probePath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { }
+                File.Delete(probePath);
+            }
+
+            Directory.CreateDirectory(_dataDirectory);
+            var json = JsonSerializer.Serialize(new
+            {
+                Arya = new { Backup = new { SecondaryDirectory = directory } }
+            }, new JsonSerializerOptions { WriteIndented = true });
+            var temporaryPath = BackupSettingsPath + ".partial";
+            File.WriteAllText(temporaryPath, json, new UTF8Encoding(false));
+            File.Move(temporaryPath, BackupSettingsPath, overwrite: true);
+
+            _status.Text = string.IsNullOrWhiteSpace(directory)
+                ? "کپی ثانویه پشتیبان‌گیری غیرفعال شد؛ نسخه اصلی همچنان ذخیره می‌شود."
+                : "مسیر کپی ثانویه پشتیبان‌گیری ذخیره شد و دسترسی نوشتن تأیید شد.";
+            SendBackupPreferencesToWebView();
+            SendBackupSettingsResult(true, _status.Text);
+        }
+
+        private void SendBackupSettingsResult(bool success, string message)
+        {
+            if (_web.CoreWebView2 is null) return;
+            _web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new
+            {
+                type = "arya-backup-settings-result",
+                success,
+                message
+            }));
         }
 
         private void SendUpdatePreferencesToWebView()

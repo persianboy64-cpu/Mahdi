@@ -4,7 +4,7 @@ $root = (Get-Location).Path
 $server = Join-Path $root "artifacts/local-server/IRP.Api.exe"
 if (!(Test-Path $server)) { throw "Published local API executable was not found: $server" }
 
-$temp = Join-Path $env:TEMP ("arya-smoke-" + [guid]::NewGuid().ToString("N"))
+$temp = Join-Path $env:SystemDrive ("a-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Force $temp | Out-Null
 $stdout = Join-Path $temp "api.out.log"
 $stderr = Join-Path $temp "api.err.log"

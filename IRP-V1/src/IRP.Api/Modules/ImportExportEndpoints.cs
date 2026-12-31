@@ -34,6 +34,42 @@ internal static class ImportExportEndpoints
             return Results.Ok(backupService.ListCompletedBackups());
         }).RequireAuthorization(policy => policy.RequireRole("Admin"));
 
+        api.MapGet("/backup/pitr/list", (HttpContext context, IEnumerable<IHostedService> hostedServices) =>
+        {
+            if (!IPAddress.IsLoopback(context.Connection.RemoteIpAddress)) return Results.Forbid();
+            var backupService = hostedServices.OfType<PostgreSqlScheduledBackupService>().FirstOrDefault();
+            if (backupService is null) return Results.Problem(title: "سرویس پشتیبان‌گیری در دسترس نیست.", statusCode: StatusCodes.Status503ServiceUnavailable);
+            return Results.Ok(backupService.ListPhysicalBaseBackups());
+        }).RequireAuthorization(policy => policy.RequireRole("Admin"));
+
+        api.MapPost("/backup/pitr/restore", async Task<IResult> (
+            HttpContext context,
+            BackupPitrRestoreRequest request,
+            IEnumerable<IHostedService> hostedServices,
+            ILogger<PostgreSqlScheduledBackupService> logger,
+            CancellationToken cancellationToken) =>
+        {
+            if (!IPAddress.IsLoopback(context.Connection.RemoteIpAddress)) return Results.Forbid();
+            var backupService = hostedServices.OfType<PostgreSqlScheduledBackupService>().FirstOrDefault();
+            if (backupService is null) return Results.Problem(title: "سرویس پشتیبان‌گیری در دسترس نیست.", statusCode: StatusCodes.Status503ServiceUnavailable);
+            if (request.TargetTimeUtc == default) return Results.BadRequest("زمان هدف بازیابی معتبر نیست.");
+            try { await ApiWriteMaintenanceGate.LockAndDrainAsync(cancellationToken); }
+            catch (InvalidOperationException) { return Results.Conflict("یک عملیات آماده‌سازی یا بازیابی دیگر در حال اجرا است."); }
+            try
+            {
+                var safetyBackup = await backupService.CreateBackupAsync(cancellationToken, includePhysicalBaseBackup: false);
+                await backupService.RestorePointInTimeAsync(request.BaseBackupDirectoryName, request.TargetTimeUtc, cancellationToken);
+                return Results.Ok(new { restored = true, safetyBackup = Path.GetFileName(safetyBackup), baseBackup = request.BaseBackupDirectoryName, targetTimeUtc = request.TargetTimeUtc });
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+            catch (Exception exception)
+            {
+                logger.LogError(exception, "Point-in-time PostgreSQL restore failed; the pre-restore safety backup was preserved.");
+                return Results.Problem(title: "بازیابی نقطه‌ای انجام نشد. نسخه پشتیبان ایمنی پیش از عملیات حفظ شده است.", statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+            finally { ApiWriteMaintenanceGate.Unlock(); }
+        }).RequireAuthorization(policy => policy.RequireRole("Admin"));
+
         api.MapPost("/backup/restore", async Task<IResult> (
             HttpContext context,
             BackupRestoreRequest request,
@@ -341,3 +377,4 @@ internal static class ImportExportEndpoints
 
 
 internal sealed record BackupRestoreRequest(string FileName);
+internal sealed record BackupPitrRestoreRequest(string BaseBackupDirectoryName, DateTimeOffset TargetTimeUtc);

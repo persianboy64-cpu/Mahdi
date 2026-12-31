@@ -62,12 +62,12 @@ internal sealed class PostgreSqlScheduledBackupService(
         await backupService.CreateBackupAsync(cancellationToken);
     }
 
-    internal async Task<string> CreateBackupAsync(CancellationToken stoppingToken)
+    internal async Task<string> CreateBackupAsync(CancellationToken stoppingToken, bool includePhysicalBaseBackup = true)
     {
         await backupGate.WaitAsync(stoppingToken);
         try
         {
-            return await CreateBackupCoreAsync(stoppingToken);
+            return await CreateBackupCoreAsync(stoppingToken, includePhysicalBaseBackup);
         }
         finally
         {
@@ -414,7 +414,7 @@ internal sealed class PostgreSqlScheduledBackupService(
         return Path.GetFullPath(directory);
     }
 
-    private async Task<string> CreateBackupCoreAsync(CancellationToken stoppingToken)
+    private async Task<string> CreateBackupCoreAsync(CancellationToken stoppingToken, bool includePhysicalBaseBackup)
     {
         var connectionString = configuration.GetConnectionString("Irp");
         if (string.IsNullOrWhiteSpace(connectionString))
@@ -516,7 +516,8 @@ internal sealed class PostgreSqlScheduledBackupService(
 
             await VerifyRestoreAsync(partialPath, connection, stoppingToken);
             File.Move(partialPath, finalPath);
-            await EnsurePhysicalBaseBackupAsync(stoppingToken);
+            if (includePhysicalBaseBackup)
+                await EnsurePhysicalBaseBackupAsync(stoppingToken);
             await CreateEncryptedSecondaryCopyAsync(finalPath, retentionDays, maxBackupCount, stoppingToken);
             var deletedCount = ApplyRetention(backupDirectory, retentionDays, maxBackupCount);
             logger.LogInformation(

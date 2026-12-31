@@ -216,8 +216,11 @@ internal sealed class PostgreSqlScheduledBackupService(
             var archiveForCommand = walArchive.Replace("'", "''", StringComparison.Ordinal);
             var targetText = targetTimeUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff+00:00", System.Globalization.CultureInfo.InvariantCulture);
             var restoreCommandLog = Path.Combine(stagingDirectory, "restore-command.log");
+            // PostgreSQL 16 requires restore_command in postgresql.conf (or the server command line), not postgresql.auto.conf.
+            var restoreCommandSetting =
+                "restore_command = 'copy /Y \"" + archiveForCommand + "\\%f\" \"%p\" >>\"" + restoreCommandLog + "\" 2>&1'" + Environment.NewLine;
+            await File.AppendAllTextAsync(Path.Combine(stagingDirectory, "postgresql.conf"), restoreCommandSetting, new UTF8Encoding(false), cancellationToken);
             var recoverySettings = Environment.NewLine +
-                "restore_command = 'copy /Y \"" + archiveForCommand + "\\%f\" \"%p\" >>\"" + restoreCommandLog + "\" 2>&1'" + Environment.NewLine +
                 "recovery_target_time = '" + targetText + "'" + Environment.NewLine +
                 "recovery_target_action = 'promote'" + Environment.NewLine +
                 "recovery_target_timeline = 'latest'" + Environment.NewLine;
@@ -274,6 +277,26 @@ internal sealed class PostgreSqlScheduledBackupService(
                 catch (NpgsqlException exception)
                 {
                     lastRecoveryConnectionException = exception;
+                }
+
+                if (lastRecoveryConnectionException is not null && File.Exists(stagingLog))
+                {
+                    var currentStagingLog = File.ReadAllText(stagingLog);
+                    if (currentStagingLog.Contains("database system is shut down", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var restoreLog = File.Exists(restoreCommandLog)
+                            ? string.Join(Environment.NewLine, File.ReadLines(restoreCommandLog).TakeLast(100))
+                            : "The restore-command log was not created.";
+                        var recoveryConfig = File.Exists(Path.Combine(stagingDirectory, "postgresql.conf"))
+                            ? string.Join(Environment.NewLine, File.ReadLines(Path.Combine(stagingDirectory, "postgresql.conf")).Where(line => line.Contains("restore_command", StringComparison.OrdinalIgnoreCase)))
+                            : "postgresql.conf is unavailable.";
+                        throw new InvalidOperationException(
+                            "The temporary PostgreSQL PITR server exited before reaching the target. Restore command setting: " +
+                            recoveryConfig + Environment.NewLine + "WAL restore-command log: " + restoreLog +
+                            Environment.NewLine + "Temporary PostgreSQL log: " +
+                            string.Join(Environment.NewLine, File.ReadLines(stagingLog).TakeLast(100)),
+                            lastRecoveryConnectionException);
+                    }
                 }
 
                 if (DateTime.UtcNow >= nextRecoveryDiagnostic)

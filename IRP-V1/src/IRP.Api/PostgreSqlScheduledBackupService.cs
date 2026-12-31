@@ -1,4 +1,4 @@
-// وضعیت مرحله D: پشتیبان‌گیری زمان‌بندی‌شده فقط پس از بازیابی خودکار در دیتابیس موقت معتبر اعلام می‌شود؛ پاک‌سازی نسخه‌های قبلی پس از تأیید بازیابی انجام می‌شود. تغییر بعدی این ماژول نیازمند تأیید مالک پروژه است.
+// وضعیت مرحله D: نسخه منطقی فقط پس از restore آزمایشی معتبر می‌شود؛ در میزبان ویندوز دارای اتصال مدیریتی، نسخه فیزیکی پایه برای WAL/PITR نیز ساخته می‌شود. بازیابی نقطه‌ای هنوز عملیاتی نشده است.
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
@@ -297,6 +297,7 @@ internal sealed class PostgreSqlScheduledBackupService(
 
             await VerifyRestoreAsync(partialPath, connection, stoppingToken);
             File.Move(partialPath, finalPath);
+            await EnsurePhysicalBaseBackupAsync(stoppingToken);
             await CreateEncryptedSecondaryCopyAsync(finalPath, retentionDays, maxBackupCount, stoppingToken);
             var deletedCount = ApplyRetention(backupDirectory, retentionDays, maxBackupCount);
             logger.LogInformation(
@@ -317,6 +318,122 @@ internal sealed class PostgreSqlScheduledBackupService(
             }
             throw;
         }
+    }
+
+    private async Task EnsurePhysicalBaseBackupAsync(CancellationToken cancellationToken)
+    {
+        var adminConnectionString = configuration["Arya:Backup:AdminConnection"];
+        if (string.IsNullOrWhiteSpace(adminConnectionString))
+        {
+            logger.LogInformation("Physical PostgreSQL base backups are not enabled because Arya:Backup:AdminConnection is not configured.");
+            return;
+        }
+
+        var backupRoot = Path.Combine(ResolveBackupDirectory(), "PITR");
+        Directory.CreateDirectory(backupRoot);
+        var intervalHours = ReadBoundedSetting("Arya:Backup:PhysicalBaseBackupIntervalHours", 24, 1, 168);
+        var latest = Directory.EnumerateDirectories(backupRoot, "arya-base-*", SearchOption.TopDirectoryOnly)
+            .Select(path => new DirectoryInfo(path))
+            .Where(directory => directory.Exists && File.Exists(Path.Combine(directory.FullName, "PG_VERSION")))
+            .OrderByDescending(directory => directory.LastWriteTimeUtc)
+            .FirstOrDefault();
+        if (latest is not null && latest.LastWriteTimeUtc >= DateTime.UtcNow.AddHours(-intervalHours)) return;
+
+        var admin = BuildConnectionString(adminConnectionString);
+        var executable = ResolvePgBaseBackupPath(configuration["Arya:Backup:PgBaseBackupPath"]);
+        var stamp = DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffZ", System.Globalization.CultureInfo.InvariantCulture);
+        var finalDirectory = Path.Combine(backupRoot, "arya-base-" + stamp);
+        var partialDirectory = finalDirectory + ".partial";
+        var start = new ProcessStartInfo(executable)
+        {
+            WorkingDirectory = backupRoot,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardError = true
+        };
+        foreach (var argument in new[] { "--no-password", "--format=plain", "--wal-method=stream", "--checkpoint=fast", "--pgdata", partialDirectory, "--host", admin.Host, "--port", admin.Port.ToString(System.Globalization.CultureInfo.InvariantCulture), "--username", admin.Username })
+            start.ArgumentList.Add(argument);
+        start.Environment["PGPASSWORD"] = admin.Password;
+        start.Environment["PGCONNECT_TIMEOUT"] = "15";
+        start.Environment["PGAPPNAME"] = "AryaPhysicalBaseBackup";
+        start.Environment["PGSSLMODE"] = admin.SslMode switch
+        {
+            SslMode.Disable => "disable",
+            SslMode.Allow => "allow",
+            SslMode.Prefer => "prefer",
+            SslMode.Require => "require",
+            SslMode.VerifyCA => "verify-ca",
+            SslMode.VerifyFull => "verify-full",
+            _ => "prefer"
+        };
+
+        try
+        {
+            using var process = new Process { StartInfo = start };
+            if (!process.Start()) throw new InvalidOperationException("pg_basebackup could not be started.");
+            var errorTask = process.StandardError.ReadToEndAsync();
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromHours(2));
+            try { await process.WaitForExitAsync(timeout.Token); }
+            catch (OperationCanceledException)
+            {
+                try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch { }
+                if (cancellationToken.IsCancellationRequested) throw;
+                throw new TimeoutException("pg_basebackup exceeded the two-hour time limit.");
+            }
+            var error = await errorTask;
+            if (process.ExitCode != 0)
+                throw new InvalidOperationException("pg_basebackup exited with code " + process.ExitCode + ". " + error);
+            if (!File.Exists(Path.Combine(partialDirectory, "PG_VERSION")))
+                throw new InvalidDataException("pg_basebackup completed without a valid PostgreSQL base directory.");
+
+            Directory.Move(partialDirectory, finalDirectory);
+            logger.LogInformation("Physical PostgreSQL base backup created for WAL/PITR at {BaseBackupDirectory}.", finalDirectory);
+            ApplyPhysicalBaseBackupRetention(backupRoot, 2);
+        }
+        catch
+        {
+            try { if (Directory.Exists(partialDirectory)) Directory.Delete(partialDirectory, recursive: true); }
+            catch (Exception cleanupException) { logger.LogWarning(cleanupException, "Could not remove incomplete physical base backup directory {BackupDirectory}.", partialDirectory); }
+            throw;
+        }
+    }
+
+    private void ApplyPhysicalBaseBackupRetention(string backupRoot, int keepCount)
+    {
+        var backups = Directory.EnumerateDirectories(backupRoot, "arya-base-*", SearchOption.TopDirectoryOnly)
+            .Select(path => new DirectoryInfo(path))
+            .Where(directory => directory.Exists && File.Exists(Path.Combine(directory.FullName, "PG_VERSION")))
+            .OrderByDescending(directory => directory.LastWriteTimeUtc)
+            .ToArray();
+        foreach (var oldBackup in backups.Skip(keepCount))
+        {
+            try { oldBackup.Delete(recursive: true); }
+            catch (Exception exception) { logger.LogWarning(exception, "Could not remove expired physical base backup {BackupDirectory}.", oldBackup.FullName); }
+        }
+    }
+
+    private static string ResolvePgBaseBackupPath(string? configuredPath)
+    {
+        var executableName = OperatingSystem.IsWindows() ? "pg_basebackup.exe" : "pg_basebackup";
+        if (!string.IsNullOrWhiteSpace(configuredPath))
+        {
+            if (!File.Exists(configuredPath)) throw new FileNotFoundException("Configured pg_basebackup executable was not found.", configuredPath);
+            return Path.GetFullPath(configuredPath);
+        }
+        var candidates = new[]
+        {
+            Path.Combine(AppContext.BaseDirectory, "PostgreSQL", "pgsql", "bin", executableName),
+            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "PostgreSQL", "pgsql", "bin", executableName))
+        };
+        var bundled = candidates.FirstOrDefault(File.Exists);
+        if (bundled is not null) return bundled;
+        foreach (var directory in (Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var candidate = Path.Combine(directory.Trim(), executableName);
+            if (File.Exists(candidate)) return candidate;
+        }
+        throw new FileNotFoundException("pg_basebackup was not found. Set Arya:Backup:PgBaseBackupPath or include PostgreSQL client binaries in the application package.", executableName);
     }
 
     private async Task VerifyRestoreAsync(

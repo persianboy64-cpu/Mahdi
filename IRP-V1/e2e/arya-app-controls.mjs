@@ -55,8 +55,8 @@ const server = createServer(async (req, res) => {
       let source = body.toString("utf8");
       const diagnostics = [
         ["async function cacheApplicationShell() {", "async function cacheApplicationShell() { console.log('[sw-test] shell cache started');"],
-        ["await cache.addAll(APP_SHELL);", "console.log('[sw-test] app shell assets:', APP_SHELL.length); await cache.addAll(APP_SHELL); console.log('[sw-test] app shell cached');"],
-        ["await cache.addAll(moduleAssets);", "console.log('[sw-test] module assets:', moduleAssets.length); await cache.addAll(moduleAssets); console.log('[sw-test] module assets cached');"],
+        ["await cacheAssetsInBatches(cache, APP_SHELL);", "console.log('[sw-test] app shell assets:', APP_SHELL.length); await cacheAssetsInBatches(cache, APP_SHELL); console.log('[sw-test] app shell cached');"],
+        ["await cacheAssetsInBatches(cache, moduleAssets);", "console.log('[sw-test] module assets:', moduleAssets.length); await cacheAssetsInBatches(cache, moduleAssets); console.log('[sw-test] module assets cached');"],
         ["self.addEventListener('install', event => {", "self.addEventListener('install', event => { console.log('[sw-test] install event');"],
         ["self.addEventListener('activate', event => {", "self.addEventListener('activate', event => { console.log('[sw-test] activate event');"],
         [".then(() => self.clients.claim()));", ".then(() => self.clients.claim()).then(() => console.log('[sw-test] clients claimed')));"]

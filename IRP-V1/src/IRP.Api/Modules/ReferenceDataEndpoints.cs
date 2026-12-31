@@ -28,26 +28,20 @@ internal static class ReferenceDataEndpoints
         api.MapPost("/pellas", async (PellaInput input, IrpDb db) => {
             var name = input.Name?.Trim();
             if (string.IsNullOrWhiteSpace(name) || name.Length > 100) return Results.BadRequest("نام پله الزامی است.");
-            // Serialize concurrent creates by normalized name inside the provider's retryable transaction.
-            var strategy = db.Database.CreateExecutionStrategy();
-            return await strategy.ExecuteAsync(async () => {
-                await using var transaction = await db.Database.BeginTransactionAsync();
-                if (db.Database.ProviderName?.Contains("Npgsql", StringComparison.OrdinalIgnoreCase) == true) {
-                    var lockKey = name.ToUpperInvariant();
-                    await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtext({lockKey})::bigint)");
-                }
-                if (await db.Pellas.AnyAsync(x => x.Name.ToUpper() == name.ToUpper()))
-                    return (IResult)Results.Conflict("این پله قبلاً ثبت شده است.");
-                var x = new Pella { Name = name };
-                db.Pellas.Add(x);
-                try {
-                    await db.SaveChangesAsync();
-                    await transaction.CommitAsync();
-                } catch (DbUpdateException) {
-                    return (IResult)Results.Conflict("این پله قبلاً ثبت شده است.");
-                }
-                return (IResult)Results.Created($"/api/pellas/{x.Id}", x);
-            });
+            // قفل advisory در تراکنش endpoint-filter از ایجاد هم‌زمان نام تکراری جلوگیری می‌کند.
+            if (db.Database.ProviderName?.Contains("Npgsql", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                var lockKey = name.ToUpperInvariant();
+                await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtext({lockKey})::bigint)");
+            }
+            if (await db.Pellas.AnyAsync(x => x.Name.ToUpper() == name.ToUpper()))
+                return Results.Conflict("این پله قبلاً ثبت شده است.");
+            var entity = new Pella { Name = name };
+            db.Pellas.Add(entity);
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateException) { return Results.Conflict("این پله قبلاً ثبت شده است."); }
+            return Results.Created($"/api/pellas/{entity.Id}", entity);
+        });
         });
 
         api.MapPut("/pellas/{id:int}", async (int id, PellaInput input, IrpDb db) => { var x=await db.Pellas.FindAsync(id);if(x is null)return Results.NotFound();var name=input.Name?.Trim();if(string.IsNullOrWhiteSpace(name)||name.Length>100)return Results.BadRequest("نام پله معتبر نیست.");if(await db.Pellas.AnyAsync(y=>y.Id!=id&&y.Name.ToUpper()==name.ToUpper()))return Results.Conflict("این پله قبلاً ثبت شده است.");var oldName=x.Name;

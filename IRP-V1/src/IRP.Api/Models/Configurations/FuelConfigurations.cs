@@ -26,6 +26,7 @@ public sealed class FuelPurchaseConfiguration : IEntityTypeConfiguration<FuelPur
 {
     public void Configure(EntityTypeBuilder<FuelPurchase> b)
     {
+        b.Property(x => x.Version).HasColumnName("xmin").HasColumnType("xid").IsRowVersion();
         b.HasIndex(x => new { x.FuelType, x.OperationDate });
         b.Property(x => x.Quantity).HasPrecision(18, 3);
         b.Property(x => x.UnitPrice).HasPrecision(18, 2);

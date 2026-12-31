@@ -386,7 +386,7 @@ jobs:
           $installerInfo = Get-Item -LiteralPath $installer
           if ($installerInfo.Length -lt 1MB) { throw "Installer output is unexpectedly small: $($installerInfo.Length) bytes" }
           Write-Host "Verified installer: $($installerInfo.Name) ($($installerInfo.Length) bytes)"
-      # وضعیت مرحله D: نصب و اجرای برنامه، سپس اجرای واقعی Uninstaller و اثبات حفظ PostgreSQLData در LOCALAPPDATA روی Windows Runner. تغییر بعدی این آزمون نیازمند تأیید مالک پروژه است.
+      # وضعیت مرحله D: این smoke test روی Windows Runner نصب، اجرای برنامه، اجرای واقعی Inno Setup Uninstaller و بقای PG_VERSION و marker در LOCALAPPDATA را بررسی می‌کند؛ تغییرات بعدی نیازمند تأیید مالک پروژه است.
       - name: Install and launch Windows desktop smoke test
         shell: pwsh
         run: |

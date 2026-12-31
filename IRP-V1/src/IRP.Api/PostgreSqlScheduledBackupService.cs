@@ -166,6 +166,7 @@ internal sealed class PostgreSqlScheduledBackupService(
 
         try
         {
+            EnsurePitrStagingSpace(baseBackupPath, stagingDirectory);
             CopyDirectory(baseBackupPath, stagingDirectory);
             var archiveForCommand = walArchive.Replace("'", "''", StringComparison.Ordinal);
             var targetText = targetTimeUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff+00:00", System.Globalization.CultureInfo.InvariantCulture);
@@ -263,6 +264,19 @@ internal sealed class PostgreSqlScheduledBackupService(
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+
+    private void EnsurePitrStagingSpace(string baseBackupPath, string stagingDirectory)
+    {
+        var baseBackupBytes = Directory.EnumerateFiles(baseBackupPath, "*", SearchOption.AllDirectories)
+            .Sum(path => new FileInfo(path).Length);
+        var volumeRoot = Path.GetPathRoot(stagingDirectory);
+        if (string.IsNullOrWhiteSpace(volumeRoot)) throw new IOException("The PITR staging volume could not be determined.");
+        var minimumFreeSpaceMb = ReadBoundedSetting("Arya:Backup:MinimumFreeSpaceMb", 512, 64, 65536);
+        var requiredBytes = baseBackupBytes + (long)minimumFreeSpaceMb * 1024 * 1024;
+        var availableBytes = new DriveInfo(volumeRoot).AvailableFreeSpace;
+        if (availableBytes < requiredBytes)
+            throw new IOException("PITR staging was stopped because the local volume does not have enough free space for a safe temporary restore.");
     }
 
     private static void CopyDirectory(string source, string destination)
@@ -619,8 +633,10 @@ internal sealed class PostgreSqlScheduledBackupService(
             var error = await errorTask;
             if (process.ExitCode != 0)
                 throw new InvalidOperationException("pg_basebackup exited with code " + process.ExitCode + ". " + error);
-            if (!File.Exists(Path.Combine(partialDirectory, "PG_VERSION")))
-                throw new InvalidDataException("pg_basebackup completed without a valid PostgreSQL base directory.");
+            if (!File.Exists(Path.Combine(partialDirectory, "PG_VERSION")) || !File.Exists(Path.Combine(partialDirectory, "backup_manifest")))
+                throw new InvalidDataException("pg_basebackup completed without a valid PostgreSQL base directory and manifest.");
+            var pgVerifyBackup = ResolvePostgreSqlToolPath("pg_verifybackup");
+            await RunPostgreSqlToolAsync(pgVerifyBackup, new[] { partialDirectory }, TimeSpan.FromMinutes(30), cancellationToken);
 
             Directory.Move(partialDirectory, finalDirectory);
             logger.LogInformation("Physical PostgreSQL base backup created for WAL/PITR at {BaseBackupDirectory}.", finalDirectory);

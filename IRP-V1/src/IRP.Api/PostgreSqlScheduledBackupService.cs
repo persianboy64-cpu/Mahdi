@@ -1,4 +1,4 @@
-// وضعیت مرحله D: نسخه منطقی و فیزیکی پایه هر دو بررسی می‌شوند؛ بازیابی PITR در خوشه موقت انجام و سپس در تراکنش روی پایگاه اصلی اعمال می‌شود.
+// وضعیت مرحله D: نسخه‌های منطقی و فیزیکی بررسی می‌شوند؛ PITR در خوشه موقت بازیابی و سپس روی پایگاه اصلی اعمال می‌شود. تشخیص timeout و خطاهای اتصال PITR نیز ثبت می‌شود.
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
@@ -229,10 +229,16 @@ internal sealed class PostgreSqlScheduledBackupService(
                     exception);
             }
 
+            logger.LogInformation("PITR temporary cluster started on port {StagingPort}; waiting for recovery target {TargetTimeUtc}.", stagingPort, targetTimeUtc);
             var stagingAdmin = new NpgsqlConnectionStringBuilder(configuration["Arya:Backup:AdminConnection"] ?? liveConnection.ConnectionString)
             { Port = stagingPort, Database = liveConnection.Database, Pooling = false, Timeout = 3, CommandTimeout = 10 };
             var recovered = false;
-            var recoveryDeadline = DateTime.UtcNow.AddMinutes(10);
+            Exception? lastRecoveryConnectionException = null;
+            string? lastReplayLsn = null;
+            string? lastReplayTimestamp = null;
+            var nextRecoveryDiagnostic = DateTime.UtcNow;
+            // Keep this below the smoke-test HTTP timeout so the caller receives diagnostics instead of canceling this operation first.
+            var recoveryDeadline = DateTime.UtcNow.AddMinutes(8);
             while (DateTime.UtcNow < recoveryDeadline)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -240,32 +246,67 @@ internal sealed class PostgreSqlScheduledBackupService(
                 {
                     await using var probe = new NpgsqlConnection(stagingAdmin.ConnectionString);
                     await probe.OpenAsync(cancellationToken);
-                    await using var state = new NpgsqlCommand("SELECT pg_is_in_recovery();", probe);
-                    var inRecovery = Convert.ToBoolean(await state.ExecuteScalarAsync(cancellationToken));
-                    if (!inRecovery) { recovered = true; break; }
+                    await using var state = new NpgsqlCommand(
+                        "SELECT pg_is_in_recovery(), pg_last_wal_replay_lsn()::text, pg_last_xact_replay_timestamp()::text;",
+                        probe);
+                    await using var reader = await state.ExecuteReaderAsync(cancellationToken);
+                    if (await reader.ReadAsync(cancellationToken))
+                    {
+                        var inRecovery = reader.GetBoolean(0);
+                        lastReplayLsn = reader.IsDBNull(1) ? null : reader.GetString(1);
+                        lastReplayTimestamp = reader.IsDBNull(2) ? null : reader.GetString(2);
+                        if (!inRecovery) { recovered = true; break; }
+                    }
+                    lastRecoveryConnectionException = null;
                 }
-                catch (NpgsqlException) { }
+                catch (NpgsqlException exception)
+                {
+                    lastRecoveryConnectionException = exception;
+                }
+
+                if (DateTime.UtcNow >= nextRecoveryDiagnostic)
+                {
+                    logger.LogInformation(
+                        "PITR recovery is still pending. Last replay LSN: {ReplayLsn}; last replay timestamp: {ReplayTimestamp}; last connection error: {ConnectionError}.",
+                        lastReplayLsn ?? "unavailable",
+                        lastReplayTimestamp ?? "unavailable",
+                        lastRecoveryConnectionException?.Message ?? "none");
+                    nextRecoveryDiagnostic = DateTime.UtcNow.AddSeconds(30);
+                }
                 await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
             }
             if (!recovered)
             {
-                var logTail = File.Exists(stagingLog) ? string.Join(Environment.NewLine, File.ReadAllLines(stagingLog).TakeLast(40)) : string.Empty;
-                throw new TimeoutException("PostgreSQL did not reach the requested PITR target. " + logTail);
+                var logTail = File.Exists(stagingLog) ? string.Join(Environment.NewLine, File.ReadLines(stagingLog).TakeLast(80)) : "Temporary PostgreSQL startup log is unavailable.";
+                var connectionError = lastRecoveryConnectionException is null
+                    ? "No connection exception was recorded."
+                    : "Last connection error: " + lastRecoveryConnectionException;
+                throw new TimeoutException(
+                    "PostgreSQL did not reach the requested PITR target within 8 minutes. " +
+                    connectionError + Environment.NewLine +
+                    "Last replay LSN: " + (lastReplayLsn ?? "unavailable") +
+                    "; last replay timestamp: " + (lastReplayTimestamp ?? "unavailable") +
+                    Environment.NewLine + "Temporary PostgreSQL log:" + Environment.NewLine + logTail);
             }
 
+            logger.LogInformation("PITR recovery target reached on temporary cluster {StagingPort}.", stagingPort);
             var stagedConnection = new NpgsqlConnectionStringBuilder(liveConnection.ConnectionString)
             { Port = stagingPort, Pooling = false, Timeout = 15, CommandTimeout = 60 };
             var dumpStart = CreatePgToolStartInfo(pgDump, stagedConnection, stagedDump);
             dumpStart.ArgumentList.Insert(0, "--format=custom");
             dumpStart.ArgumentList.Insert(1, "--no-owner");
             dumpStart.ArgumentList.Insert(2, "--no-privileges");
+            logger.LogInformation("PITR exporting the recovered temporary database.");
             await RunPostgreSqlToolAsync(dumpStart, TimeSpan.FromMinutes(45), cancellationToken);
             if (!File.Exists(stagedDump) || new FileInfo(stagedDump).Length <= 0)
                 throw new InvalidDataException("نسخه بازیابی‌شده PITR خالی است.");
+            logger.LogInformation("PITR temporary database export completed ({DumpBytes} bytes).", new FileInfo(stagedDump).Length);
 
             NpgsqlConnection.ClearAllPools();
             var restoreStart = CreatePgRestoreStartInfo(pgRestore, liveConnection, stagedDump);
+            logger.LogInformation("PITR applying the recovered database to the primary database in a single transaction.");
             await RunPostgreSqlToolAsync(restoreStart, TimeSpan.FromMinutes(45), cancellationToken);
+            logger.LogInformation("PITR transactional restore completed; verifying primary database tables.");
             await using var live = new NpgsqlConnection(liveConnection.ConnectionString);
             await live.OpenAsync(cancellationToken);
             await using var verify = new NpgsqlCommand("SELECT COUNT(*) FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg_toast%' AND c.relkind IN ('r','p');", live);

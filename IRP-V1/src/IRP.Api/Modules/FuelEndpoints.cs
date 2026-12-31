@@ -1,5 +1,6 @@
 /* وضعیت: ماژول مستقل API آریا؛ مسیرها و رفتار فعلی حفظ شده‌اند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 using System.IdentityModel.Tokens.Jwt;
+using Microsoft.Extensions.Hosting;
 using System.Security.Claims;
 using System.Text;
 using System.Diagnostics;
@@ -68,13 +69,21 @@ internal static class FuelEndpoints
             db.FinancialTransactions.Add(new FinancialTransaction{TransactionDate=input.OperationDate,Direction="expense",Category="سوخت",Amount=entity.TotalAmount,Party=entity.Supplier,Account="صندوق",Reference="FUELPURCHASE:"+entity.Id,Description="خرید سوخت مخزن - "+entity.FuelType+" - "+(entity.InvoiceNumber??"")});
             db.OperationAuditEntries.Add(OperationAudit.Create("fuel-purchase",entity.Id,"create",principal.Identity?.Name,null,entity,entity.CreatedAtUtc));await db.SaveChangesAsync();return Results.Created($"/api/fuel/purchases/{entity.Id}",entity);
         });
-        api.MapDelete("/fuel/purchases/{id:long}", async (long id, IrpDb db, ClaimsPrincipal principal) =>
+        api.MapDelete("/fuel/purchases/{id:long}", async (
+            long id,
+            IrpDb db,
+            ClaimsPrincipal principal,
+            IEnumerable<IHostedService> hostedServices,
+            CancellationToken cancellationToken) =>
         {
             var entity=await db.FuelPurchases.FindAsync(id);if(entity is null)return Results.NotFound();
             var remainingPurchases=await db.FuelPurchases.Where(x=>x.FuelType==entity.FuelType&&x.Id!=id).SumAsync(x=>(decimal?)x.Quantity)??0m;
             var totalConsumption=await db.FuelOperations.Where(x=>x.FuelType==entity.FuelType).SumAsync(x=>(decimal?)x.Consumption)??0m;
             if(remainingPurchases<totalConsumption)return Results.BadRequest("این خرید در تأمین مصرف ثبت‌شده استفاده شده و حذف آن موجودی مخزن را منفی می‌کند.");
             var linked=await db.FinancialTransactions.Where(x=>x.Direction=="expense"&&x.Category=="سوخت"&&x.TransactionDate==entity.OperationDate&&x.Reference=="FUELPURCHASE:"+entity.Id).ToListAsync();
+            if (linked.Count > 0)
+                await PostgreSqlScheduledBackupService.CreateVerifiedBackupBeforeDestructiveWriteAsync(
+                    hostedServices, cancellationToken);
             db.FinancialTransactions.RemoveRange(linked);
             db.OperationAuditEntries.Add(OperationAudit.Create("fuel-purchase",entity.Id,"delete",principal.Identity?.Name,entity,null));
             db.FuelPurchases.Remove(entity);await db.SaveChangesAsync();return Results.NoContent();

@@ -1,5 +1,6 @@
 /* وضعیت: ماژول مستقل API آریا؛ مسیرها و رفتار فعلی حفظ شده‌اند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 using System.IdentityModel.Tokens.Jwt;
+using Microsoft.Extensions.Hosting;
 using System.Security.Claims;
 using System.Text;
 using System.Diagnostics;
@@ -68,13 +69,23 @@ internal static class ContractorDeviceRateEndpoints
             if (!await db.Contractors.AnyAsync(x => x.Id == id)) return Results.NotFound();
             return Results.Ok(await db.ContractorStatusHistories.AsNoTracking().Where(x => x.ContractorId == id).OrderByDescending(x => x.EffectiveFrom).ThenByDescending(x => x.Id).ToListAsync());
         });
-        api.MapDelete("/contractors/{id:int}", async (int id, IrpDb db) => {
+        api.MapDelete("/contractors/{id:int}", async (
+            int id,
+            IrpDb db,
+            IEnumerable<IHostedService> hostedServices,
+            CancellationToken cancellationToken) => {
             var entity=await db.Contractors.SingleOrDefaultAsync(x=>x.Id==id); if(entity is null)return Results.NotFound();
             var assignedCodes=await db.Devices.Where(x=>x.ContractorId==id).Select(x=>x.Code).ToListAsync();
             if(await db.WeightOperations.AnyAsync(x=>assignedCodes.Contains(x.DeviceCode))||await db.HourOperations.AnyAsync(x=>assignedCodes.Contains(x.DeviceCode)))return Results.Conflict("این پیمانکار از طریق دستگاه‌های متصل سابقه کارکرد دارد؛ حذف مجاز نیست و باید غیرفعال شود.");
             var assignedDevices=await db.Devices.Where(x=>x.ContractorId==id).ToListAsync();
             foreach(var device in assignedDevices)device.ContractorId=null;
-            if(await db.ContractorStatusHistories.AnyAsync(x=>x.ContractorId==id))db.ContractorStatusHistories.RemoveRange(db.ContractorStatusHistories.Where(x=>x.ContractorId==id));
+            var hasStatusHistory = await db.ContractorStatusHistories.AnyAsync(x => x.ContractorId == id);
+            if (hasStatusHistory)
+            {
+                await PostgreSqlScheduledBackupService.CreateVerifiedBackupBeforeDestructiveWriteAsync(
+                    hostedServices, cancellationToken);
+                db.ContractorStatusHistories.RemoveRange(db.ContractorStatusHistories.Where(x => x.ContractorId == id));
+            }
             db.Contractors.Remove(entity);await db.SaveChangesAsync();return Results.NoContent();
         });
         api.MapGet("/devices", async (IrpDb db) => await db.Devices.AsNoTracking().OrderBy(x => x.Code).Select(x => new { x.Id, x.Code, x.Name, x.Type, x.WorkRole, x.ContractorId, x.OwnerName, x.IdentityMode, x.LicensePlate, x.LicensePlateNormalized, x.IsActive, CanDelete = !db.WeightOperations.Any(op => op.DeviceCode == x.Code) && !db.HourOperations.Any(op => op.DeviceCode == x.Code), contractor = x.Contractor == null ? null : new { x.Contractor.Name } }).ToListAsync());
@@ -128,11 +139,21 @@ internal static class ContractorDeviceRateEndpoints
             var entity=await db.Devices.SingleOrDefaultAsync(x=>x.Id==id); if(entity is null)return Results.NotFound();
             entity.IsActive=input.IsActive; await db.SaveChangesAsync(); return Results.Ok(new {entity.Id,entity.IsActive});
         });
-        api.MapDelete("/devices/{id:int}", async (int id, IrpDb db) => {
+        api.MapDelete("/devices/{id:int}", async (
+            int id,
+            IrpDb db,
+            IEnumerable<IHostedService> hostedServices,
+            CancellationToken cancellationToken) => {
             var entity=await db.Devices.SingleOrDefaultAsync(x=>x.Id==id); if(entity is null)return Results.NotFound();
             var used=await db.WeightOperations.AnyAsync(x=>x.DeviceCode==entity.Code)||await db.HourOperations.AnyAsync(x=>x.DeviceCode==entity.Code);
             if(used)return Results.Conflict("این دستگاه سابقه کارکرد دارد؛ حذف مجاز نیست و باید غیرفعال شود.");
-            db.Rates.RemoveRange(db.Rates.Where(x=>x.DeviceCode==entity.Code));
+            var assignedRates = await db.Rates.Where(x => x.DeviceCode == entity.Code).ToListAsync();
+            if (assignedRates.Count > 0)
+            {
+                await PostgreSqlScheduledBackupService.CreateVerifiedBackupBeforeDestructiveWriteAsync(
+                    hostedServices, cancellationToken);
+                db.Rates.RemoveRange(assignedRates);
+            }
             db.Devices.Remove(entity); await db.SaveChangesAsync(); return Results.NoContent();
         });
         api.MapPost("/rates", async (RateInput input, IrpDb db) => {

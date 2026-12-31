@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using Npgsql;
+using Microsoft.Extensions.Hosting;
 
 namespace IRP.Api;
 
@@ -48,6 +49,15 @@ internal sealed class PostgreSqlScheduledBackupService(
         {
             // Normal host shutdown.
         }
+    }
+
+    internal static async Task CreateVerifiedBackupBeforeDestructiveWriteAsync(
+        IEnumerable<IHostedService> hostedServices,
+        CancellationToken cancellationToken)
+    {
+        var backupService = hostedServices.OfType<PostgreSqlScheduledBackupService>().FirstOrDefault()
+            ?? throw new InvalidOperationException("عملیات حذف متوقف شد؛ سرویس پشتیبان‌گیری در دسترس نیست.");
+        await backupService.CreateBackupAsync(cancellationToken);
     }
 
     internal async Task<string> CreateBackupAsync(CancellationToken stoppingToken)

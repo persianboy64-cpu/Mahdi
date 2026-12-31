@@ -265,6 +265,7 @@ internal static class ImportExportEndpoints
     {
         var backupService = hostedServices.OfType<PostgreSqlScheduledBackupService>().FirstOrDefault()
             ?? throw new InvalidOperationException("ثبت داده متوقف شد؛ سرویس پشتیبان‌گیری در دسترس نیست.");
-        await backupService.CreateBackupAsync(cancellationToken);
+        await PostgreSqlScheduledBackupService.CreateVerifiedBackupBeforeDestructiveWriteAsync(
+            hostedServices, cancellationToken);
     }
 }

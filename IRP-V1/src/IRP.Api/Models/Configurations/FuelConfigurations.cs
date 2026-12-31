@@ -6,7 +6,6 @@ public sealed class FuelOperationConfiguration : IEntityTypeConfiguration<FuelOp
 {
     public void Configure(EntityTypeBuilder<FuelOperation> b)
     {
-        b.Property(x => x.Version).IsRowVersion();
         b.HasIndex(x => new { x.OperationDate, x.DeviceCode });
         b.HasIndex(x => new { x.FuelType, x.OperationDate });
         b.Property(x => x.Purchase).HasPrecision(18, 3);

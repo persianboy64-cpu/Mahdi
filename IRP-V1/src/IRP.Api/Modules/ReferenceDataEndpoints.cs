@@ -76,10 +76,23 @@ internal static class ReferenceDataEndpoints
             if(string.IsNullOrWhiteSpace(input.CargoType)||string.IsNullOrWhiteSpace(input.Pella)||string.IsNullOrWhiteSpace(input.BaseName))return Results.BadRequest("نوع بار، پله و نام مبنا الزامی است.");
             if(input.BaseCategoryId is null||!await db.BaseCategories.AnyAsync(x=>x.Id==input.BaseCategoryId&&x.IsActive))return Results.BadRequest("انتخاب دسته‌بندی فعال الزامی است.");
             if(!await db.Pellas.AnyAsync(x=>x.Name==input.Pella.Trim()&&x.IsActive))return Results.BadRequest("پله انتخاب‌شده فعال نیست.");
-            var key=ScaleMatchKey(input.CargoType,input.Pella);var entity=await db.BaseMappings.SingleOrDefaultAsync(x=>x.MatchKey==key);
-            if(entity is null){entity=new BaseMapping{CargoType=input.CargoType.Trim(),Pella=input.Pella.Trim(),MatchKey=key,BaseName=input.BaseName.Trim(),BaseCategoryId=input.BaseCategoryId};db.BaseMappings.Add(entity);}
-            else{entity.CargoType=input.CargoType.Trim();entity.Pella=input.Pella.Trim();entity.BaseName=input.BaseName.Trim();entity.BaseCategoryId=input.BaseCategoryId;entity.UpdatedAtUtc=DateTime.UtcNow;}
-            await db.SaveChangesAsync();return Results.Ok(entity);
+            var key = ScaleMatchKey(input.CargoType, input.Pella);
+            var entity = await db.BaseMappings.SingleOrDefaultAsync(x => x.MatchKey == key);
+            if (entity is null)
+            {
+                entity = new BaseMapping { CargoType = input.CargoType.Trim(), Pella = input.Pella.Trim(), MatchKey = key, BaseName = input.BaseName.Trim(), BaseCategoryId = input.BaseCategoryId };
+                db.BaseMappings.Add(entity);
+            }
+            else
+            {
+                if (input.Version is null || input.Version.Value != entity.Version)
+                    return Results.Conflict("نسخه نگاشت مبنا تغییر کرده است؛ فهرست را تازه‌سازی کنید.");
+                entity.CargoType = input.CargoType.Trim(); entity.Pella = input.Pella.Trim(); entity.BaseName = input.BaseName.Trim();
+                entity.BaseCategoryId = input.BaseCategoryId; entity.UpdatedAtUtc = DateTime.UtcNow;
+            }
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateConcurrencyException) { return Results.Conflict("نگاشت مبنا هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
+            return Results.Ok(entity);
         });
         api.MapDelete("/base-mappings/{id:int}", async (int id, uint? version, IrpDb db, ClaimsPrincipal principal) =>
         {

@@ -1,5 +1,5 @@
 # وضعیت مرحله C: ساخت و آزمون وب از مرجع واحد نسخهٔ Kashi استفاده می‌کند. تغییر بعدی نیازمند تأیید مالک پروژه است.
-# وضعیت مرحله D: مسیر ابزارهای PostgreSQL 16 برای آزمون بازیابی رمزگذاری‌شده، با تأیید مالک پروژه تثبیت شد؛ تغییر دوبارهٔ این گردش‌کار نیازمند تأیید مالک پروژه است.
+# وضعیت مرحله F: آزمون API شامل قفل ورود پایدار، ۵۰ نوشتن هم‌زمان و Idempotency است؛ تغییر دوبارهٔ این گردش‌کار نیازمند تأیید مالک پروژه است.
 name: Arya Quality Gates
 on:
   push:
@@ -150,6 +150,9 @@ jobs:
           fi
           echo "PostgreSQL API bootstrap and readiness check passed."
           IRP_BASE_URL=http://127.0.0.1:5189 node IRP-V1/scripts/test-load-planning-api.mjs
+          lockout_state="$(PGPASSWORD=arya_ci_test_password psql --host 127.0.0.1 --port 5432 --username postgres --dbname arya_ci --tuples-only --no-align --command "SELECT \"FailedLoginAttempts\" || '|' || (\"LockoutUntilUtc\" > now())::text FROM \"Users\" WHERE \"Username\" = 'ci-lockout';")"
+          if [ "$lockout_state" != "5|true" ]; then echo "Persistent PostgreSQL login lockout assertion failed: $lockout_state" >&2; exit 1; fi
+          echo "Persistent PostgreSQL login lockout assertion passed."
           PGPASSWORD=arya_ci_test_password psql --host 127.0.0.1 --port 5432 --username postgres --dbname arya_ci --set ON_ERROR_STOP=1 --file IRP-V1/scripts/postgresql-load-planning-constraints.sql
           dotnet test IRP-V1/tests/IRP.Api.Tests/IRP.Api.Tests.csproj --configuration Release
       - name: Audit PostgreSQL relationship integrity (read-only)

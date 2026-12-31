@@ -132,12 +132,6 @@ internal sealed class PostgreSqlScheduledBackupService(
         finally { backupGate.Release(); }
     }
 
-    internal async Task RestorePointInTimeAsync(string baseBackupDirectoryName, DateTimeOffset targetTimeUtc, CancellationToken cancellationToken)
-    {
-        await backupGate.WaitAsync(cancellationToken);
-        try { await RestorePointInTimeCoreAsync(baseBackupDirectoryName, targetTimeUtc, cancellationToken); }
-        finally { backupGate.Release(); }
-    }
 
     private async Task RestorePointInTimeCoreAsync(string baseBackupDirectoryName, DateTimeOffset targetTimeUtc, CancellationToken cancellationToken)
     {

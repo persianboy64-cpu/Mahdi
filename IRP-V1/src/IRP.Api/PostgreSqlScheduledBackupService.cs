@@ -351,7 +351,7 @@ internal sealed class PostgreSqlScheduledBackupService(
         var backupLabel = File.ReadAllText(backupLabelPath);
         var checkpointMatch = System.Text.RegularExpressions.Regex.Match(
             backupLabel,
-            @"(?m)^START WAL LOCATION:\\s*[0-9A-F]+/[0-9A-F]+\\s+\\(file\\s+([0-9A-F]{24})\\)\\s*$",
+            @"(?m)^START WAL LOCATION:\s*[0-9A-F]+/[0-9A-F]+\s+\(file\s+([0-9A-F]{24})\)\s*$",
             System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         if (!checkpointMatch.Success)
             throw new InvalidDataException("The PITR backup_label does not contain a valid START WAL LOCATION segment.");
@@ -376,7 +376,7 @@ internal sealed class PostgreSqlScheduledBackupService(
         var staleWalSegments = Directory.EnumerateFiles(stagedWalDirectory, "*", SearchOption.TopDirectoryOnly)
             .Where(path => System.Text.RegularExpressions.Regex.IsMatch(
                 Path.GetFileName(path),
-                @"^[0-9A-F]{24}(?:\\.partial)?$",
+                @"^[0-9A-F]{24}(?:\.partial)?$",
                 System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.IgnoreCase))
             .Where(path => !string.Equals(
                 Path.GetFileName(path),

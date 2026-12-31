@@ -66,7 +66,8 @@ internal sealed class PostgreSqlLocalManager
         DiagnosticService.Record("postgresql.start.credentials.ready");
         await EnsureClusterInitializedAsync(_credentials, cancellationToken);
         DiagnosticService.Record("postgresql.start.cluster.ready");
-        _port = await EnsureServerRunningAsync(cancellationToken);
+        var walConfigurationChanged = await EnsureWalArchivingConfiguredAsync(cancellationToken);
+        _port = await EnsureServerRunningAsync(cancellationToken, walConfigurationChanged);
         DiagnosticService.Record("postgresql.start.server.ready", new { port = _port });
         await EnsureApplicationDatabaseAsync(_credentials, _port, cancellationToken);
         DiagnosticService.Record("postgresql.start.database.ready", new { port = _port, database = DatabaseName });
@@ -112,7 +113,7 @@ internal sealed class PostgreSqlLocalManager
 
     private void EnsureBinariesExist()
     {
-        foreach (var executable in new[] { "initdb.exe", "pg_ctl.exe", "postgres.exe", "psql.exe" })
+        foreach (var executable in new[] { "initdb.exe", "pg_ctl.exe", "postgres.exe", "psql.exe", "pg_basebackup.exe" })
         {
             var path = Path.Combine(_binaryDirectory, executable);
             if (!File.Exists(path))
@@ -196,7 +197,30 @@ internal sealed class PostgreSqlLocalManager
     }
 
     /* وضعیت: PostgreSQL محلی در صورت اشغال پورت پیش‌فرض، یک پورت آزاد loopback انتخاب می‌کند؛ هیچ سرویس یا پایگاه‌داده دیگری متوقف/استفاده نمی‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
-    private async Task<int> EnsureServerRunningAsync(CancellationToken cancellationToken)
+    private async Task<bool> EnsureWalArchivingConfiguredAsync(CancellationToken cancellationToken)
+    {
+        var archiveDirectory = Path.Combine(_dataDirectory, "pg_wal_archive");
+        Directory.CreateDirectory(archiveDirectory);
+        var configuration = Path.Combine(_dataDirectory, "postgresql.conf");
+        const string marker = "# ARYA_WAL_ARCHIVING_V1";
+        var existing = await File.ReadAllTextAsync(configuration, cancellationToken);
+        if (existing.Contains(marker, StringComparison.Ordinal)) return false;
+        var walSettings = Environment.NewLine + marker + Environment.NewLine +
+            "wal_level = replica" + Environment.NewLine +
+            "archive_mode = on" + Environment.NewLine +
+            "archive_timeout = 300" + Environment.NewLine +
+            "archive_command = 'copy "%p" "pg_wal_archive/%f" >NUL'" + Environment.NewLine;
+        await File.AppendAllTextAsync(configuration, walSettings, new UTF8Encoding(false), cancellationToken);
+        var hba = Path.Combine(_dataDirectory, "pg_hba.conf");
+        var hbaText = await File.ReadAllTextAsync(hba, cancellationToken);
+        const string replicationRule = "host replication postgres 127.0.0.1/32 scram-sha-256";
+        if (!hbaText.Contains(replicationRule, StringComparison.OrdinalIgnoreCase))
+            await File.AppendAllTextAsync(hba, Environment.NewLine + replicationRule + Environment.NewLine, new UTF8Encoding(false), cancellationToken);
+        DiagnosticService.Record("postgresql.wal_archiving.configured", new { archiveDirectory });
+        return true;
+    }
+    /* وضعیت مرحله D: تنظیمات archive_mode پس از فعال‌سازی با restart کنترل‌شده اعمال می‌شوند. */
+    private async Task<int> EnsureServerRunningAsync(CancellationToken cancellationToken, bool restartForWalConfiguration = false)
     {
         var pgCtl = Path.Combine(_binaryDirectory, "pg_ctl.exe");
         var status = await RunProcessAsync(
@@ -207,7 +231,17 @@ internal sealed class PostgreSqlLocalManager
             cancellationToken);
 
         if (status.ExitCode == 0)
-            return ReadRunningPort() ?? PreferredPort;
+        {
+            var runningPort = ReadRunningPort() ?? PreferredPort;
+            if (restartForWalConfiguration)
+            {
+                await RunProcessAsync(pgCtl,
+                    new[] { "-D", _dataDirectory, "-o", "-p " + runningPort + " -h 127.0.0.1", "-w", "restart" },
+                    TimeSpan.FromMinutes(2), false, cancellationToken);
+                DiagnosticService.Record("postgresql.wal_archiving.restart.completed", new { port = runningPort });
+            }
+            return runningPort;
+        }
 
         for (var candidate = PreferredPort; candidate <= MaximumPort; candidate++)
         {

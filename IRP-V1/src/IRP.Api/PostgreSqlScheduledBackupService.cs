@@ -220,11 +220,50 @@ internal sealed class PostgreSqlScheduledBackupService(
             var restoreCommandSetting =
                 "restore_command = 'copy /Y \"" + archiveForCommand + "\\%f\" \"%p\" >>\"" + restoreCommandLog + "\" 2>&1'" + Environment.NewLine;
             await File.AppendAllTextAsync(Path.Combine(stagingDirectory, "postgresql.conf"), restoreCommandSetting, new UTF8Encoding(false), cancellationToken);
+            var autoConfigPath = Path.Combine(stagingDirectory, "postgresql.auto.conf");
+            if (File.Exists(autoConfigPath))
+            {
+                var autoConfigLines = File.ReadAllLines(autoConfigPath)
+                    .Where(line => !System.Text.RegularExpressions.Regex.IsMatch(
+                        line,
+                        @"^\s*restore_command\s*=",
+                        System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.IgnoreCase));
+                await File.WriteAllLinesAsync(autoConfigPath, autoConfigLines, new UTF8Encoding(false), cancellationToken);
+            }
             var recoverySettings = Environment.NewLine +
                 "recovery_target_time = '" + targetText + "'" + Environment.NewLine +
                 "recovery_target_action = 'promote'" + Environment.NewLine +
                 "recovery_target_timeline = 'latest'" + Environment.NewLine;
-            await File.AppendAllTextAsync(Path.Combine(stagingDirectory, "postgresql.auto.conf"), recoverySettings, new UTF8Encoding(false), cancellationToken);
+            await File.AppendAllTextAsync(autoConfigPath, recoverySettings, new UTF8Encoding(false), cancellationToken);
+
+            // Ask PostgreSQL itself to parse the staged configuration and verify the effective restore_command before startup.
+            var configProbeStart = new ProcessStartInfo(ResolvePostgreSqlToolPath("postgres"))
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            foreach (var argument in new[] { "-D", stagingDirectory, "-C", "restore_command" })
+                configProbeStart.ArgumentList.Add(argument);
+            using (var configProbe = new Process { StartInfo = configProbeStart })
+            {
+                if (!configProbe.Start())
+                    throw new InvalidOperationException("PostgreSQL could not validate the staged restore_command configuration.");
+                var configuredCommandTask = configProbe.StandardOutput.ReadToEndAsync();
+                var configErrorTask = configProbe.StandardError.ReadToEndAsync();
+                using var configTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                configTimeout.CancelAfter(TimeSpan.FromSeconds(15));
+                await configProbe.WaitForExitAsync(configTimeout.Token);
+                var configuredCommand = (await configuredCommandTask).Trim();
+                var configError = await configErrorTask;
+                if (configProbe.ExitCode != 0 || string.IsNullOrWhiteSpace(configuredCommand)
+                    || !configuredCommand.Contains("restore-command.log", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException(
+                        "PostgreSQL did not load the expected PITR restore_command. Effective value: " +
+                        configuredCommand + ". Configuration diagnostics: " + configError);
+                logger.LogInformation("PostgreSQL validated the staged PITR restore_command: {RestoreCommand}.", configuredCommand);
+            }
             await File.WriteAllTextAsync(Path.Combine(stagingDirectory, "recovery.signal"), string.Empty, cancellationToken);
 
             stagingStarted = true;

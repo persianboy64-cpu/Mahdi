@@ -87,7 +87,12 @@ public sealed class SoftDeleteModelTests
             var row = await cleanup.Contractors.IgnoreQueryFilters().SingleOrDefaultAsync(x => x.Id == contractorId);
             if (row is not null)
             {
+                var id = row.Id;
                 cleanup.Contractors.Remove(row);
+                await cleanup.SaveChangesAsync();
+                var auditRows = await cleanup.OperationAuditEntries
+                    .Where(x => x.EntityType == nameof(Contractor) && x.EntityId == id).ToListAsync();
+                cleanup.OperationAuditEntries.RemoveRange(auditRows);
                 await cleanup.SaveChangesAsync();
             }
         }

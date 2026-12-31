@@ -183,7 +183,7 @@ public sealed class EncryptedPostgreSqlBackupFileTests
                     'FuelOperations','FuelPurchases','FuelTypes','HourOperations',
                     'OperationAuditEntries','Pellas','Rates','RawScaleRecords',
                     'Users','WeightOperations'
-                  );
+                  )
                 """).SingleAsync();
             Assert.Equal(17L, upgradedTableCount);
         }

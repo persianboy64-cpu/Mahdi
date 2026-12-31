@@ -410,7 +410,7 @@ jobs:
           # وضعیت: WebView2 فقط در همین Runner برای کنترل خودکار رابط، درگاه DevTools موقت می‌گیرد؛ برنامه و رفتار محصول تغییر نمی‌کند.
           # وضعیت: تنظیم DevTools برای این میزبان از طریق policy مخصوص Arya اعمال می‌شود تا هنگام CreateAsync قابل‌خواندن باشد.
           $install = Start-Process -FilePath $installer -ArgumentList @(
-            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/NOAUTOLAUNCH", "/DIR=$installDir"
+            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/DIR=$installDir"
           ) -PassThru
           if (-not $install.WaitForExit(240000)) {
             Stop-Process -Id $install.Id -Force -ErrorAction SilentlyContinue
@@ -900,9 +900,10 @@ jobs:
           $env:ARYA_DIAGNOSTICS_DIR = $diagnosticsDir
           $env:ARYA_POSTGRES_DATA_DIR = $postgresDataDir
 
+          # وضعیت مرحله D: اجرای خودکار نصاب در آزمون حذف نصب خاموش است؛ برنامه فقط یک‌بار در ادامه همین آزمون اجرا می‌شود.
           $installDir = Join-Path $env:RUNNER_TEMP "Arya-Uninstaller-Validation"
           $install = Start-Process -FilePath $installer.FullName -ArgumentList @(
-            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/DIR=$installDir"
+            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/NOAUTOLAUNCH", "/DIR=$installDir"
           ) -PassThru
           if (-not $install.WaitForExit(240000)) {
             Stop-Process -Id $install.Id -Force -ErrorAction SilentlyContinue

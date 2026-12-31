@@ -42,7 +42,6 @@ internal static class ReferenceDataEndpoints
             catch (DbUpdateException) { return Results.Conflict("این پله قبلاً ثبت شده است."); }
             return Results.Created($"/api/pellas/{entity.Id}", entity);
         });
-        });
 
         api.MapPut("/pellas/{id:int}", async (int id, PellaInput input, IrpDb db) => { var x=await db.Pellas.FindAsync(id);if(x is null)return Results.NotFound();var name=input.Name?.Trim();if(string.IsNullOrWhiteSpace(name)||name.Length>100)return Results.BadRequest("نام پله معتبر نیست.");if(await db.Pellas.AnyAsync(y=>y.Id!=id&&y.Name.ToUpper()==name.ToUpper()))return Results.Conflict("این پله قبلاً ثبت شده است.");var oldName=x.Name;
             var linkedMappings=await db.BaseMappings.Where(m=>m.Pella==oldName).ToListAsync();

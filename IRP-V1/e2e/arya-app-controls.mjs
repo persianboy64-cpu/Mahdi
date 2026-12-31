@@ -1,4 +1,4 @@
-/* وضعیت مرحله F: آزمون مرورگری کنترل‌های آریا و ارتقای Service Worker؛ در شکست فعال‌سازی، وضعیت worker و مراحل precache برای تشخیص علت ثبت می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت مرحله F: آزمون مرورگری کنترل‌های آریا، ارتقای Service Worker و حضور تمام دارایی‌های یکتای manifest در کش؛ شکست فعال‌سازی با جزئیات ثبت می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت Workstream C: layout تقویم و dropdown در دو عرض و دو تم آزموده و screenshotها در artifacts/kashi-layout ذخیره می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت مرحله A: آزمون DOM واقعی در 390/1280 و تم روشن/تیره؛ Action باید راست و Clear چپ باشد. */
 import { createServer } from "node:http";
@@ -916,19 +916,35 @@ try {
     }
     await serviceWorkerPage.reload({ waitUntil: "domcontentloaded" });
     await serviceWorkerPage.waitForFunction(() => !!navigator.serviceWorker.controller, { timeout: 10000 });
-    serviceWorkerUpgrade = await serviceWorkerPage.evaluate(async () => ({
-      controlled: !!navigator.serviceWorker.controller,
-      oldCacheRetained: await caches.has("arya-shell-old-upgrade-fixture"),
-      currentShellCache: (await caches.keys()).some(key =>
+    const expectedModuleAssets = JSON.parse(await readFile(join(root, "modules", "manifest.json"), "utf8")).precache || [];
+    serviceWorkerUpgrade = await serviceWorkerPage.evaluate(async assets => {
+      const cacheNames = await caches.keys();
+      const currentShellCacheName = cacheNames.find(key =>
         key.startsWith("arya-shell-") && key !== "arya-shell-old-upgrade-fixture"
-      )
-    }));
+      );
+      const cache = currentShellCacheName ? await caches.open(currentShellCacheName) : null;
+      const missingModuleAssets = [];
+      for (const asset of assets) {
+        const key = new URL(asset, location.origin).toString();
+        if (!cache || !(await cache.match(key))) missingModuleAssets.push(asset);
+      }
+      return {
+        controlled: !!navigator.serviceWorker.controller,
+        oldCacheRetained: cacheNames.includes("arya-shell-old-upgrade-fixture"),
+        currentShellCache: !!currentShellCacheName,
+        moduleAssetCount: assets.length,
+        uniqueModuleAssetCount: new Set(assets).size,
+        missingModuleAssets
+      };
+    }, expectedModuleAssets);
   } finally {
     await serviceWorkerContext.close();
   }
   result.serviceWorkerUpgrade = serviceWorkerUpgrade;
-  if (!serviceWorkerUpgrade.controlled || serviceWorkerUpgrade.oldCacheRetained || !serviceWorkerUpgrade.currentShellCache)
-    throw new Error("Service worker old-cache upgrade failed: " + JSON.stringify(serviceWorkerUpgrade));
+  if (!serviceWorkerUpgrade.controlled || serviceWorkerUpgrade.oldCacheRetained || !serviceWorkerUpgrade.currentShellCache ||
+      serviceWorkerUpgrade.moduleAssetCount !== serviceWorkerUpgrade.uniqueModuleAssetCount ||
+      serviceWorkerUpgrade.missingModuleAssets.length !== 0)
+    throw new Error("Service worker old-cache/offline-asset upgrade failed: " + JSON.stringify(serviceWorkerUpgrade));
   if (errors.length) throw new Error("Application browser errors: " + errors.join(" | "));
   console.log("Application Kashi integration passed:", JSON.stringify(result));
 } finally {

@@ -166,12 +166,28 @@ internal sealed class PostgreSqlScheduledBackupService(
         var walArchive = configuration["Arya:Backup:WalArchiveDirectory"];
         if (string.IsNullOrWhiteSpace(walArchive))
             walArchive = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AryaContractorManagement", "WalArchive");
-        if (!Directory.Exists(walArchive) || !Directory.EnumerateFiles(walArchive).Any())
-            throw new InvalidOperationException("آرشیو WAL خالی است؛ بازیابی نقطه‌ای ممکن نیست.");
+        if (!Directory.Exists(walArchive)) throw new InvalidOperationException("آرشیو WAL پیدا نشد؛ بازیابی نقطه‌ای ممکن نیست.");
 
         var connectionString = configuration.GetConnectionString("Irp")
             ?? throw new InvalidOperationException("ConnectionStrings:Irp is required for PITR restore.");
         var liveConnection = BuildConnectionString(connectionString);
+        var adminConnectionString = configuration["Arya:Backup:AdminConnection"];
+        if (string.IsNullOrWhiteSpace(adminConnectionString))
+            throw new InvalidOperationException("اتصال مدیریتی PostgreSQL برای نهایی‌کردن WAL و بازیابی PITR در دسترس نیست.");
+        var adminConnection = BuildConnectionString(adminConnectionString);
+        string switchedWalFile;
+        await using (var admin = new NpgsqlConnection(adminConnection.ConnectionString))
+        {
+            await admin.OpenAsync(cancellationToken);
+            await using var switchWal = new NpgsqlCommand("SELECT pg_walfile_name(pg_switch_wal());", admin);
+            switchedWalFile = Convert.ToString(await switchWal.ExecuteScalarAsync(cancellationToken))
+                ?? throw new InvalidOperationException("PostgreSQL did not return the WAL segment name.");
+        }
+        var archiveDeadline = DateTime.UtcNow.AddSeconds(60);
+        while (!File.Exists(Path.Combine(walArchive, switchedWalFile)) && DateTime.UtcNow < archiveDeadline)
+            await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
+        if (!File.Exists(Path.Combine(walArchive, switchedWalFile)))
+            throw new TimeoutException("PostgreSQL did not archive the latest WAL segment within 60 seconds.");
         var pgCtl = ResolvePostgreSqlToolPath("pg_ctl");
         var pgDump = ResolvePgDumpPath(configuration["Arya:Backup:PgDumpPath"]);
         var pgRestore = ResolvePgRestorePath(configuration["Arya:Backup:PgRestorePath"]);

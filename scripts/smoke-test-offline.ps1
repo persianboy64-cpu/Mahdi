@@ -135,6 +135,21 @@ try {
         throw "Optimistic concurrency test failed: requests=$($concurrencyResults.Count), successes=$concurrencySuccesses, conflicts=$concurrencyConflicts, statuses=$(($concurrencyResults | Group-Object Status | ForEach-Object { "$($_.Name):$($_.Count)" }) -join ', ')."
     }
     Write-Host "PASS: 50 concurrent writes using one PostgreSQL xmin version produced exactly one success and 49 HTTP 409 conflicts."
+
+    # Replay a body-less DELETE with the same idempotency key; the original 204 must be preserved.
+    $idempotencyProbeName = "Idempotency delete smoke " + [guid]::NewGuid().ToString("N")
+    $idempotencyProbeResponse = Invoke-Api POST "/api/contractors" $managerToken @{ name = $idempotencyProbeName }
+    if ($idempotencyProbeResponse.StatusCode -ne 201) { throw "Could not create the idempotency DELETE probe contractor." }
+    $idempotencyProbe = $idempotencyProbeResponse.Content | ConvertFrom-Json
+    $idempotencyKey = "smoke-delete-" + [guid]::NewGuid().ToString("N")
+    $idempotencyDeleteUri = "$url/api/contractors/$($idempotencyProbe.id)?version=$($idempotencyProbe.version)"
+    $idempotencyHeaders = @{ Authorization = "Bearer $managerToken"; "Idempotency-Key" = $idempotencyKey }
+    $firstDelete = Invoke-WebRequest -Method Delete -Uri $idempotencyDeleteUri -Headers $idempotencyHeaders -UseBasicParsing
+    $replayedDelete = Invoke-WebRequest -Method Delete -Uri $idempotencyDeleteUri -Headers $idempotencyHeaders -UseBasicParsing
+    if ($firstDelete.StatusCode -ne 204 -or $replayedDelete.StatusCode -ne 204) {
+        throw "Body-less DELETE idempotency replay did not preserve HTTP 204: first=$($firstDelete.StatusCode), replay=$($replayedDelete.StatusCode)."
+    }
+    Write-Host "PASS: body-less DELETE replay with the same Idempotency-Key preserved HTTP 204."
     $device = Invoke-Api POST "/api/devices" $managerToken @{
         code = "SMOKE-TRUCK"; name = "Smoke Truck"; type = "کامیون"; workRole = "بارگیرنده"; contractorId = $contractorId; identityMode = "name"
     }

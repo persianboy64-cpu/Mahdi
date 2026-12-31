@@ -169,12 +169,12 @@ internal sealed class PostgreSqlScheduledBackupService(
         if (string.IsNullOrWhiteSpace(adminConnectionString))
             throw new InvalidOperationException("اتصال مدیریتی PostgreSQL برای نهایی‌کردن WAL و بازیابی PITR در دسترس نیست.");
         var adminConnection = BuildConnectionString(adminConnectionString);
-        string switchedWalFile;
+        string archivedWalFile;
         await using (var admin = new NpgsqlConnection(adminConnection.ConnectionString))
         {
             await admin.OpenAsync(cancellationToken);
-            await using var switchWal = new NpgsqlCommand("SELECT pg_walfile_name(pg_switch_wal());", admin);
-            switchedWalFile = Convert.ToString(await switchWal.ExecuteScalarAsync(cancellationToken))
+            await using var switchWal = new NpgsqlCommand("SELECT pg_walfile_name(pg_switch_wal() - 1);", admin);
+            archivedWalFile = Convert.ToString(await switchWal.ExecuteScalarAsync(cancellationToken))
                 ?? throw new InvalidOperationException("PostgreSQL did not return the WAL segment name.");
         }
         var archiveDeadline = DateTime.UtcNow.AddSeconds(60);
@@ -183,11 +183,11 @@ internal sealed class PostgreSqlScheduledBackupService(
         {
             await archiveProbe.OpenAsync(cancellationToken);
             await using var archiveStatus = new NpgsqlCommand("SELECT COALESCE(last_archived_wal >= @wal_file, false) FROM pg_stat_archiver;", archiveProbe);
-            archiveStatus.Parameters.AddWithValue("wal_file", switchedWalFile);
+            archiveStatus.Parameters.AddWithValue("wal_file", archivedWalFile);
             while (DateTime.UtcNow < archiveDeadline)
             {
                 archived = Convert.ToBoolean(await archiveStatus.ExecuteScalarAsync(cancellationToken));
-                if (archived && File.Exists(Path.Combine(walArchive, switchedWalFile))) break;
+                if (archived && File.Exists(Path.Combine(walArchive, archivedWalFile))) break;
                 await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
             }
         }

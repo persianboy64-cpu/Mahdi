@@ -279,7 +279,8 @@ try {
     $pitrResponse = Invoke-WebRequest -Method Post -Uri "$url/api/backup/pitr/restore" -Headers @{ Authorization = "Bearer $adminToken" } -ContentType "application/json" -Body ($pitrRequest | ConvertTo-Json -Compress) -UseBasicParsing -TimeoutSec 3900
     if ($pitrResponse.StatusCode -ne 200) { throw "PITR restore endpoint failed: $($pitrResponse.Content)" }
     $recoveredRows = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM public."PitrProbe" WHERE id = 1').Trim()
-    if ($LASTEXITCODE -ne 0 -or $recoveredRows -ne "0") { throw "PITR did not restore the expected pre-insert database state." }    Write-Host "PASS: PostgreSQL WAL archive, pg_basebackup manifest verification, and point-in-time recovery to a pre-transaction target passed."
+    if ($LASTEXITCODE -ne 0 -or $recoveredRows -ne "0") { throw "PITR did not restore the expected pre-insert database state." }
+    Write-Host "PASS: PostgreSQL WAL archive, pg_basebackup manifest verification, and point-in-time recovery to a pre-transaction target passed."
     # Verify a native PostgreSQL physical backup/restore cycle in an isolated database.
     $pgDump = Join-Path $pgBin "pg_dump.exe"
     $pgRestore = Join-Path $pgBin "pg_restore.exe"

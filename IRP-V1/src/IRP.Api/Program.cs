@@ -9,6 +9,7 @@ if (!string.IsNullOrWhiteSpace(backupSettingsFile))
 builder.AddAryaServices();
 var app = builder.Build();
 app.UseAryaPipeline();
+app.UseMiddleware<IdempotencyRequestHashMiddleware>();
 await ApplicationDatabaseInitializer.InitializeAsync(app);
 // وضعیت: اطلاعات نسخه وب و PWA به‌صورت عمومی و فقط‌خواندنی ارائه می‌شود.
 PublicEndpoints.Map(app);

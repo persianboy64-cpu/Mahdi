@@ -6,7 +6,7 @@ public sealed class WeightOperationConfiguration : IEntityTypeConfiguration<Weig
 {
     public void Configure(EntityTypeBuilder<WeightOperation> b)
     {
-        b.Property(x => x.Version).IsRowVersion();
+        b.Property(x => x.Version).HasColumnName("xmin").HasColumnType("xid").IsRowVersion();
         b.HasIndex(x => new { x.OperationDate, x.DeviceCode, x.BaseName });
         b.Property(x => x.Weight).HasPrecision(18, 3);
         b.Property(x => x.UnitRate).HasPrecision(18, 2);

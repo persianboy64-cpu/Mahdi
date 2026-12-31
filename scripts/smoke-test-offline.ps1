@@ -275,7 +275,7 @@ try {
     Start-Sleep -Seconds 9
     & $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -v ON_ERROR_STOP=1 -c 'INSERT INTO public."PitrProbe" (id, value) VALUES (1, ''after-target'');'
     if ($LASTEXITCODE -ne 0) { throw "Could not create the post-target transaction for PITR verification." }
-    $postInsertWalName = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT pg_walfile_name(pg_switch_wal())').Trim()
+    $postInsertWalName = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT pg_walfile_name(pg_switch_wal() - 1)').Trim()
     if ($LASTEXITCODE -ne 0 -or $postInsertWalName -notmatch '^[0-9A-F]{24} = @{ baseBackupDirectoryName = $baseBackup.Name; targetTimeUtc = $targetTime.ToString("o", [Globalization.CultureInfo]::InvariantCulture) }
     try {
         $pitrResponse = Invoke-WebRequest -Method Post -Uri "$url/api/backup/pitr/restore" -Headers @{ Authorization = "Bearer $adminToken" } -ContentType "application/json" -Body ($pitrRequest | ConvertTo-Json -Compress) -UseBasicParsing -TimeoutSec 600

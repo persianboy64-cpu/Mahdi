@@ -209,7 +209,7 @@ internal sealed class PostgreSqlLocalManager
             "wal_level = replica" + Environment.NewLine +
             "archive_mode = on" + Environment.NewLine +
             "archive_timeout = 300" + Environment.NewLine +
-            "archive_command = 'copy "%p" "pg_wal_archive/%f" >NUL'" + Environment.NewLine;
+            @"archive_command = 'copy ""%p"" ""pg_wal_archive/%f"" >NUL'" + Environment.NewLine;
         await File.AppendAllTextAsync(configuration, walSettings, new UTF8Encoding(false), cancellationToken);
         var hba = Path.Combine(_dataDirectory, "pg_hba.conf");
         var hbaText = await File.ReadAllTextAsync(hba, cancellationToken);

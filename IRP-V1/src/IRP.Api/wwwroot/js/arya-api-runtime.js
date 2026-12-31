@@ -122,9 +122,6 @@ const clearFormDraft=form=>{
  if(!key)return;
  try{localStorage.removeItem(formDraftPrefix+key)}catch{}
 };
-const restoreExistingFormDrafts=()=>document.querySelectorAll('form[id],form[data-draft-key]').forEach(restoreFormDraft);
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restoreExistingFormDrafts,{once:true});
-else restoreExistingFormDrafts();
 document.addEventListener('focusin',event=>{const form=event.target?.closest?.('form');if(form)restoreFormDraft(form);},true);
 document.addEventListener('input',event=>{const form=event.target?.closest?.('form');if(form)saveFormDraft(form);},true);
 document.addEventListener('change',event=>{const form=event.target?.closest?.('form');if(form)saveFormDraft(form);},true);

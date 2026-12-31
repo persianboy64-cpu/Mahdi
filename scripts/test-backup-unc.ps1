@@ -70,10 +70,13 @@ $temporaryRoot = Join-Path ([IO.Path]::GetTempPath()) ("arya-unc-test-" + [guid]
 $remoteBackup = $null
 $probePath = $null
 $decryptedDump = Join-Path $temporaryRoot "verified-backup.dump"
+$originalPgAppName = $env:PGAPPNAME
 
 try {
-    $key = [Convert]::FromBase64String($env:ARYA_BACKUP_TEST_ENCRYPTION_KEY)
+    $encodedKey = $env:ARYA_BACKUP_TEST_ENCRYPTION_KEY
     $env:ARYA_BACKUP_TEST_ENCRYPTION_KEY = $null
+    $key = [Convert]::FromBase64String($encodedKey)
+    $encodedKey = $null
     if ($key.Length -ne 32) { throw "ARYA_BACKUP_TEST_ENCRYPTION_KEY must decode to exactly 32 bytes." }
 
     $uncRoot = [IO.Path]::GetFullPath($UncPath)
@@ -238,6 +241,7 @@ finally {
     if (Test-Path -LiteralPath $temporaryRoot) {
         Remove-Item -LiteralPath $temporaryRoot -Recurse -Force -ErrorAction SilentlyContinue
     }
+    if ($env:PGAPPNAME -eq "AryaRemoteUncBackupValidation") { $env:PGAPPNAME = $originalPgAppName }
     foreach ($secretBytes in @($key, $macKey, $iv)) {
         if ($null -ne $secretBytes -and $secretBytes -is [byte[]]) {
             [Security.Cryptography.CryptographicOperations]::ZeroMemory($secretBytes)

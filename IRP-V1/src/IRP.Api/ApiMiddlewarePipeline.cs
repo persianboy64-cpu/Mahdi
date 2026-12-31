@@ -135,7 +135,7 @@ internal static class ApiWriteMaintenanceGate
     {
         if (IsLocked || Interlocked.CompareExchange(
             ref _lockedUntilUtcTicks,
-            DateTimeOffset.UtcNow.AddMinutes(90).Ticks,
+            DateTimeOffset.UtcNow.AddMinutes(180).Ticks,
             0) != 0)
             throw new InvalidOperationException("یک عملیات آماده‌سازی یا به‌روزرسانی دیگر در حال اجرا است.");
 

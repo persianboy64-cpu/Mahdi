@@ -11,6 +11,7 @@ public sealed class ApiWriteMaintenanceGateTests
     {
         ApiWriteMaintenanceGate.Unlock();
         Assert.True(ApiWriteMaintenanceGate.TryEnterRequest());
+        var activeRequestHeld = true;
 
         try
         {
@@ -21,6 +22,7 @@ public sealed class ApiWriteMaintenanceGateTests
             Assert.False(ApiWriteMaintenanceGate.TryEnterRequest());
 
             ApiWriteMaintenanceGate.ExitRequest();
+            activeRequestHeld = false;
             await lockTask.WaitAsync(TimeSpan.FromSeconds(5));
 
             Assert.True(ApiWriteMaintenanceGate.IsLocked);
@@ -28,6 +30,7 @@ public sealed class ApiWriteMaintenanceGateTests
         }
         finally
         {
+            if (activeRequestHeld) ApiWriteMaintenanceGate.ExitRequest();
             ApiWriteMaintenanceGate.Unlock();
         }
 

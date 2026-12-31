@@ -303,7 +303,7 @@ public sealed class EncryptedPostgreSqlBackupFileTests
 
             Assert.True(File.Exists(backupPath));
             Assert.True(new FileInfo(backupPath).Length > 0);
-            Assert.True(backupPath.EndsWith(".dump", StringComparison.OrdinalIgnoreCase));
+            Assert.EndsWith(".dump", backupPath, StringComparison.OrdinalIgnoreCase);
             Assert.Empty(Directory.EnumerateFiles(root, "*.partial", SearchOption.TopDirectoryOnly));
         }
         finally
@@ -445,11 +445,11 @@ public sealed class EncryptedPostgreSqlBackupFileTests
             CreateNoWindow = true
         };
         start.ArgumentList.Add("--host");
-        start.ArgumentList.Add(connection.Host);
+        start.ArgumentList.Add(connection.Host!);
         start.ArgumentList.Add("--port");
         start.ArgumentList.Add(connection.Port.ToString(System.Globalization.CultureInfo.InvariantCulture));
         start.ArgumentList.Add("--username");
-        start.ArgumentList.Add(connection.Username);
+        start.ArgumentList.Add(connection.Username!);
         foreach (var argument in arguments)
             start.ArgumentList.Add(argument);
         start.Environment["PGPASSWORD"] = connection.Password;

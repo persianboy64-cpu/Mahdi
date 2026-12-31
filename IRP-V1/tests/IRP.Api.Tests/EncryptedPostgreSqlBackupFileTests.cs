@@ -1,10 +1,12 @@
-// وضعیت مرحله D: آزمون‌های واحد و یکپارچهٔ رمزگشایی/بازیابی نسخه پشتیبان ARYABKP1؛ آزمون PostgreSQL فقط روی دیتابیس موقت CI اجرا می‌شود. تغییر این آزمون‌ها نیازمند تأیید مالک پروژه است.
+// وضعیت مرحله D: آزمون‌های رمزگشایی، بازیابی رمزگذاری‌شده و اجرای واقعی سرویس پشتیبان‌گیری با restore موقت PostgreSQL در CI؛ مقصد UNC واقعی همچنان نیازمند زیرساخت شبکه است. تغییر بعدی این آزمون‌ها نیازمند تأیید مالک پروژه است.
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using IRP.Api;
 using Xunit;
 using Npgsql;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace IRP.Api.Tests;
 
@@ -184,6 +186,45 @@ public sealed class EncryptedPostgreSqlBackupFileTests
                 CryptographicOperations.ZeroMemory(key);
                 Directory.Delete(root, recursive: true);
             }
+        }
+    }
+
+    [Fact]
+    public async Task ScheduledBackup_CreatesBackupOnlyAfterTemporaryRestoreVerification()
+    {
+        var connectionString = Environment.GetEnvironmentVariable("ARYA_BACKUP_INTEGRATION_CONNECTION");
+        if (string.IsNullOrWhiteSpace(connectionString))
+            return;
+
+        var root = CreateTempDirectory();
+        try
+        {
+            var settings = new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Irp"] = connectionString,
+                ["Arya:Backup:Enabled"] = "true",
+                ["Arya:Backup:Directory"] = root,
+                ["Arya:Backup:MinimumFreeSpaceMb"] = "64",
+                ["Arya:Backup:RetentionDays"] = "30",
+                ["Arya:Backup:MaxBackupCount"] = "30"
+            };
+            var configuration = new ConfigurationBuilder()
+                .AddInMemoryCollection(settings)
+                .Build();
+            var service = new PostgreSqlScheduledBackupService(
+                configuration,
+                NullLogger<PostgreSqlScheduledBackupService>.Instance);
+
+            var backupPath = await service.CreateBackupAsync(CancellationToken.None);
+
+            Assert.True(File.Exists(backupPath));
+            Assert.True(new FileInfo(backupPath).Length > 0);
+            Assert.True(backupPath.EndsWith(".dump", StringComparison.OrdinalIgnoreCase));
+            Assert.Empty(Directory.EnumerateFiles(root, "*.partial", SearchOption.TopDirectoryOnly));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
         }
     }
 

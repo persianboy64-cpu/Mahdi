@@ -31,6 +31,10 @@ internal sealed class PostgreSqlLocalManager
 
     public string DataDirectory => _dataDirectory;
 
+    public string WalArchiveDirectory => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "AryaContractorManagement", "WalArchive");
+
     /* وضعیت مرحله D: رشته اتصال مدیریتی فقط از اعتبارنامه محافظت‌شده DPAPI در حافظه ساخته و فقط به پردازش فرزند API تحویل می‌شود؛ در فایل تنظیمات ذخیره نمی‌شود. */
     public string AdminConnectionString
     {
@@ -199,10 +203,10 @@ internal sealed class PostgreSqlLocalManager
     /* وضعیت: PostgreSQL محلی در صورت اشغال پورت پیش‌فرض، یک پورت آزاد loopback انتخاب می‌کند؛ هیچ سرویس یا پایگاه‌داده دیگری متوقف/استفاده نمی‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
     private async Task<bool> EnsureWalArchivingConfiguredAsync(CancellationToken cancellationToken)
     {
-        var archiveDirectory = Path.Combine(_dataDirectory, "pg_wal_archive");
+        var archiveDirectory = WalArchiveDirectory;
         Directory.CreateDirectory(archiveDirectory);
         var configuration = Path.Combine(_dataDirectory, "postgresql.conf");
-        const string marker = "# ARYA_WAL_ARCHIVING_V1";
+        const string marker = "# ARYA_WAL_ARCHIVING_V2";
         var existing = await File.ReadAllTextAsync(configuration, cancellationToken);
         var configurationChanged = !existing.Contains(marker, StringComparison.Ordinal);
         if (configurationChanged)
@@ -211,7 +215,7 @@ internal sealed class PostgreSqlLocalManager
                 "wal_level = replica" + Environment.NewLine +
                 "archive_mode = on" + Environment.NewLine +
                 "archive_timeout = 300" + Environment.NewLine +
-                @"archive_command = 'copy /Y ""%p"" ""pg_wal_archive/%f"" >NUL'" + Environment.NewLine;
+                $"""archive_command = 'copy /Y "%p" "{archiveDirectory}\%f" >NUL'""" + Environment.NewLine;
             await File.AppendAllTextAsync(configuration, walSettings, new UTF8Encoding(false), cancellationToken);
         }
 

@@ -38,6 +38,8 @@ $backupDirectory = Join-Path $temp "backups"
 $env:Arya__Backup__Directory = $backupDirectory
 $env:Arya__Backup__AdminConnection = "Host=127.0.0.1;Port=$pgPort;Database=postgres;Username=postgres;Pooling=false"
 $env:Arya__Backup__PhysicalBaseBackupEnabled = "true"
+$env:Arya__Backup__DataDirectory = $pgData
+$env:Arya__Backup__WalArchiveDirectory = $walArchive
 $env:Arya__Backup__MinimumFreeSpaceMb = "64"
 $env:Jwt__Issuer = "Arya.Smoke"
 $env:Jwt__Audience = "Arya.Smoke.Client"
@@ -425,5 +427,5 @@ finally {
         & $pgCtl -D $pgData -m fast -w stop | Out-Null
     }
     Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
-    Remove-Item Env:ASPNETCORE_URLS, Env:ASPNETCORE_ENVIRONMENT, Env:IRP_STORAGE, Env:IRP_PREVIEW_AUTH_BYPASS, Env:ConnectionStrings__Irp, Env:Jwt__Issuer, Env:Jwt__Audience, Env:Jwt__SigningKey, Env:IRP_ADMIN_USERNAME, Env:IRP_ADMIN_PASSWORD, Env:Arya__Backup__Directory, Env:Arya__Backup__AdminConnection, Env:Arya__Backup__PhysicalBaseBackupEnabled, Env:Arya__Backup__MinimumFreeSpaceMb -ErrorAction SilentlyContinue
+    Remove-Item Env:ASPNETCORE_URLS, Env:ASPNETCORE_ENVIRONMENT, Env:IRP_STORAGE, Env:IRP_PREVIEW_AUTH_BYPASS, Env:ConnectionStrings__Irp, Env:Jwt__Issuer, Env:Jwt__Audience, Env:Jwt__SigningKey, Env:IRP_ADMIN_USERNAME, Env:IRP_ADMIN_PASSWORD, Env:Arya__Backup__Directory, Env:Arya__Backup__AdminConnection, Env:Arya__Backup__PhysicalBaseBackupEnabled, Env:Arya__Backup__DataDirectory, Env:Arya__Backup__WalArchiveDirectory, Env:Arya__Backup__MinimumFreeSpaceMb -ErrorAction SilentlyContinue
 }

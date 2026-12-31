@@ -134,7 +134,9 @@ internal sealed class PostgreSqlScheduledBackupService(
         if (!File.Exists(Path.Combine(dataDirectory, "PG_VERSION")))
             throw new DirectoryNotFoundException("پوشه داده PostgreSQL محلی برای بازیابی نقطه‌ای پیدا نشد.");
 
-        var walArchive = Path.Combine(dataDirectory, "pg_wal_archive");
+        var walArchive = configuration["Arya:Backup:WalArchiveDirectory"];
+        if (string.IsNullOrWhiteSpace(walArchive))
+            walArchive = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AryaContractorManagement", "WalArchive");
         if (!Directory.Exists(walArchive) || !Directory.EnumerateFiles(walArchive).Any())
             throw new InvalidOperationException("آرشیو WAL خالی است؛ بازیابی نقطه‌ای ممکن نیست.");
 

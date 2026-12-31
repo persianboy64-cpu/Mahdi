@@ -22,7 +22,8 @@ $env:PATH = "$pgBin;$env:PATH"
 if ($LASTEXITCODE -ne 0) { throw "PostgreSQL initdb failed." }
 $walArchive = Join-Path $temp "wal-archive"
 New-Item -ItemType Directory -Force $walArchive | Out-Null
-$archiveCommand = "archive_command = 'copy /Y `"%p`" `"$($walArchive)\%f`" >NUL'"
+$walArchiveConfigPath = $walArchive.Replace('\', '\\')
+$archiveCommand = "archive_command = 'copy /Y `"%p`" `"$($walArchiveConfigPath)\%f`" >NUL'"
 Add-Content -Path (Join-Path $pgData "postgresql.conf") -Value @("wal_level = replica", "archive_mode = on", "archive_timeout = 1", $archiveCommand)
 Add-Content -Path (Join-Path $pgData "pg_hba.conf") -Value "host replication postgres 127.0.0.1/32 trust"
 & $pgCtl -D $pgData -l $pgLog -o "-h 127.0.0.1 -p $pgPort" -w start
@@ -280,7 +281,12 @@ try {
         if ((Get-ChildItem $walArchive -File -ErrorAction SilentlyContinue | Measure-Object).Count -gt $walCountBeforeInsert) { $archivedWalReady = $true; break }
         Start-Sleep -Seconds 1
     }
-    if (!$archivedWalReady) { throw "PostgreSQL did not archive WAL within 30 seconds. $((Get-Content $pgLog -Raw -ErrorAction SilentlyContinue))" }
+    if (!$archivedWalReady) {
+        $archiverDiagnostics = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d postgres -Atc "SELECT 'archived_count=' || archived_count || ', failed_count=' || failed_count || ', last_failed_wal=' || COALESCE(last_failed_wal, '') || ', last_failed_time=' || COALESCE(last_failed_time::text, '') || ', last_archived_wal=' || COALESCE(last_archived_wal, '') || ', last_archived_time=' || COALESCE(last_archived_time::text, '') FROM pg_stat_archiver; SHOW archive_command;") -join "`n"
+        $archiverExitCode = $LASTEXITCODE
+        $pgLogTail = (Get-Content $pgLog -Tail 80 -ErrorAction SilentlyContinue) -join "`n"
+        throw "PostgreSQL did not archive WAL within 30 seconds (pg_stat_archiver exit=$archiverExitCode). Archiver diagnostics:`n$archiverDiagnostics`nPostgreSQL log:`n$pgLogTail"
+    }
     $pitrRequest = @{ baseBackupDirectoryName = $baseBackup.Name; targetTimeUtc = $targetTime.ToString("o", [Globalization.CultureInfo]::InvariantCulture) }
     $pitrResponse = Invoke-WebRequest -Method Post -Uri "$url/api/backup/pitr/restore" -Headers @{ Authorization = "Bearer $adminToken" } -ContentType "application/json" -Body ($pitrRequest | ConvertTo-Json -Compress) -UseBasicParsing -TimeoutSec 600
     if ($pitrResponse.StatusCode -ne 200) { throw "PITR restore endpoint failed: $($pitrResponse.Content)" }

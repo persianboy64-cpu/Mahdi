@@ -91,6 +91,23 @@ namespace IRP.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
                     b.Property<int?>("BaseCategoryId")
                         .HasColumnType("integer");
 
@@ -118,7 +135,10 @@ namespace IRP.Api.Migrations
                     b.HasIndex("BaseCategoryId");
 
                     b.HasIndex("MatchKey")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
+
+                    b.HasQueryFilter(e => !e.IsDeleted);
 
                     b.ToTable("BaseMappings");
                 });
@@ -172,6 +192,17 @@ namespace IRP.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -219,7 +250,10 @@ namespace IRP.Api.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Name")
-                        .IsUnique();
+                         .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
+
+                    b.HasQueryFilter(e => !e.IsDeleted);
 
                     b.ToTable("Contractors");
                 });
@@ -258,6 +292,17 @@ namespace IRP.Api.Migrations
                         .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
 
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
@@ -309,13 +354,16 @@ namespace IRP.Api.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Code")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.HasIndex("ContractorId");
 
                     b.HasIndex("LicensePlateNormalized")
                         .IsUnique()
-                        .HasFilter("\"LicensePlateNormalized\" IS NOT NULL");
+                         .HasFilter("\"LicensePlateNormalized\" IS NOT NULL AND \"IsDeleted\" = false");
+
+                    b.HasQueryFilter(e => !e.IsDeleted);
 
                     b.ToTable("Devices");
                 });
@@ -327,6 +375,23 @@ namespace IRP.Api.Migrations
                         .HasColumnType("bigint");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
 
                     b.Property<string>("Account")
                         .HasColumnType("text");
@@ -362,6 +427,8 @@ namespace IRP.Api.Migrations
 
                     b.HasIndex("TransactionDate", "Direction", "Category");
 
+                    b.HasQueryFilter(e => !e.IsDeleted);
+
                     b.ToTable("FinancialTransactions");
                 });
 
@@ -372,6 +439,17 @@ namespace IRP.Api.Migrations
                         .HasColumnType("bigint");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
 
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
@@ -408,6 +486,8 @@ namespace IRP.Api.Migrations
 
                     b.HasIndex("OperationDate", "DeviceCode");
 
+                    b.HasQueryFilter(e => !e.IsDeleted);
+
                     b.ToTable("FuelOperations");
                 });
 
@@ -418,6 +498,23 @@ namespace IRP.Api.Migrations
                         .HasColumnType("bigint");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
@@ -453,6 +550,8 @@ namespace IRP.Api.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("FuelType", "OperationDate");
+
+                    b.HasQueryFilter(e => !e.IsDeleted);
 
                     b.ToTable("FuelPurchases");
                 });
@@ -491,6 +590,17 @@ namespace IRP.Api.Migrations
                         .HasColumnType("bigint");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
 
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
@@ -543,6 +653,8 @@ namespace IRP.Api.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("OperationDate", "DeviceCode");
+
+                    b.HasQueryFilter(e => !e.IsDeleted);
 
                     b.ToTable("HourOperations");
                 });
@@ -683,6 +795,17 @@ namespace IRP.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -707,6 +830,8 @@ namespace IRP.Api.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("EffectiveDate", "DeviceCode", "RateType");
+
+                    b.HasQueryFilter(e => !e.IsDeleted);
 
                     b.ToTable("Rates");
                 });
@@ -782,6 +907,17 @@ namespace IRP.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -850,6 +986,8 @@ namespace IRP.Api.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("OperationDate", "DeviceCode", "BaseName");
+
+                    b.HasQueryFilter(e => !e.IsDeleted);
 
                     b.ToTable("WeightOperations");
                 });

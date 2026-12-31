@@ -25,6 +25,11 @@ const json = (res, value) => {
 const server = createServer(async (req, res) => {
   try {
     const requestPath = (req.url || "/").split("?")[0];
+    if (requestPath === "/__sw-upgrade-test__") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+      res.end("<!doctype html><html><head><meta charset=utf-8></head><body>service worker upgrade fixture</body></html>");
+      return;
+    }
     if (requestPath.startsWith("/api/")) apiRequests.push(requestPath);
     if (requestPath === "/health/ready") {
       json(res, { status: "ok" });
@@ -76,7 +81,14 @@ try {
       console.error("Application HTTP failure:", JSON.stringify(failure));
     }
   });
-  await page.goto(`http://127.0.0.1:${address.port}/`, { waitUntil: "domcontentloaded" });
+  const origin = `http://127.0.0.1:${address.port}`;
+  // Seed an old shell cache before the real app registers the current service worker.
+  await page.goto(origin + "/__sw-upgrade-test__", { waitUntil: "domcontentloaded" });
+  await page.evaluate(async () => {
+    const cache = await caches.open("arya-shell-old-upgrade-fixture");
+    await cache.put("/__arya-old-cache-marker", new Response("stale"));
+  });
+  await page.goto(origin + "/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() =>
     !!window.AryaControls &&
     !!window.AryaTextBox &&
@@ -837,6 +849,20 @@ try {
       controlsTestPage.uploadFiles !== 0 || controlsTestPage.apiRequests.length !== 0) {
     throw new Error("Standalone controls test page failed: " + JSON.stringify(controlsTestPage));
   }
+  const serviceWorkerUpgrade = await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    const deadline = Date.now() + 10000;
+    while (!navigator.serviceWorker.controller && Date.now() < deadline)
+      await new Promise(resolve => setTimeout(resolve, 100));
+    return {
+      controlled: !!navigator.serviceWorker.controller,
+      oldCacheRetained: await caches.has("arya-shell-old-upgrade-fixture"),
+      currentShellCache: (await caches.keys()).some(key => key.startsWith("arya-shell-") && key !== "arya-shell-old-upgrade-fixture")
+    };
+  });
+  result.serviceWorkerUpgrade = serviceWorkerUpgrade;
+  if (!serviceWorkerUpgrade.controlled || serviceWorkerUpgrade.oldCacheRetained || !serviceWorkerUpgrade.currentShellCache)
+    throw new Error("Service worker old-cache upgrade failed: " + JSON.stringify(serviceWorkerUpgrade));
   if (errors.length) throw new Error("Application browser errors: " + errors.join(" | "));
   console.log("Application Kashi integration passed:", JSON.stringify(result));
 } finally {

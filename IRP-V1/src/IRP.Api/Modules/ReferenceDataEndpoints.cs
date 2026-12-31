@@ -59,7 +59,7 @@ internal static class ReferenceDataEndpoints
         api.MapPost("/base-categories", async (BaseCategoryInput input, IrpDb db) => { var name=input.Name?.Trim();if(string.IsNullOrWhiteSpace(name)||name.Length>150)return Results.BadRequest("نام دسته‌بندی الزامی است.");if(await db.BaseCategories.AnyAsync(x=>x.Name.ToUpper()==name.ToUpper()))return Results.Conflict("این دسته‌بندی قبلاً ثبت شده است.");var x=new BaseCategory{Name=name};db.BaseCategories.Add(x);try{await db.SaveChangesAsync();}catch(DbUpdateException){return Results.Conflict("این دسته‌بندی قبلاً ثبت شده است.");}return Results.Created($"/api/base-categories/{x.Id}",x); });
         api.MapPut("/base-categories/{id:int}", async (int id, BaseCategoryInput input, IrpDb db) => { var x=await db.BaseCategories.FindAsync(id);if(x is null)return Results.NotFound();var name=input.Name?.Trim();if(string.IsNullOrWhiteSpace(name)||name.Length>150)return Results.BadRequest("نام دسته‌بندی معتبر نیست.");if(await db.BaseCategories.AnyAsync(y=>y.Id!=id&&y.Name.ToUpper()==name.ToUpper()))return Results.Conflict("این دسته‌بندی قبلاً ثبت شده است.");x.Name=name;x.UpdatedAtUtc=DateTime.UtcNow;try{await db.SaveChangesAsync();}catch(DbUpdateException){return Results.Conflict("این دسته‌بندی قبلاً ثبت شده است.");}return Results.Ok(x); });
         api.MapPut("/base-categories/{id:int}/status", async (int id, DeviceStatusInput input, IrpDb db) => { var x=await db.BaseCategories.FindAsync(id);if(x is null)return Results.NotFound();x.IsActive=input.IsActive;x.UpdatedAtUtc=DateTime.UtcNow;await db.SaveChangesAsync();return Results.Ok(x); });
-        api.MapGet("/base-mappings", async (IrpDb db) => await db.BaseMappings.AsNoTracking().OrderBy(x=>x.CargoType).ThenBy(x=>x.Pella).Select(x=>new {x.Id,x.CargoType,x.Pella,x.MatchKey,x.BaseName,x.BaseCategoryId,IsAssigned=!string.IsNullOrWhiteSpace(x.BaseName)&&x.BaseCategoryId!=null,BaseCategoryName=db.BaseCategories.Where(c=>c.Id==x.BaseCategoryId).Select(c=>c.Name).FirstOrDefault()}).ToListAsync());
+        api.MapGet("/base-mappings", async (IrpDb db) => await db.BaseMappings.AsNoTracking().OrderBy(x=>x.CargoType).ThenBy(x=>x.Pella).Select(x=>new {x.Id,x.Version,x.CargoType,x.Pella,x.MatchKey,x.BaseName,x.BaseCategoryId,IsAssigned=!string.IsNullOrWhiteSpace(x.BaseName)&&x.BaseCategoryId!=null,BaseCategoryName=db.BaseCategories.Where(c=>c.Id==x.BaseCategoryId).Select(c=>c.Name).FirstOrDefault()}).ToListAsync());
         api.MapPost("/base-mappings/discover", async (BaseMappingDiscoverInput input, IrpDb db) => {
             var items=(input.Items??[]).Where(x=>!string.IsNullOrWhiteSpace(x.CargoType)&&!string.IsNullOrWhiteSpace(x.Pella))
                 .Select(x=>new {Cargo=x.CargoType.Trim(),Pella=x.Pella.Trim()})
@@ -81,7 +81,16 @@ internal static class ReferenceDataEndpoints
             else{entity.CargoType=input.CargoType.Trim();entity.Pella=input.Pella.Trim();entity.BaseName=input.BaseName.Trim();entity.BaseCategoryId=input.BaseCategoryId;entity.UpdatedAtUtc=DateTime.UtcNow;}
             await db.SaveChangesAsync();return Results.Ok(entity);
         });
-        api.MapDelete("/base-mappings/{id:int}",async(int id,IrpDb db)=>{var x=await db.BaseMappings.FindAsync(id);if(x is null)return Results.NotFound();db.BaseMappings.Remove(x);await db.SaveChangesAsync();return Results.NoContent();});
+        api.MapDelete("/base-mappings/{id:int}", async (int id, uint? version, IrpDb db, ClaimsPrincipal principal) =>
+        {
+            var x = await db.BaseMappings.SingleOrDefaultAsync(m => m.Id == id);
+            if (x is null) return Results.NotFound();
+            if (version is null || version.Value != x.Version) return Results.Conflict("نسخه نگاشت مبنا تغییر کرده است؛ فهرست را تازه‌سازی کنید.");
+            x.IsDeleted = true; x.DeletedAtUtc = DateTime.UtcNow; x.DeletedBy = principal.Identity?.Name;
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateConcurrencyException) { return Results.Conflict("نگاشت مبنا هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
+            return Results.NoContent();
+        });
     }
 
 }

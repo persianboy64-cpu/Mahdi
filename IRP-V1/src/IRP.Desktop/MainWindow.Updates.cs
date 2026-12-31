@@ -585,7 +585,7 @@ public sealed partial class MainWindow
 
                 webViewPrepared = true;
                 _status.Text = "در حال تهیه و آزمون بازیابی نسخه پشتیبان پیش از به‌روزرسانی...";
-                using (var backupClient = new HttpClient { Timeout = TimeSpan.FromMinutes(65) })
+                using (var backupClient = new HttpClient { Timeout = TimeSpan.FromMinutes(125) })
                 using (var backupResponse = await backupClient.PostAsync(LocalUrl + "/api/backup/verify", content: null))
                 {
                     if (!backupResponse.IsSuccessStatusCode)

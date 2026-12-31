@@ -57,9 +57,9 @@ public sealed class IrpDb(DbContextOptions<IrpDb> options, IHttpContextAccessor?
             using var transaction = Database.BeginTransaction();
             try
             {
-                var result = base.SaveChanges(false);
+                var result = base.SaveChanges(true);
                 generatedAuditEntries.AddRange(AddAuditEntries(pending));
-                base.SaveChanges(false);
+                base.SaveChanges(true);
                 transaction.Commit();
                 ChangeTracker.AcceptAllChanges();
                 return result;
@@ -96,9 +96,9 @@ public sealed class IrpDb(DbContextOptions<IrpDb> options, IHttpContextAccessor?
             await using var transaction = await Database.BeginTransactionAsync(cancellationToken);
             try
             {
-                var result = await base.SaveChangesAsync(false, cancellationToken);
+                var result = await base.SaveChangesAsync(true, cancellationToken);
                 generatedAuditEntries.AddRange(AddAuditEntries(pending));
-                await base.SaveChangesAsync(false, cancellationToken);
+                await base.SaveChangesAsync(true, cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
                 ChangeTracker.AcceptAllChanges();
                 return result;

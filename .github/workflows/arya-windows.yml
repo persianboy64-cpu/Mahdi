@@ -740,17 +740,21 @@ jobs:
             & taskkill.exe /PID $setup.Id /T /F | Out-Null
             throw "Rollback fault-injection installer did not finish within 240 seconds."
           }
-          if ($setup.ExitCode -eq 0) { throw "Fault-injection installer unexpectedly succeeded; rollback path was not exercised." }
+          Write-Host "Rollback fault-injection installer exit code: $($setup.ExitCode)"
+          $updatesDir = Join-Path $env:LOCALAPPDATA "AryaContractorManagement\\Updates"
+          $injectedMarker = Join-Path $updatesDir "rollback-fault-injected.marker"
+          if (!(Test-Path -LiteralPath $injectedMarker -PathType Leaf)) {
+            $partialProbe = if (Test-Path -LiteralPath $probe -PathType Leaf) { (Get-Content -LiteralPath $probe -Raw).Trim() } else { "<missing>" }
+            throw "Fault-injection hook did not create its marker. Installer exit code: $($setup.ExitCode); rollback probe: $partialProbe. Check the compile-time macro and CurStepChanged(ssPostInstall)."
+          }
+          if ((Get-Content -LiteralPath $injectedMarker -Raw).Trim() -ne "injected") { throw "Fault-injection confirmation marker has unexpected content." }
+          if ($setup.ExitCode -eq 0) { throw "Fault-injection hook ran (marker exists), but installer returned success; the post-install failure did not abort Setup." }
           if (!(Test-Path -LiteralPath $probe -PathType Leaf)) { throw "Rollback did not restore the pre-update probe file." }
           $probeValue = (Get-Content -LiteralPath $probe -Raw).Trim()
           if ($probeValue -ne "stable-before-update") { throw "Rollback did not restore the previous file content: $probeValue" }
           if (!(Test-Path -LiteralPath $appExe -PathType Leaf)) { throw "Rollback did not restore the installed Arya executable." }
           if (!(Test-Path -LiteralPath $pgVersion -PathType Leaf)) { throw "Rollback test damaged the local PostgreSQL data directory." }
-          $updatesDir = Join-Path $env:LOCALAPPDATA "AryaContractorManagement\Updates"
-          $injectedMarker = Join-Path $updatesDir "rollback-fault-injected.marker"
-          if (!(Test-Path -LiteralPath $injectedMarker -PathType Leaf)) { throw "Fault-injection marker is missing; the installer may have failed before reaching the rollback hook." }
-          if ((Get-Content -LiteralPath $injectedMarker -Raw).Trim() -ne "injected") { throw "Fault-injection confirmation marker has unexpected content." }
-          Remove-Item -LiteralPath $injectedMarker -Force
+
           $recoveryError = Join-Path $updatesDir "installer-recovery-error.log"
           if (Test-Path -LiteralPath $recoveryError) { throw "Installer recorded a rollback recovery error: $(Get-Content -LiteralPath $recoveryError -Raw)" }
           Get-CimInstance Win32_Process -Filter "Name='AryaContractorManagement.exe'" |

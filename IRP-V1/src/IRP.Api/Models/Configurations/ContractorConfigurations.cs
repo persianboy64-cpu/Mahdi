@@ -6,7 +6,7 @@ public sealed class ContractorConfiguration : IEntityTypeConfiguration<Contracto
 {
     public void Configure(EntityTypeBuilder<Contractor> b)
     {
-        b.Property(x => x.Version).IsRowVersion();
+        b.Property(x => x.Version).HasColumnName("xmin").HasColumnType("xid").IsRowVersion();
         b.HasIndex(x => x.Name).IsUnique();
         b.Property(x => x.Name).HasMaxLength(200);
         b.Property(x => x.Address).HasMaxLength(500);

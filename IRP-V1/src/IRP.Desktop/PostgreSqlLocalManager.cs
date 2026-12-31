@@ -204,20 +204,25 @@ internal sealed class PostgreSqlLocalManager
         var configuration = Path.Combine(_dataDirectory, "postgresql.conf");
         const string marker = "# ARYA_WAL_ARCHIVING_V1";
         var existing = await File.ReadAllTextAsync(configuration, cancellationToken);
-        if (existing.Contains(marker, StringComparison.Ordinal)) return false;
-        var walSettings = Environment.NewLine + marker + Environment.NewLine +
-            "wal_level = replica" + Environment.NewLine +
-            "archive_mode = on" + Environment.NewLine +
-            "archive_timeout = 300" + Environment.NewLine +
-            @"archive_command = 'copy ""%p"" ""pg_wal_archive/%f"" >NUL'" + Environment.NewLine;
-        await File.AppendAllTextAsync(configuration, walSettings, new UTF8Encoding(false), cancellationToken);
+        var configurationChanged = !existing.Contains(marker, StringComparison.Ordinal);
+        if (configurationChanged)
+        {
+            var walSettings = Environment.NewLine + marker + Environment.NewLine +
+                "wal_level = replica" + Environment.NewLine +
+                "archive_mode = on" + Environment.NewLine +
+                "archive_timeout = 300" + Environment.NewLine +
+                @"archive_command = 'copy /Y ""%p"" ""pg_wal_archive/%f"" >NUL'" + Environment.NewLine;
+            await File.AppendAllTextAsync(configuration, walSettings, new UTF8Encoding(false), cancellationToken);
+        }
+
         var hba = Path.Combine(_dataDirectory, "pg_hba.conf");
         var hbaText = await File.ReadAllTextAsync(hba, cancellationToken);
         const string replicationRule = "host replication postgres 127.0.0.1/32 scram-sha-256";
-        if (!hbaText.Contains(replicationRule, StringComparison.OrdinalIgnoreCase))
+        var hbaChanged = !hbaText.Contains(replicationRule, StringComparison.OrdinalIgnoreCase);
+        if (hbaChanged)
             await File.AppendAllTextAsync(hba, Environment.NewLine + replicationRule + Environment.NewLine, new UTF8Encoding(false), cancellationToken);
-        DiagnosticService.Record("postgresql.wal_archiving.configured", new { archiveDirectory });
-        return true;
+        DiagnosticService.Record("postgresql.wal_archiving.configured", new { archiveDirectory, configurationChanged, hbaChanged });
+        return configurationChanged || hbaChanged;
     }
     /* وضعیت مرحله D: تنظیمات archive_mode پس از فعال‌سازی با restart کنترل‌شده اعمال می‌شوند. */
     private async Task<int> EnsureServerRunningAsync(CancellationToken cancellationToken, bool restartForWalConfiguration = false)

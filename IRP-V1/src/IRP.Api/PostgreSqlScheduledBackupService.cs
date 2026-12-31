@@ -376,13 +376,13 @@ internal sealed class PostgreSqlScheduledBackupService(
             if (!process.Start()) throw new InvalidOperationException("pg_basebackup could not be started.");
             var errorTask = process.StandardError.ReadToEndAsync();
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeout.CancelAfter(TimeSpan.FromHours(2));
+            timeout.CancelAfter(TimeSpan.FromMinutes(55));
             try { await process.WaitForExitAsync(timeout.Token); }
             catch (OperationCanceledException)
             {
                 try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch { }
                 if (cancellationToken.IsCancellationRequested) throw;
-                throw new TimeoutException("pg_basebackup exceeded the two-hour time limit.");
+                throw new TimeoutException("pg_basebackup exceeded the 55-minute time limit.");
             }
             var error = await errorTask;
             if (process.ExitCode != 0)

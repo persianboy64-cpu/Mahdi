@@ -158,8 +158,12 @@ public sealed partial class MainWindow
 
             if (!string.IsNullOrWhiteSpace(directory))
             {
+                if (!(directory.StartsWith(@"\\", StringComparison.Ordinal)
+                    || directory.StartsWith("//", StringComparison.Ordinal)))
+                    throw new InvalidOperationException("مسیر کپی ثانویه باید UNC باشد؛ مانند \\\\Server\\Share\\AryaBackups.");
+
                 if (!Path.IsPathFullyQualified(directory))
-                    throw new InvalidOperationException("مسیر مقصد باید یک مسیر کامل ویندوز یا UNC باشد.");
+                    throw new InvalidOperationException("مسیر UNC واردشده معتبر نیست.");
 
                 directory = Path.GetFullPath(directory);
                 Directory.CreateDirectory(directory);

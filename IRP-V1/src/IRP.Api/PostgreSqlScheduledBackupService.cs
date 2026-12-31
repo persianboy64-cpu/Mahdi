@@ -1,4 +1,4 @@
-// وضعیت مرحله D: نسخه‌های منطقی و فیزیکی بررسی می‌شوند؛ PITR در خوشه موقت بازیابی و سپس روی پایگاه اصلی اعمال می‌شود. تشخیص timeout و خطاهای اتصال PITR نیز ثبت می‌شود.
+// وضعیت مرحله D: نسخه‌های منطقی و فیزیکی بررسی می‌شوند؛ PITR در خوشه موقت بازیابی و سپس روی پایگاه اصلی اعمال می‌شود. خطاها و خروجی فرمان بازیابی WAL نیز ثبت می‌شوند.
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
@@ -208,8 +208,9 @@ internal sealed class PostgreSqlScheduledBackupService(
             CopyDirectory(baseBackupPath, stagingDirectory);
             var archiveForCommand = walArchive.Replace("'", "''", StringComparison.Ordinal);
             var targetText = targetTimeUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff+00:00", System.Globalization.CultureInfo.InvariantCulture);
+            var restoreCommandLog = Path.Combine(stagingDirectory, "restore-command.log");
             var recoverySettings = Environment.NewLine +
-                "restore_command = 'copy /Y \"" + archiveForCommand + "\\%f\" \"%p\" >NUL'" + Environment.NewLine +
+                "restore_command = 'copy /Y \"" + archiveForCommand + "\\%f\" \"%p\" >>\"" + restoreCommandLog + "\" 2>&1'" + Environment.NewLine +
                 "recovery_target_time = '" + targetText + "'" + Environment.NewLine +
                 "recovery_target_action = 'promote'" + Environment.NewLine +
                 "recovery_target_timeline = 'latest'" + Environment.NewLine;
@@ -224,8 +225,12 @@ internal sealed class PostgreSqlScheduledBackupService(
             catch (Exception exception) when (File.Exists(stagingLog))
             {
                 var startupLogTail = string.Join(Environment.NewLine, File.ReadLines(stagingLog).TakeLast(100));
+                var restoreCommandLogTail = File.Exists(restoreCommandLog)
+                    ? string.Join(Environment.NewLine, File.ReadLines(restoreCommandLog).TakeLast(100))
+                    : "The restore-command log was not created.";
                 throw new InvalidOperationException(
-                    "The temporary PostgreSQL PITR cluster failed to start. Startup log: " + startupLogTail,
+                    "The temporary PostgreSQL PITR cluster failed to start. Startup log: " + startupLogTail +
+                    Environment.NewLine + "WAL restore-command log: " + restoreCommandLogTail,
                     exception);
             }
 

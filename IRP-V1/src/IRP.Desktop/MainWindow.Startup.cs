@@ -56,6 +56,9 @@ public sealed partial class MainWindow
             start.Environment["IRP_ADMIN_USERNAME"] = "admin";
             start.Environment["IRP_ADMIN_PASSWORD"] = "Arya@12345";
             start.Environment["Cors__Origins__0"] = LocalUrl;
+            start.Environment["Arya__Backup__Enabled"] = "true";
+            start.Environment["Arya__Backup__Directory"] = Path.Combine(_dataDirectory, "Backups");
+            start.Environment["Arya__Backup__IntervalHours"] = "24";
 
             _server = Process.Start(start) ?? throw new InvalidOperationException("سرویس محلی اجرا نشد.");
             _server.OutputDataReceived += (_, e) => CaptureLocalServerLog(e.Data, "stdout");

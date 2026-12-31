@@ -64,5 +64,6 @@ internal static class ApiServiceRegistration
             o.AddPolicy("ManagerOrAdmin", p => p.RequireRole("Admin", "Manager"));
         });
         builder.Services.AddEndpointsApiExplorer();
+        builder.Services.AddHostedService<PostgreSqlScheduledBackupService>();
     }
 }

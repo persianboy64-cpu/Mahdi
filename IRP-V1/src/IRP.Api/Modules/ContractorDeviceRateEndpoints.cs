@@ -150,11 +150,19 @@ internal static class ContractorDeviceRateEndpoints
             if (version is null || version.Value != entity.Version) return Results.Conflict("نسخه دستگاه تغییر کرده است؛ فهرست را تازه‌سازی کنید.");
             var used = await db.WeightOperations.AnyAsync(x => x.DeviceCode == entity.Code) || await db.HourOperations.AnyAsync(x => x.DeviceCode == entity.Code);
             if (used) return Results.Conflict("این دستگاه سابقه کارکرد دارد؛ ابتدا سوابق آن را بررسی کنید.");
+            var deletedAt = DateTime.UtcNow;
             entity.IsDeleted = true;
-            entity.DeletedAtUtc = DateTime.UtcNow;
+            entity.DeletedAtUtc = deletedAt;
             entity.DeletedBy = principal.Identity?.Name;
+            var assignedRates = await db.Rates.Where(x => x.DeviceCode == entity.Code).ToListAsync();
+            foreach (var rate in assignedRates)
+            {
+                rate.IsDeleted = true;
+                rate.DeletedAtUtc = deletedAt;
+                rate.DeletedBy = principal.Identity?.Name;
+            }
             try { await db.SaveChangesAsync(); }
-            catch (DbUpdateConcurrencyException) { return Results.Conflict("دستگاه هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
+            catch (DbUpdateConcurrencyException) { return Results.Conflict("دستگاه یا تعرفه مرتبط هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
             return Results.NoContent();
         });
         api.MapPost("/rates", async (RateInput input, IrpDb db) => {

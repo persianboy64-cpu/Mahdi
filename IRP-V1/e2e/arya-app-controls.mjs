@@ -18,6 +18,7 @@ const types = {
   ".svg": "image/svg+xml"
 };
 const apiRequests = [];
+const staticAssetRequests = [];
 const json = (res, value) => {
   res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
   res.end(JSON.stringify(value));
@@ -25,6 +26,15 @@ const json = (res, value) => {
 const server = createServer(async (req, res) => {
   try {
     const requestPath = (req.url || "/").split("?")[0];
+    if (requestPath.startsWith("/vendor/kashi/") || requestPath.startsWith("/arya/") || requestPath === "/modules/manifest.json") {
+      const entry = { path: requestPath, startedAt: Date.now(), completed: false, status: null };
+      staticAssetRequests.push(entry);
+      res.on("finish", () => {
+        entry.completed = true;
+        entry.status = res.statusCode;
+        entry.elapsedMs = Date.now() - entry.startedAt;
+      });
+    }
     if (requestPath === "/__sw-upgrade-test__") {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
       res.end("<!doctype html><html><head><meta charset=utf-8></head><body>service worker upgrade fixture</body></html>");
@@ -57,6 +67,9 @@ const server = createServer(async (req, res) => {
         ["async function cacheApplicationShell() {", "async function cacheApplicationShell() { console.log('[sw-test] shell cache started');"],
         ["await cacheAssetsInBatches(cache, APP_SHELL);", "console.log('[sw-test] app shell assets:', APP_SHELL.length); await cacheAssetsInBatches(cache, APP_SHELL); console.log('[sw-test] app shell cached');"],
         ["await cacheAssetsInBatches(cache, moduleAssets);", "console.log('[sw-test] module assets:', moduleAssets.length); await cacheAssetsInBatches(cache, moduleAssets); console.log('[sw-test] module assets cached');"],
+        ["const moduleAssets = Array.isArray(moduleManifest.precache) ? moduleManifest.precache : [];", "const moduleAssets = Array.isArray(moduleManifest.precache) ? moduleManifest.precache : []; console.log('[sw-test] unique module assets:', new Set(moduleAssets).size);"],
+        ["for (let offset = 0; offset < assets.length; offset += batchSize) {", "for (let offset = 0; offset < assets.length; offset += batchSize) { console.log('[sw-test] cache batch start:', offset, assets.length);"],
+        ["await cache.addAll(assets.slice(offset, offset + batchSize));", "await cache.addAll(assets.slice(offset, offset + batchSize)); console.log('[sw-test] cache batch done:', offset);"],
         ["self.addEventListener('install', event => {", "self.addEventListener('install', event => { console.log('[sw-test] install event');"],
         ["self.addEventListener('activate', event => {", "self.addEventListener('activate', event => { console.log('[sw-test] activate event');"],
         [".then(() => self.clients.claim()));", ".then(() => self.clients.claim()).then(() => console.log('[sw-test] clients claimed')));"]
@@ -898,7 +911,8 @@ try {
     } catch (error) {
       throw new Error(String(error?.stack || error) +
         "\nService worker console: " + JSON.stringify(serviceWorkerConsole) +
-        "\nService worker request failures: " + JSON.stringify(serviceWorkerRequestFailures));
+        "\nService worker request failures: " + JSON.stringify(serviceWorkerRequestFailures) +
+        "\nServer static asset requests: " + JSON.stringify(staticAssetRequests.slice(-120)));
     }
     await serviceWorkerPage.reload({ waitUntil: "domcontentloaded" });
     await serviceWorkerPage.waitForFunction(() => !!navigator.serviceWorker.controller, { timeout: 10000 });

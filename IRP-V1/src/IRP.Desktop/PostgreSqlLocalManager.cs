@@ -206,6 +206,7 @@ internal sealed class PostgreSqlLocalManager
         var archiveDirectory = WalArchiveDirectory;
         Directory.CreateDirectory(archiveDirectory);
         var configuration = Path.Combine(_dataDirectory, "postgresql.conf");
+        var safeArchiveDirectory = archiveDirectory.Replace("'", "''", StringComparison.Ordinal);
         const string marker = "# ARYA_WAL_ARCHIVING_V2";
         var existing = await File.ReadAllTextAsync(configuration, cancellationToken);
         var configurationChanged = !existing.Contains(marker, StringComparison.Ordinal);
@@ -215,7 +216,7 @@ internal sealed class PostgreSqlLocalManager
                 "wal_level = replica" + Environment.NewLine +
                 "archive_mode = on" + Environment.NewLine +
                 "archive_timeout = 300" + Environment.NewLine +
-                $"""archive_command = 'copy /Y "%p" "{archiveDirectory}\%f" >NUL'""" + Environment.NewLine;
+                $"""archive_command = 'copy /Y "%p" "{safeArchiveDirectory}\%f" >NUL'""" + Environment.NewLine;
             await File.AppendAllTextAsync(configuration, walSettings, new UTF8Encoding(false), cancellationToken);
         }
 

@@ -82,12 +82,6 @@ try {
     }
   });
   const origin = `http://127.0.0.1:${address.port}`;
-  // Seed an old shell cache before the real app registers the current service worker.
-  await page.goto(origin + "/__sw-upgrade-test__", { waitUntil: "domcontentloaded" });
-  await page.evaluate(async () => {
-    const cache = await caches.open("arya-shell-old-upgrade-fixture");
-    await cache.put("/__arya-old-cache-marker", new Response("stale"));
-  });
   await page.goto(origin + "/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() =>
     !!window.AryaControls &&
@@ -849,26 +843,34 @@ try {
       controlsTestPage.uploadFiles !== 0 || controlsTestPage.apiRequests.length !== 0) {
     throw new Error("Standalone controls test page failed: " + JSON.stringify(controlsTestPage));
   }
-  const serviceWorkerUpgrade = await page.evaluate(async () => {
-    await navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
-    const ready = await Promise.race([
-      navigator.serviceWorker.ready.then(() => true),
-      new Promise(resolve => setTimeout(() => resolve(false), 30000))
-    ]);
-    if (!ready) return {
-      controlled: false,
-      oldCacheRetained: await caches.has("arya-shell-old-upgrade-fixture"),
-      currentShellCache: (await caches.keys()).some(key => key.startsWith("arya-shell-") && key !== "arya-shell-old-upgrade-fixture")
-    };
-    const deadline = Date.now() + 10000;
-    while (!navigator.serviceWorker.controller && Date.now() < deadline)
-      await new Promise(resolve => setTimeout(resolve, 100));
-    return {
+  const serviceWorkerContext = await browser.newContext();
+  const serviceWorkerPage = await serviceWorkerContext.newPage();
+  let serviceWorkerUpgrade;
+  try {
+    await serviceWorkerPage.goto(origin + "/__sw-upgrade-test__", { waitUntil: "domcontentloaded" });
+    await serviceWorkerPage.evaluate(async () => {
+      const cache = await caches.open("arya-shell-old-upgrade-fixture");
+      await cache.put("/__arya-old-cache-marker", new Response("stale"));
+    });
+    await serviceWorkerPage.evaluate(async () => {
+      await navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
+      await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Service worker activation timed out.")), 30000))
+      ]);
+    });
+    await serviceWorkerPage.reload({ waitUntil: "domcontentloaded" });
+    await serviceWorkerPage.waitForFunction(() => !!navigator.serviceWorker.controller, { timeout: 10000 });
+    serviceWorkerUpgrade = await serviceWorkerPage.evaluate(async () => ({
       controlled: !!navigator.serviceWorker.controller,
       oldCacheRetained: await caches.has("arya-shell-old-upgrade-fixture"),
-      currentShellCache: (await caches.keys()).some(key => key.startsWith("arya-shell-") && key !== "arya-shell-old-upgrade-fixture")
-    };
-  });
+      currentShellCache: (await caches.keys()).some(key =>
+        key.startsWith("arya-shell-") && key !== "arya-shell-old-upgrade-fixture"
+      )
+    }));
+  } finally {
+    await serviceWorkerContext.close();
+  }
   result.serviceWorkerUpgrade = serviceWorkerUpgrade;
   if (!serviceWorkerUpgrade.controlled || serviceWorkerUpgrade.oldCacheRetained || !serviceWorkerUpgrade.currentShellCache)
     throw new Error("Service worker old-cache upgrade failed: " + JSON.stringify(serviceWorkerUpgrade));

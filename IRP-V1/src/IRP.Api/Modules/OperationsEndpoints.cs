@@ -54,7 +54,6 @@ internal static class OperationsEndpoints
 
         api.MapPut("/operations/weight/{id:long}", async (long id, WeightInput input, IrpDb db, ClaimsPrincipal principal) => {
             var entity=await db.WeightOperations.SingleOrDefaultAsync(x=>x.Id==id); if(entity is null)return Results.NotFound();
-            if (input.Version is null || input.Version.Value != entity.Version) return Results.Conflict("عملیات وزنی توسط کاربر دیگری تغییر کرده است؛ اطلاعات را دوباره بارگیری کنید.");
             var device=await db.Devices.Include(x=>x.Contractor).SingleOrDefaultAsync(x=>x.Code==input.DeviceCode);
             if(device is null)return Results.BadRequest("دستگاه یافت نشد.");
             if(device.Contractor is not null&&!await ContractorAllowsOperationAsync(db,device.Contractor,input.OperationDate))return Results.BadRequest("پیمانکار در تاریخ عملیات مجاز نیست.");
@@ -75,8 +74,7 @@ internal static class OperationsEndpoints
             entity.OperationDate=input.OperationDate;entity.OperationTime=input.OperationTime;entity.DeviceCode=input.DeviceCode;entity.BaseName=string.IsNullOrWhiteSpace(mappedCategory)?resolvedBaseName:"";entity.BaseCategoryName=mappedCategory;entity.CargoType=canonicalLoadType;entity.Origin=input.Origin?.Trim()??"";entity.Pella=input.Pella?.Trim()??"";entity.Destination=input.Destination?.Trim()??"";entity.Weight=weight;entity.Services=input.Services;entity.UnitRate=rate?.Amount??0m;entity.Amount=weight*entity.UnitRate;entity.SourceReference=input.SourceReference;
             db.OperationAuditEntries.Add(OperationAudit.Create("weight", entity.Id, "update", principal.Identity?.Name, before,
                 new { entity.OperationDate, entity.OperationTime, entity.DeviceCode, entity.BaseName, entity.BaseCategoryName, entity.CargoType, entity.Origin, entity.Pella, entity.Destination, entity.Weight, entity.Services, entity.UnitRate, entity.Amount, entity.SourceReference }));
-            try { await db.SaveChangesAsync(); } catch (DbUpdateConcurrencyException) { return Results.Conflict("عملیات وزنی هم‌زمان تغییر کرده است؛ اطلاعات را دوباره بارگیری کنید."); }
-            return Results.Ok(entity);
+            await db.SaveChangesAsync();return Results.Ok(entity);
         });
         api.MapDelete("/operations/weight/{id:long}", async (long id, IrpDb db, ClaimsPrincipal principal) => {
             var entity = await db.WeightOperations.SingleOrDefaultAsync(x => x.Id == id);
@@ -106,7 +104,6 @@ internal static class OperationsEndpoints
         });
         api.MapPut("/operations/hours/{id:long}", async (long id, HoursInput input, IrpDb db, ClaimsPrincipal principal) => {
             var entity=await db.HourOperations.SingleOrDefaultAsync(x=>x.Id==id);if(entity is null)return Results.NotFound();
-            if (input.Version is null || input.Version.Value != entity.Version) return Results.Conflict("ساعات کارکرد توسط کاربر دیگری تغییر کرده است؛ اطلاعات را دوباره بارگیری کنید.");
             var device=await db.Devices.Include(x=>x.Contractor).SingleOrDefaultAsync(x=>x.Code==input.DeviceCode);
             if(device is null)return Results.BadRequest("دستگاه یافت نشد.");
             if(device.Contractor is not null&&!await ContractorAllowsOperationAsync(db,device.Contractor,input.OperationDate))return Results.BadRequest("پیمانکار در تاریخ عملیات مجاز نیست.");
@@ -119,8 +116,7 @@ internal static class OperationsEndpoints
             entity.OperationDate=input.OperationDate;entity.DeviceCode=input.DeviceCode;entity.RegularHours=isOvertime?0:totalHours;entity.OvertimeHours=isOvertime?totalHours:0;entity.StartTime=input.StartTime;entity.EndTime=input.EndTime;entity.BreakHours=input.BreakHours;entity.WorkType=workType;entity.IsApproved=input.IsApproved;entity.Notes=input.Notes?.Trim();
             db.OperationAuditEntries.Add(OperationAudit.Create("hours", entity.Id, "update", principal.Identity?.Name, before,
                 new { entity.OperationDate, entity.DeviceCode, entity.StartTime, entity.EndTime, entity.BreakHours, entity.WorkType, entity.IsApproved, entity.Notes, entity.RegularHours, entity.OvertimeHours, entity.Amount }));
-            try { await db.SaveChangesAsync(); } catch (DbUpdateConcurrencyException) { return Results.Conflict("ساعات کارکرد هم‌زمان تغییر کرده است؛ اطلاعات را دوباره بارگیری کنید."); }
-            return Results.Ok(entity);
+            await db.SaveChangesAsync();return Results.Ok(entity);
         });
         api.MapDelete("/operations/hours/{id:long}", async (long id, IrpDb db, ClaimsPrincipal principal) => {
             var entity = await db.HourOperations.SingleOrDefaultAsync(x => x.Id == id);
@@ -220,7 +216,6 @@ internal static class OperationsEndpoints
         {
             var entity = await db.FuelOperations.SingleOrDefaultAsync(x => x.Id == id);
             if (entity is null) return Results.NotFound();
-            if (input.Version is null || input.Version.Value != entity.Version) return Results.Conflict("گردش سوخت توسط کاربر دیگری تغییر کرده است؛ اطلاعات را دوباره بارگیری کنید.");
             if (input.Consumption <= 0 || input.Purchase < 0)
                 return Results.BadRequest("مقدار مصرف باید بیشتر از صفر باشد.");
             var fuelType=input.FuelType?.Trim()??"";
@@ -237,7 +232,7 @@ internal static class OperationsEndpoints
             entity.Purchase = 0m; entity.Consumption = input.Consumption; entity.FuelType = input.FuelType?.Trim() ?? "سوخت دولتی از شرکت نفت";
             db.OperationAuditEntries.Add(OperationAudit.Create("fuel", entity.Id, "update", principal.Identity?.Name, before,
                 new { entity.OperationDate, entity.DeviceCode, entity.FuelType, entity.Purchase, entity.Consumption }));
-            try { await db.SaveChangesAsync(); } catch (DbUpdateConcurrencyException) { return Results.Conflict("گردش سوخت هم‌زمان تغییر کرده است؛ اطلاعات را دوباره بارگیری کنید."); }
+            await db.SaveChangesAsync();
             return Results.Ok(entity);
         });
         api.MapDelete("/operations/fuel/{id:long}", async (long id, IrpDb db, ClaimsPrincipal principal) =>

@@ -1,8 +1,10 @@
-// وضعیت مرحله D: آزمون‌های واحد رمزگشایی نسخه پشتیبان ARYABKP1؛ شامل round-trip، کلید اشتباه، دستکاری داده، سربرگ نامعتبر و جلوگیری از overwrite. تغییر این آزمون‌ها نیازمند تأیید مالک پروژه است.
+// وضعیت مرحله D: آزمون‌های واحد و یکپارچهٔ رمزگشایی/بازیابی نسخه پشتیبان ARYABKP1؛ آزمون PostgreSQL فقط روی دیتابیس موقت CI اجرا می‌شود. تغییر این آزمون‌ها نیازمند تأیید مالک پروژه است.
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using IRP.Api;
 using Xunit;
+using Npgsql;
 
 namespace IRP.Api.Tests;
 
@@ -114,6 +116,115 @@ public sealed class EncryptedPostgreSqlBackupFileTests
             Assert.Equal("keep", await File.ReadAllTextAsync(restored));
         }
         finally { Directory.Delete(root, recursive: true); }
+    }
+
+
+    [Fact]
+    public async Task EncryptedBackup_RestoresPostgreSqlDatabaseThroughTemporaryRestore()
+    {
+        var connectionString = Environment.GetEnvironmentVariable("ARYA_BACKUP_INTEGRATION_CONNECTION");
+        if (string.IsNullOrWhiteSpace(connectionString))
+            return;
+
+        var source = new NpgsqlConnectionStringBuilder(connectionString);
+        Assert.False(string.IsNullOrWhiteSpace(source.Database));
+        var root = CreateTempDirectory();
+        var key = RandomNumberGenerator.GetBytes(32);
+        var restoreDatabase = "arya_restore_" + Guid.NewGuid().ToString("N");
+        var dumpPath = Path.Combine(root, "arya-integration.dump");
+        var encryptedPath = dumpPath + ".enc";
+        var restoredDumpPath = Path.Combine(root, "restored.dump");
+
+        try
+        {
+            await RunPostgresToolAsync("pg_dump", source, [
+                "--format=custom", "--no-owner", "--file", dumpPath, "--dbname", source.Database!
+            ]);
+
+            Assert.True(File.Exists(dumpPath) && new FileInfo(dumpPath).Length > 0);
+            await File.WriteAllBytesAsync(encryptedPath, EncryptFixture(await File.ReadAllBytesAsync(dumpPath), key));
+            await EncryptedPostgreSqlBackupFile.DecryptAsync(encryptedPath, restoredDumpPath, key);
+            Assert.True(File.Exists(restoredDumpPath) && new FileInfo(restoredDumpPath).Length > 0);
+
+            var admin = new NpgsqlConnectionStringBuilder(source.ConnectionString) { Database = "postgres" };
+            await using (var adminConnection = new NpgsqlConnection(admin.ConnectionString))
+            {
+                await adminConnection.OpenAsync();
+                await using var create = new NpgsqlCommand($"CREATE DATABASE \"{restoreDatabase}\"", adminConnection);
+                await create.ExecuteNonQueryAsync();
+            }
+
+            var target = new NpgsqlConnectionStringBuilder(source.ConnectionString) { Database = restoreDatabase };
+            await RunPostgresToolAsync("pg_restore", target, [
+                "--no-owner", "--exit-on-error", "--dbname", target.Database!, restoredDumpPath
+            ]);
+
+            var sourceCount = await ReadContractorCountAsync(source.ConnectionString);
+            var restoredCount = await ReadContractorCountAsync(target.ConnectionString);
+            Assert.Equal(sourceCount, restoredCount);
+            Assert.True(sourceCount >= 0);
+        }
+        finally
+        {
+            try
+            {
+                var admin = new NpgsqlConnectionStringBuilder(source.ConnectionString) { Database = "postgres" };
+                await using var adminConnection = new NpgsqlConnection(admin.ConnectionString);
+                await adminConnection.OpenAsync();
+                await using var terminate = new NpgsqlCommand(
+                    "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = @database AND pid <> pg_backend_pid();",
+                    adminConnection);
+                terminate.Parameters.AddWithValue("database", restoreDatabase);
+                await terminate.ExecuteNonQueryAsync();
+                await using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{restoreDatabase}\"", adminConnection);
+                await drop.ExecuteNonQueryAsync();
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(key);
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    private static async Task<long> ReadContractorCountAsync(string connectionString)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand("SELECT COUNT(*) FROM public.\"Contractors\"", connection);
+        return (long)(await command.ExecuteScalarAsync())!;
+    }
+
+    private static async Task RunPostgresToolAsync(
+        string tool,
+        NpgsqlConnectionStringBuilder connection,
+        IEnumerable<string> arguments)
+    {
+        var executable = OperatingSystem.IsWindows() ? tool + ".exe" : tool;
+        var start = new ProcessStartInfo(executable)
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true
+        };
+        start.ArgumentList.Add("--host");
+        start.ArgumentList.Add(connection.Host);
+        start.ArgumentList.Add("--port");
+        start.ArgumentList.Add(connection.Port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        start.ArgumentList.Add("--username");
+        start.ArgumentList.Add(connection.Username);
+        foreach (var argument in arguments)
+            start.ArgumentList.Add(argument);
+        start.Environment["PGPASSWORD"] = connection.Password;
+
+        using var process = Process.Start(start) ?? throw new InvalidOperationException($"{tool} could not be started.");
+        var stdout = process.StandardOutput.ReadToEndAsync();
+        var stderr = process.StandardError.ReadToEndAsync();
+        await process.WaitForExitAsync();
+        var error = await stderr;
+        _ = await stdout;
+        Assert.True(process.ExitCode == 0, $"{tool} failed with exit code {process.ExitCode}: {error}");
     }
 
     private static byte[] EncryptFixture(byte[] plaintext, byte[] key)

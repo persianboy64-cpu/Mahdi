@@ -1,5 +1,5 @@
 # وضعیت مرحله C: ساخت و آزمون وب از مرجع واحد نسخهٔ Kashi استفاده می‌کند. تغییر بعدی نیازمند تأیید مالک پروژه است.
-# وضعیت: دروازه‌های کنترل کیفیت شاخه کاری آریا؛ تغییر این گردش‌کار نیازمند تأیید است.
+# وضعیت مرحله D: دروازهٔ یکپارچهٔ بازیابی نسخهٔ رمزگذاری‌شده PostgreSQL با کلید آزمایشی و دیتابیس موقت CI؛ تغییر این گردش‌کار نیازمند تأیید مالک پروژه است.
 name: Arya Quality Gates
 on:
   push:
@@ -131,6 +131,8 @@ jobs:
           IRP_BASE_URL=http://127.0.0.1:5189 node IRP-V1/scripts/test-load-planning-api.mjs
           PGPASSWORD=arya_ci_test_password psql --host 127.0.0.1 --port 5432 --username postgres --dbname arya_ci --set ON_ERROR_STOP=1 --file IRP-V1/scripts/postgresql-load-planning-constraints.sql
           dotnet test IRP-V1/tests/IRP.Api.Tests/IRP.Api.Tests.csproj --configuration Release
+        env:
+          ARYA_BACKUP_INTEGRATION_CONNECTION: Host=127.0.0.1;Port=5432;Database=arya_ci;Username=postgres;Password=arya_ci_test_password;Pooling=true
       - name: Audit PostgreSQL relationship integrity (read-only)
         env:
           PGPASSWORD: arya_ci_test_password

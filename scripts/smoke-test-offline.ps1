@@ -1,5 +1,5 @@
 $ErrorActionPreference = "Stop"
-# وضعیت مرحله D: آزمون یکپارچه Windows برای WAL archiving، بررسی فایل دقیق WAL موردنیاز، اعتبارسنجی manifest و بازیابی نقطه‌ای؛ بلوک‌های تکراری خارج از try/finally حذف شده‌اند. تغییر بعدی نیازمند تأیید مالک پروژه است.
+# وضعیت مرحله D: آزمون یکپارچه Windows برای WAL archiving و PITR، به‌علاوه کپی واقعی روی SMB/UNC، احراز HMAC، رمزگشایی و restore نسخه ثانویه. تغییر بعدی نیازمند تأیید مالک پروژه است.
 $root = (Get-Location).Path
 $server = Join-Path $root "artifacts/local-server/IRP.Api.exe"
 if (!(Test-Path $server)) { throw "Published local API executable was not found: $server" }
@@ -48,6 +48,8 @@ $env:Jwt__SigningKey = "smoke-test-signing-key-which-is-longer-than-thirty-two-c
 $env:IRP_ADMIN_USERNAME = "admin"
 $env:IRP_ADMIN_PASSWORD = "SmokeAdmin@12345"
 $process = $null
+$backupEncryptionKey = $null
+$encryptedRestoreDatabaseCreated = $false
 
 function Invoke-Api($Method, $Path, $Token, $Body = $null) {
     $headers = @{}
@@ -61,6 +63,17 @@ function Invoke-Api($Method, $Path, $Token, $Body = $null) {
 }
 
 try {
+    # وضعیت: از administrative SMB share خود Runner استفاده می‌شود تا مقصد تست، UNC واقعی باشد نه مسیر محلی.
+    $secondarySharePath = Join-Path $temp "secondary-share"
+    New-Item -ItemType Directory -Force $secondarySharePath | Out-Null
+    $driveLetter = [System.IO.Path]::GetPathRoot($secondarySharePath).Substring(0, 1)
+    $relativeSharePath = $secondarySharePath.Substring(3).Replace("/", "\")
+    $secondaryUnc = '\\localhost\' + $driveLetter + '$\' + $relativeSharePath
+    if (-not (Test-Path -LiteralPath $secondaryUnc)) { throw "Runner administrative SMB/UNC path is not accessible: $secondaryUnc" }
+    $backupEncryptionKey = [System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32)
+    $env:Arya__Backup__SecondaryDirectory = $secondaryUnc
+    $env:Arya__Backup__EncryptionKey = [Convert]::ToBase64String($backupEncryptionKey)
+
     $process = Start-Process -FilePath $server -WorkingDirectory (Split-Path $server) -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
     $ready = $false
     for ($i = 0; $i -lt 60; $i++) {
@@ -266,6 +279,81 @@ try {
     if ($verifyResponse.StatusCode -ne 200) { throw "Verified backup/PITR preparation endpoint failed." }
     $verifyBody = $verifyResponse.Content | ConvertFrom-Json
     if (!$verifyBody.verified) { throw "Verified backup endpoint did not report success." }
+
+    # وضعیت: فایل ثانویه روی SMB/UNC بررسی، HMAC آن احراز و سپس dump رمزگشایی‌شده واقعاً restore می‌شود.
+    $encryptedDeadline = (Get-Date).AddSeconds(30)
+    $encryptedBackup = $null
+    do {
+        $encryptedBackup = Get-ChildItem -LiteralPath $secondaryUnc -Filter "arya-*.dump.enc" -File -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+        if ($encryptedBackup) { break }
+        Start-Sleep -Seconds 1
+    } while ((Get-Date) -lt $encryptedDeadline)
+    if (-not $encryptedBackup) { throw "Verified backup did not create an encrypted file on the SMB/UNC destination." }
+
+    $encryptedBytes = [System.IO.File]::ReadAllBytes($encryptedBackup.FullName)
+    if ($encryptedBytes.Length -lt 72 -or [Text.Encoding]::ASCII.GetString($encryptedBytes, 0, 8) -ne "ARYABKP1") {
+        throw "Encrypted secondary backup has an invalid or truncated header."
+    }
+    $authenticatedLength = $encryptedBytes.Length - 32
+    $authenticatedBytes = [byte[]]::new($authenticatedLength)
+    [Array]::Copy($encryptedBytes, 0, $authenticatedBytes, 0, $authenticatedLength)
+    $actualTag = [byte[]]::new(32)
+    [Array]::Copy($encryptedBytes, $authenticatedLength, $actualTag, 0, 32)
+    $macDeriver = [System.Security.Cryptography.HMACSHA256]::new($backupEncryptionKey)
+    try { $macKey = $macDeriver.ComputeHash([Text.Encoding]::ASCII.GetBytes("AryaBackupFileMac-v1")) }
+    finally { $macDeriver.Dispose() }
+    $mac = [System.Security.Cryptography.HMACSHA256]::new($macKey)
+    try { $expectedTag = $mac.ComputeHash($authenticatedBytes) }
+    finally {
+        $mac.Dispose()
+        [System.Security.Cryptography.CryptographicOperations]::ZeroMemory($macKey)
+    }
+    if (-not [System.Security.Cryptography.CryptographicOperations]::FixedTimeEquals($expectedTag, $actualTag)) {
+        throw "Encrypted secondary backup HMAC authentication failed."
+    }
+
+    $cipherLength = $authenticatedLength - 24
+    if ($cipherLength -le 0 -or ($cipherLength % 16) -ne 0) { throw "Encrypted backup ciphertext length is invalid." }
+    $iv = [byte[]]::new(16)
+    [Array]::Copy($encryptedBytes, 8, $iv, 0, 16)
+    $ciphertext = [byte[]]::new($cipherLength)
+    [Array]::Copy($encryptedBytes, 24, $ciphertext, 0, $cipherLength)
+    $aes = [System.Security.Cryptography.Aes]::Create()
+    try {
+        $aes.KeySize = 256
+        $aes.BlockSize = 128
+        $aes.Mode = [System.Security.Cryptography.CipherMode]::CBC
+        $aes.Padding = [System.Security.Cryptography.PaddingMode]::PKCS7
+        $aes.Key = $backupEncryptionKey
+        $aes.IV = $iv
+        $decryptor = $aes.CreateDecryptor()
+        try { $decryptedBytes = $decryptor.TransformFinalBlock($ciphertext, 0, $ciphertext.Length) }
+        finally { $decryptor.Dispose() }
+    } finally {
+        $aes.Dispose()
+        [System.Security.Cryptography.CryptographicOperations]::ZeroMemory($iv)
+    }
+    $decryptedDump = Join-Path $temp "secondary-restored.dump"
+    [System.IO.File]::WriteAllBytes($decryptedDump, $decryptedBytes)
+    [System.Security.Cryptography.CryptographicOperations]::ZeroMemory($decryptedBytes)
+
+    $pgRestore = Join-Path $pgBin "pg_restore.exe"
+    $psql = Join-Path $pgBin "psql.exe"
+    if (!(Test-Path $pgRestore) -or !(Test-Path $psql)) { throw "PostgreSQL restore verification tools are missing." }
+    & $createdb -h 127.0.0.1 -p $pgPort -U postgres arya_smoke_encrypted_restore
+    if ($LASTEXITCODE -ne 0) { throw "Could not create the encrypted-backup restore database." }
+    $encryptedRestoreDatabaseCreated = $true
+    & $pgRestore --host=127.0.0.1 --port=$pgPort --username=postgres --dbname=arya_smoke_encrypted_restore --no-owner --exit-on-error $decryptedDump
+    if ($LASTEXITCODE -ne 0) { throw "The decrypted SMB backup could not be restored by pg_restore." }
+    $sourceContractors = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM "Contractors"').Trim()
+    if ($LASTEXITCODE -ne 0) { throw "Could not read source contractor count." }
+    $restoredContractors = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke_encrypted_restore -Atc 'SELECT COUNT(*) FROM "Contractors"').Trim()
+    if ($LASTEXITCODE -ne 0 -or $restoredContractors -ne $sourceContractors) {
+        throw "Encrypted SMB restore failed: source contractors=$sourceContractors, restored contractors=$restoredContractors."
+    }
+    Write-Host "PASS: encrypted PostgreSQL backup was copied to SMB/UNC, HMAC-authenticated, decrypted and restored; contractor rows=$restoredContractors."
+
     $null = Invoke-WebRequest -Method Post -Uri "$url/api/backup/verify/release" -UseBasicParsing -TimeoutSec 10
     $baseBackup = Get-ChildItem (Join-Path $backupDirectory "PITR") -Directory -Filter "arya-base-*" | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
     if (!$baseBackup -or !(Test-Path (Join-Path $baseBackup.FullName "backup_manifest"))) { throw "A physical PostgreSQL base backup with manifest was not created." }
@@ -427,9 +515,13 @@ try {
 }
 finally {
     if ($process -and !$process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
+    if ($encryptedRestoreDatabaseCreated -and (Test-Path (Join-Path $pgBin "dropdb.exe"))) {
+        & (Join-Path $pgBin "dropdb.exe") -h 127.0.0.1 -p $pgPort -U postgres arya_smoke_encrypted_restore | Out-Null
+    }
+    if ($backupEncryptionKey) { [System.Security.Cryptography.CryptographicOperations]::ZeroMemory($backupEncryptionKey) }
     if ((Test-Path $pgCtl) -and (Test-Path (Join-Path $pgData "PG_VERSION"))) {
         & $pgCtl -D $pgData -m fast -w stop | Out-Null
     }
     Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
-    Remove-Item Env:ASPNETCORE_URLS, Env:ASPNETCORE_ENVIRONMENT, Env:IRP_STORAGE, Env:IRP_PREVIEW_AUTH_BYPASS, Env:ConnectionStrings__Irp, Env:Jwt__Issuer, Env:Jwt__Audience, Env:Jwt__SigningKey, Env:IRP_ADMIN_USERNAME, Env:IRP_ADMIN_PASSWORD, Env:Arya__Backup__Directory, Env:Arya__Backup__AdminConnection, Env:Arya__Backup__PhysicalBaseBackupEnabled, Env:Arya__Backup__DataDirectory, Env:Arya__Backup__WalArchiveDirectory, Env:Arya__Backup__MinimumFreeSpaceMb -ErrorAction SilentlyContinue
+    Remove-Item Env:ASPNETCORE_URLS, Env:ASPNETCORE_ENVIRONMENT, Env:IRP_STORAGE, Env:IRP_PREVIEW_AUTH_BYPASS, Env:ConnectionStrings__Irp, Env:Jwt__Issuer, Env:Jwt__Audience, Env:Jwt__SigningKey, Env:IRP_ADMIN_USERNAME, Env:IRP_ADMIN_PASSWORD, Env:Arya__Backup__Directory, Env:Arya__Backup__AdminConnection, Env:Arya__Backup__PhysicalBaseBackupEnabled, Env:Arya__Backup__DataDirectory, Env:Arya__Backup__WalArchiveDirectory, Env:Arya__Backup__MinimumFreeSpaceMb, Env:Arya__Backup__SecondaryDirectory, Env:Arya__Backup__EncryptionKey -ErrorAction SilentlyContinue
 }

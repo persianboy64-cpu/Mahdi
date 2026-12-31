@@ -1,5 +1,4 @@
 // وضعیت مرحله E: ثبت نسخه‌بندی توکن‌های هم‌زمانی PostgreSQL؛ xmin ستون سیستمی موجود است و هیچ ستون فیزیکی ایجاد/حذف نمی‌شود.
-using IRP.Api;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
@@ -7,8 +6,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace IRP.Api.Migrations;
 
-[DbContext(typeof(IrpDb))]
-[Migration("20261231190000_AddOptimisticConcurrencyTokens")]
 public sealed partial class AddOptimisticConcurrencyTokens : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)

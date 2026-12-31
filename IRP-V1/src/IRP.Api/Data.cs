@@ -36,25 +36,79 @@ public sealed class IrpDb(DbContextOptions<IrpDb> options, IHttpContextAccessor?
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         if (!acceptAllChangesOnSuccess) return base.SaveChanges(false);
-        var pending = CapturePendingAudit();
-        if (pending.Count == 0) return base.SaveChanges(true);
+        if (Database.CurrentTransaction is not null)
+        {
+            var pending = CapturePendingAudit();
+            if (pending.Count == 0) return base.SaveChanges(true);
+            var result = base.SaveChanges(true);
+            AddAuditEntries(pending);
+            base.SaveChanges(true);
+            return result;
+        }
 
-        var result = base.SaveChanges(true);
-        AddAuditEntries(pending);
-        base.SaveChanges(true);
-        return result;
+        // بدون تراکنش فراخواننده، تغییر اصلی و Audit باید در یک تراکنش PostgreSQL ثبت شوند.
+        var generatedAuditEntries = new List<OperationAuditEntry>();
+        var strategy = Database.CreateExecutionStrategy();
+        return strategy.Execute(() =>
+        {
+            foreach (var audit in generatedAuditEntries) Entry(audit).State = EntityState.Detached;
+            generatedAuditEntries.Clear();
+            var pending = CapturePendingAudit();
+            using var transaction = Database.BeginTransaction();
+            try
+            {
+                var result = base.SaveChanges(false);
+                generatedAuditEntries.AddRange(AddAuditEntries(pending));
+                base.SaveChanges(false);
+                transaction.Commit();
+                ChangeTracker.AcceptAllChanges();
+                return result;
+            }
+            catch
+            {
+                transaction.Rollback();
+                throw;
+            }
+        });
     }
 
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         if (!acceptAllChangesOnSuccess) return await base.SaveChangesAsync(false, cancellationToken);
-        var pending = CapturePendingAudit();
-        if (pending.Count == 0) return await base.SaveChangesAsync(true, cancellationToken);
+        if (Database.CurrentTransaction is not null)
+        {
+            var pending = CapturePendingAudit();
+            if (pending.Count == 0) return await base.SaveChangesAsync(true, cancellationToken);
+            var result = await base.SaveChangesAsync(true, cancellationToken);
+            AddAuditEntries(pending);
+            await base.SaveChangesAsync(true, cancellationToken);
+            return result;
+        }
 
-        var result = await base.SaveChangesAsync(true, cancellationToken);
-        AddAuditEntries(pending);
-        await base.SaveChangesAsync(true, cancellationToken);
-        return result;
+        // تراکنش داخلی همراه execution strategy؛ وضعیت ChangeTracker تا commit حفظ می‌شود.
+        var generatedAuditEntries = new List<OperationAuditEntry>();
+        var strategy = Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            foreach (var audit in generatedAuditEntries) Entry(audit).State = EntityState.Detached;
+            generatedAuditEntries.Clear();
+            var pending = CapturePendingAudit();
+            await using var transaction = await Database.BeginTransactionAsync(cancellationToken);
+            try
+            {
+                var result = await base.SaveChangesAsync(false, cancellationToken);
+                generatedAuditEntries.AddRange(AddAuditEntries(pending));
+                await base.SaveChangesAsync(false, cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                ChangeTracker.AcceptAllChanges();
+                return result;
+            }
+            catch
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                throw;
+            }
+        });
     }
 
     private List<PendingAudit> CapturePendingAudit()
@@ -78,7 +132,7 @@ public sealed class IrpDb(DbContextOptions<IrpDb> options, IHttpContextAccessor?
             .ToList();
     }
 
-    private void AddAuditEntries(IReadOnlyCollection<PendingAudit> pending)
+    private List<OperationAuditEntry> AddAuditEntries(IReadOnlyCollection<PendingAudit> pending)
     {
         var principal = httpContextAccessor?.HttpContext?.User;
         var username = principal?.Identity?.Name
@@ -100,6 +154,7 @@ public sealed class IrpDb(DbContextOptions<IrpDb> options, IHttpContextAccessor?
             auditEntries.Add(OperationAudit.Create(item.EntityType, entityId, action, username, item.Before, after));
         }
         OperationAuditEntries.AddRange(auditEntries);
+        return auditEntries;
     }
 
     private static Dictionary<string, object?> CaptureValues(EntityEntry entry, bool original)

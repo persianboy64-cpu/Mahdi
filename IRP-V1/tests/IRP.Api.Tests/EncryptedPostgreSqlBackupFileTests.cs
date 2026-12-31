@@ -384,6 +384,96 @@ public sealed class EncryptedPostgreSqlBackupFileTests
     }
 
     [Fact]
+    public async Task ScheduledBackup_UsesAdminConnectionWhenApplicationRoleCannotCreateDatabase()
+    {
+        var integrationConnection = Environment.GetEnvironmentVariable("ARYA_BACKUP_INTEGRATION_CONNECTION");
+        if (string.IsNullOrWhiteSpace(integrationConnection))
+            return;
+
+        var admin = new NpgsqlConnectionStringBuilder(integrationConnection) { Database = "postgres", Pooling = false };
+        var suffix = Guid.NewGuid().ToString("N");
+        var roleName = "arya_backup_app_" + suffix;
+        var databaseName = "arya_backup_app_db_" + suffix;
+        var password = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+        var root = CreateTempDirectory();
+        var roleIdentifier = "\"" + roleName.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+        var databaseIdentifier = "\"" + databaseName.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+
+        try
+        {
+            await using (var adminConnection = new NpgsqlConnection(admin.ConnectionString))
+            {
+                await adminConnection.OpenAsync();
+                await using var createRole = new NpgsqlCommand(
+                    $"CREATE ROLE {roleIdentifier} LOGIN PASSWORD '{password}';",
+                    adminConnection);
+                await createRole.ExecuteNonQueryAsync();
+                await using var createDatabase = new NpgsqlCommand(
+                    $"CREATE DATABASE {databaseIdentifier} OWNER {roleIdentifier};",
+                    adminConnection);
+                await createDatabase.ExecuteNonQueryAsync();
+            }
+
+            var appConnection = new NpgsqlConnectionStringBuilder(admin.ConnectionString)
+            {
+                Database = databaseName,
+                Username = roleName,
+                Password = password,
+                Pooling = false
+            };
+            await using (var appDb = new NpgsqlConnection(appConnection.ConnectionString))
+            {
+                await appDb.OpenAsync();
+                await using var createTable = new NpgsqlCommand(
+                    """
+                    CREATE TABLE public."Contractors" ("Id" integer PRIMARY KEY, "Name" text NOT NULL);
+                    INSERT INTO public."Contractors" ("Id", "Name") VALUES (1, 'limited-role-backup');
+                    """,
+                    appDb);
+                await createTable.ExecuteNonQueryAsync();
+            }
+
+            var settings = new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Irp"] = appConnection.ConnectionString,
+                ["Arya:Backup:AdminConnection"] = admin.ConnectionString,
+                ["Arya:Backup:Directory"] = root,
+                ["Arya:Backup:MinimumFreeSpaceMb"] = "64",
+                ["Arya:Backup:RetentionDays"] = "30",
+                ["Arya:Backup:MaxBackupCount"] = "30"
+            };
+            var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
+            var service = new PostgreSqlScheduledBackupService(
+                configuration,
+                NullLogger<PostgreSqlScheduledBackupService>.Instance);
+
+            var backupPath = await service.CreateBackupAsync(CancellationToken.None);
+
+            Assert.True(File.Exists(backupPath));
+            Assert.True(new FileInfo(backupPath).Length > 0);
+        }
+        finally
+        {
+            try
+            {
+                await using var adminConnection = new NpgsqlConnection(admin.ConnectionString);
+                await adminConnection.OpenAsync();
+                await using var terminate = new NpgsqlCommand(
+                    "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = @database AND pid <> pg_backend_pid();",
+                    adminConnection);
+                terminate.Parameters.AddWithValue("database", databaseName);
+                await terminate.ExecuteNonQueryAsync();
+                await using var dropDatabase = new NpgsqlCommand($"DROP DATABASE IF EXISTS {databaseIdentifier};", adminConnection);
+                await dropDatabase.ExecuteNonQueryAsync();
+                await using var dropRole = new NpgsqlCommand($"DROP ROLE IF EXISTS {roleIdentifier};", adminConnection);
+                await dropRole.ExecuteNonQueryAsync();
+            }
+            catch { }
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task ScheduledBackup_WhenRestoreToolIsUnavailable_PreservesExistingBackups()
     {
         var connectionString = Environment.GetEnvironmentVariable("ARYA_BACKUP_INTEGRATION_CONNECTION");

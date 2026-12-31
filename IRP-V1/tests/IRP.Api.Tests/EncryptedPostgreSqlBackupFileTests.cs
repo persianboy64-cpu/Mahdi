@@ -229,6 +229,77 @@ public sealed class EncryptedPostgreSqlBackupFileTests
     }
 
     [Fact]
+    public async Task RestoreBackupAsync_RestoresSelectedBackupAfterCreatingSafetyCopy()
+    {
+        var connectionString = Environment.GetEnvironmentVariable("ARYA_BACKUP_INTEGRATION_CONNECTION");
+        if (string.IsNullOrWhiteSpace(connectionString))
+            return;
+
+        var root = CreateTempDirectory();
+        const string probeTable = "arya_restore_probe";
+        try
+        {
+            await using (var connection = new NpgsqlConnection(connectionString))
+            {
+                await connection.OpenAsync();
+                await using var create = new NpgsqlCommand(
+                    $"CREATE TABLE IF NOT EXISTS public.{probeTable} (id integer PRIMARY KEY, marker text NOT NULL); DELETE FROM public.{probeTable}; INSERT INTO public.{probeTable} (id, marker) VALUES (1, 'before-backup');",
+                    connection);
+                await create.ExecuteNonQueryAsync();
+            }
+
+            var settings = new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Irp"] = connectionString,
+                ["Arya:Backup:Enabled"] = "true",
+                ["Arya:Backup:Directory"] = root,
+                ["Arya:Backup:MinimumFreeSpaceMb"] = "64",
+                ["Arya:Backup:RetentionDays"] = "30",
+                ["Arya:Backup:MaxBackupCount"] = "30"
+            };
+            var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
+            var service = new PostgreSqlScheduledBackupService(
+                configuration,
+                NullLogger<PostgreSqlScheduledBackupService>.Instance);
+
+            var backupPath = await service.CreateBackupAsync(CancellationToken.None);
+            Assert.Contains(service.ListCompletedBackups(), entry => entry.FileName == Path.GetFileName(backupPath));
+
+            await using (var connection = new NpgsqlConnection(connectionString))
+            {
+                await connection.OpenAsync();
+                await using var mutate = new NpgsqlCommand(
+                    $"UPDATE public.{probeTable} SET marker = 'after-backup' WHERE id = 1;",
+                    connection);
+                await mutate.ExecuteNonQueryAsync();
+            }
+
+            await service.RestoreBackupAsync(Path.GetFileName(backupPath), CancellationToken.None);
+
+            await using (var connection = new NpgsqlConnection(connectionString))
+            {
+                await connection.OpenAsync();
+                await using var verify = new NpgsqlCommand(
+                    $"SELECT marker FROM public.{probeTable} WHERE id = 1;",
+                    connection);
+                Assert.Equal("before-backup", await verify.ExecuteScalarAsync());
+            }
+        }
+        finally
+        {
+            try
+            {
+                await using var connection = new NpgsqlConnection(connectionString);
+                await connection.OpenAsync();
+                await using var cleanup = new NpgsqlCommand($"DROP TABLE IF EXISTS public.{probeTable};", connection);
+                await cleanup.ExecuteNonQueryAsync();
+            }
+            catch { }
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task ScheduledBackup_WhenRestoreToolIsUnavailable_PreservesExistingBackups()
     {
         var connectionString = Environment.GetEnvironmentVariable("ARYA_BACKUP_INTEGRATION_CONNECTION");

@@ -9,7 +9,6 @@ namespace IRP.Api;
 
 internal static class ApiMiddlewarePipeline
 {
-    {
     internal static bool IsMaintenanceControlPath(string path) =>
         path.Equals("/api/backup/verify", StringComparison.OrdinalIgnoreCase)
         || path.Equals("/api/backup/verify/release", StringComparison.OrdinalIgnoreCase)

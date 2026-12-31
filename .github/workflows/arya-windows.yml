@@ -728,11 +728,11 @@ jobs:
           $appExe = Join-Path $installDir "AryaContractorManagement.exe"
           $probe = Join-Path $installDir "rollback-probe.txt"
           $partialProbe = Join-Path $installDir "rollback-partial-install-probe.txt"
-          $appExeHashBefore = (Get-FileHash -LiteralPath $appExe -Algorithm SHA256).Hash
           $dataDir = $env:ARYA_POSTGRES_DATA_DIR
           $pgVersion = Join-Path $dataDir "PG_VERSION"
           if (!(Test-Path -LiteralPath $appExe -PathType Leaf)) { throw "Previously installed executable is missing before rollback test." }
           if (!(Test-Path -LiteralPath $pgVersion -PathType Leaf)) { throw "PostgreSQL data directory is missing before rollback test." }
+          $appExeHashBefore = (Get-FileHash -LiteralPath $appExe -Algorithm SHA256).Hash
           "stable-before-update" | Set-Content -LiteralPath $probe -Encoding ascii
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (!(Test-Path -LiteralPath $iscc)) { throw "Inno Setup compiler not found: $iscc" }
@@ -752,7 +752,7 @@ jobs:
           $injectedMarker = Join-Path $updatesDir "rollback-fault-injected.marker"
           if (!(Test-Path -LiteralPath $injectedMarker -PathType Leaf)) {
             $partialProbe = if (Test-Path -LiteralPath $probe -PathType Leaf) { (Get-Content -LiteralPath $probe -Raw).Trim() } else { "<missing>" }
-            throw "Fault-injection hook did not create its marker. Installer exit code: $($setup.ExitCode); rollback probe: $partialProbe. Check the compile-time macro and CurStepChanged(ssPostInstall)."
+            throw "Fault-injection hook did not create its marker. Installer exit code: $($setup.ExitCode); rollback probe: $partialProbe. Check the compile-time macro and AfterInstall callback."
           }
           if ((Get-Content -LiteralPath $injectedMarker -Raw).Trim() -ne "after-file-install") { throw "Fault-injection marker does not confirm an AfterInstall callback." }
           if ($setup.ExitCode -eq 0) { throw "AfterInstall fault injection ran, but Setup did not fail as expected." }

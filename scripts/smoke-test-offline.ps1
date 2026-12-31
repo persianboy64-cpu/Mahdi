@@ -1,5 +1,5 @@
 $ErrorActionPreference = "Stop"
-# وضعیت مرحله F: آزمون Windows برای PITR/SMB، بازیابی رمزگذاری‌شده و توقف نوشتن هنگام آماده‌سازی به‌روزرسانی. تغییر بعدی نیازمند تأیید مالک پروژه است.
+# وضعیت مرحله F: آزمون Windows برای PITR/SMB، بازیابی رمزگذاری‌شده، توقف نوشتن و ۵۰ ویرایش هم‌زمان با یک موفقیت و ۴۹ تعارض. تغییر بعدی نیازمند تأیید مالک پروژه است.
 $root = (Get-Location).Path
 $server = Join-Path $root "artifacts/local-server/IRP.Api.exe"
 if (!(Test-Path $server)) { throw "Published local API executable was not found: $server" }
@@ -105,6 +105,34 @@ try {
 
     $managerContractorData = $managerContractor.Content | ConvertFrom-Json
     $contractorId = $managerContractorData.id
+
+    # All 50 writers intentionally submit the same PostgreSQL xmin version.
+    $concurrencyVersion = [uint32]$managerContractorData.version
+    $concurrencyContractorId = [int]$contractorId
+    $concurrencyUrl = $url
+    $concurrencyToken = $managerToken
+    $concurrencyResults = 1..50 | ForEach-Object -Parallel {
+        $attempt = $_
+        $targetUrl = $using:concurrencyUrl
+        $targetId = $using:concurrencyContractorId
+        $token = $using:concurrencyToken
+        $version = $using:concurrencyVersion
+        $body = @{ name = "Concurrent update $attempt"; version = $version } | ConvertTo-Json -Compress
+        try {
+            $response = Invoke-WebRequest -Method Put -Uri "$targetUrl/api/contractors/$targetId" -Headers @{ Authorization = "Bearer $token" } -ContentType "application/json" -Body $body -UseBasicParsing -TimeoutSec 30
+            [pscustomobject]@{ Status = [int]$response.StatusCode }
+        } catch {
+            $status = 0
+            try { $status = [int]$_.Exception.Response.StatusCode } catch {}
+            [pscustomobject]@{ Status = $status }
+        }
+    } -ThrottleLimit 50
+    $concurrencySuccesses = @($concurrencyResults | Where-Object { $_.Status -eq 200 }).Count
+    $concurrencyConflicts = @($concurrencyResults | Where-Object { $_.Status -eq 409 }).Count
+    if ($concurrencyResults.Count -ne 50 -or $concurrencySuccesses -ne 1 -or $concurrencyConflicts -ne 49) {
+        throw "Optimistic concurrency test failed: requests=$($concurrencyResults.Count), successes=$concurrencySuccesses, conflicts=$concurrencyConflicts, statuses=$(($concurrencyResults | Group-Object Status | ForEach-Object { "$($_.Name):$($_.Count)" }) -join ', ')."
+    }
+    Write-Host "PASS: 50 concurrent writes using one PostgreSQL xmin version produced exactly one success and 49 HTTP 409 conflicts."
     $device = Invoke-Api POST "/api/devices" $managerToken @{
         code = "SMOKE-TRUCK"; name = "Smoke Truck"; type = "کامیون"; workRole = "بارگیرنده"; contractorId = $contractorId; identityMode = "name"
     }

@@ -362,7 +362,8 @@ jobs:
               RaiseException('Could not write partial-install rollback probe.');
             if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-fault-injected.marker'), 'after-file-install', False) then
               RaiseException('Could not write rollback fault-injection confirmation marker.');
-            RaiseException('Injected rollback failure after the first application file was installed.');
+            // AfterInstall exceptions do not abort Setup; close the wizard to exercise its normal cancel/rollback teardown.
+            WizardForm.Close;
           end;
 
           procedure CurStepChanged(CurStep: TSetupStep);

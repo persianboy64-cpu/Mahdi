@@ -6,7 +6,7 @@ public sealed class DeviceConfiguration : IEntityTypeConfiguration<Device>
 {
     public void Configure(EntityTypeBuilder<Device> b)
     {
-        b.Property(x => x.Version).IsRowVersion();
+        b.Property(x => x.Version).HasColumnName("xmin").HasColumnType("xid").IsRowVersion();
         b.HasIndex(x => x.Code).IsUnique();
         b.HasIndex(x => x.ContractorId);
         b.Property(x => x.OwnerName).HasMaxLength(200);

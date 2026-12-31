@@ -109,8 +109,25 @@ internal sealed class PostgreSqlScheduledBackupService(
         try
         {
             var safetyBackup = await CreateBackupCoreAsync(cancellationToken, includePhysicalBaseBackup: false);
-            await RestorePointInTimeCoreAsync(baseBackupDirectoryName, targetTimeUtc, cancellationToken);
-            return safetyBackup;
+            try
+            {
+                await RestorePointInTimeCoreAsync(baseBackupDirectoryName, targetTimeUtc, cancellationToken);
+                return safetyBackup;
+            }
+            catch (Exception recoveryException)
+            {
+                logger.LogError(recoveryException, "PITR failed; restoring the verified pre-operation safety backup.");
+                try
+                {
+                    await RestoreBackupCoreAsync(Path.GetFileName(safetyBackup), CancellationToken.None);
+                    logger.LogWarning("The pre-PITR safety backup was restored after the failed point-in-time recovery.");
+                }
+                catch (Exception rollbackException)
+                {
+                    logger.LogCritical(rollbackException, "Automatic rollback to the pre-PITR safety backup failed. The safety backup remains available at {SafetyBackupPath}.", safetyBackup);
+                }
+                throw;
+            }
         }
         finally { backupGate.Release(); }
     }

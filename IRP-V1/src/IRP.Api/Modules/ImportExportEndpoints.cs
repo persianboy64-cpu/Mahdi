@@ -41,11 +41,14 @@ internal static class ImportExportEndpoints
                     title: "سرویس پشتیبان‌گیری در دسترس نیست.",
                     statusCode: StatusCodes.Status503ServiceUnavailable);
 
+            if (!ApiWriteMaintenanceGate.TryLock())
+                return Results.Conflict("یک عملیات آماده‌سازی یا به‌روزرسانی دیگر در حال اجرا است.");
+
             try
             {
                 var backupPath = await backupService.CreateBackupAsync(cancellationToken);
                 var backup = new FileInfo(backupPath);
-                return Results.Ok(new { verified = true, fileName = backup.Name, sizeBytes = backup.Length });
+                return Results.Ok(new { verified = true, maintenanceLocked = true, fileName = backup.Name, sizeBytes = backup.Length });
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -53,11 +56,19 @@ internal static class ImportExportEndpoints
             }
             catch (Exception exception)
             {
+                ApiWriteMaintenanceGate.Unlock();
                 logger.LogError(exception, "Pre-update PostgreSQL backup and restore verification failed.");
                 return Results.Problem(
                     title: "تهیه و بازیابی آزمایشی نسخه پشتیبان ناموفق بود؛ به‌روزرسانی متوقف شد.",
                     statusCode: StatusCodes.Status503ServiceUnavailable);
             }
+        }).AllowAnonymous();
+
+        api.MapPost("/backup/verify/release", (HttpContext context) =>
+        {
+            if (!IPAddress.IsLoopback(context.Connection.RemoteIpAddress)) return Results.Forbid();
+            ApiWriteMaintenanceGate.Unlock();
+            return Results.Ok(new { released = true });
         }).AllowAnonymous();
 
         api.MapPost("/import/scale-preview-xlsx", async (

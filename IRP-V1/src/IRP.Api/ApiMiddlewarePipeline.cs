@@ -85,6 +85,15 @@ internal static class ApiMiddlewarePipeline
             if (isApiWrite)
             {
                 var path = context.Request.Path.Value ?? "";
+                var maintenanceRelease = path.Equals("/api/backup/verify/release", StringComparison.OrdinalIgnoreCase);
+                if (ApiWriteMaintenanceGate.IsLocked && !maintenanceRelease &&
+                    !path.Equals("/api/auth/login", StringComparison.OrdinalIgnoreCase) &&
+                    !path.Equals("/api/auth/change-password", StringComparison.OrdinalIgnoreCase))
+                {
+                    context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                    await context.Response.WriteAsJsonAsync(new { message = "به‌روزرسانی آریا در حال آماده‌سازی است؛ نوشتن اطلاعات موقتاً متوقف شده است." });
+                    return;
+                }
                 var publicLogin = path.Equals("/api/auth/login", StringComparison.OrdinalIgnoreCase);
                 var selfService = path.Equals("/api/auth/change-password", StringComparison.OrdinalIgnoreCase);
                 if (!publicLogin && !selfService)
@@ -122,4 +131,32 @@ internal static class ApiMiddlewarePipeline
             }
         });
     }
+}
+
+
+/* وضعیت مرحله D: قفل نوشتن سراسری برای تمام درخواست‌های API میزبان شبکه هنگام تهیه پشتیبان و به‌روزرسانی؛ قفل با انقضای ایمن و مسیر آزادسازی loopback کنترل می‌شود. */
+internal static class ApiWriteMaintenanceGate
+{
+    private static long _lockedUntilUtcTicks;
+
+    internal static bool IsLocked
+    {
+        get
+        {
+            var expires = Interlocked.Read(ref _lockedUntilUtcTicks);
+            if (expires == 0) return false;
+            if (DateTimeOffset.UtcNow.Ticks < expires) return true;
+            Interlocked.CompareExchange(ref _lockedUntilUtcTicks, 0, expires);
+            return false;
+        }
+    }
+
+    internal static bool TryLock(TimeSpan? duration = null)
+    {
+        if (IsLocked) return false;
+        var expires = DateTimeOffset.UtcNow.Add(duration ?? TimeSpan.FromMinutes(90)).Ticks;
+        return Interlocked.CompareExchange(ref _lockedUntilUtcTicks, expires, 0) == 0;
+    }
+
+    internal static void Unlock() => Interlocked.Exchange(ref _lockedUntilUtcTicks, 0);
 }

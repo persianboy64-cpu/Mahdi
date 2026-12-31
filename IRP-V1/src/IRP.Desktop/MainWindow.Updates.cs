@@ -355,6 +355,22 @@ public sealed partial class MainWindow
         private void CancelUpdateDownload()
         {
             _cancelDownload?.Invoke();
+            _ = ReleaseBackupMaintenanceLockAsync();
+        }
+
+        private async Task ReleaseBackupMaintenanceLockAsync()
+        {
+            try
+            {
+                using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+                using var response = await client.PostAsync(LocalUrl + "/api/backup/verify/release", content: null);
+                if (!response.IsSuccessStatusCode)
+                    DiagnosticService.Record("update.maintenance-lock.release.failed", new { status = (int)response.StatusCode }, "warning");
+            }
+            catch (Exception exception)
+            {
+                DiagnosticService.Record("update.maintenance-lock.release.failed", new { error = exception.Message }, "warning");
+            }
         }
 
         private string RollbackDirectory => Path.Combine(_dataDirectory, "Updates", "PreviousStable");
@@ -618,6 +634,7 @@ public sealed partial class MainWindow
             }
 
             _pendingUpdateReady = false;
+            _ = ReleaseBackupMaintenanceLockAsync();
             _updateTimer.Start();
             _status.Text = "درخواست به‌روزرسانی لغو شد؛ آریا باز می‌ماند و قابل استفاده است.";
         }

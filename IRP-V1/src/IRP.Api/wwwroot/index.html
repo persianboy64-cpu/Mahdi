@@ -543,7 +543,8 @@
      <div class="panel" id="desktopPitrRestore" hidden>
       <div class="panel-head"><div><h3>بازیابی نقطه‌ای در زمان (PITR)</h3><p class="muted">بازیابی از نسخه فیزیکی پایه و آرشیو WAL تا لحظه انتخاب‌شده.</p></div></div>
       <div class="field"><span class="field-label">انتخاب نسخه فیزیکی پایه</span><div id="pitrBaseBackupOptions" class="form-actions" role="group" aria-label="نسخه‌های پایه PITR"><span class="muted">در حال دریافت فهرست…</span></div></div>
-      <div class="field" style="margin-top:12px"><label for="pitrTargetTime">زمان هدف بازیابی (زمان محلی این رایانه)</label><input id="pitrTargetTime" type="datetime-local" step="1" autocomplete="off"></div>
+      <div class="field" style="margin-top:12px"><label for="pitrTargetDate">تاریخ هدف بازیابی</label><arya-calendar-picker id="pitrTargetDatePicker" display-id="pitrTargetDate" hidden-id="pitrTargetDateIso" data-date-key="pitrTargetDate" placeholder="تاریخ را انتخاب کنید"></arya-calendar-picker></div>
+<div class="field" style="margin-top:12px"><label for="pitrTargetTime">ساعت هدف بازیابی (زمان محلی این رایانه)</label><arya-time-picker id="pitrTargetTime" value="00:00" placeholder="ساعت را انتخاب کنید"></arya-time-picker></div>
       <div class="form-actions"><button type="button" class="btn secondary" id="refreshPitrBackupList">بازخوانی نسخه‌های پایه</button><button type="button" class="btn danger" id="restorePitrBackup">بازیابی تا زمان انتخاب‌شده</button><small id="pitrRestoreStatus" class="muted" aria-live="polite">ابتدا نسخه پایه و زمان هدف را انتخاب کنید.</small></div>
       <p class="notice">پیش از بازیابی، نسخه ایمنی تأییدشده از وضعیت فعلی ساخته می‌شود. بازیابی ابتدا در خوشه موقت PostgreSQL انجام می‌شود؛ سپس داده پایگاه اصلی در یک تراکنش جایگزین خواهد شد. در طول عملیات، درخواست‌های شبکه متوقف می‌شوند.</p>
      </div>

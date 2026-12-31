@@ -182,11 +182,13 @@ async function loadPitrBackupList(){
  }catch(error){if(status)status.textContent=error.message||'خطا در دریافت نسخه‌های پایه PITR.'}
 }
 async function restoreSelectedPitrBackup(){
- const button=$('restorePitrBackup'),status=$('pitrRestoreStatus'),targetInput=$('pitrTargetTime');
+ const button=$('restorePitrBackup'),status=$('pitrRestoreStatus'),datePicker=$('pitrTargetDatePicker'),timePicker=$('pitrTargetTime');
  const baseBackupDirectoryName=selectedPitrBaseBackupDirectoryName;
  if(!baseBackupDirectoryName){if(status)status.textContent='ابتدا یک نسخه فیزیکی پایه انتخاب کنید.';return;}
- if(!targetInput?.value){if(status)status.textContent='زمان هدف بازیابی را وارد کنید.';return;}
- const targetDate=new Date(targetInput.value);
+ const dateValue=String(datePicker?.value||'').trim(),timeValue=String(timePicker?.value||'00:00').trim();
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(dateValue)){if(status)status.textContent='تاریخ هدف را با تقویم انتخاب کنید.';return;}
+ if(!/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(timeValue)){if(status)status.textContent='ساعت هدف معتبر نیست.';return;}
+ const targetDate=new Date(dateValue+'T'+timeValue.slice(0,5)+':00');
  if(Number.isNaN(targetDate.getTime())||targetDate.getTime()>Date.now()-5000){if(status)status.textContent='زمان هدف باید معتبر و حداقل پنج ثانیه در گذشته باشد.';return;}
  if(!confirm('تمام داده‌های فعلی پایگاه‌داده تا زمان انتخاب‌شده بازگردانی می‌شوند. پیش از عملیات نسخه ایمنی خودکار ساخته خواهد شد. ادامه می‌دهید؟'))return;
  if(button)button.disabled=true;if(status)status.textContent='در حال ساخت نسخه ایمنی و بازیابی WAL؛ لطفاً برنامه را نبندید…';

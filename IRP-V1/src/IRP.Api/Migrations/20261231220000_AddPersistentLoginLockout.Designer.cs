@@ -15,7 +15,7 @@ namespace IRP.Api.Migrations
 {
     [DbContext(typeof(IrpDb))]
     [Migration("20261231220000_AddPersistentLoginLockout")]
-    partial class AddIdempotencyRecords
+    partial class AddPersistentLoginLockout
     {
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {

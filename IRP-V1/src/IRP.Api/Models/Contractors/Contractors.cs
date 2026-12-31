@@ -5,6 +5,7 @@ namespace IRP.Api;
 
 public sealed class Contractor {
     public int Id { get; set; }
+    public uint Version { get; set; }
     public string Name { get; set; } = "";
     public string? Address { get; set; }
     public string? Phone { get; set; }

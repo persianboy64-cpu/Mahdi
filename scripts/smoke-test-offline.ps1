@@ -263,12 +263,13 @@ try {
     & $pgVerifyBackup $baseBackup.FullName
     if ($LASTEXITCODE -ne 0) { throw "pg_verifybackup rejected the physical base backup." }
     $targetTime = [DateTime]::UtcNow.AddSeconds(3)
+    $walCountBeforeInsert = (Get-ChildItem $walArchive -File -ErrorAction SilentlyContinue | Measure-Object).Count
     Start-Sleep -Seconds 4
     & $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -v ON_ERROR_STOP=1 -c 'INSERT INTO public."PitrProbe" (id, value) VALUES (1, ''after-target''); SELECT pg_switch_wal();'
     if ($LASTEXITCODE -ne 0) { throw "Could not create post-target WAL for PITR verification." }
     $archivedWalReady = $false
     for ($attempt = 0; $attempt -lt 30; $attempt++) {
-        if ((Get-ChildItem $walArchive -File -ErrorAction SilentlyContinue | Measure-Object).Count -gt 0) { $archivedWalReady = $true; break }
+        if ((Get-ChildItem $walArchive -File -ErrorAction SilentlyContinue | Measure-Object).Count -gt $walCountBeforeInsert) { $archivedWalReady = $true; break }
         Start-Sleep -Seconds 1
     }
     if (!$archivedWalReady) { throw "PostgreSQL did not archive WAL within 30 seconds. $((Get-Content $pgLog -Raw -ErrorAction SilentlyContinue))" }

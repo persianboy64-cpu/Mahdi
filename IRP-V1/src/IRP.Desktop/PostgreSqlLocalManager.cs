@@ -246,8 +246,9 @@ internal sealed class PostgreSqlLocalManager
             var runningPort = ReadRunningPort() ?? PreferredPort;
             if (restartForWalConfiguration)
             {
+                var restartLogPath = Path.Combine(_dataDirectory, "server-startup.log");
                 await RunProcessAsync(pgCtl,
-                    new[] { "-D", _dataDirectory, "-o", "-p " + runningPort + " -h 127.0.0.1", "-w", "restart" },
+                    new[] { "-D", _dataDirectory, "-l", restartLogPath, "-o", "-p " + runningPort + " -h 127.0.0.1", "-w", "restart" },
                     TimeSpan.FromMinutes(2), false, cancellationToken);
                 DiagnosticService.Record("postgresql.wal_archiving.restart.completed", new { port = runningPort });
             }

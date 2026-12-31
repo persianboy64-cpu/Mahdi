@@ -245,7 +245,7 @@ internal sealed class PostgreSqlScheduledBackupService(
                 var restoreCommandOption = " -c \"restore_command=" + restoreCommandValue.Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
                 var postgresStartupOptions = "-h 127.0.0.1 -p " +
                     stagingPort.ToString(System.Globalization.CultureInfo.InvariantCulture) + restoreCommandOption;
-                await RunPostgreSqlToolAsync(pgCtl, new[] { "-D", stagingDirectory, "-l", stagingLog, "-o", postgresStartupOptions, "-w", "start" }, TimeSpan.FromMinutes(3), cancellationToken);
+                await RunPostgreSqlToolAsync(pgCtl, new[] { "-D", stagingDirectory, "-l", stagingLog, "-o", postgresStartupOptions, "-w", "start" }, TimeSpan.FromMinutes(3), cancellationToken, captureStandardError: false);
             }
             catch (Exception exception) when (File.Exists(stagingLog))
             {
@@ -480,9 +480,9 @@ internal sealed class PostgreSqlScheduledBackupService(
             CopyDirectory(child, Path.Combine(destination, Path.GetFileName(child)));
     }
 
-    private static async Task RunPostgreSqlToolAsync(string executable, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken, bool allowNonZeroExit = false)
+    private static async Task RunPostgreSqlToolAsync(string executable, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken, bool allowNonZeroExit = false, bool captureStandardError = true)
     {
-        var start = new ProcessStartInfo(executable) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
+        var start = new ProcessStartInfo(executable) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = captureStandardError };
         foreach (var argument in arguments) start.ArgumentList.Add(argument);
         await RunPostgreSqlToolAsync(start, timeout, cancellationToken, allowNonZeroExit);
     }
@@ -491,7 +491,7 @@ internal sealed class PostgreSqlScheduledBackupService(
     {
         using var process = new Process { StartInfo = start };
         if (!process.Start()) throw new InvalidOperationException("PostgreSQL utility could not be started: " + Path.GetFileName(start.FileName));
-        var errorTask = process.StandardError.ReadToEndAsync();
+        var errorTask = start.RedirectStandardError ? process.StandardError.ReadToEndAsync() : Task.FromResult(string.Empty);
         using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutSource.CancelAfter(timeout);
         try { await process.WaitForExitAsync(timeoutSource.Token); }

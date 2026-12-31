@@ -1,4 +1,4 @@
-// وضعیت: زنجیره مستقل middlewareهای API آریا؛ ترتیب اجرای درخواست‌ها در این ماژول نگهداری می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است.
+// وضعیت مرحله D: مسیرهای verify، restore و PITR از شمار درخواست‌های عادی خارج‌اند تا قفل نگهداری منتظر درخواست بازیابی نماند. تغییر بعدی نیازمند تأیید مالک پروژه است.
 using System.Diagnostics;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Builder;
@@ -9,6 +9,13 @@ namespace IRP.Api;
 
 internal static class ApiMiddlewarePipeline
 {
+    {
+    internal static bool IsMaintenanceControlPath(string path) =>
+        path.Equals("/api/backup/verify", StringComparison.OrdinalIgnoreCase)
+        || path.Equals("/api/backup/verify/release", StringComparison.OrdinalIgnoreCase)
+        || path.Equals("/api/backup/restore", StringComparison.OrdinalIgnoreCase)
+        || path.Equals("/api/backup/pitr/restore", StringComparison.OrdinalIgnoreCase);
+
     internal static void UseAryaPipeline(this WebApplication app)
     {
         app.UseResponseCompression();
@@ -39,10 +46,7 @@ internal static class ApiMiddlewarePipeline
             }
 
             var path = context.Request.Path.Value ?? "";
-            var maintenanceControl = path.Equals("/api/backup/verify", StringComparison.OrdinalIgnoreCase)
-                || path.Equals("/api/backup/verify/release", StringComparison.OrdinalIgnoreCase)
-                || path.Equals("/api/backup/restore", StringComparison.OrdinalIgnoreCase)
-                || path.Equals("/api/backup/pitr/restore", StringComparison.OrdinalIgnoreCase);
+            var maintenanceControl = IsMaintenanceControlPath(path);
             var trackedRequest = !maintenanceControl;
             if (trackedRequest && !ApiWriteMaintenanceGate.TryEnterRequest())
             {

@@ -619,7 +619,10 @@ internal sealed class PostgreSqlScheduledBackupService(
         var intervalHours = ReadBoundedSetting("Arya:Backup:PhysicalBaseBackupIntervalHours", 24, 1, 168);
         var latest = Directory.EnumerateDirectories(backupRoot, "arya-base-*", SearchOption.TopDirectoryOnly)
             .Select(path => new DirectoryInfo(path))
-            .Where(directory => directory.Exists && File.Exists(Path.Combine(directory.FullName, "PG_VERSION")))
+            .Where(directory => directory.Exists
+                && System.Text.RegularExpressions.Regex.IsMatch(directory.Name, @"^arya-base-\d{8}T\d{9}Z$", System.Text.RegularExpressions.RegexOptions.CultureInvariant)
+                && File.Exists(Path.Combine(directory.FullName, "PG_VERSION"))
+                && File.Exists(Path.Combine(directory.FullName, "backup_manifest")))
             .OrderByDescending(directory => directory.LastWriteTimeUtc)
             .FirstOrDefault();
         if (latest is not null && latest.LastWriteTimeUtc >= DateTime.UtcNow.AddHours(-intervalHours)) return;
@@ -690,7 +693,10 @@ internal sealed class PostgreSqlScheduledBackupService(
     {
         var backups = Directory.EnumerateDirectories(backupRoot, "arya-base-*", SearchOption.TopDirectoryOnly)
             .Select(path => new DirectoryInfo(path))
-            .Where(directory => directory.Exists && File.Exists(Path.Combine(directory.FullName, "PG_VERSION")))
+            .Where(directory => directory.Exists
+                && System.Text.RegularExpressions.Regex.IsMatch(directory.Name, @"^arya-base-\d{8}T\d{9}Z$", System.Text.RegularExpressions.RegexOptions.CultureInvariant)
+                && File.Exists(Path.Combine(directory.FullName, "PG_VERSION"))
+                && File.Exists(Path.Combine(directory.FullName, "backup_manifest")))
             .OrderByDescending(directory => directory.LastWriteTimeUtc)
             .ToArray();
         foreach (var oldBackup in backups.Skip(keepCount))

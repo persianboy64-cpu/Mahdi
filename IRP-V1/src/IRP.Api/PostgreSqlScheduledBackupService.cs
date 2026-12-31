@@ -1,5 +1,7 @@
 // وضعیت مرحله D: نسخه منطقی فقط پس از restore آزمایشی معتبر می‌شود؛ در میزبان ویندوز دارای اتصال مدیریتی، نسخه فیزیکی پایه برای WAL/PITR نیز ساخته می‌شود. بازیابی نقطه‌ای هنوز عملیاتی نشده است.
 using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using Npgsql;
@@ -86,8 +88,223 @@ internal sealed class PostgreSqlScheduledBackupService(
             .ToArray();
     }
 
-    internal async Task RestoreBackupAsync(string fileName, CancellationToken cancellationToken)
+    internal IReadOnlyList<PostgreSqlPitrBaseBackupEntry> ListPhysicalBaseBackups()
     {
+        var root = Path.Combine(ResolveBackupDirectory(), "PITR");
+        if (!Directory.Exists(root)) return Array.Empty<PostgreSqlPitrBaseBackupEntry>();
+        return Directory.EnumerateDirectories(root, "arya-base-*", SearchOption.TopDirectoryOnly)
+            .Select(path => new DirectoryInfo(path))
+            .Where(directory => directory.Exists
+                && System.Text.RegularExpressions.Regex.IsMatch(directory.Name, @"^arya-base-\d{8}T\d{9}Z$", System.Text.RegularExpressions.RegexOptions.CultureInvariant)
+                && File.Exists(Path.Combine(directory.FullName, "PG_VERSION"))
+                && File.Exists(Path.Combine(directory.FullName, "backup_manifest")))
+            .OrderByDescending(directory => directory.LastWriteTimeUtc)
+            .Select(directory => new PostgreSqlPitrBaseBackupEntry(directory.Name, directory.LastWriteTimeUtc))
+            .ToArray();
+    }
+
+    internal async Task RestorePointInTimeAsync(string baseBackupDirectoryName, DateTimeOffset targetTimeUtc, CancellationToken cancellationToken)
+    {
+        await backupGate.WaitAsync(cancellationToken);
+        try { await RestorePointInTimeCoreAsync(baseBackupDirectoryName, targetTimeUtc, cancellationToken); }
+        finally { backupGate.Release(); }
+    }
+
+    private async Task RestorePointInTimeCoreAsync(string baseBackupDirectoryName, DateTimeOffset targetTimeUtc, CancellationToken cancellationToken)
+    {
+        if (!bool.TryParse(configuration["Arya:Backup:PhysicalBaseBackupEnabled"], out var enabled) || !enabled)
+            throw new InvalidOperationException("بازیابی نقطه‌ای در زمان فقط در میزبان ویندوز دارای آرشیو WAL فعال است.");
+        if (string.IsNullOrWhiteSpace(baseBackupDirectoryName)
+            || !System.Text.RegularExpressions.Regex.IsMatch(baseBackupDirectoryName, @"^arya-base-\d{8}T\d{9}Z$", System.Text.RegularExpressions.RegexOptions.CultureInvariant))
+            throw new InvalidDataException("نام نسخه پایه PITR معتبر نیست.");
+        if (targetTimeUtc > DateTimeOffset.UtcNow.AddSeconds(-5))
+            throw new InvalidDataException("زمان بازیابی باید حداقل پنج ثانیه در گذشته باشد.");
+
+        var backupRoot = Path.Combine(ResolveBackupDirectory(), "PITR");
+        var baseBackupPath = Path.GetFullPath(Path.Combine(backupRoot, baseBackupDirectoryName));
+        var backupPrefix = Path.GetFullPath(backupRoot) + Path.DirectorySeparatorChar;
+        if (!baseBackupPath.StartsWith(backupPrefix, StringComparison.OrdinalIgnoreCase)
+            || !File.Exists(Path.Combine(baseBackupPath, "backup_manifest")))
+            throw new FileNotFoundException("نسخه پایه PITR پیدا نشد یا manifest آن موجود نیست.", baseBackupDirectoryName);
+
+        var dataDirectory = configuration["Arya:Backup:DataDirectory"];
+        if (string.IsNullOrWhiteSpace(dataDirectory))
+            dataDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AryaContractorManagement", "PostgreSQLData");
+        dataDirectory = Path.GetFullPath(dataDirectory);
+        if (!File.Exists(Path.Combine(dataDirectory, "PG_VERSION")))
+            throw new DirectoryNotFoundException("پوشه داده PostgreSQL محلی برای بازیابی نقطه‌ای پیدا نشد.");
+
+        var walArchive = Path.Combine(dataDirectory, "pg_wal_archive");
+        if (!Directory.Exists(walArchive) || !Directory.EnumerateFiles(walArchive).Any())
+            throw new InvalidOperationException("آرشیو WAL خالی است؛ بازیابی نقطه‌ای ممکن نیست.");
+
+        var connectionString = configuration.GetConnectionString("Irp")
+            ?? throw new InvalidOperationException("ConnectionStrings:Irp is required for PITR restore.");
+        var liveConnection = BuildConnectionString(connectionString);
+        var pgCtl = ResolvePostgreSqlToolPath("pg_ctl");
+        var pgDump = ResolvePgDumpPath(configuration["Arya:Backup:PgDumpPath"]);
+        var pgRestore = ResolvePgRestorePath(configuration["Arya:Backup:PgRestorePath"]);
+        var stagingPort = FindAvailableLoopbackPort();
+        var stagingDirectory = Path.Combine(Path.GetDirectoryName(dataDirectory)!, "PostgreSQL-PITR-" + Guid.NewGuid().ToString("N"));
+        var stagingLog = stagingDirectory + ".log";
+        var stagedDump = Path.Combine(ResolveBackupDirectory(), "arya-pitr-" + Guid.NewGuid().ToString("N") + ".dump.partial");
+        var stagingStarted = false;
+
+        try
+        {
+            CopyDirectory(baseBackupPath, stagingDirectory);
+            var archiveForCommand = walArchive.Replace("'", "''", StringComparison.Ordinal);
+            var targetText = targetTimeUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff+00:00", System.Globalization.CultureInfo.InvariantCulture);
+            var recoverySettings = Environment.NewLine +
+                "restore_command = 'copy /Y \"" + archiveForCommand + "\\%f\" \"%p\" >NUL'" + Environment.NewLine +
+                "recovery_target_time = '" + targetText + "'" + Environment.NewLine +
+                "recovery_target_action = 'promote'" + Environment.NewLine +
+                "recovery_target_timeline = 'latest'" + Environment.NewLine;
+            await File.AppendAllTextAsync(Path.Combine(stagingDirectory, "postgresql.auto.conf"), recoverySettings, new UTF8Encoding(false), cancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(stagingDirectory, "recovery.signal"), string.Empty, cancellationToken);
+
+            await RunPostgreSqlToolAsync(pgCtl, new[] { "-D", stagingDirectory, "-l", stagingLog, "-o", "-h 127.0.0.1 -p " + stagingPort, "-w", "start" }, TimeSpan.FromMinutes(3), cancellationToken);
+            stagingStarted = true;
+
+            var stagingAdmin = new NpgsqlConnectionStringBuilder(configuration["Arya:Backup:AdminConnection"] ?? liveConnection.ConnectionString)
+            { Port = stagingPort, Database = liveConnection.Database, Pooling = false, Timeout = 3, CommandTimeout = 10 };
+            var recovered = false;
+            var recoveryDeadline = DateTime.UtcNow.AddMinutes(10);
+            while (DateTime.UtcNow < recoveryDeadline)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    await using var probe = new NpgsqlConnection(stagingAdmin.ConnectionString);
+                    await probe.OpenAsync(cancellationToken);
+                    await using var state = new NpgsqlCommand("SELECT pg_is_in_recovery();", probe);
+                    var inRecovery = Convert.ToBoolean(await state.ExecuteScalarAsync(cancellationToken));
+                    if (!inRecovery) { recovered = true; break; }
+                }
+                catch (NpgsqlException) { }
+                await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
+            }
+            if (!recovered)
+            {
+                var logTail = File.Exists(stagingLog) ? string.Join(Environment.NewLine, File.ReadAllLines(stagingLog).TakeLast(40)) : string.Empty;
+                throw new TimeoutException("PostgreSQL did not reach the requested PITR target. " + logTail);
+            }
+
+            var stagedConnection = new NpgsqlConnectionStringBuilder(liveConnection.ConnectionString)
+            { Port = stagingPort, Pooling = false, Timeout = 15, CommandTimeout = 60 };
+            var dumpStart = CreatePgToolStartInfo(pgDump, stagedConnection, stagedDump);
+            dumpStart.ArgumentList.Insert(0, "--format=custom");
+            dumpStart.ArgumentList.Insert(1, "--no-owner");
+            dumpStart.ArgumentList.Insert(2, "--no-privileges");
+            await RunPostgreSqlToolAsync(dumpStart, TimeSpan.FromMinutes(45), cancellationToken);
+            if (!File.Exists(stagedDump) || new FileInfo(stagedDump).Length <= 0)
+                throw new InvalidDataException("نسخه بازیابی‌شده PITR خالی است.");
+
+            NpgsqlConnection.ClearAllPools();
+            var restoreStart = CreatePgRestoreStartInfo(pgRestore, liveConnection, stagedDump);
+            await RunPostgreSqlToolAsync(restoreStart, TimeSpan.FromMinutes(45), cancellationToken);
+            await using var live = new NpgsqlConnection(liveConnection.ConnectionString);
+            await live.OpenAsync(cancellationToken);
+            await using var verify = new NpgsqlCommand("SELECT COUNT(*) FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg_toast%' AND c.relkind IN ('r','p');", live);
+            var tableCount = Convert.ToInt64(await verify.ExecuteScalarAsync(cancellationToken));
+            if (tableCount <= 0) throw new InvalidDataException("بازیابی PITR انجام شد اما جدول‌های برنامه قابل تأیید نیستند.");
+            logger.LogInformation("PostgreSQL point-in-time recovery completed from {BaseBackup} to {TargetTimeUtc}; {TableCount} user tables verified.", baseBackupDirectoryName, targetTimeUtc, tableCount);
+        }
+        finally
+        {
+            if (stagingStarted)
+            {
+                try { await RunPostgreSqlToolAsync(pgCtl, new[] { "-D", stagingDirectory, "-m", "fast", "-w", "stop" }, TimeSpan.FromMinutes(2), CancellationToken.None, allowNonZeroExit: true); }
+                catch (Exception exception) { logger.LogWarning(exception, "Could not stop temporary PITR PostgreSQL cluster {StagingDirectory}.", stagingDirectory); }
+            }
+            try { if (Directory.Exists(stagingDirectory)) Directory.Delete(stagingDirectory, recursive: true); }
+            catch (Exception exception) { logger.LogWarning(exception, "Could not remove temporary PITR directory {StagingDirectory}.", stagingDirectory); }
+            try { if (File.Exists(stagedDump)) File.Delete(stagedDump); }
+            catch (Exception exception) { logger.LogWarning(exception, "Could not remove temporary PITR dump {DumpPath}.", stagedDump); }
+        }
+    }
+
+    private static ProcessStartInfo CreatePgToolStartInfo(string executable, NpgsqlConnectionStringBuilder connection, string outputPath)
+    {
+        var start = new ProcessStartInfo(executable) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
+        foreach (var argument in new[] { "--no-password", "--host", connection.Host, "--port", connection.Port.ToString(System.Globalization.CultureInfo.InvariantCulture), "--username", connection.Username, "--dbname", connection.Database!, "--file", outputPath }) start.ArgumentList.Add(argument);
+        start.Environment["PGPASSWORD"] = connection.Password;
+        start.Environment["PGCONNECT_TIMEOUT"] = "15";
+        start.Environment["PGAPPNAME"] = "AryaPointInTimeRecovery";
+        return start;
+    }
+
+    private static ProcessStartInfo CreatePgRestoreStartInfo(string executable, NpgsqlConnectionStringBuilder connection, string dumpPath)
+    {
+        var start = new ProcessStartInfo(executable) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
+        foreach (var argument in new[] { "--no-password", "--clean", "--if-exists", "--no-owner", "--no-privileges", "--exit-on-error", "--single-transaction", "--host", connection.Host, "--port", connection.Port.ToString(System.Globalization.CultureInfo.InvariantCulture), "--username", connection.Username, "--dbname", connection.Database!, dumpPath }) start.ArgumentList.Add(argument);
+        start.Environment["PGPASSWORD"] = connection.Password;
+        start.Environment["PGCONNECT_TIMEOUT"] = "15";
+        start.Environment["PGAPPNAME"] = "AryaPointInTimeRestore";
+        return start;
+    }
+
+    private static int FindAvailableLoopbackPort()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+
+    private static void CopyDirectory(string source, string destination)
+    {
+        Directory.CreateDirectory(destination);
+        foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.TopDirectoryOnly))
+            File.Copy(file, Path.Combine(destination, Path.GetFileName(file)), overwrite: false);
+        foreach (var child in Directory.EnumerateDirectories(source, "*", SearchOption.TopDirectoryOnly))
+            CopyDirectory(child, Path.Combine(destination, Path.GetFileName(child)));
+    }
+
+    private static async Task RunPostgreSqlToolAsync(string executable, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken, bool allowNonZeroExit = false)
+    {
+        var start = new ProcessStartInfo(executable) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
+        foreach (var argument in arguments) start.ArgumentList.Add(argument);
+        await RunPostgreSqlToolAsync(start, timeout, cancellationToken, allowNonZeroExit);
+    }
+
+    private static async Task RunPostgreSqlToolAsync(ProcessStartInfo start, TimeSpan timeout, CancellationToken cancellationToken, bool allowNonZeroExit = false)
+    {
+        using var process = new Process { StartInfo = start };
+        if (!process.Start()) throw new InvalidOperationException("PostgreSQL utility could not be started: " + Path.GetFileName(start.FileName));
+        var errorTask = process.StandardError.ReadToEndAsync();
+        using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutSource.CancelAfter(timeout);
+        try { await process.WaitForExitAsync(timeoutSource.Token); }
+        catch (OperationCanceledException)
+        {
+            try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch { }
+            if (cancellationToken.IsCancellationRequested) throw;
+            throw new TimeoutException(Path.GetFileName(start.FileName) + " exceeded its time limit.");
+        }
+        var error = await errorTask;
+        if (!allowNonZeroExit && process.ExitCode != 0)
+            throw new InvalidOperationException(Path.GetFileName(start.FileName) + " failed with exit code " + process.ExitCode + ". " + error);
+    }
+
+    private static string ResolvePostgreSqlToolPath(string toolName)
+    {
+        var executableName = toolName + (OperatingSystem.IsWindows() ? ".exe" : string.Empty);
+        var candidates = new[]
+        {
+            Path.Combine(AppContext.BaseDirectory, "PostgreSQL", "pgsql", "bin", executableName),
+            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "PostgreSQL", "pgsql", "bin", executableName))
+        };
+        var bundled = candidates.FirstOrDefault(File.Exists);
+        if (bundled is not null) return bundled;
+        foreach (var directory in (Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var candidate = Path.Combine(directory.Trim(), executableName);
+            if (File.Exists(candidate)) return candidate;
+        }
+        throw new FileNotFoundException("PostgreSQL utility was not found: " + executableName, executableName);
+    }
+
+    private async Task RestoreBackupAsync(string fileName, CancellationToken cancellationToken)    {
         await backupGate.WaitAsync(cancellationToken);
         try
         {
@@ -911,3 +1128,4 @@ internal sealed class PostgreSqlScheduledBackupService(
 }
 
 internal sealed record PostgreSqlBackupEntry(string FileName, long SizeBytes, DateTime LastWriteTimeUtc);
+internal sealed record PostgreSqlPitrBaseBackupEntry(string DirectoryName, DateTime LastWriteTimeUtc);

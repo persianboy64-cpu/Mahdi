@@ -92,7 +92,7 @@ try {
     const expected = {
       "arya-select": 28,
       "arya-combobox": 11,
-      "arya-time-picker": 5,
+      "arya-time-picker": 6,
       "arya-checkbox": 2,
       "arya-file-upload": 1
     };

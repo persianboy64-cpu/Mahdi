@@ -50,10 +50,10 @@ aside{padding:12px;align-self:start;position:sticky;top:86px;max-height:calc(100
     }));
     const [cssVersion, elementsVersion] = latest;
     const css = document.getElementById("kashiStyles");
-    css.href = "https://cdn.jsdelivr.net/npm/@kashi-ui/css@" + encodeURIComponent(cssVersion) + "/dist/kashi.css";
     await new Promise((resolve, reject) => {
       css.onload = resolve;
       css.onerror = () => reject(new Error("بارگذاری CSS کاشی ناموفق بود"));
+      css.href = "https://cdn.jsdelivr.net/npm/@kashi-ui/css@" + encodeURIComponent(cssVersion) + "/dist/kashi.css";
     });
     await import("https://cdn.jsdelivr.net/npm/@kashi-ui/elements@" + encodeURIComponent(elementsVersion) + "/dist/cdn/kashi-elements.js");
     const versionText = "CSS " + cssVersion + " · Elements " + elementsVersion;

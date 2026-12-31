@@ -60,37 +60,58 @@ document.addEventListener('visibilitychange',()=>{
 setInterval(()=>{
  if(document.visibilityState==='visible'&&$('page-dashboard')?.classList.contains('active'))scheduleDashboardRefresh();
 },10000);
+const pendingApiWrites=new Map();
+const releaseApiForm=form=>{
+ if(form?.dataset.irpBusy==='1'){
+  delete form.dataset.irpBusy;
+  form.querySelectorAll('button[type="submit"],input[type="submit"]').forEach(b=>b.disabled=false);
+ }
+};
 const api=async(path,opts={})=>{
  if(aryaPreparingForUpdate)throw new Error('آریا در حال آماده‌سازی برای به‌روزرسانی است؛ عملیات جدید پذیرفته نمی‌شود.');
-  const method=(opts.method||'GET').toUpperCase();
+ const method=(opts.method||'GET').toUpperCase();
+ const isWrite=method==='POST'||method==='PUT'||method==='PATCH'||method==='DELETE';
  const submitForm=method==='GET'?null:(document.activeElement?.form||[...document.querySelectorAll('form[data-irp-busy="1"]')].at(-1)||null);
+ const idempotencyKey=isWrite?(opts.headers?.['Idempotency-Key']||crypto.randomUUID()):null;
  const headers={...(opts.headers||{}),Authorization:'Bearer '+token};
- const attempts=method==='GET'?3:1;
- let lastError;
- try{
-  for(let attempt=0;attempt<attempts;attempt++){
-   let r;const started=performance.now();
-   try{r=await fetchWithTimeout(path,{...opts,headers},method==='GET'?30000:45000)}
-   catch(e){recordClientMetric(path,method,0,performance.now()-started,e.message);lastError=e;if(method!=='GET'||attempt===attempts-1)throw e;await wait(500*(attempt+1));continue}
-   recordClientMetric(path,method,r.status,performance.now()-started,r.ok?null:'HTTP '+r.status);
-   if(method==='GET'&&[408,429,502,503,504].includes(r.status)&&attempt<attempts-1){await wait(500*(attempt+1));continue}
-   if(r.status===401){logout();throw new Error('نشست شما پایان یافته است؛ دوباره وارد شوید.')}
-   if(!r.ok){let msg=await r.text();try{const j=JSON.parse(msg);msg=(j.message||j.title||msg)+(j.requestId?' (شناسه پیگیری: '+j.requestId+')':'')}catch{}throw new Error(msg||'خطا در ارتباط با سرور')}
-   if(r.status===204){
-    if(method!=='GET'){scheduleDashboardRefresh();scheduleUnifiedHistoryRefresh();}
-    return null;
-   }
-   const result=r.headers.get('content-type')?.includes('json')?await r.json():await r.blob();
-   if(method!=='GET'){scheduleDashboardRefresh();scheduleUnifiedHistoryRefresh();}
-   return result;
-  }
-  throw lastError||new Error('خطا در دریافت اطلاعات از سرور');
- }finally{
-  if(submitForm?.dataset.irpBusy==='1'){
-   delete submitForm.dataset.irpBusy;
-   submitForm.querySelectorAll('button[type="submit"],input[type="submit"]').forEach(b=>b.disabled=false);
-  }
+ if(idempotencyKey)headers['Idempotency-Key']=idempotencyKey;
+ const requestKey=isWrite?method+'|'+path+'|'+(opts.body||''):null;
+ if(requestKey&&pendingApiWrites.has(requestKey)){
+  try{return await pendingApiWrites.get(requestKey)}
+  finally{releaseApiForm(submitForm)}
  }
+ const execute=async()=>{
+  const attempts=method==='GET'?3:2;
+  let lastError;
+  try{
+   for(let attempt=0;attempt<attempts;attempt++){
+    let r;const started=performance.now();
+    try{r=await fetchWithTimeout(path,{...opts,headers},method==='GET'?30000:45000)}
+    catch(e){
+     recordClientMetric(path,method,0,performance.now()-started,e.message);lastError=e;
+     if(attempt===attempts-1)throw e;
+     await wait(350*(attempt+1));continue;
+    }
+    recordClientMetric(path,method,r.status,performance.now()-started,r.ok?null:'HTTP '+r.status);
+    if([408,429,502,503,504].includes(r.status)&&attempt<attempts-1){await wait(350*(attempt+1));continue}
+    if(r.status===401){logout();throw new Error('نشست شما پایان یافته است؛ دوباره وارد شوید.')}
+    if(!r.ok){let msg=await r.text();try{const j=JSON.parse(msg);msg=(j.message||j.title||msg)+(j.requestId?' (شناسه پیگیری: '+j.requestId+')':'')}catch{}throw new Error(msg||'خطا در ارتباط با سرور')}
+    if(r.status===204){
+     if(method!=='GET'){scheduleDashboardRefresh();scheduleUnifiedHistoryRefresh();}
+     return null;
+    }
+    const result=r.headers.get('content-type')?.includes('json')?await r.json():await r.blob();
+    if(method!=='GET'){scheduleDashboardRefresh();scheduleUnifiedHistoryRefresh();}
+    return result;
+   }
+   throw lastError||new Error('خطا در دریافت اطلاعات از سرور');
+  }finally{releaseApiForm(submitForm)}
+ };
+ if(!requestKey)return execute();
+ const pending=execute();
+ pendingApiWrites.set(requestKey,pending);
+ try{return await pending}
+ finally{if(pendingApiWrites.get(requestKey)===pending)pendingApiWrites.delete(requestKey)}
 };
 document.addEventListener('submit',e=>{
  const form=e.target;

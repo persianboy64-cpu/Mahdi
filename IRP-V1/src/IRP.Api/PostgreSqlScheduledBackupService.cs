@@ -1127,7 +1127,7 @@ internal sealed class PostgreSqlScheduledBackupService(
                     || secondaryDirectory.StartsWith("//", StringComparison.Ordinal)))
             {
                 throw new InvalidOperationException(
-                    "The encrypted secondary backup destination must be a Windows UNC network share (for example, \\\\server\\share\\AryaBackups).");
+                    "The encrypted secondary backup destination must be a Windows UNC network share (for example, \\server\\share\\AryaBackups).");
             }
 
             encryptionKey = Convert.FromBase64String(encodedKey);

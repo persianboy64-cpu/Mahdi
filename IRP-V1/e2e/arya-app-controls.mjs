@@ -1,4 +1,4 @@
-/* وضعیت مرحله F: آزمون مرورگری کنترل‌های آریا و ارتقای Service Worker از کش قدیمی؛ شمار کنترل‌های زمانی ۶ و انواع ورودی‌های Base TextBox برابر ۷۶ است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت مرحله F: آزمون مرورگری کنترل‌های آریا و ارتقای Service Worker؛ در شکست فعال‌سازی، وضعیت worker و مراحل precache برای تشخیص علت ثبت می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت Workstream C: layout تقویم و dropdown در دو عرض و دو تم آزموده و screenshotها در artifacts/kashi-layout ذخیره می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت مرحله A: آزمون DOM واقعی در 390/1280 و تم روشن/تیره؛ Action باید راست و Clear چپ باشد. */
 import { createServer } from "node:http";
@@ -50,7 +50,23 @@ const server = createServer(async (req, res) => {
     const normalized = normalize(decodeURIComponent(requestPath)).replace(/^([.][.][/\\])+/, "");
     const file = join(root, normalized === "/" ? "index.html" : normalized);
     if (!file.startsWith(root)) throw new Error("Invalid path");
-    const body = await readFile(file);
+    let body = await readFile(file);
+    if (requestPath === "/sw.js") {
+      let source = body.toString("utf8");
+      const diagnostics = [
+        ["async function cacheApplicationShell() {", "async function cacheApplicationShell() { console.log('[sw-test] shell cache started');"],
+        ["await cache.addAll(APP_SHELL);", "console.log('[sw-test] app shell assets:', APP_SHELL.length); await cache.addAll(APP_SHELL); console.log('[sw-test] app shell cached');"],
+        ["await cache.addAll(moduleAssets);", "console.log('[sw-test] module assets:', moduleAssets.length); await cache.addAll(moduleAssets); console.log('[sw-test] module assets cached');"],
+        ["self.addEventListener('install', event => {", "self.addEventListener('install', event => { console.log('[sw-test] install event');"],
+        ["self.addEventListener('activate', event => {", "self.addEventListener('activate', event => { console.log('[sw-test] activate event');"],
+        [".then(() => self.clients.claim()));", ".then(() => self.clients.claim()).then(() => console.log('[sw-test] clients claimed')));"]
+      ];
+      for (const [before, after] of diagnostics) {
+        if (!source.includes(before)) throw new Error("Could not instrument service worker diagnostic point: " + before);
+        source = source.replace(before, after);
+      }
+      body = Buffer.from(source, "utf8");
+    }
     res.writeHead(200, { "content-type": types[extname(file)] || "application/octet-stream" });
     res.end(body);
   } catch (error) {
@@ -845,6 +861,16 @@ try {
   }
   const serviceWorkerContext = await browser.newContext();
   const serviceWorkerPage = await serviceWorkerContext.newPage();
+  const serviceWorkerConsole = [];
+  const serviceWorkerRequestFailures = [];
+  serviceWorkerContext.on("serviceworker", worker => {
+    worker.on("console", message => serviceWorkerConsole.push(message.text()));
+    worker.on("close", () => serviceWorkerConsole.push("[sw-test] worker closed"));
+  });
+  serviceWorkerPage.on("requestfailed", request => serviceWorkerRequestFailures.push({
+    url: request.url(),
+    error: request.failure()?.errorText ?? "unknown"
+  }));
   let serviceWorkerUpgrade;
   try {
     await serviceWorkerPage.goto(origin + "/__sw-upgrade-test__", { waitUntil: "domcontentloaded" });
@@ -852,13 +878,28 @@ try {
       const cache = await caches.open("arya-shell-old-upgrade-fixture");
       await cache.put("/__arya-old-cache-marker", new Response("stale"));
     });
-    await serviceWorkerPage.evaluate(async () => {
-      await navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
-      await Promise.race([
-        navigator.serviceWorker.ready,
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Service worker activation timed out after 120 seconds.")), 120000))
-      ]);
-    });
+    try {
+      await serviceWorkerPage.evaluate(async () => {
+        await navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
+        const activation = await Promise.race([
+          navigator.serviceWorker.ready.then(() => ({ ready: true })),
+          new Promise(resolve => setTimeout(() => resolve({ ready: false }), 120000))
+        ]);
+        if (!activation.ready) {
+          const registration = await navigator.serviceWorker.getRegistration("/");
+          throw new Error("Service worker activation timed out: " + JSON.stringify({
+            installing: registration?.installing?.state ?? null,
+            waiting: registration?.waiting?.state ?? null,
+            active: registration?.active?.state ?? null,
+            caches: await caches.keys()
+          }));
+        }
+      });
+    } catch (error) {
+      throw new Error(String(error?.stack || error) +
+        "\nService worker console: " + JSON.stringify(serviceWorkerConsole) +
+        "\nService worker request failures: " + JSON.stringify(serviceWorkerRequestFailures));
+    }
     await serviceWorkerPage.reload({ waitUntil: "domcontentloaded" });
     await serviceWorkerPage.waitForFunction(() => !!navigator.serviceWorker.controller, { timeout: 10000 });
     serviceWorkerUpgrade = await serviceWorkerPage.evaluate(async () => ({

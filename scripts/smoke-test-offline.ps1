@@ -23,7 +23,7 @@ if ($LASTEXITCODE -ne 0) { throw "PostgreSQL initdb failed." }
 $walArchive = Join-Path $temp "wal-archive"
 New-Item -ItemType Directory -Force $walArchive | Out-Null
 $walArchiveConfigPath = $walArchive.Replace('\', '\\')
-$archiveCommand = "archive_command = 'copy /Y `"%p`" `"$($walArchiveConfigPath)\%f`" >NUL'"
+$archiveCommand = "archive_command = 'copy /Y `"%p`" `"$($walArchiveConfigPath)\\%f`" >NUL'"
 Add-Content -Path (Join-Path $pgData "postgresql.conf") -Value @("wal_level = replica", "archive_mode = on", "archive_timeout = 1", $archiveCommand)
 Add-Content -Path (Join-Path $pgData "pg_hba.conf") -Value "host replication postgres 127.0.0.1/32 trust"
 & $pgCtl -D $pgData -l $pgLog -o "-h 127.0.0.1 -p $pgPort" -w start

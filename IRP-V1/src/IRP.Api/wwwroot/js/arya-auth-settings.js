@@ -123,7 +123,7 @@ if(backupCard)backupCard.hidden=!desktopBackupHost;
 const desktopBackupPanel=$('desktopBackupSettings'),webBackupPanel=$('webBackupInfo');
 if(desktopBackupPanel)desktopBackupPanel.hidden=!desktopBackupHost;
 if(webBackupPanel)webBackupPanel.hidden=desktopBackupHost;
-$('openBackupSettings')?.addEventListener('click',()=>{openSettingsDetail('backup');if(desktopBackupHost)loadBackupList()});
+$('openBackupSettings')?.addEventListener('click',()=>{openSettingsDetail('backup');if(desktopBackupHost){loadBackupList();loadPitrBackupList()}});
 $('openBackupSettingsQuick')?.addEventListener('click',()=>{openSettingsDetail('backup');if(desktopBackupHost)loadBackupList()});
 $('browseBackupDirectory')?.addEventListener('click',()=>window.chrome?.webview?.postMessage({type:'arya-browse-backup-folder'}));
 $('saveBackupSettings')?.addEventListener('click',()=>{
@@ -134,7 +134,10 @@ $('saveBackupSettings')?.addEventListener('click',()=>{
 
 const desktopBackupRestorePanel=$('desktopBackupRestore');
 if(desktopBackupRestorePanel)desktopBackupRestorePanel.hidden=!desktopBackupHost;
+const desktopPitrRestorePanel=$('desktopPitrRestore');
+if(desktopPitrRestorePanel)desktopPitrRestorePanel.hidden=!desktopBackupHost;
 let selectedBackupFileName='';
+let selectedPitrBaseBackupDirectoryName='';
 async function loadBackupList(){
  const options=$('backupRestoreOptions'),status=$('backupRestoreStatus');if(!options)return;
  if(status)status.textContent='در حال دریافت فهرست نسخه‌های پشتیبان…';
@@ -159,6 +162,46 @@ async function loadBackupList(){
   if(status)status.textContent=backups.length+' نسخه پشتیبان کامل پیدا شد؛ یکی را انتخاب کنید.';
  }catch(error){if(status)status.textContent=error.message||'خطا در دریافت فهرست نسخه‌ها.'}
 }
+async function loadPitrBackupList(){
+ const options=$('pitrBaseBackupOptions'),status=$('pitrRestoreStatus');if(!options)return;
+ if(status)status.textContent='در حال دریافت نسخه‌های پایه PITR…';
+ try{
+  const backups=await api('/api/backup/pitr/list');options.replaceChildren();selectedPitrBaseBackupDirectoryName='';
+  if(!Array.isArray(backups)||backups.length===0){
+   const empty=document.createElement('span');empty.className='muted';empty.textContent='نسخه فیزیکی پایه موجود نیست';options.append(empty);
+   if(status)status.textContent='برای PITR هنوز نسخه فیزیکی پایه ثبت نشده است.';return;
+  }
+  for(const backup of backups){
+   const button=document.createElement('button');button.type='button';button.className='btn secondary';button.setAttribute('aria-pressed','false');
+   const created=backup.lastWriteTimeUtc?new Date(backup.lastWriteTimeUtc).toLocaleString():'زمان نامشخص';
+   button.textContent=backup.directoryName+' — '+created;
+   button.addEventListener('click',()=>{selectedPitrBaseBackupDirectoryName=backup.directoryName;options.querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));if(status)status.textContent='نسخه پایه انتخاب‌شده: '+backup.directoryName});
+   options.append(button);
+  }
+  if(status)status.textContent=backups.length+' نسخه پایه PITR پیدا شد؛ یکی را انتخاب کنید.';
+ }catch(error){if(status)status.textContent=error.message||'خطا در دریافت نسخه‌های پایه PITR.'}
+}
+async function restoreSelectedPitrBackup(){
+ const button=$('restorePitrBackup'),status=$('pitrRestoreStatus'),targetInput=$('pitrTargetTime');
+ const baseBackupDirectoryName=selectedPitrBaseBackupDirectoryName;
+ if(!baseBackupDirectoryName){if(status)status.textContent='ابتدا یک نسخه فیزیکی پایه انتخاب کنید.';return;}
+ if(!targetInput?.value){if(status)status.textContent='زمان هدف بازیابی را وارد کنید.';return;}
+ const targetDate=new Date(targetInput.value);
+ if(Number.isNaN(targetDate.getTime())||targetDate.getTime()>Date.now()-5000){if(status)status.textContent='زمان هدف باید معتبر و حداقل پنج ثانیه در گذشته باشد.';return;}
+ if(!confirm('تمام داده‌های فعلی پایگاه‌داده تا زمان انتخاب‌شده بازگردانی می‌شوند. پیش از عملیات نسخه ایمنی خودکار ساخته خواهد شد. ادامه می‌دهید؟'))return;
+ if(button)button.disabled=true;if(status)status.textContent='در حال ساخت نسخه ایمنی و بازیابی WAL؛ لطفاً برنامه را نبندید…';
+ try{
+  const response=await fetch('/api/backup/pitr/restore',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({baseBackupDirectoryName,targetTimeUtc:targetDate.toISOString()})});
+  const body=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(body.title||body.message||'بازیابی نقطه‌ای ناموفق بود (HTTP '+response.status+').');
+  if(status)status.textContent='بازیابی نقطه‌ای انجام شد. نسخه ایمنی: '+(body.safetyBackup||'ثبت شد');
+  toast('بازیابی نقطه‌ای پایگاه‌داده با موفقیت انجام شد.');
+  setTimeout(()=>window.location.reload(),1500);
+ }catch(error){if(status)status.textContent=error.message||'بازیابی نقطه‌ای ناموفق بود.';toast(error.message||'بازیابی نقطه‌ای ناموفق بود.')}
+ finally{if(button)button.disabled=false}
+}
+$('refreshPitrBackupList')?.addEventListener('click',loadPitrBackupList);
+$('restorePitrBackup')?.addEventListener('click',restoreSelectedPitrBackup);
 async function restoreSelectedBackup(){
  const button=$('restoreBackup'),status=$('backupRestoreStatus'),fileName=selectedBackupFileName;
  if(!fileName){if(status)status.textContent='ابتدا یک نسخه پشتیبان انتخاب کنید.';return;}

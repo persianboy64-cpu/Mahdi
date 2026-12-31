@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>آزمایشگاه کنترل‌های کاشی</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@kashi-ui/css@2.44.0/dist/kashi.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@kashi-ui/css@2.46.3/dist/kashi.css">
 <style>
 :root{color-scheme:light dark;--playground-width:1500px}
 *{box-sizing:border-box}body{margin:0;background:var(--k-bg-primary,#f6f7fb);color:var(--k-text-primary,#172033);font-family:var(--k-font-sans,system-ui,sans-serif)}
@@ -36,11 +36,11 @@ aside{padding:12px;align-self:start;position:sticky;top:86px;max-height:calc(100
 @media(max-width:700px){header{position:static}main{display:flex;flex-direction:column;padding:10px}aside{position:static;max-height:180px}.grid{grid-template-columns:1fr 1fr}.panel{position:static}.toolbar{margin-inline-start:0;width:100%}}
 @media(max-width:430px){.grid{grid-template-columns:1fr}}
 </style>
-<script type="module" src="https://cdn.jsdelivr.net/npm/@kashi-ui/elements@2.44.0/dist/cdn/kashi-elements.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@kashi-ui/elements@2.46.3/dist/cdn/kashi-elements.js"></script>
 </head>
 <body>
 <header>
-<div><div class="brand">آزمایشگاه کنترل‌های کاشی</div><div class="muted">نمایش، دسته‌بندی و ویرایش زندهٔ ویژگی‌های کامپوننت‌ها · نسخه 2.44.0</div></div>
+<div><div class="brand">آزمایشگاه کنترل‌های کاشی</div><div class="muted">نمایش، دسته‌بندی و ویرایش زندهٔ ویژگی‌های کامپوننت‌ها · نسخه 2.46.3</div></div>
 <div class="toolbar">
 <input id="search" type="search" placeholder="جست‌وجوی نام کنترل…" aria-label="جست‌وجوی کنترل">
 <select id="theme" aria-label="پوسته"><option value="light">روشن</option><option value="dark">تیره</option></select>
@@ -131,7 +131,7 @@ function render(){
  renderCategories();const items=filtered();$("grid").innerHTML="";
  $("heading").textContent=category==="همه"?"تمام کنترل‌های کاشی":category;
  $("count").textContent=items.length+" کنترل";
- $("subheading").textContent="نسخهٔ CDN: 2.44.0 · برای تنظیمات، کارت کنترل را انتخاب کنید.";
+ $("subheading").textContent="نسخهٔ CDN: 2.46.3 · برای تنظیمات، کارت کنترل را انتخاب کنید.";
  for(const item of items){
    const card=document.createElement("button");card.type="button";card.className="component-card";card.setAttribute("aria-pressed",String(selected?.tag===item.tag));
    const top=document.createElement("div");top.className="card-top";

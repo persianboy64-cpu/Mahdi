@@ -83,32 +83,34 @@ public static class PostgreSqlMigrationBootstrap
 
         try
         {
-            var tableCount = await ScalarInt64Async(connection, """
+            var coreTableCount = await ScalarInt64Async(connection, """
                 SELECT count(*)
                 FROM information_schema.tables
                 WHERE table_schema = 'public'
                   AND table_type = 'BASE TABLE'
                   AND table_name IN (
-                    'BaseCategories','BaseMappings','CompanySettings','Contractors',
-                    'ContractorStatusHistories','Devices','FinancialTransactions',
-                    'FuelOperations','FuelPurchases','FuelTypes','HourOperations',
-                    'OperationAuditEntries','Pellas','Rates','RawScaleRecords',
-                    'Users','WeightOperations'
+                    'Contractors','Devices','WeightOperations','HourOperations','FuelOperations','Users'
                   );
                 """, cancellationToken);
 
-            if (tableCount != 17)
+            if (coreTableCount != 6)
                 throw new InvalidOperationException(
-                    $"پذیرش Migration پایه متوقف شد؛ ۱۷ جدول لازم است اما {tableCount} جدول پیدا شد.");
+                    $"پذیرش خط پایه Schema قدیمی متوقف شد؛ ۶ جدول اصلی لازم است اما {coreTableCount} جدول پیدا شد.");
 
-            await EnsureForeignKeyAsync(
-                connection,
-                "ContractorStatusHistories",
-                "Contractors",
-                "ContractorId",
-                "FK_ContractorStatusHistories_Contractors_ContractorId",
-                "CASCADE",
+            var contractorHistoryExists = await ScalarBooleanAsync(connection,
+                """SELECT to_regclass('public."ContractorStatusHistories"') IS NOT NULL;""",
                 cancellationToken);
+            if (contractorHistoryExists)
+            {
+                await EnsureForeignKeyAsync(
+                    connection,
+                    "ContractorStatusHistories",
+                    "Contractors",
+                    "ContractorId",
+                    "FK_ContractorStatusHistories_Contractors_ContractorId",
+                    "CASCADE",
+                    cancellationToken);
+            }
 
             await EnsureForeignKeyAsync(
                 connection,

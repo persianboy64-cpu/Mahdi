@@ -57,8 +57,7 @@ internal static class ImportExportEndpoints
             catch (InvalidOperationException) { return Results.Conflict("یک عملیات آماده‌سازی یا بازیابی دیگر در حال اجرا است."); }
             try
             {
-                var safetyBackup = await backupService.CreateBackupAsync(cancellationToken, includePhysicalBaseBackup: false);
-                await backupService.RestorePointInTimeAsync(request.BaseBackupDirectoryName, request.TargetTimeUtc, cancellationToken);
+                var safetyBackup = await backupService.RestorePointInTimeWithSafetyBackupAsync(request.BaseBackupDirectoryName, request.TargetTimeUtc, cancellationToken);
                 return Results.Ok(new { restored = true, safetyBackup = Path.GetFileName(safetyBackup), baseBackup = request.BaseBackupDirectoryName, targetTimeUtc = request.TargetTimeUtc });
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }

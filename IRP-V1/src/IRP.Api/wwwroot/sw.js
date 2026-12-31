@@ -70,6 +70,12 @@ async function cacheAssetsInBatches(cache, assets, batchSize = 12) {
   }
 }
 
+async function cacheOptionalAssetsInBatches(cache, assets, batchSize = 12) {
+  for (let offset = 0; offset < assets.length; offset += batchSize) {
+    await Promise.allSettled(assets.slice(offset, offset + batchSize).map(asset => cache.add(asset)));
+  }
+}
+
 async function cacheApplicationShell() {
   const cache = await caches.open(CACHE_NAME);
   await cacheAssetsInBatches(cache, APP_SHELL);
@@ -83,7 +89,7 @@ async function cacheApplicationShell() {
     const response = await fetch('/fonts/manifest.json', { cache: 'no-store' });
     if (response.ok) {
       const assets = await response.json();
-      await Promise.allSettled((Array.isArray(assets) ? assets : []).map(path => cache.add(path)));
+      await cacheOptionalAssetsInBatches(cache, Array.isArray(assets) ? assets : []);
     }
   } catch {}
 }

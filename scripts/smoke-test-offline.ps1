@@ -109,6 +109,7 @@ try {
     # All 50 writers intentionally submit the same PostgreSQL xmin version.
     $concurrencyVersion = [uint32]$managerContractorData.version
     $concurrencyContractorId = [int]$contractorId
+    $concurrencyContractorName = [string]$managerContractorData.name
     $concurrencyUrl = $url
     $concurrencyToken = $managerToken
     $concurrencyResults = 1..50 | ForEach-Object -Parallel {
@@ -117,7 +118,8 @@ try {
         $targetId = $using:concurrencyContractorId
         $token = $using:concurrencyToken
         $version = $using:concurrencyVersion
-        $body = @{ name = "Concurrent update $attempt"; version = $version } | ConvertTo-Json -Compress
+        $name = $using:concurrencyContractorName
+        $body = @{ name = $name; address = "Concurrent update $attempt"; version = $version } | ConvertTo-Json -Compress
         try {
             $response = Invoke-WebRequest -Method Put -Uri "$targetUrl/api/contractors/$targetId" -Headers @{ Authorization = "Bearer $token" } -ContentType "application/json" -Body $body -UseBasicParsing -TimeoutSec 30
             [pscustomobject]@{ Status = [int]$response.StatusCode }

@@ -206,6 +206,20 @@ internal sealed class PostgreSqlScheduledBackupService(
         {
             EnsurePitrStagingSpace(baseBackupPath, stagingDirectory);
             CopyDirectory(baseBackupPath, stagingDirectory);
+            // The physical base backup can contain a WAL segment that ends at the backup checkpoint. If kept in the staging pg_wal directory, PostgreSQL may consume that local copy and stop before consulting restore_command for the complete archived segment.
+            // Remove only copied WAL segment files; preserve archive_status and every other PostgreSQL metadata directory so recovery must fetch the complete segments from the verified WAL archive.
+            var stagedWalDirectory = Path.Combine(stagingDirectory, "pg_wal");
+            if (!Directory.Exists(stagedWalDirectory))
+                throw new InvalidDataException("The PITR base backup does not contain its pg_wal directory.");
+            var stagedWalSegments = Directory.EnumerateFiles(stagedWalDirectory, "*", SearchOption.TopDirectoryOnly)
+                .Where(path => System.Text.RegularExpressions.Regex.IsMatch(
+                    Path.GetFileName(path),
+                    @"^[0-9A-F]{24}(?:\\.partial)?$",
+                    System.Text.RegularExpressions.RegexOptions.CultureInvariant))
+                .ToArray();
+            foreach (var walSegment in stagedWalSegments)
+                File.Delete(walSegment);
+            logger.LogInformation("Removed {WalSegmentCount} copied WAL segment(s) from the PITR staging cluster so recovery reads complete segments from the WAL archive.", stagedWalSegments.Length);
             var archiveForCommand = walArchive.Replace("'", "''", StringComparison.Ordinal);
             var targetText = targetTimeUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff+00:00", System.Globalization.CultureInfo.InvariantCulture);
             var restoreCommandLog = Path.Combine(stagingDirectory, "restore-command.log");

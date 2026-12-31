@@ -6,6 +6,25 @@ namespace IRP.Api.Tests;
 
 public sealed class ApiWriteMaintenanceGateTests
 {
+    [Theory]
+    [InlineData("/api/backup/verify")]
+    [InlineData("/api/backup/verify/release")]
+    [InlineData("/api/backup/restore")]
+    [InlineData("/api/backup/pitr/restore")]
+    public void MaintenanceControlPaths_AreExcludedFromActiveRequestDrain(string path)
+    {
+        Assert.True(ApiMiddlewarePipeline.IsMaintenanceControlPath(path));
+    }
+
+    [Theory]
+    [InlineData("/api/devices")]
+    [InlineData("/api/contractors")]
+    [InlineData("/api/backup/list")]
+    public void NormalApiPaths_AreTrackedDuringMaintenance(string path)
+    {
+        Assert.False(ApiMiddlewarePipeline.IsMaintenanceControlPath(path));
+    }
+
     [Fact]
     public async Task MaintenanceLock_DrainsActiveWritesAndRejectsNewWrites()
     {

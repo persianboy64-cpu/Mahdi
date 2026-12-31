@@ -388,7 +388,7 @@ internal sealed class PostgreSqlLocalManager
     }
 
     private static async Task EnsureApplicationDatabaseAsync(
-        LocalCredentials credentials, int port, CancellationToken cancellationToken)
+        LocalPostgreSqlCredentials credentials, int port, CancellationToken cancellationToken)
     {
         var adminBuilder = new NpgsqlConnectionStringBuilder
         {

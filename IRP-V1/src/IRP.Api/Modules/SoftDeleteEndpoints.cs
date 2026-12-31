@@ -28,8 +28,8 @@ internal static class SoftDeleteEndpoints
                 .Select(x => new SoftDeletedItem("fuel", x.Id, x.DeviceCode + " — " + x.FuelType, x.DeletedAtUtc, x.DeletedBy, x.Version)).ToListAsync());
             items.AddRange(await db.FuelPurchases.IgnoreQueryFilters().Where(x => x.IsDeleted)
                 .Select(x => new SoftDeletedItem("fuel-purchase", x.Id, x.FuelType + " — " + (x.InvoiceNumber ?? ""), x.DeletedAtUtc, x.DeletedBy, x.Version)).ToListAsync());
-            items.AddRange(await db.FinancialTransactions.IgnoreQueryFilters().Where(x => x.IsDeleted)
-                .Select(x => new SoftDeletedItem("finance", x.Id, x.Category + " — " + x.Amount, x.DeletedAtUtc, x.DeletedBy, x.Version)).ToListAsync());
+            var financeRows = await db.FinancialTransactions.IgnoreQueryFilters().Where(x => x.IsDeleted).ToListAsync();
+            items.AddRange(financeRows.Select(x => new SoftDeletedItem("finance", x.Id, x.Category + " — " + x.Amount, x.DeletedAtUtc, x.DeletedBy, x.Version)));
             items.AddRange(await db.BaseMappings.IgnoreQueryFilters().Where(x => x.IsDeleted)
                 .Select(x => new SoftDeletedItem("base-mapping", x.Id, x.CargoType + " — " + x.Pella, x.DeletedAtUtc, x.DeletedBy, x.Version)).ToListAsync());
             return Results.Ok(items.OrderByDescending(x => x.DeletedAtUtc).ToList());

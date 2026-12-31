@@ -236,34 +236,6 @@ internal sealed class PostgreSqlScheduledBackupService(
                 "recovery_target_timeline = 'latest'" + Environment.NewLine;
             await File.AppendAllTextAsync(autoConfigPath, recoverySettings, new UTF8Encoding(false), cancellationToken);
 
-            // Ask PostgreSQL itself to parse the staged configuration and verify the effective restore_command before startup.
-            var configProbeStart = new ProcessStartInfo(ResolvePostgreSqlToolPath("postgres"))
-            {
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
-            };
-            foreach (var argument in new[] { "-D", stagingDirectory, "-C", "restore_command" })
-                configProbeStart.ArgumentList.Add(argument);
-            using (var configProbe = new Process { StartInfo = configProbeStart })
-            {
-                if (!configProbe.Start())
-                    throw new InvalidOperationException("PostgreSQL could not validate the staged restore_command configuration.");
-                var configuredCommandTask = configProbe.StandardOutput.ReadToEndAsync();
-                var configErrorTask = configProbe.StandardError.ReadToEndAsync();
-                using var configTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                configTimeout.CancelAfter(TimeSpan.FromSeconds(15));
-                await configProbe.WaitForExitAsync(configTimeout.Token);
-                var configuredCommand = (await configuredCommandTask).Trim();
-                var configError = await configErrorTask;
-                if (configProbe.ExitCode != 0 || string.IsNullOrWhiteSpace(configuredCommand)
-                    || !configuredCommand.Contains("restore-command.log", StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException(
-                        "PostgreSQL did not load the expected PITR restore_command. Effective value: " +
-                        configuredCommand + ". Configuration diagnostics: " + configError);
-                logger.LogInformation("PostgreSQL validated the staged PITR restore_command: {RestoreCommand}.", configuredCommand);
-            }
             await File.WriteAllTextAsync(Path.Combine(stagingDirectory, "recovery.signal"), string.Empty, cancellationToken);
 
             stagingStarted = true;
@@ -277,8 +249,12 @@ internal sealed class PostgreSqlScheduledBackupService(
                 var restoreCommandLogTail = File.Exists(restoreCommandLog)
                     ? string.Join(Environment.NewLine, File.ReadLines(restoreCommandLog).TakeLast(100))
                     : "The restore-command log was not created.";
+                var restoreCommandConfig = string.Join(Environment.NewLine,
+                    File.ReadLines(Path.Combine(stagingDirectory, "postgresql.conf"))
+                        .Where(line => line.Contains("restore_command", StringComparison.OrdinalIgnoreCase)));
                 throw new InvalidOperationException(
-                    "The temporary PostgreSQL PITR cluster failed to start. Startup log: " + startupLogTail +
+                    "The temporary PostgreSQL PITR cluster failed to start. Effective staged restore_command line: " +
+                    restoreCommandConfig + Environment.NewLine + "Startup log: " + startupLogTail +
                     Environment.NewLine + "WAL restore-command log: " + restoreCommandLogTail,
                     exception);
             }

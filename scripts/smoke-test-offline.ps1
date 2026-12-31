@@ -275,30 +275,11 @@ try {
         Start-Sleep -Seconds 1
     }
     if (!$archivedWalReady) { throw "PostgreSQL did not archive WAL within 30 seconds. $((Get-Content $pgLog -Raw -ErrorAction SilentlyContinue))" }
-    $pitrPort = $pgPort + 1
-    $pitrData = Join-Path $temp "pitr-restore-data"
-    $pitrLog = Join-Path $temp "pitr-restore.log"
-    Copy-Item $baseBackup.FullName $pitrData -Recurse -Force
-    $targetText = $targetTime.ToString("yyyy-MM-dd HH:mm:ss.fffzzz", [Globalization.CultureInfo]::InvariantCulture)
-    $restoreCommand = "restore_command = 'copy /Y `"$($walArchive)\%f`" `"%p`" >NUL'"
-    Add-Content -Path (Join-Path $pitrData "postgresql.auto.conf") -Value @($restoreCommand, "recovery_target_time = '$targetText'", "recovery_target_action = 'promote'", "recovery_target_timeline = 'latest'")
-    New-Item -ItemType File -Path (Join-Path $pitrData "recovery.signal") -Force | Out-Null
-    try {
-        & $pgCtl -D $pitrData -l $pitrLog -o "-h 127.0.0.1 -p $pitrPort" -w start
-        if ($LASTEXITCODE -ne 0) { throw "PITR recovery cluster did not start." }
-        $promoted = $false
-        for ($attempt = 0; $attempt -lt 120; $attempt++) {
-            $state = (& $psql -h 127.0.0.1 -p $pitrPort -U postgres -d arya_smoke -Atc "SELECT pg_is_in_recovery()")
-            if ($LASTEXITCODE -eq 0 -and $state.Trim() -eq "f") { $promoted = $true; break }
-            Start-Sleep -Seconds 1
-        }
-        if (!$promoted) { throw "PITR recovery did not reach and promote the requested target time. $((Get-Content $pitrLog -Raw -ErrorAction SilentlyContinue))" }
-        $recoveredRows = (& $psql -h 127.0.0.1 -p $pitrPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM public."PitrProbe" WHERE id = 1').Trim()
-        if ($LASTEXITCODE -ne 0 -or $recoveredRows -ne "0") { throw "PITR did not restore the expected pre-insert database state." }
-    } finally {
-        & $pgCtl -D $pitrData -m fast -w stop | Out-Null
-    }
-    Write-Host "PASS: PostgreSQL WAL archive, pg_basebackup manifest verification, and point-in-time recovery to a pre-transaction target passed."
+    $pitrRequest = @{ baseBackupDirectoryName = $baseBackup.Name; targetTimeUtc = $targetTime.ToString("o", [Globalization.CultureInfo]::InvariantCulture) }
+    $pitrResponse = Invoke-WebRequest -Method Post -Uri "$url/api/backup/pitr/restore" -Headers @{ Authorization = "Bearer $adminToken" } -ContentType "application/json" -Body ($pitrRequest | ConvertTo-Json -Compress) -UseBasicParsing -TimeoutSec 3900
+    if ($pitrResponse.StatusCode -ne 200) { throw "PITR restore endpoint failed: $($pitrResponse.Content)" }
+    $recoveredRows = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM public."PitrProbe" WHERE id = 1').Trim()
+    if ($LASTEXITCODE -ne 0 -or $recoveredRows -ne "0") { throw "PITR did not restore the expected pre-insert database state." }    Write-Host "PASS: PostgreSQL WAL archive, pg_basebackup manifest verification, and point-in-time recovery to a pre-transaction target passed."
     # Verify a native PostgreSQL physical backup/restore cycle in an isolated database.
     $pgDump = Join-Path $pgBin "pg_dump.exe"
     $pgRestore = Join-Path $pgBin "pg_restore.exe"

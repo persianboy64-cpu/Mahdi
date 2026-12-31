@@ -1,3 +1,4 @@
+// وضعیت مرحله E: گذرواژه مدیر اولیهٔ برنامه تصادفی و DPAPI-protected و مختص هر نصب است؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
 // وضعیت مرحله A: راه‌اندازی pg_ctl بدون pipe خروجیِ موروثی از پردازش PostgreSQL انجام می‌شود تا انتظار EOF متوقف‌کننده نشود؛ لاگ راه‌اندازی در فایل محلی حفظ می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است.
 using System.Diagnostics;
 using System.Net;
@@ -127,24 +128,59 @@ internal sealed class PostgreSqlLocalManager
         }
     }
 
+    /* وضعیت مرحله E: گذرواژه مدیر اولیه نیز تصادفیِ مختص نصب است و فقط به‌صورت DPAPI در فایل اعتبارنامه محلی نگهداری می‌شود. */
+    public string InitialAdminPassword => _credentials?.ApplicationAdminPassword
+        ?? throw new InvalidOperationException("اعتبارنامه مدیر اولیه PostgreSQL هنوز آماده نیست.");
+
     private LocalCredentials LoadOrCreateCredentials()
     {
+        LocalCredentials credentials;
         if (File.Exists(_credentialsPath))
         {
             var protectedBytes = File.ReadAllBytes(_credentialsPath);
             var clearBytes = ProtectedData.Unprotect(protectedBytes, null, DataProtectionScope.CurrentUser);
-            return JsonSerializer.Deserialize<LocalCredentials>(clearBytes)
+            credentials = JsonSerializer.Deserialize<LocalCredentials>(clearBytes)
                 ?? throw new InvalidDataException("فایل امن اعتبارنامه PostgreSQL قابل خواندن نیست.");
+
+            if (string.IsNullOrWhiteSpace(credentials.ApplicationAdminPassword))
+            {
+                credentials = credentials with
+                {
+                    ApplicationAdminPassword = Convert.ToHexString(RandomNumberGenerator.GetBytes(32))
+                };
+                PersistCredentials(credentials);
+            }
+
+            return credentials;
         }
 
-        var credentials = new LocalCredentials(
+        credentials = new LocalCredentials(
+            Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),
             Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),
             Convert.ToHexString(RandomNumberGenerator.GetBytes(32)));
+        PersistCredentials(credentials);
+        return credentials;
+    }
+
+    private void PersistCredentials(LocalCredentials credentials)
+    {
         var bytes = JsonSerializer.SerializeToUtf8Bytes(credentials);
         var protectedData = ProtectedData.Protect(bytes, null, DataProtectionScope.CurrentUser);
-        File.WriteAllBytes(_credentialsPath, protectedData);
-        File.SetAttributes(_credentialsPath, File.GetAttributes(_credentialsPath) | FileAttributes.Hidden);
-        return credentials;
+        var temporaryPath = _credentialsPath + "." + Guid.NewGuid().ToString("N") + ".partial";
+        try
+        {
+            File.WriteAllBytes(temporaryPath, protectedData);
+            if (File.Exists(_credentialsPath))
+                File.Move(temporaryPath, _credentialsPath, overwrite: true);
+            else
+                File.Move(temporaryPath, _credentialsPath);
+            File.SetAttributes(_credentialsPath, File.GetAttributes(_credentialsPath) | FileAttributes.Hidden);
+        }
+        finally
+        {
+            try { if (File.Exists(temporaryPath)) File.Delete(temporaryPath); }
+            catch { }
+        }
     }
 
     private async Task EnsureClusterInitializedAsync(
@@ -507,6 +543,6 @@ internal sealed class PostgreSqlLocalManager
         return result;
     }
 
-    private sealed record LocalCredentials(string AdminPassword, string AppPassword);
+    private sealed record LocalCredentials(string AdminPassword, string AppPassword, string? ApplicationAdminPassword = null);
     private sealed record ProcessResult(int ExitCode, string StandardOutput, string StandardError);
 }

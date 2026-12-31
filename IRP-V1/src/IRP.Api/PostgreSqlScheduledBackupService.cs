@@ -182,7 +182,7 @@ internal sealed class PostgreSqlScheduledBackupService(
         await using (var archiveProbe = new NpgsqlConnection(adminConnection.ConnectionString))
         {
             await archiveProbe.OpenAsync(cancellationToken);
-            await using var archiveStatus = new NpgsqlCommand("SELECT COALESCE(last_archived_wal = @wal_file, false) FROM pg_stat_archiver;", archiveProbe);
+            await using var archiveStatus = new NpgsqlCommand("SELECT COALESCE(last_archived_wal >= @wal_file, false) FROM pg_stat_archiver;", archiveProbe);
             archiveStatus.Parameters.AddWithValue("wal_file", switchedWalFile);
             while (DateTime.UtcNow < archiveDeadline)
             {

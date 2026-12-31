@@ -15,6 +15,7 @@ internal static class AryaApiModules
         OperationsEndpoints.Map(api);
         FuelEndpoints.Map(api);
         FinanceEndpoints.Map(api);
+        SoftDeleteEndpoints.Map(api);
         ReportsEndpoints.Map(api);
         ReferenceDataEndpoints.Map(api);
         LoadPlanningEndpoints.Map(api);

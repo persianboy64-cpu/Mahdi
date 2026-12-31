@@ -127,7 +127,8 @@ public sealed class IrpDb(DbContextOptions<IrpDb> options, IHttpContextAccessor?
         => name.Contains("nationalid", StringComparison.OrdinalIgnoreCase)
             || name.Contains("accountnumber", StringComparison.OrdinalIgnoreCase)
             || name.Equals("Iban", StringComparison.OrdinalIgnoreCase)
-            || name.Contains("phonenumber", StringComparison.OrdinalIgnoreCase);
+            || name.Contains("phone", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("mobile", StringComparison.OrdinalIgnoreCase);
 
     private static long GetEntityId(EntityEntry entry)
     {

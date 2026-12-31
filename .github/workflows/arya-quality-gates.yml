@@ -101,8 +101,8 @@ jobs:
           test "$(command -v pg_restore)" = "$pg_bin/pg_restore"
           pg_dump --version | tee /tmp/pg_dump-version.txt
           pg_restore --version | tee /tmp/pg_restore-version.txt
-          grep -Eq 'PostgreSQL\\) 16\\.' /tmp/pg_dump-version.txt
-          grep -Eq 'PostgreSQL\\) 16\\.' /tmp/pg_restore-version.txt
+          grep -Eq 'PostgreSQL\) 16\.' /tmp/pg_dump-version.txt
+          grep -Eq 'PostgreSQL\) 16\.' /tmp/pg_restore-version.txt
       - name: Restore and build API
         run: |
           dotnet restore IRP-V1/src/IRP.Api/IRP.Api.csproj

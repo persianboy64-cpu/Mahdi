@@ -95,4 +95,66 @@ public sealed class AuditIntegrationTests
             }
         }
     }
+
+    [Fact]
+    public async Task SaveChanges_RollsBackEntityWhenAuditInsertFails()
+    {
+        var connectionString = Environment.GetEnvironmentVariable("ARYA_BACKUP_INTEGRATION_CONNECTION");
+        if (string.IsNullOrWhiteSpace(connectionString)) return;
+
+        var options = new DbContextOptionsBuilder<IrpDb>().UseNpgsql(connectionString).Options;
+        var suffix = Guid.NewGuid().ToString("N");
+        var functionName = "fail_arya_audit_" + suffix;
+        var triggerName = "trg_fail_arya_audit_" + suffix;
+        var contractorName = "Audit atomicity " + suffix;
+
+        await using (var setup = new IrpDb(options))
+        {
+            await setup.Database.ExecuteSqlRawAsync($$"""
+                CREATE FUNCTION "{{functionName}}"() RETURNS trigger
+                LANGUAGE plpgsql AS $$
+                BEGIN
+                    IF NEW."Username" = 'audit-atomicity-test' THEN
+                        RAISE EXCEPTION 'intentional audit failure for atomicity test';
+                    END IF;
+                    RETURN NEW;
+                END;
+                $$;
+                CREATE TRIGGER "{{triggerName}}"
+                BEFORE INSERT ON "OperationAuditEntries"
+                FOR EACH ROW EXECUTE FUNCTION "{{functionName}}"();
+                """);
+        }
+
+        try
+        {
+            var accessor = new HttpContextAccessor
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity(
+                        new[] { new Claim(ClaimTypes.Name, "audit-atomicity-test") }, "test"))
+                }
+            };
+            await using var db = new IrpDb(options, accessor);
+            db.Contractors.Add(new Contractor
+            {
+                Name = contractorName,
+                ContractStartDate = new DateOnly(2026, 1, 1)
+            });
+            await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+        }
+        finally
+        {
+            await using var cleanup = new IrpDb(options);
+            await cleanup.Database.ExecuteSqlRawAsync($$"""
+                DROP TRIGGER IF EXISTS "{{triggerName}}" ON "OperationAuditEntries";
+                DROP FUNCTION IF EXISTS "{{functionName}}"();
+                """);
+        }
+
+        await using var verify = new IrpDb(options);
+        Assert.False(await verify.Contractors.IgnoreQueryFilters().AnyAsync(x => x.Name == contractorName),
+            "The entity must roll back when its audit insert fails.");
+    }
 }

@@ -71,6 +71,8 @@ internal static class SoftDeleteEndpoints
                         var row = await db.Rates.IgnoreQueryFilters().SingleOrDefaultAsync(x => x.Id == id);
                         if (row is null || !row.IsDeleted) return Results.NotFound();
                         if (row.Version != version) return Results.Conflict("تعرفه تغییر کرده است؛ فهرست حذف‌شده‌ها را تازه‌سازی کنید.");
+                        if (!string.IsNullOrWhiteSpace(row.DeviceCode) && !await db.Devices.AnyAsync(x => x.Code == row.DeviceCode))
+                            return Results.Conflict("برای بازیابی این تعرفه، ابتدا دستگاه مرتبط را بازیابی کنید.");
                         Restore(row); await db.SaveChangesAsync(); return Results.Ok(row);
                     }
                     case "weight":

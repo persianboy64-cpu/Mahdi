@@ -198,7 +198,7 @@ internal sealed class PostgreSqlScheduledBackupService(
             await using (var admin = new NpgsqlConnection(maintenanceConnection.ConnectionString))
             {
                 await admin.OpenAsync(cancellationToken);
-                await using var create = new NpgsqlCommand($"CREATE DATABASE \\"{restoreDatabase}\\"", admin);
+                await using var create = new NpgsqlCommand($"CREATE DATABASE \" + restoreDatabase + "\", admin);
                 await create.ExecuteNonQueryAsync(cancellationToken);
                 databaseCreated = true;
             }
@@ -309,7 +309,7 @@ internal sealed class PostgreSqlScheduledBackupService(
                 terminate.Parameters.AddWithValue("database", restoreDatabase);
                 await terminate.ExecuteNonQueryAsync(CancellationToken.None);
 
-                await using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \\"{restoreDatabase}\\"", admin);
+                await using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \" + restoreDatabase + "\", admin);
                 await drop.ExecuteNonQueryAsync(CancellationToken.None);
             }
         }

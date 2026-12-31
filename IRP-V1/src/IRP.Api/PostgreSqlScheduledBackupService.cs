@@ -10,6 +10,8 @@ internal sealed class PostgreSqlScheduledBackupService(
     IConfiguration configuration,
     ILogger<PostgreSqlScheduledBackupService> logger) : BackgroundService
 {
+    private readonly SemaphoreSlim backupGate = new(1, 1);
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         if (!bool.TryParse(configuration["Arya:Backup:Enabled"], out var enabled) || !enabled)
@@ -48,7 +50,20 @@ internal sealed class PostgreSqlScheduledBackupService(
         }
     }
 
-    private async Task CreateBackupAsync(CancellationToken stoppingToken)
+    internal async Task<string> CreateBackupAsync(CancellationToken stoppingToken)
+    {
+        await backupGate.WaitAsync(stoppingToken);
+        try
+        {
+            return await CreateBackupCoreAsync(stoppingToken);
+        }
+        finally
+        {
+            backupGate.Release();
+        }
+    }
+
+    private async Task<string> CreateBackupCoreAsync(CancellationToken stoppingToken)
     {
         var connectionString = configuration.GetConnectionString("Irp");
         if (string.IsNullOrWhiteSpace(connectionString))
@@ -155,6 +170,7 @@ internal sealed class PostgreSqlScheduledBackupService(
             logger.LogInformation(
                 "PostgreSQL backup created and restore-verified at {BackupPath} ({BackupBytes} bytes). Retention removed {DeletedBackupCount} old backup(s).",
                 finalPath, backupInfo.Length, deletedCount);
+            return finalPath;
         }
         catch
         {

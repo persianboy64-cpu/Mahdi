@@ -1,5 +1,7 @@
 /* وضعیت: ماژول مستقل API آریا؛ مسیرها و رفتار فعلی حفظ شده‌اند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 using System.IdentityModel.Tokens.Jwt;
+using System.Net;
+using Microsoft.Extensions.Hosting;
 using System.Security.Claims;
 using System.Text;
 using System.Diagnostics;
@@ -24,6 +26,40 @@ internal static class ImportExportEndpoints
 {
     internal static void Map(RouteGroupBuilder api)
     {
+        api.MapPost("/backup/verify", async Task<IResult> (
+            HttpContext context,
+            IEnumerable<IHostedService> hostedServices,
+            ILogger<PostgreSqlScheduledBackupService> logger,
+            CancellationToken cancellationToken) =>
+        {
+            if (!IPAddress.IsLoopback(context.Connection.RemoteIpAddress))
+                return Results.Forbid();
+
+            var backupService = hostedServices.OfType<PostgreSqlScheduledBackupService>().FirstOrDefault();
+            if (backupService is null)
+                return Results.Problem(
+                    title: "سرویس پشتیبان‌گیری در دسترس نیست.",
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+
+            try
+            {
+                var backupPath = await backupService.CreateBackupAsync(cancellationToken);
+                var backup = new FileInfo(backupPath);
+                return Results.Ok(new { verified = true, fileName = backup.Name, sizeBytes = backup.Length });
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception, "Pre-update PostgreSQL backup and restore verification failed.");
+                return Results.Problem(
+                    title: "تهیه و بازیابی آزمایشی نسخه پشتیبان ناموفق بود؛ به‌روزرسانی متوقف شد.",
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+        }).AllowAnonymous();
+
         api.MapPost("/import/scale-preview-xlsx", async (HttpRequest request, IrpDb db) =>
         {
             if (!request.HasFormContentType) return Results.BadRequest("فرمت ارسال فایل معتبر نیست.");

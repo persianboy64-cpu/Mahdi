@@ -39,7 +39,7 @@ function Resolve-PostgreSqlTool {
         return (Resolve-Path -LiteralPath $ExplicitPath).Path
     }
 
-    $command = Get-Command ($ToolName + ".exe"), $ToolName -ErrorAction SilentlyContinue |
+    $command = Get-Command -Name @($ToolName + ".exe", $ToolName) -ErrorAction SilentlyContinue |
         Select-Object -First 1
     if (-not $command) { throw "$ToolName was not found. Supply its path or add it to PATH." }
     return $command.Source
@@ -158,7 +158,6 @@ try {
             $aes.IV = $iv
             $decryptor = $aes.CreateDecryptor()
             try {
-                $boundedCiphertext = [IO.Stream]::Null
                 $cipherBytes = [byte[]]::new([int]$cipherLength)
                 $offset = 0
                 while ($offset -lt $cipherBytes.Length) {

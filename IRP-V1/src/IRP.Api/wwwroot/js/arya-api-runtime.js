@@ -1,4 +1,4 @@
-/* وضعیت مرحله E: پیش‌نویس محلی فرم‌ها بدون ذخیره داده‌های حساس، کلید Idempotency-Key و retry امن درخواست‌های نوشتنی؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت مرحله E: پیش‌نویس محلی فرم‌ها بدون ذخیره داده‌های حساس، کلید Idempotency-Key با fallback و پاک‌سازی فقط برای فرم مرتبط؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 'use strict';
 async function fetchWithTimeout(url,opts={},timeoutMs=30000){
  if(aryaPreparingForUpdate)throw new Error('آریا در حال آماده‌سازی برای به‌روزرسانی است؛ درخواست جدید پذیرفته نمی‌شود.');
@@ -129,15 +129,24 @@ const pendingApiWrites=new Map();
 const releaseApiForm=form=>{
  if(form?.dataset.irpBusy==='1'){
   delete form.dataset.irpBusy;
+  delete form.dataset.irpSubmitPending;
   form.querySelectorAll('button[type="submit"],input[type="submit"]').forEach(b=>b.disabled=false);
  }
+};
+const createIdempotencyKey=()=>{
+ if(typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function')return crypto.randomUUID();
+ if(typeof crypto!=='undefined'&&typeof crypto.getRandomValues==='function'){
+  const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
+  return Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('');
+ }
+ return 'arya-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2);
 };
 const api=async(path,opts={})=>{
  if(aryaPreparingForUpdate)throw new Error('آریا در حال آماده‌سازی برای به‌روزرسانی است؛ عملیات جدید پذیرفته نمی‌شود.');
  const method=(opts.method||'GET').toUpperCase();
  const isWrite=method==='POST'||method==='PUT'||method==='PATCH'||method==='DELETE';
- const submitForm=method==='GET'?null:(document.activeElement?.form||[...document.querySelectorAll('form[data-irp-busy="1"]')].at(-1)||null);
- const idempotencyKey=isWrite?(opts.headers?.['Idempotency-Key']||crypto.randomUUID()):null;
+ const submitForm=method==='GET'?null:(document.activeElement?.form||document.querySelector('form[data-irp-submit-pending="1"]'));
+ const idempotencyKey=isWrite?(opts.headers?.['Idempotency-Key']||createIdempotencyKey()):null;
  const headers={...(opts.headers||{}),Authorization:'Bearer '+token};
  if(idempotencyKey)headers['Idempotency-Key']=idempotencyKey;
  const idempotentRoute=['/api/contractors','/api/devices','/api/rates','/api/operations','/api/fuel','/api/finance','/api/soft-delete','/api/pellas','/api/base-categories','/api/base-mappings','/api/load-types','/api/fuel-types','/api/reports'].some(prefix=>path.startsWith(prefix));
@@ -164,7 +173,7 @@ const api=async(path,opts={})=>{
     if(r.status===401){logout();throw new Error('نشست شما پایان یافته است؛ دوباره وارد شوید.')}
     if(!r.ok){let msg=await r.text();try{const j=JSON.parse(msg);msg=(j.message||j.title||msg)+(j.requestId?' (شناسه پیگیری: '+j.requestId+')':'')}catch{}throw new Error(msg||'خطا در ارتباط با سرور')}
     if(r.status===204){
-     if(submitForm?.dataset.irpBusy==='1'&&!path.includes('preview'))clearFormDraft(submitForm);
+     if(submitForm?.dataset.irpBusy==='1')clearFormDraft(submitForm);
      if(method!=='GET'){scheduleDashboardRefresh();scheduleUnifiedHistoryRefresh();}
      return null;
     }
@@ -187,6 +196,7 @@ document.addEventListener('submit',e=>{
  if(!(form instanceof HTMLFormElement))return;
  if(form.dataset.irpBusy==='1'){e.preventDefault();e.stopImmediatePropagation();return;}
  form.dataset.irpBusy='1';
+ form.dataset.irpSubmitPending='1';
  form.querySelectorAll('button[type="submit"],input[type="submit"]').forEach(b=>b.disabled=true);
 },true);
 const post=(path,data)=>api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});

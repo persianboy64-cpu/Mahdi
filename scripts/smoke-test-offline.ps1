@@ -276,7 +276,21 @@ try {
     & $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -v ON_ERROR_STOP=1 -c 'INSERT INTO public."PitrProbe" (id, value) VALUES (1, ''after-target'');'
     if ($LASTEXITCODE -ne 0) { throw "Could not create the post-target transaction for PITR verification." }
     $postInsertWalName = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT pg_walfile_name(pg_switch_wal() - 1)').Trim()
-    if ($LASTEXITCODE -ne 0 -or $postInsertWalName -notmatch '^[0-9A-F]{24} = @{ baseBackupDirectoryName = $baseBackup.Name; targetTimeUtc = $targetTime.ToString("o", [Globalization.CultureInfo]::InvariantCulture) }
+    if ($LASTEXITCODE -ne 0 -or $postInsertWalName -notmatch '^[0-9A-F]{24}$') { throw "Could not identify the exact post-target WAL segment for PITR verification: $postInsertWalName" }
+    $postInsertWalPath = Join-Path $walArchive $postInsertWalName
+    $archivedWalReady = $false
+    for ($attempt = 0; $attempt -lt 30; $attempt++) {
+        if (Test-Path -LiteralPath $postInsertWalPath -PathType Leaf) { $archivedWalReady = $true; break }
+        Start-Sleep -Seconds 1
+    }
+    if (!$archivedWalReady) {
+        $archiverDiagnostics = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d postgres -Atc "SELECT 'archived_count=' || archived_count || ', failed_count=' || failed_count || ', last_failed_wal=' || COALESCE(last_failed_wal, '') || ', last_failed_time=' || COALESCE(last_failed_time::text, '') || ', last_archived_wal=' || COALESCE(last_archived_wal, '') || ', last_archived_time=' || COALESCE(last_archived_time::text, '') FROM pg_stat_archiver; SHOW archive_command;") -join [Environment]::NewLine
+        $archiverExitCode = $LASTEXITCODE
+        $archiveFiles = (Get-ChildItem $walArchive -File -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name) -join ", "
+        $pgLogTail = (Get-Content $pgLog -Tail 80 -ErrorAction SilentlyContinue) -join [Environment]::NewLine
+        throw "PostgreSQL did not archive required WAL segment $postInsertWalName within 30 seconds (pg_stat_archiver exit=$archiverExitCode). Archiver diagnostics:$([Environment]::NewLine)$archiverDiagnostics$([Environment]::NewLine)Archive files:$([Environment]::NewLine)$archiveFiles$([Environment]::NewLine)PostgreSQL log:$([Environment]::NewLine)$pgLogTail"
+    }
+    $pitrRequest = @{ baseBackupDirectoryName = $baseBackup.Name; targetTimeUtc = $targetTime.ToString("o", [Globalization.CultureInfo]::InvariantCulture) }
     try {
         $pitrResponse = Invoke-WebRequest -Method Post -Uri "$url/api/backup/pitr/restore" -Headers @{ Authorization = "Bearer $adminToken" } -ContentType "application/json" -Body ($pitrRequest | ConvertTo-Json -Compress) -UseBasicParsing -TimeoutSec 600
     } catch {

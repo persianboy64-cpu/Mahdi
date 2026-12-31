@@ -896,6 +896,8 @@ jobs:
           $postgresDataDir = Join-Path $appDataRoot "PostgreSQLData"
           New-Item -ItemType Directory -Force $diagnosticsDir | Out-Null
           '{"enabled":false}' | Set-Content -LiteralPath (Join-Path $diagnosticsDir "cloud-consent.json") -Encoding utf8
+          $env:ARYA_DIAGNOSTICS_DIR = $diagnosticsDir
+          $env:ARYA_POSTGRES_DATA_DIR = $postgresDataDir
 
           $installDir = Join-Path $env:RUNNER_TEMP "Arya-Uninstaller-Validation"
           $install = Start-Process -FilePath $installer.FullName -ArgumentList @(

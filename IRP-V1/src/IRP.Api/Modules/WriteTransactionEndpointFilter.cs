@@ -36,7 +36,7 @@ internal sealed class WriteTransactionEndpointFilter : IEndpointFilter
             {
                 IdempotencyRecord? ledgerRecord = null;
                 var key = request.Headers["Idempotency-Key"].ToString().Trim();
-                var path = request.Path.Value ?? "/";
+                var path = (request.Path.Value ?? "/") + request.QueryString.Value;
                 var supportsIdempotency = key.Length > 0
                     && !path.StartsWith("/api/auth", StringComparison.OrdinalIgnoreCase)
                     && !path.StartsWith("/api/users", StringComparison.OrdinalIgnoreCase)

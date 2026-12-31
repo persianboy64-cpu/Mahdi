@@ -73,24 +73,19 @@ internal static class ContractorDeviceRateEndpoints
             if (!await db.Contractors.AnyAsync(x => x.Id == id)) return Results.NotFound();
             return Results.Ok(await db.ContractorStatusHistories.AsNoTracking().Where(x => x.ContractorId == id).OrderByDescending(x => x.EffectiveFrom).ThenByDescending(x => x.Id).ToListAsync());
         });
-        api.MapDelete("/contractors/{id:int}", async (
-            int id,
-            IrpDb db,
-            IEnumerable<IHostedService> hostedServices,
-            CancellationToken cancellationToken) => {
-            var entity=await db.Contractors.SingleOrDefaultAsync(x=>x.Id==id); if(entity is null)return Results.NotFound();
-            var assignedCodes=await db.Devices.Where(x=>x.ContractorId==id).Select(x=>x.Code).ToListAsync();
-            if(await db.WeightOperations.AnyAsync(x=>assignedCodes.Contains(x.DeviceCode))||await db.HourOperations.AnyAsync(x=>assignedCodes.Contains(x.DeviceCode)))return Results.Conflict("این پیمانکار از طریق دستگاه‌های متصل سابقه کارکرد دارد؛ حذف مجاز نیست و باید غیرفعال شود.");
-            var assignedDevices=await db.Devices.Where(x=>x.ContractorId==id).ToListAsync();
-            foreach(var device in assignedDevices)device.ContractorId=null;
-            var hasStatusHistory = await db.ContractorStatusHistories.AnyAsync(x => x.ContractorId == id);
-            if (hasStatusHistory)
-            {
-                await PostgreSqlScheduledBackupService.CreateVerifiedBackupBeforeDestructiveWriteAsync(
-                    hostedServices, cancellationToken);
-                db.ContractorStatusHistories.RemoveRange(db.ContractorStatusHistories.Where(x => x.ContractorId == id));
-            }
-            db.Contractors.Remove(entity);await db.SaveChangesAsync();return Results.NoContent();
+        api.MapDelete("/contractors/{id:int}", async (int id, uint? version, IrpDb db, ClaimsPrincipal principal) => {
+            var entity = await db.Contractors.SingleOrDefaultAsync(x => x.Id == id);
+            if (entity is null) return Results.NotFound();
+            if (version is null || version.Value != entity.Version) return Results.Conflict("نسخه پیمانکار تغییر کرده است؛ فهرست را تازه‌سازی کنید.");
+            var assignedCodes = await db.Devices.Where(x => x.ContractorId == id).Select(x => x.Code).ToListAsync();
+            if (await db.WeightOperations.AnyAsync(x => assignedCodes.Contains(x.DeviceCode)) || await db.HourOperations.AnyAsync(x => assignedCodes.Contains(x.DeviceCode)))
+                return Results.Conflict("این پیمانکار از طریق دستگاه‌های متصل سابقه کارکرد دارد؛ ابتدا دستگاه‌ها را بررسی کنید.");
+            entity.IsDeleted = true;
+            entity.DeletedAtUtc = DateTime.UtcNow;
+            entity.DeletedBy = principal.Identity?.Name;
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateConcurrencyException) { return Results.Conflict("پیمانکار هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
+            return Results.NoContent();
         });
         api.MapGet("/devices", async (IrpDb db) => await db.Devices.AsNoTracking().OrderBy(x => x.Code).Select(x => new { x.Id, x.Version, x.Code, x.Name, x.Type, x.WorkRole, x.ContractorId, x.OwnerName, x.IdentityMode, x.LicensePlate, x.LicensePlateNormalized, x.IsActive, CanDelete = !db.WeightOperations.Any(op => op.DeviceCode == x.Code) && !db.HourOperations.Any(op => op.DeviceCode == x.Code), contractor = x.Contractor == null ? null : new { x.Contractor.Name } }).ToListAsync());
         api.MapPost("/devices", async (DeviceInput input, IrpDb db) => {
@@ -149,22 +144,18 @@ internal static class ContractorDeviceRateEndpoints
             try { await db.SaveChangesAsync(); } catch (DbUpdateConcurrencyException) { return Results.Conflict("وضعیت دستگاه هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
             return Results.Ok(new {entity.Id,entity.Version,entity.IsActive});
         });
-        api.MapDelete("/devices/{id:int}", async (
-            int id,
-            IrpDb db,
-            IEnumerable<IHostedService> hostedServices,
-            CancellationToken cancellationToken) => {
-            var entity=await db.Devices.SingleOrDefaultAsync(x=>x.Id==id); if(entity is null)return Results.NotFound();
-            var used=await db.WeightOperations.AnyAsync(x=>x.DeviceCode==entity.Code)||await db.HourOperations.AnyAsync(x=>x.DeviceCode==entity.Code);
-            if(used)return Results.Conflict("این دستگاه سابقه کارکرد دارد؛ حذف مجاز نیست و باید غیرفعال شود.");
-            var assignedRates = await db.Rates.Where(x => x.DeviceCode == entity.Code).ToListAsync();
-            if (assignedRates.Count > 0)
-            {
-                await PostgreSqlScheduledBackupService.CreateVerifiedBackupBeforeDestructiveWriteAsync(
-                    hostedServices, cancellationToken);
-                db.Rates.RemoveRange(assignedRates);
-            }
-            db.Devices.Remove(entity); await db.SaveChangesAsync(); return Results.NoContent();
+        api.MapDelete("/devices/{id:int}", async (int id, uint? version, IrpDb db, ClaimsPrincipal principal) => {
+            var entity = await db.Devices.SingleOrDefaultAsync(x => x.Id == id);
+            if (entity is null) return Results.NotFound();
+            if (version is null || version.Value != entity.Version) return Results.Conflict("نسخه دستگاه تغییر کرده است؛ فهرست را تازه‌سازی کنید.");
+            var used = await db.WeightOperations.AnyAsync(x => x.DeviceCode == entity.Code) || await db.HourOperations.AnyAsync(x => x.DeviceCode == entity.Code);
+            if (used) return Results.Conflict("این دستگاه سابقه کارکرد دارد؛ ابتدا سوابق آن را بررسی کنید.");
+            entity.IsDeleted = true;
+            entity.DeletedAtUtc = DateTime.UtcNow;
+            entity.DeletedBy = principal.Identity?.Name;
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateConcurrencyException) { return Results.Conflict("دستگاه هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
+            return Results.NoContent();
         });
         api.MapPost("/rates", async (RateInput input, IrpDb db) => {
             if (input.Amount < 0 || string.IsNullOrWhiteSpace(input.RateType)) return Results.BadRequest("نوع تعرفه و مبلغ معتبر الزامی است.");
@@ -183,13 +174,20 @@ internal static class ContractorDeviceRateEndpoints
             try { await db.SaveChangesAsync(); } catch (DbUpdateConcurrencyException) { return Results.Conflict("تعرفه هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
             return Results.Ok(entity);
         });
-        api.MapDelete("/rates/{id:int}", async (int id, IrpDb db) => {
-            var entity=await db.Rates.SingleOrDefaultAsync(x=>x.Id==id); if(entity is null)return Results.NotFound();
-            var later=entity.DeviceCode==""
-              ? await db.WeightOperations.AnyAsync(x=>x.OperationDate>=entity.EffectiveDate)||await db.HourOperations.AnyAsync(x=>x.OperationDate>=entity.EffectiveDate)
-              : await db.WeightOperations.AnyAsync(x=>x.DeviceCode==entity.DeviceCode&&x.OperationDate>=entity.EffectiveDate)||await db.HourOperations.AnyAsync(x=>x.DeviceCode==entity.DeviceCode&&x.OperationDate>=entity.EffectiveDate);
-            if(later)return Results.Conflict("این تعرفه ممکن است در محاسبه کارکردهای ثبت‌شده استفاده شده باشد؛ حذف مجاز نیست.");
-            db.Rates.Remove(entity); await db.SaveChangesAsync(); return Results.NoContent();
+        api.MapDelete("/rates/{id:int}", async (int id, uint? version, IrpDb db, ClaimsPrincipal principal) => {
+            var entity = await db.Rates.SingleOrDefaultAsync(x => x.Id == id);
+            if (entity is null) return Results.NotFound();
+            if (version is null || version.Value != entity.Version) return Results.Conflict("نسخه تعرفه تغییر کرده است؛ فهرست را تازه‌سازی کنید.");
+            var later = entity.DeviceCode == ""
+              ? await db.WeightOperations.AnyAsync(x => x.OperationDate >= entity.EffectiveDate) || await db.HourOperations.AnyAsync(x => x.OperationDate >= entity.EffectiveDate)
+              : await db.WeightOperations.AnyAsync(x => x.DeviceCode == entity.DeviceCode && x.OperationDate >= entity.EffectiveDate) || await db.HourOperations.AnyAsync(x => x.DeviceCode == entity.DeviceCode && x.OperationDate >= entity.EffectiveDate);
+            if (later) return Results.Conflict("این تعرفه ممکن است در محاسبه کارکردهای ثبت‌شده استفاده شده باشد؛ حذف مجاز نیست.");
+            entity.IsDeleted = true;
+            entity.DeletedAtUtc = DateTime.UtcNow;
+            entity.DeletedBy = principal.Identity?.Name;
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateConcurrencyException) { return Results.Conflict("تعرفه هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
+            return Results.NoContent();
         });
     }
 

@@ -913,15 +913,28 @@ jobs:
           if (!(Test-Path -LiteralPath $appExe -PathType Leaf)) { throw "Installed Arya executable is missing." }
           $appProcess = Start-Process -FilePath $appExe -PassThru
           $deadline = (Get-Date).AddSeconds(420)
-          while ((Get-Date) -lt $deadline -and !(Test-Path -LiteralPath (Join-Path $postgresDataDir "PG_VERSION") -PathType Leaf)) {
-            if ($appProcess.HasExited) { throw "Arya exited before creating its local PostgreSQL data directory." }
+          $apiReady = $false
+          while ((Get-Date) -lt $deadline) {
+            if ($appProcess.HasExited) { throw "Arya exited before its local API became ready." }
+            $dataInitialized = Test-Path -LiteralPath (Join-Path $postgresDataDir "PG_VERSION") -PathType Leaf
+            $apiListening = Test-NetConnection -ComputerName 127.0.0.1 -Port 5187 -InformationLevel Quiet -WarningAction SilentlyContinue
+            if ($dataInitialized -and $apiListening) {
+              $apiReady = $true
+              break
+            }
             Start-Sleep -Seconds 2
           }
-          if (!(Test-Path -LiteralPath (Join-Path $postgresDataDir "PG_VERSION") -PathType Leaf)) {
-            throw "Arya did not initialize PostgreSQLData within 420 seconds."
+          if (!$apiReady) {
+            throw "Arya did not finish PostgreSQL initialization and start its local API within 420 seconds."
           }
 
-          Stop-Process -Id $appProcess.Id -Force -ErrorAction SilentlyContinue
+          # Close the desktop normally so FormClosed can stop PostgreSQL cleanly; never kill it during database initialization.
+          if (!$appProcess.CloseMainWindow()) {
+            throw "Could not request a graceful Arya shutdown after the local API became ready."
+          }
+          if (!$appProcess.WaitForExit(90000)) {
+            throw "Arya did not shut down gracefully within 90 seconds."
+          }
           Start-Sleep -Seconds 2
           $pgCtl = Join-Path $installDir "PostgreSQL\pgsql\bin\pg_ctl.exe"
           if (!(Test-Path -LiteralPath $pgCtl -PathType Leaf)) { throw "Bundled PostgreSQL pg_ctl.exe is missing." }

@@ -112,6 +112,7 @@ function settingsQuickAction(event,key){
   const next=appearanceState.mode==='dark'?'light':'dark';setAppearanceMode(next);toast('حالت نمایش: '+(next==='dark'?'تاریک':'روشن'));return;
  }
  openSettingsDetail(key);
+ if(key==='backup'&&desktopBackupHost)loadBackupList();
  if(key==='general')setTimeout(()=>$('settingCompanyName')?.focus(),120);
  if(key==='security')setTimeout(()=>$('selfCurrentPassword')?.focus(),120);
 }
@@ -130,6 +131,45 @@ $('saveBackupSettings')?.addEventListener('click',()=>{
  const status=$('backupSettingsStatus');if(status)status.textContent='در حال بررسی دسترسی و ذخیره مسیر…';
  window.chrome?.webview?.postMessage({type:'arya-save-backup-settings',secondaryDirectory:path});
 });
+
+const desktopBackupRestorePanel=$('desktopBackupRestore');
+if(desktopBackupRestorePanel)desktopBackupRestorePanel.hidden=!desktopBackupHost;
+async function loadBackupList(){
+ const select=$('backupRestoreFile'),status=$('backupRestoreStatus');if(!select)return;
+ if(status)status.textContent='در حال دریافت فهرست نسخه‌های پشتیبان…';
+ try{
+  const response=await fetch('/api/backup/list',{cache:'no-store'});
+  if(!response.ok)throw new Error('دریافت فهرست نسخه‌های پشتیبان ناموفق بود (HTTP '+response.status+').');
+  const backups=await response.json();select.replaceChildren();
+  if(!Array.isArray(backups)||backups.length===0){
+   const option=document.createElement('option');option.value='';option.textContent='نسخه پشتیبان موجود نیست';select.append(option);
+   if(status)status.textContent='نسخه پشتیبان کامل و قابل بازیابی پیدا نشد.';return;
+  }
+  for(const backup of backups){
+   const option=document.createElement('option');option.value=backup.fileName;
+   const size=(Number(backup.sizeBytes||0)/1024/1024).toFixed(1)+' MB';
+   option.textContent=backup.fileName+' — '+size;select.append(option);
+  }
+  if(status)status.textContent=backups.length+' نسخه پشتیبان کامل پیدا شد.';
+ }catch(error){if(status)status.textContent=error.message||'خطا در دریافت فهرست نسخه‌ها.'}
+}
+async function restoreSelectedBackup(){
+ const select=$('backupRestoreFile'),button=$('restoreBackup'),status=$('backupRestoreStatus'),fileName=select?.value||'';
+ if(!fileName){if(status)status.textContent='ابتدا یک نسخه پشتیبان انتخاب کنید.';return;}
+ if(!confirm('بازیابی نسخه انتخاب‌شده، اطلاعات فعلی پایگاه‌داده را با اطلاعات نسخه پشتیبان جایگزین می‌کند. قبل از آن نسخه ایمنی خودکار ساخته می‌شود. ادامه می‌دهید؟'))return;
+ if(button)button.disabled=true;if(status)status.textContent='در حال تهیه نسخه ایمنی و بازیابی پایگاه‌داده؛ لطفاً برنامه را نبندید…';
+ try{
+  const response=await fetch('/api/backup/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fileName})});
+  const body=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(body.title||body.message||'بازیابی ناموفق بود (HTTP '+response.status+').');
+  if(status)status.textContent='بازیابی با موفقیت انجام شد. نسخه ایمنی: '+(body.safetyBackup||'ثبت شد');
+  toast('بازیابی نسخه پشتیبان با موفقیت انجام شد.');
+  await loadBackupList();
+ }catch(error){if(status)status.textContent=error.message||'بازیابی ناموفق بود.';toast(error.message||'بازیابی ناموفق بود.')}
+ finally{if(button)button.disabled=false}
+}
+$('refreshBackupList')?.addEventListener('click',loadBackupList);
+$('restoreBackup')?.addEventListener('click',restoreSelectedBackup);
 document.querySelectorAll('.nav button[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 function quickAdd(page){
  if(page==='reports'){go(page);requestAnimationFrame(()=>{$('baseMappingPanel')?.scrollIntoView({behavior:'smooth',block:'center'});$('mapCargo')?.focus({preventScroll:true})});return}

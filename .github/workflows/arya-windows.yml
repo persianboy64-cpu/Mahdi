@@ -210,7 +210,11 @@ jobs:
           [Tasks]
           Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
           [Files]
+          #if EnableRollbackFault == "yes"
+          Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; AfterInstall: InjectRollbackFaultAfterFileInstall
+          #else
           Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+          #endif
           [Icons]
           Name: "{group}\Arya"; Filename: "{app}\AryaContractorManagement.exe"; Check: not IsExtractOnly
           Name: "{autodesktop}\Arya"; Filename: "{app}\AryaContractorManagement.exe"; Tasks: desktopicon; Check: not IsExtractOnly
@@ -351,19 +355,20 @@ jobs:
               Result := '';
           end;
 
+          procedure InjectRollbackFaultAfterFileInstall();
+          begin
+            if not SaveStringToFile(ExpandConstant('{app}\\rollback-partial-install-probe.txt'), 'partial-install', False) then
+              RaiseException('Could not write partial-install rollback probe.');
+            if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-fault-injected.marker'), 'after-file-install', False) then
+              RaiseException('Could not write rollback fault-injection confirmation marker.');
+            RaiseException('Injected rollback failure after the first application file was installed.');
+          end;
+
           procedure CurStepChanged(CurStep: TSetupStep);
           begin
             if (CurStep = ssInstall) and not IsExtractOnly() then
             begin
               CreatePreUpdateBackup();
-              if '{#EnableRollbackFault}' = 'yes' then
-              begin
-                if not SaveStringToFile(ExpandConstant('{app}\\rollback-probe.txt'), 'partial-install', False) then
-                  RaiseException('Could not write rollback fault-injection probe.');
-                if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-fault-injected.marker'), 'injected', False) then
-                  RaiseException('Could not write rollback fault-injection confirmation marker.');
-                Abort;
-              end;
             end;
             if CurStep = ssPostInstall then
               InstallCompleted := True;
@@ -715,13 +720,15 @@ jobs:
           # وضعیت مرحله D: آزمون حذف نصب به Job مستقل منتقل شده است؛ این Job فقط نصب، راه‌اندازی و توقف امن PostgreSQL را آماده می‌کند.
           Write-Host "PASS: Windows installer installed and launched Arya; PostgreSQLData was initialized and PostgreSQL stopped cleanly for the independent uninstaller job."
 
-      # وضعیت مرحله F: آزمون rollback با خطای کنترل‌شده پس از کپی فایل‌ها؛ فقط installer آزمایشی با macro اختصاصی فعال می‌شود.
-      - name: Verify installer rollback after injected pre-install abort
+      # وضعیت مرحله F: آزمون rollback پس از نصب واقعی اولین فایل؛ تزریق خطا فقط در installer آزمایشی فعال است.
+      - name: Verify installer rollback after injected partial file-copy failure
         shell: pwsh
         run: |
           $installDir = Join-Path $env:RUNNER_TEMP "Arya-Install-Smoke"
           $appExe = Join-Path $installDir "AryaContractorManagement.exe"
           $probe = Join-Path $installDir "rollback-probe.txt"
+          $partialProbe = Join-Path $installDir "rollback-partial-install-probe.txt"
+          $appExeHashBefore = (Get-FileHash -LiteralPath $appExe -Algorithm SHA256).Hash
           $dataDir = $env:ARYA_POSTGRES_DATA_DIR
           $pgVersion = Join-Path $dataDir "PG_VERSION"
           if (!(Test-Path -LiteralPath $appExe -PathType Leaf)) { throw "Previously installed executable is missing before rollback test." }
@@ -747,12 +754,15 @@ jobs:
             $partialProbe = if (Test-Path -LiteralPath $probe -PathType Leaf) { (Get-Content -LiteralPath $probe -Raw).Trim() } else { "<missing>" }
             throw "Fault-injection hook did not create its marker. Installer exit code: $($setup.ExitCode); rollback probe: $partialProbe. Check the compile-time macro and CurStepChanged(ssPostInstall)."
           }
-          if ((Get-Content -LiteralPath $injectedMarker -Raw).Trim() -ne "injected") { throw "Fault-injection confirmation marker has unexpected content." }
-          if ($setup.ExitCode -eq 0) { throw "Fault-injection hook ran (marker exists), but Abort in CurStepChanged(ssInstall) did not abort Setup." }
+          if ((Get-Content -LiteralPath $injectedMarker -Raw).Trim() -ne "after-file-install") { throw "Fault-injection marker does not confirm an AfterInstall callback." }
+          if ($setup.ExitCode -eq 0) { throw "AfterInstall fault injection ran, but Setup did not fail as expected." }
+          if (Test-Path -LiteralPath $partialProbe) { throw "Rollback left the partial-install probe behind." }
           if (!(Test-Path -LiteralPath $probe -PathType Leaf)) { throw "Rollback did not restore the pre-update probe file." }
           $probeValue = (Get-Content -LiteralPath $probe -Raw).Trim()
           if ($probeValue -ne "stable-before-update") { throw "Rollback did not restore the previous file content: $probeValue" }
           if (!(Test-Path -LiteralPath $appExe -PathType Leaf)) { throw "Rollback did not restore the installed Arya executable." }
+          $appExeHashAfter = (Get-FileHash -LiteralPath $appExe -Algorithm SHA256).Hash
+          if ($appExeHashAfter -ne $appExeHashBefore) { throw "Rollback did not restore the exact previous Arya executable." }
           if (!(Test-Path -LiteralPath $pgVersion -PathType Leaf)) { throw "Rollback test damaged the local PostgreSQL data directory." }
 
           $recoveryError = Join-Path $updatesDir "installer-recovery-error.log"
@@ -760,7 +770,7 @@ jobs:
           Get-CimInstance Win32_Process -Filter "Name='AryaContractorManagement.exe'" |
             Where-Object { $_.ExecutablePath -ieq $appExe } |
             ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-          Write-Host "PASS: injected ssInstall abort returned nonzero and restored the previous app files while preserving PostgreSQLData."
+          Write-Host "PASS: injected AfterInstall failure after a real file copy restored the exact previous app files, removed the partial-install probe, and preserved PostgreSQLData."
 
       # وضعیت: همه گزارش‌ها پیش از آپلود در یک پوشه از volume مربوط به Runner.Temp تجمیع می‌شوند.
       - name: Stage WebView2 diagnostics artifact

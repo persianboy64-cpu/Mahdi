@@ -131,10 +131,15 @@ internal sealed class WriteTransactionEndpointFilter : IEndpointFilter
     private static string? SerializeResult(object? result)
     {
         if (result is not IValueHttpResult valueResult || valueResult.Value is null) return null;
-        var json = JsonSerializer.Serialize(valueResult.Value, valueResult.Value.GetType(), ResponseJsonOptions);
-        var node = JsonNode.Parse(json);
-        RedactSensitiveProperties(node);
-        return node?.ToJsonString(ResponseJsonOptions);
+        try
+        {
+            var json = JsonSerializer.Serialize(valueResult.Value, valueResult.Value.GetType(), ResponseJsonOptions);
+            var node = JsonNode.Parse(json);
+            RedactSensitiveProperties(node);
+            return node?.ToJsonString(ResponseJsonOptions);
+        }
+        catch (NotSupportedException) { return null; }
+        catch (JsonException) { return null; }
     }
 
     private static void RedactSensitiveProperties(JsonNode? node)

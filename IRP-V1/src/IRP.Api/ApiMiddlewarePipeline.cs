@@ -41,7 +41,8 @@ internal static class ApiMiddlewarePipeline
             var path = context.Request.Path.Value ?? "";
             var maintenanceControl = path.Equals("/api/backup/verify", StringComparison.OrdinalIgnoreCase)
                 || path.Equals("/api/backup/verify/release", StringComparison.OrdinalIgnoreCase)
-                || path.Equals("/api/backup/restore", StringComparison.OrdinalIgnoreCase);
+                || path.Equals("/api/backup/restore", StringComparison.OrdinalIgnoreCase)
+                || path.Equals("/api/backup/pitr/restore", StringComparison.OrdinalIgnoreCase);
             var trackedRequest = !maintenanceControl;
             if (trackedRequest && !ApiWriteMaintenanceGate.TryEnterRequest())
             {

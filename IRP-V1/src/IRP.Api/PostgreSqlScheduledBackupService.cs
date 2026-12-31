@@ -235,7 +235,8 @@ internal sealed class PostgreSqlScheduledBackupService(
             {
                 await admin.OpenAsync(cancellationToken);
                 var ownerRole = "\"" + sourceConnection.Username.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
-                await using var create = new NpgsqlCommand($"CREATE DATABASE \\"{restoreDatabase}\\" OWNER {ownerRole}", admin);
+                var createSql = "CREATE DATABASE \"" + restoreDatabase + "\" OWNER " + ownerRole;
+                await using var create = new NpgsqlCommand(createSql, admin);
                 await create.ExecuteNonQueryAsync(cancellationToken);
                 databaseCreated = true;
             }

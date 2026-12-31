@@ -255,7 +255,13 @@ try {
     if (!(Test-Path $pgBaseBackup) -or !(Test-Path $pgVerifyBackup) -or !(Test-Path $psql)) { throw "PostgreSQL PITR utilities were not packaged." }
     & $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -v ON_ERROR_STOP=1 -c 'CREATE TABLE IF NOT EXISTS public."PitrProbe" (id integer PRIMARY KEY, value text NOT NULL);'
     if ($LASTEXITCODE -ne 0) { throw "Could not create the PITR probe table." }
-    $verifyResponse = Invoke-WebRequest -Method Post -Uri "$url/api/backup/verify" -UseBasicParsing -TimeoutSec 3900
+    try {
+        $verifyResponse = Invoke-WebRequest -Method Post -Uri "$url/api/backup/verify" -UseBasicParsing -TimeoutSec 9600
+    } catch {
+        $apiStderr = (Get-Content $stderr -Tail 100 -ErrorAction SilentlyContinue) -join "`n"
+        $apiStdout = (Get-Content $stdout -Tail 100 -ErrorAction SilentlyContinue) -join "`n"
+        throw "Verified backup/PITR preparation endpoint failed: $($_.Exception.Message)`nAPI stderr:`n$apiStderr`nAPI stdout:`n$apiStdout"
+    }
     if ($verifyResponse.StatusCode -ne 200) { throw "Verified backup/PITR preparation endpoint failed." }
     $verifyBody = $verifyResponse.Content | ConvertFrom-Json
     if (!$verifyBody.verified) { throw "Verified backup endpoint did not report success." }

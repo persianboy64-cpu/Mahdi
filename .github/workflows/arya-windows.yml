@@ -355,6 +355,7 @@ jobs:
               Result := '';
           end;
 
+          // وضعیت مرحله F: فقط آزمون آزمایشی پس از کپی اولین فایل خطا تزریق می‌کند؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
           procedure InjectRollbackFaultAfterFileInstall();
           begin
             if not SaveStringToFile(ExpandConstant('{app}\\rollback-partial-install-probe.txt'), 'partial-install', False) then

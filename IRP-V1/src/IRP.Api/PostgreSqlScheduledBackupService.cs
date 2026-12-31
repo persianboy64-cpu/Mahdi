@@ -1,4 +1,4 @@
-// وضعیت مرحله D: پشتیبان‌گیری زمان‌بندی‌شده PostgreSQL با نگهداری محدود، کنترل فضای آزاد و کپی ثانویه رمزگذاری‌شده روی UNC؛ رمزگشایی و اعتبارسنجی HMAC در EncryptedPostgreSqlBackupFile پیاده‌سازی شده و آزمون‌های واحد آن اضافه شده‌اند، اما آزمون انتقال/بازیابی واقعی روی UNC و PostgreSQL هنوز انجام نشده است. تغییر بعدی این ماژول نیازمند تأیید مالک پروژه است.
+// وضعیت مرحله D: پشتیبان‌گیری زمان‌بندی‌شده فقط پس از بازیابی خودکار در دیتابیس موقت معتبر اعلام می‌شود؛ پاک‌سازی نسخه‌های قبلی پس از تأیید بازیابی انجام می‌شود. تغییر بعدی این ماژول نیازمند تأیید مالک پروژه است.
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
@@ -74,8 +74,7 @@ internal sealed class PostgreSqlScheduledBackupService(
         var maxBackupCount = ReadBoundedSetting("Arya:Backup:MaxBackupCount", 30, 2, 365);
         var minimumFreeSpaceMb = ReadBoundedSetting("Arya:Backup:MinimumFreeSpaceMb", 512, 64, 65536);
 
-        // Prune only this service's completed dump files. Always retain the newest backup.
-        ApplyRetention(backupDirectory, retentionDays, maxBackupCount);
+        // Keep existing backups untouched until the new dump has passed an isolated restore verification.
         EnsureMinimumFreeSpace(backupDirectory, minimumFreeSpaceMb);
 
         var pgDump = ResolvePgDumpPath(configuration["Arya:Backup:PgDumpPath"]);
@@ -149,11 +148,12 @@ internal sealed class PostgreSqlScheduledBackupService(
             if (!backupInfo.Exists || backupInfo.Length <= 0)
                 throw new InvalidDataException("pg_dump completed without producing a non-empty backup file.");
 
+            await VerifyRestoreAsync(partialPath, connection, stoppingToken);
             File.Move(partialPath, finalPath);
             await CreateEncryptedSecondaryCopyAsync(finalPath, retentionDays, maxBackupCount, stoppingToken);
             var deletedCount = ApplyRetention(backupDirectory, retentionDays, maxBackupCount);
             logger.LogInformation(
-                "PostgreSQL backup created at {BackupPath} ({BackupBytes} bytes). Retention removed {DeletedBackupCount} old backup(s). Restore verification is not part of this step.",
+                "PostgreSQL backup created and restore-verified at {BackupPath} ({BackupBytes} bytes). Retention removed {DeletedBackupCount} old backup(s).",
                 finalPath, backupInfo.Length, deletedCount);
         }
         catch
@@ -169,6 +169,182 @@ internal sealed class PostgreSqlScheduledBackupService(
             }
             throw;
         }
+    }
+
+    private async Task VerifyRestoreAsync(
+        string backupPath,
+        NpgsqlConnectionStringBuilder sourceConnection,
+        CancellationToken cancellationToken)
+    {
+        var restoreDatabase = "arya_verify_" + Guid.NewGuid().ToString("N");
+        var maintenanceConnection = new NpgsqlConnectionStringBuilder(sourceConnection.ConnectionString)
+        {
+            Database = "postgres",
+            Pooling = false,
+            Timeout = 15,
+            CommandTimeout = 30
+        };
+        var restoreConnection = new NpgsqlConnectionStringBuilder(sourceConnection.ConnectionString)
+        {
+            Database = restoreDatabase,
+            Pooling = false,
+            Timeout = 15,
+            CommandTimeout = 60
+        };
+        var databaseCreated = false;
+
+        try
+        {
+            await using (var admin = new NpgsqlConnection(maintenanceConnection.ConnectionString))
+            {
+                await admin.OpenAsync(cancellationToken);
+                await using var create = new NpgsqlCommand($"CREATE DATABASE \\"{restoreDatabase}\\"", admin);
+                await create.ExecuteNonQueryAsync(cancellationToken);
+                databaseCreated = true;
+            }
+
+            var pgRestore = ResolvePgRestorePath(configuration["Arya:Backup:PgRestorePath"]);
+            var start = new ProcessStartInfo(pgRestore)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardError = true
+            };
+            start.ArgumentList.Add("--no-password");
+            start.ArgumentList.Add("--no-owner");
+            start.ArgumentList.Add("--no-privileges");
+            start.ArgumentList.Add("--exit-on-error");
+            start.ArgumentList.Add("--single-transaction");
+            start.ArgumentList.Add("--host");
+            start.ArgumentList.Add(sourceConnection.Host);
+            start.ArgumentList.Add("--port");
+            start.ArgumentList.Add(sourceConnection.Port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            start.ArgumentList.Add("--username");
+            start.ArgumentList.Add(sourceConnection.Username);
+            start.ArgumentList.Add("--dbname");
+            start.ArgumentList.Add(restoreDatabase);
+            start.ArgumentList.Add(backupPath);
+            start.Environment["PGPASSWORD"] = sourceConnection.Password;
+            start.Environment["PGCONNECT_TIMEOUT"] = "15";
+            start.Environment["PGAPPNAME"] = "AryaBackupRestoreVerification";
+            start.Environment["PGSSLMODE"] = sourceConnection.SslMode switch
+            {
+                SslMode.Disable => "disable",
+                SslMode.Allow => "allow",
+                SslMode.Prefer => "prefer",
+                SslMode.Require => "require",
+                SslMode.VerifyCA => "verify-ca",
+                SslMode.VerifyFull => "verify-full",
+                _ => "prefer"
+            };
+
+            using (var process = new Process { StartInfo = start })
+            {
+                if (!process.Start())
+                    throw new InvalidOperationException("pg_restore could not be started for backup verification.");
+
+                var errorTask = process.StandardError.ReadToEndAsync();
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                timeout.CancelAfter(TimeSpan.FromMinutes(30));
+                try
+                {
+                    await process.WaitForExitAsync(timeout.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    try
+                    {
+                        if (!process.HasExited)
+                            process.Kill(entireProcessTree: true);
+                    }
+                    catch { }
+
+                    if (cancellationToken.IsCancellationRequested)
+                        throw;
+                    throw new TimeoutException("pg_restore exceeded the 30-minute backup verification time limit.");
+                }
+
+                var standardError = await errorTask;
+                if (process.ExitCode != 0)
+                    throw new InvalidOperationException(
+                        "pg_restore backup verification failed with exit code " + process.ExitCode + ". " + standardError);
+            }
+
+            await using (var restored = new NpgsqlConnection(restoreConnection.ConnectionString))
+            {
+                await restored.OpenAsync(cancellationToken);
+                await using var verify = new NpgsqlCommand(
+                    """
+                    SELECT COUNT(*)
+                    FROM pg_catalog.pg_class AS c
+                    INNER JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
+                    WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
+                      AND n.nspname NOT LIKE 'pg_toast%'
+                      AND c.relkind IN ('r', 'p')
+                    """,
+                    restored);
+                var tableCount = (long)(await verify.ExecuteScalarAsync(cancellationToken))!;
+                if (tableCount <= 0)
+                    throw new InvalidDataException("The restored backup contains no user tables; verification failed.");
+
+                await using var health = new NpgsqlCommand("SELECT 1", restored);
+                var healthResult = await health.ExecuteScalarAsync(cancellationToken);
+                if (Convert.ToInt32(healthResult, System.Globalization.CultureInfo.InvariantCulture) != 1)
+                    throw new InvalidDataException("The temporary restore database did not pass its health check.");
+
+                logger.LogInformation(
+                    "PostgreSQL backup restore verification succeeded in temporary database {RestoreDatabase}; {RestoredTableCount} user table(s) were found.",
+                    restoreDatabase, tableCount);
+            }
+        }
+        finally
+        {
+            if (databaseCreated)
+            {
+                await using var admin = new NpgsqlConnection(maintenanceConnection.ConnectionString);
+                await admin.OpenAsync(CancellationToken.None);
+                await using var terminate = new NpgsqlCommand(
+                    "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = @database AND pid <> pg_backend_pid();",
+                    admin);
+                terminate.Parameters.AddWithValue("database", restoreDatabase);
+                await terminate.ExecuteNonQueryAsync(CancellationToken.None);
+
+                await using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \\"{restoreDatabase}\\"", admin);
+                await drop.ExecuteNonQueryAsync(CancellationToken.None);
+            }
+        }
+    }
+
+    private static string ResolvePgRestorePath(string? configuredPath)
+    {
+        var executableName = OperatingSystem.IsWindows() ? "pg_restore.exe" : "pg_restore";
+        if (!string.IsNullOrWhiteSpace(configuredPath))
+        {
+            if (!File.Exists(configuredPath))
+                throw new FileNotFoundException("Configured pg_restore executable was not found.", configuredPath);
+            return Path.GetFullPath(configuredPath);
+        }
+
+        var candidates = new[]
+        {
+            Path.Combine(AppContext.BaseDirectory, "PostgreSQL", "pgsql", "bin", executableName),
+            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "PostgreSQL", "pgsql", "bin", executableName))
+        };
+        var bundled = candidates.FirstOrDefault(File.Exists);
+        if (bundled is not null)
+            return bundled;
+
+        var pathValue = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
+        foreach (var directory in pathValue.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var candidate = Path.Combine(directory.Trim(), executableName);
+            if (File.Exists(candidate))
+                return candidate;
+        }
+
+        throw new FileNotFoundException(
+            "pg_restore was not found. Set Arya:Backup:PgRestorePath or include PostgreSQL client binaries in the application package.",
+            executableName);
     }
 
     private void EnsureMinimumFreeSpace(string backupDirectory, int minimumFreeSpaceMb)

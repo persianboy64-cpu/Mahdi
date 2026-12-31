@@ -251,3 +251,19 @@ function filterRecords(){clearTimeout(recordsSearchTimer);recordsSearchTimer=set
 async function exportXlsx(){try{let q=new URLSearchParams();if($('reportFrom').value)q.set('from',$('reportFrom').value);if($('reportTo').value)q.set('to',$('reportTo').value);const b=await api('/api/export/weight-xlsx?'+q);downloadBlob(b,'گزارش-عملیات-وزنی.xlsx');toast('فایل صفحه‌گسترده آماده شد.')}catch(e){toast(e.message)}}
 
 let pellas=[],baseCategories=[],editingPellaId=null,editingBaseCategoryId=null;
+
+/* وضعیت مرحله E: فهرست حذف‌شده‌ها و بازیابی فقط برای مدیر اجرایی/مدیر سامانه نمایش داده می‌شود. */
+async function loadDeletedRecords(){
+ try{
+  const rows=await api('/api/soft-delete');
+  const labels={contractor:'پیمانکار',device:'دستگاه',rate:'تعرفه',weight:'عملیات وزنی',hours:'ساعات کارکرد',fuel:'گردش سوخت','fuel-purchase':'خرید سوخت',finance:'تراکنش مالی','base-mapping':'نگاشت مبنا'};
+  $('deletedRows').innerHTML=rows.map(x=>'<tr><td>'+esc(labels[x.entity]||x.entity)+'</td><td>'+esc(x.label)+'</td><td>'+esc(x.deletedAtUtc?dateFmt(x.deletedAtUtc):'—')+'</td><td>'+esc(x.deletedBy||'—')+'</td><td><button class="btn" onclick="restoreDeletedRecord(\''+x.entity+'\','+x.id+','+x.version+')">بازیابی</button></td></tr>').join('')||emptyRow(5);
+ }catch(e){toast('دریافت فهرست حذف‌شده‌ها انجام نشد: '+e.message)}
+}
+async function restoreDeletedRecord(entity,id,version){
+ if(!await aryaDialog('confirm','این رکورد بازیابی شود؟'))return;
+ try{
+  await api('/api/soft-delete/'+encodeURIComponent(entity)+'/'+id+'/restore?version='+encodeURIComponent(version),{method:'POST'});
+  await loadDeletedRecords();await loadSummary();toast('رکورد با موفقیت بازیابی شد.');
+ }catch(e){toast('بازیابی انجام نشد: '+e.message)}
+}

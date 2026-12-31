@@ -6,6 +6,7 @@ public sealed class DeviceConfiguration : IEntityTypeConfiguration<Device>
 {
     public void Configure(EntityTypeBuilder<Device> b)
     {
+        b.Property(x => x.Version).IsRowVersion();
         b.HasIndex(x => x.Code).IsUnique();
         b.HasIndex(x => x.ContractorId);
         b.Property(x => x.OwnerName).HasMaxLength(200);
@@ -19,6 +20,7 @@ public sealed class RateConfiguration : IEntityTypeConfiguration<Rate>
 {
     public void Configure(EntityTypeBuilder<Rate> b)
     {
+        b.Property(x => x.Version).IsRowVersion();
         b.HasIndex(x => new { x.EffectiveDate, x.DeviceCode, x.RateType });
         b.Property(x => x.Amount).HasPrecision(18, 2);
     }

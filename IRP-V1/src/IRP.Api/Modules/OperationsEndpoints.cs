@@ -78,13 +78,17 @@ internal static class OperationsEndpoints
             try { await db.SaveChangesAsync(); } catch (DbUpdateConcurrencyException) { return Results.Conflict("عملیات وزنی هم‌زمان تغییر کرده است؛ اطلاعات را دوباره بارگیری کنید."); }
             return Results.Ok(entity);
         });
-        api.MapDelete("/operations/weight/{id:long}", async (long id, IrpDb db, ClaimsPrincipal principal) => {
+        api.MapDelete("/operations/weight/{id:long}", async (long id, uint? version, IrpDb db, ClaimsPrincipal principal) => {
             var entity = await db.WeightOperations.SingleOrDefaultAsync(x => x.Id == id);
             if (entity is null) return Results.NotFound();
+            if (version is null || version.Value != entity.Version) return Results.Conflict("نسخه عملیات وزنی تغییر کرده است؛ فهرست را تازه‌سازی کنید.");
+            var deletedAt = DateTime.UtcNow;
+            entity.IsDeleted = true; entity.DeletedAtUtc = deletedAt; entity.DeletedBy = principal.Identity?.Name;
             db.OperationAuditEntries.Add(OperationAudit.Create("weight", entity.Id, "delete", principal.Identity?.Name,
-                new { entity.OperationDate, entity.OperationTime, entity.DeviceCode, entity.BaseName, entity.BaseCategoryName, entity.CargoType, entity.Origin, entity.Pella, entity.Destination, entity.Weight, entity.Services, entity.UnitRate, entity.Amount, entity.SourceReference }, null));
-            db.WeightOperations.Remove(entity);
-            await db.SaveChangesAsync();
+                new { entity.OperationDate, entity.OperationTime, entity.DeviceCode, entity.BaseName, entity.BaseCategoryName, entity.CargoType, entity.Origin, entity.Pella, entity.Destination, entity.Weight, entity.Services, entity.UnitRate, entity.Amount, entity.SourceReference },
+                new { entity.IsDeleted, entity.DeletedAtUtc }));
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateConcurrencyException) { return Results.Conflict("عملیات وزنی هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
             return Results.NoContent();
         });
         /* وضعیت: دریافت سوابق ساعات کارکرد صفحه‌بندی‌شده است؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
@@ -122,13 +126,17 @@ internal static class OperationsEndpoints
             try { await db.SaveChangesAsync(); } catch (DbUpdateConcurrencyException) { return Results.Conflict("ساعات کارکرد هم‌زمان تغییر کرده است؛ اطلاعات را دوباره بارگیری کنید."); }
             return Results.Ok(entity);
         });
-        api.MapDelete("/operations/hours/{id:long}", async (long id, IrpDb db, ClaimsPrincipal principal) => {
+        api.MapDelete("/operations/hours/{id:long}", async (long id, uint? version, IrpDb db, ClaimsPrincipal principal) => {
             var entity = await db.HourOperations.SingleOrDefaultAsync(x => x.Id == id);
             if (entity is null) return Results.NotFound();
+            if (version is null || version.Value != entity.Version) return Results.Conflict("نسخه ساعات کارکرد تغییر کرده است؛ فهرست را تازه‌سازی کنید.");
+            var deletedAt = DateTime.UtcNow;
+            entity.IsDeleted = true; entity.DeletedAtUtc = deletedAt; entity.DeletedBy = principal.Identity?.Name;
             db.OperationAuditEntries.Add(OperationAudit.Create("hours", entity.Id, "delete", principal.Identity?.Name,
-                new { entity.OperationDate, entity.DeviceCode, entity.StartTime, entity.EndTime, entity.BreakHours, entity.WorkType, entity.IsApproved, entity.Notes, entity.RegularHours, entity.OvertimeHours, entity.Amount }, null));
-            db.HourOperations.Remove(entity);
-            await db.SaveChangesAsync();
+                new { entity.OperationDate, entity.DeviceCode, entity.StartTime, entity.EndTime, entity.BreakHours, entity.WorkType, entity.IsApproved, entity.Notes, entity.RegularHours, entity.OvertimeHours, entity.Amount },
+                new { entity.IsDeleted, entity.DeletedAtUtc }));
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateConcurrencyException) { return Results.Conflict("ساعات کارکرد هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
             return Results.NoContent();
         });
         /* وضعیت: دریافت گردش سوخت صفحه‌بندی‌شده است؛ محاسبه موجودی همچنان بر پایه تمام گردش‌ها انجام می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
@@ -240,14 +248,18 @@ internal static class OperationsEndpoints
             try { await db.SaveChangesAsync(); } catch (DbUpdateConcurrencyException) { return Results.Conflict("گردش سوخت هم‌زمان تغییر کرده است؛ اطلاعات را دوباره بارگیری کنید."); }
             return Results.Ok(entity);
         });
-        api.MapDelete("/operations/fuel/{id:long}", async (long id, IrpDb db, ClaimsPrincipal principal) =>
+        api.MapDelete("/operations/fuel/{id:long}", async (long id, uint? version, IrpDb db, ClaimsPrincipal principal) =>
         {
             var entity = await db.FuelOperations.SingleOrDefaultAsync(x => x.Id == id);
             if (entity is null) return Results.NotFound();
+            if (version is null || version.Value != entity.Version) return Results.Conflict("نسخه گردش سوخت تغییر کرده است؛ فهرست را تازه‌سازی کنید.");
+            var deletedAt = DateTime.UtcNow;
+            entity.IsDeleted = true; entity.DeletedAtUtc = deletedAt; entity.DeletedBy = principal.Identity?.Name;
             db.OperationAuditEntries.Add(OperationAudit.Create("fuel", entity.Id, "delete", principal.Identity?.Name,
-                new { entity.OperationDate, entity.DeviceCode, entity.FuelType, entity.Purchase, entity.Consumption }, null));
-            db.FuelOperations.Remove(entity);
-            await db.SaveChangesAsync();
+                new { entity.OperationDate, entity.DeviceCode, entity.FuelType, entity.Purchase, entity.Consumption },
+                new { entity.IsDeleted, entity.DeletedAtUtc }));
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateConcurrencyException) { return Results.Conflict("گردش سوخت هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
             return Results.NoContent();
         });
     }

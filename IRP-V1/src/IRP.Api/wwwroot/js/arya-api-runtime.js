@@ -1,4 +1,4 @@
-/* وضعیت مرحله E: درخواست‌های نوشتنی JSON کلید Idempotency-Key دارند، retry شبکه با همان کلید انجام می‌شود و ارسال هم‌زمان یک payload در حال اجرا ادغام می‌شود؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت مرحله E: پیش‌نویس محلی فرم‌ها بدون ذخیره داده‌های حساس، کلید Idempotency-Key و retry امن درخواست‌های نوشتنی؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
 'use strict';
 async function fetchWithTimeout(url,opts={},timeoutMs=30000){
  if(aryaPreparingForUpdate)throw new Error('آریا در حال آماده‌سازی برای به‌روزرسانی است؛ درخواست جدید پذیرفته نمی‌شود.');
@@ -60,6 +60,74 @@ document.addEventListener('visibilitychange',()=>{
 setInterval(()=>{
  if(document.visibilityState==='visible'&&$('page-dashboard')?.classList.contains('active'))scheduleDashboardRefresh();
 },10000);
+const formDraftPrefix='arya:form-draft:v1:';
+const formDraftTtlMs=7*24*60*60*1000;
+const formDraftKey=form=>form?.dataset?.draftKey||form?.id||'';
+const isSensitiveDraftField=el=>{
+ const name=(el?.name||el?.id||'').toLowerCase();
+ return !name||el.type==='password'||el.type==='hidden'||el.type==='file'
+  ||el.type==='submit'||el.type==='button'||el.type==='reset'
+  ||el.dataset?.sensitive==='true'
+  ||/password|secret|token|key|connection|credential|nationalid|phone|mobile|iban|account|email|license|plate/.test(name);
+};
+const saveFormDraft=form=>{
+ const key=formDraftKey(form);
+ if(!key||form.dataset.irpDraftRestoring==='1')return;
+ const elements=Array.from(form.elements||[]);
+ const values={};
+ for(const el of elements){
+  const name=el.name||el.id;
+  if(isSensitiveDraftField(el)||!name||!('value' in el))continue;
+  if(el.type==='radio'){if(el.checked)values[name]=el.value;continue;}
+  if(el.type==='checkbox'){
+   const group=elements.filter(x=>x.type==='checkbox'&&x.name===name);
+   values[name]=group.length>1?group.filter(x=>x.checked).map(x=>x.value):el.checked;
+   continue;
+  }
+  if(el instanceof HTMLSelectElement&&el.multiple)values[name]=Array.from(el.selectedOptions).map(x=>x.value);
+  else values[name]=el.value;
+ }
+ try{
+  if(Object.keys(values).length)localStorage.setItem(formDraftPrefix+key,JSON.stringify({savedAt:Date.now(),values}));
+ }catch{}
+};
+const restoreFormDraft=form=>{
+ const key=formDraftKey(form);
+ if(!key||form.dataset.irpDraftRestored==='1')return;
+ form.dataset.irpDraftRestored='1';
+ try{
+  const raw=localStorage.getItem(formDraftPrefix+key);
+  if(!raw)return;
+  const draft=JSON.parse(raw);
+  if(!draft?.savedAt||Date.now()-Number(draft.savedAt)>formDraftTtlMs){localStorage.removeItem(formDraftPrefix+key);return;}
+  form.dataset.irpDraftRestoring='1';
+  const values=draft.values||{};
+  const elements=Array.from(form.elements||[]);
+  for(const el of elements){
+   const name=el.name||el.id;
+   if(isSensitiveDraftField(el)||!name||!(name in values))continue;
+   const value=values[name];
+   if(el.type==='radio')el.checked=String(value)===el.value;
+   else if(el.type==='checkbox')el.checked=Array.isArray(value)?value.includes(el.value):!!value;
+   else if(el instanceof HTMLSelectElement&&el.multiple){
+    const selected=Array.isArray(value)?value:[];
+    Array.from(el.options).forEach(option=>option.selected=selected.includes(option.value));
+   }else if('value' in el)el.value=value??'';
+  }
+  delete form.dataset.irpDraftRestoring;
+ }catch{delete form.dataset.irpDraftRestoring;}
+};
+const clearFormDraft=form=>{
+ const key=formDraftKey(form);
+ if(!key)return;
+ try{localStorage.removeItem(formDraftPrefix+key)}catch{}
+};
+const restoreExistingFormDrafts=()=>document.querySelectorAll('form[id],form[data-draft-key]').forEach(restoreFormDraft);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restoreExistingFormDrafts,{once:true});
+else restoreExistingFormDrafts();
+document.addEventListener('focusin',event=>{const form=event.target?.closest?.('form');if(form)restoreFormDraft(form);},true);
+document.addEventListener('input',event=>{const form=event.target?.closest?.('form');if(form)saveFormDraft(form);},true);
+document.addEventListener('change',event=>{const form=event.target?.closest?.('form');if(form)saveFormDraft(form);},true);
 const pendingApiWrites=new Map();
 const releaseApiForm=form=>{
  if(form?.dataset.irpBusy==='1'){
@@ -99,10 +167,12 @@ const api=async(path,opts={})=>{
     if(r.status===401){logout();throw new Error('نشست شما پایان یافته است؛ دوباره وارد شوید.')}
     if(!r.ok){let msg=await r.text();try{const j=JSON.parse(msg);msg=(j.message||j.title||msg)+(j.requestId?' (شناسه پیگیری: '+j.requestId+')':'')}catch{}throw new Error(msg||'خطا در ارتباط با سرور')}
     if(r.status===204){
+     if(submitForm?.dataset.irpBusy==='1'&&!path.includes('preview'))clearFormDraft(submitForm);
      if(method!=='GET'){scheduleDashboardRefresh();scheduleUnifiedHistoryRefresh();}
      return null;
     }
     const result=r.headers.get('content-type')?.includes('json')?await r.json():await r.blob();
+    if(submitForm?.dataset.irpBusy==='1'&&!path.includes('preview'))clearFormDraft(submitForm);
     if(method!=='GET'){scheduleDashboardRefresh();scheduleUnifiedHistoryRefresh();}
     return result;
    }

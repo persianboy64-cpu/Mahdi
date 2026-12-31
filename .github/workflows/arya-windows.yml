@@ -696,27 +696,8 @@ jobs:
             throw "PostgreSQL status returned an unexpected exit code before uninstall: $pgStatus"
           }
 
-          $preservationMarker = Join-Path (Split-Path $postgresDataDir -Parent) "uninstall-preserve-probe.txt"
-          Set-Content -LiteralPath $preservationMarker -Value "Arya uninstall data-preservation smoke test" -Encoding utf8
-          $uninstaller = Join-Path $installDir "unins000.exe"
-          if (!(Test-Path -LiteralPath $uninstaller -PathType Leaf)) { throw "Inno Setup uninstaller is missing: $uninstaller" }
-          $uninstall = Start-Process -FilePath $uninstaller -ArgumentList @(
-            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-"
-          ) -PassThru
-          if (-not $uninstall.WaitForExit(240000)) {
-            Stop-Process -Id $uninstall.Id -Force -ErrorAction SilentlyContinue
-            throw "Silent uninstall did not finish within 240 seconds."
-          }
-          if ($uninstall.ExitCode -ne 0) { throw "Silent uninstall failed with exit code $($uninstall.ExitCode)." }
-          if (Test-Path -LiteralPath $appExe) { throw "Uninstaller left the installed Arya executable behind." }
-          if (!(Test-Path -LiteralPath (Join-Path $postgresDataDir "PG_VERSION") -PathType Leaf)) {
-            throw "Uninstaller removed or damaged the local PostgreSQL data directory."
-          }
-          if (!(Test-Path -LiteralPath $preservationMarker -PathType Leaf)) {
-            throw "Uninstaller removed the LOCALAPPDATA preservation marker."
-          }
-          Remove-Item -LiteralPath $preservationMarker -Force
-          Write-Host "PASS: Windows installer installed and launched Arya; actual Inno Setup uninstall removed app files and preserved PostgreSQLData under LOCALAPPDATA."
+          # وضعیت مرحله D: آزمون حذف نصب به Job مستقل منتقل شده است؛ این Job فقط نصب، راه‌اندازی و توقف امن PostgreSQL را آماده می‌کند.
+          Write-Host "PASS: Windows installer installed and launched Arya; PostgreSQLData was initialized and PostgreSQL stopped cleanly for the independent uninstaller job."
 
       # وضعیت: همه گزارش‌ها پیش از آپلود در یک پوشه از volume مربوط به Runner.Temp تجمیع می‌شوند.
       - name: Stage WebView2 diagnostics artifact

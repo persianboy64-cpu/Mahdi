@@ -139,9 +139,7 @@ async function loadBackupList(){
  const options=$('backupRestoreOptions'),status=$('backupRestoreStatus');if(!options)return;
  if(status)status.textContent='در حال دریافت فهرست نسخه‌های پشتیبان…';
  try{
-  const response=await fetch('/api/backup/list',{cache:'no-store'});
-  if(!response.ok)throw new Error('دریافت فهرست نسخه‌های پشتیبان ناموفق بود (HTTP '+response.status+').');
-  const backups=await response.json();options.replaceChildren();selectedBackupFileName='';
+  const backups=await api('/api/backup/list');options.replaceChildren();selectedBackupFileName='';
   if(!Array.isArray(backups)||backups.length===0){
    const empty=document.createElement('span');empty.className='muted';empty.textContent='نسخه پشتیبان موجود نیست';options.append(empty);
    if(status)status.textContent='نسخه پشتیبان کامل و قابل بازیابی پیدا نشد.';return;
@@ -167,7 +165,7 @@ async function restoreSelectedBackup(){
  if(!confirm('بازیابی نسخه انتخاب‌شده، اطلاعات فعلی پایگاه‌داده را با اطلاعات نسخه پشتیبان جایگزین می‌کند. قبل از آن نسخه ایمنی خودکار ساخته می‌شود. ادامه می‌دهید؟'))return;
  if(button)button.disabled=true;if(status)status.textContent='در حال تهیه نسخه ایمنی و بازیابی پایگاه‌داده؛ لطفاً برنامه را نبندید…';
  try{
-  const response=await fetch('/api/backup/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fileName})});
+  const response=await fetch('/api/backup/restore',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({fileName})});
   const body=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(body.title||body.message||'بازیابی ناموفق بود (HTTP '+response.status+').');
   if(status)status.textContent='بازیابی با موفقیت انجام شد. نسخه ایمنی: '+(body.safetyBackup||'ثبت شد');

@@ -32,7 +32,7 @@ internal static class ImportExportEndpoints
             var backupService = hostedServices.OfType<PostgreSqlScheduledBackupService>().FirstOrDefault();
             if (backupService is null) return Results.Problem(title: "سرویس پشتیبان‌گیری در دسترس نیست.", statusCode: StatusCodes.Status503ServiceUnavailable);
             return Results.Ok(backupService.ListCompletedBackups());
-        }).AllowAnonymous();
+        }).RequireAuthorization(policy => policy.RequireRole("Admin"));
 
         api.MapPost("/backup/restore", async Task<IResult> (
             HttpContext context,
@@ -75,7 +75,7 @@ internal static class ImportExportEndpoints
             {
                 ApiWriteMaintenanceGate.Unlock();
             }
-        }).AllowAnonymous();
+        }).RequireAuthorization(policy => policy.RequireRole("Admin"));
 
         api.MapPost("/backup/verify", async Task<IResult> (
             HttpContext context,

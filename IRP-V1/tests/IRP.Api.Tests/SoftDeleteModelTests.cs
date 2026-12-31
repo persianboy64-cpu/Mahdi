@@ -26,7 +26,7 @@ public sealed class SoftDeleteModelTests
         {
             var entity = db.Model.FindEntityType(clrType);
             Assert.NotNull(entity);
-            Assert.NotNull(entity!.GetQueryFilter());
+            Assert.NotEmpty(entity!.GetDeclaredQueryFilters());
             var isDeleted = entity.FindProperty(nameof(ISoftDeletable.IsDeleted));
             Assert.NotNull(isDeleted);
             Assert.Equal(false, isDeleted!.GetDefaultValue());

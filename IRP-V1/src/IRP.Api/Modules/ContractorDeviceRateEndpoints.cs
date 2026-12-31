@@ -25,7 +25,7 @@ internal static class ContractorDeviceRateEndpoints
 {
     internal static void Map(RouteGroupBuilder api)
     {
-        api.MapGet("/contractors", async (IrpDb db) => await db.Contractors.AsNoTracking().OrderBy(x => x.Name).Select(x => new { x.Id, x.Name, x.Address, x.Phone, x.NationalId, x.BankName, x.AccountNumber, x.Iban, x.ContractStartDate, x.ContractEndDate, x.IsActive, CanDelete = !db.Devices.Where(d => d.ContractorId == x.Id).Any(d => db.WeightOperations.Any(op => op.DeviceCode == d.Code) || db.HourOperations.Any(op => op.DeviceCode == d.Code)) }).ToListAsync());
+        api.MapGet("/contractors", async (IrpDb db) => await db.Contractors.AsNoTracking().OrderBy(x => x.Name).Select(x => new { x.Id, x.Version, x.Name, x.Address, x.Phone, x.NationalId, x.BankName, x.AccountNumber, x.Iban, x.ContractStartDate, x.ContractEndDate, x.IsActive, CanDelete = !db.Devices.Where(d => d.ContractorId == x.Id).Any(d => db.WeightOperations.Any(op => op.DeviceCode == d.Code) || db.HourOperations.Any(op => op.DeviceCode == d.Code)) }).ToListAsync());
         api.MapPost("/contractors", async (ContractorInput input, IrpDb db) => {
             var error = ValidateContractor(input);
             if (error is not null) return Results.BadRequest(error);
@@ -44,16 +44,19 @@ internal static class ContractorDeviceRateEndpoints
             if (error is not null) return Results.BadRequest(error);
             var entity = await db.Contractors.SingleOrDefaultAsync(x => x.Id == id);
             if (entity is null) return Results.NotFound();
+            if (input.Version is null || input.Version.Value != entity.Version) return Results.Conflict("اطلاعات پیمانکار توسط کاربر دیگری تغییر کرده است؛ فهرست را تازه‌سازی و دوباره بررسی کنید.");
             entity.Name = input.Name.Trim(); entity.Address = Clean(input.Address); entity.Phone = Clean(input.Phone);
             entity.NationalId = Clean(input.NationalId); entity.BankName = Clean(input.BankName); entity.AccountNumber = Clean(input.AccountNumber);
             entity.Iban = NormalizeIban(input.Iban); entity.ContractStartDate = input.ContractStartDate; entity.ContractEndDate = input.ContractEndDate;
             try { await db.SaveChangesAsync(); }
+            catch (DbUpdateConcurrencyException) { return Results.Conflict("اطلاعات پیمانکار هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
             catch (DbUpdateException) { return Results.Conflict("نام پیمانکار یا اطلاعات ثبت‌شده تکراری/نامعتبر است."); }
             return Results.Ok(entity);
         });
         api.MapPut("/contractors/{id:int}/status", async (int id, ContractorStatusInput input, IrpDb db) => {
             var entity = await db.Contractors.SingleOrDefaultAsync(x => x.Id == id);
             if (entity is null) return Results.NotFound();
+            if (input.Version is null || input.Version.Value != entity.Version) return Results.Conflict("وضعیت پیمانکار توسط کاربر دیگری تغییر کرده است؛ فهرست را تازه‌سازی کنید.");
             if (entity.ContractStartDate is DateOnly start && input.EffectiveFrom < start) return Results.BadRequest("تاریخ تغییر وضعیت نمی‌تواند قبل از شروع قرارداد باشد.");
             if (entity.ContractEndDate is DateOnly end && input.EffectiveFrom > end) return Results.BadRequest("تاریخ تغییر وضعیت نمی‌تواند بعد از پایان قرارداد باشد.");
             var sameDay = await db.ContractorStatusHistories.FirstOrDefaultAsync(x => x.ContractorId == id && x.EffectiveFrom == input.EffectiveFrom);
@@ -62,8 +65,9 @@ internal static class ContractorDeviceRateEndpoints
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             var current = await db.ContractorStatusHistories.Where(x => x.ContractorId == id && x.EffectiveFrom <= today).OrderByDescending(x => x.EffectiveFrom).ThenByDescending(x => x.Id).FirstOrDefaultAsync();
             entity.IsActive = current?.IsActive ?? input.IsActive;
-            await db.SaveChangesAsync();
-            return Results.Ok(new { entity.Id, entity.IsActive, input.EffectiveFrom });
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateConcurrencyException) { return Results.Conflict("وضعیت پیمانکار هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
+            return Results.Ok(new { entity.Id, entity.Version, entity.IsActive, input.EffectiveFrom });
         });
         api.MapGet("/contractors/{id:int}/status-history", async (int id, IrpDb db) => {
             if (!await db.Contractors.AnyAsync(x => x.Id == id)) return Results.NotFound();
@@ -88,7 +92,7 @@ internal static class ContractorDeviceRateEndpoints
             }
             db.Contractors.Remove(entity);await db.SaveChangesAsync();return Results.NoContent();
         });
-        api.MapGet("/devices", async (IrpDb db) => await db.Devices.AsNoTracking().OrderBy(x => x.Code).Select(x => new { x.Id, x.Code, x.Name, x.Type, x.WorkRole, x.ContractorId, x.OwnerName, x.IdentityMode, x.LicensePlate, x.LicensePlateNormalized, x.IsActive, CanDelete = !db.WeightOperations.Any(op => op.DeviceCode == x.Code) && !db.HourOperations.Any(op => op.DeviceCode == x.Code), contractor = x.Contractor == null ? null : new { x.Contractor.Name } }).ToListAsync());
+        api.MapGet("/devices", async (IrpDb db) => await db.Devices.AsNoTracking().OrderBy(x => x.Code).Select(x => new { x.Id, x.Version, x.Code, x.Name, x.Type, x.WorkRole, x.ContractorId, x.OwnerName, x.IdentityMode, x.LicensePlate, x.LicensePlateNormalized, x.IsActive, CanDelete = !db.WeightOperations.Any(op => op.DeviceCode == x.Code) && !db.HourOperations.Any(op => op.DeviceCode == x.Code), contractor = x.Contractor == null ? null : new { x.Contractor.Name } }).ToListAsync());
         api.MapPost("/devices", async (DeviceInput input, IrpDb db) => {
             var code = input.Code?.Trim();
             var mode = (input.IdentityMode ?? "name").Trim().ToLowerInvariant();
@@ -124,6 +128,7 @@ internal static class ContractorDeviceRateEndpoints
         api.MapPut("/devices/{id:int}", async (int id, DeviceInput input, IrpDb db) => {
             var entity = await db.Devices.SingleOrDefaultAsync(x => x.Id == id);
             if (entity is null) return Results.NotFound();
+            if (input.Version is null || input.Version.Value != entity.Version) return Results.Conflict("اطلاعات دستگاه توسط کاربر دیگری تغییر کرده است؛ فهرست را تازه‌سازی کنید.");
             var code = input.Code?.Trim(); var mode = (input.IdentityMode ?? "name").Trim().ToLowerInvariant(); var plate = input.LicensePlate?.Trim();
             if(entity.Code!=code && (await db.WeightOperations.AnyAsync(x=>x.DeviceCode==entity.Code)||await db.HourOperations.AnyAsync(x=>x.DeviceCode==entity.Code)))return Results.Conflict("کد دستگاه دارای سابقه کارکرد است و برای حفظ سوابق قابل تغییر نیست.");
             if (string.IsNullOrWhiteSpace(code) || mode is not ("name" or "plate") || (mode == "name" && string.IsNullOrWhiteSpace(input.Name)) || (mode == "plate" && string.IsNullOrWhiteSpace(plate))) return Results.BadRequest("اطلاعات شناسایی دستگاه کامل نیست.");
@@ -132,12 +137,17 @@ internal static class ContractorDeviceRateEndpoints
             if (await db.Devices.AnyAsync(x => x.Id != id && x.Code == code)) return Results.Conflict("کد دستگاه تکراری است.");
             if (normalized is not null && await db.Devices.AnyAsync(x => x.Id != id && x.LicensePlateNormalized == normalized)) return Results.Conflict("شماره پلاک تکراری است.");
             entity.Code=code; entity.Name=string.IsNullOrWhiteSpace(input.Name)?plate!:input.Name.Trim(); entity.Type=input.Type.Trim(); entity.WorkRole=input.WorkRole.Trim(); entity.ContractorId=input.ContractorId; entity.OwnerName=string.IsNullOrWhiteSpace(input.OwnerName)?null:input.OwnerName.Trim(); entity.IdentityMode=mode; entity.LicensePlate=mode=="plate"?plate:null; entity.LicensePlateNormalized=normalized;
-            try { await db.SaveChangesAsync(); } catch(DbUpdateException) { return Results.Conflict("کد یا پلاک تکراری است."); }
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateConcurrencyException) { return Results.Conflict("اطلاعات دستگاه هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
+            catch(DbUpdateException) { return Results.Conflict("کد یا پلاک تکراری است."); }
             return Results.Ok(entity);
         });
         api.MapPut("/devices/{id:int}/status", async (int id, DeviceStatusInput input, IrpDb db) => {
             var entity=await db.Devices.SingleOrDefaultAsync(x=>x.Id==id); if(entity is null)return Results.NotFound();
-            entity.IsActive=input.IsActive; await db.SaveChangesAsync(); return Results.Ok(new {entity.Id,entity.IsActive});
+            if (input.Version is null || input.Version.Value != entity.Version) return Results.Conflict("وضعیت دستگاه توسط کاربر دیگری تغییر کرده است؛ فهرست را تازه‌سازی کنید.");
+            entity.IsActive=input.IsActive;
+            try { await db.SaveChangesAsync(); } catch (DbUpdateConcurrencyException) { return Results.Conflict("وضعیت دستگاه هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
+            return Results.Ok(new {entity.Id,entity.Version,entity.IsActive});
         });
         api.MapDelete("/devices/{id:int}", async (
             int id,
@@ -166,10 +176,12 @@ internal static class ContractorDeviceRateEndpoints
         api.MapGet("/rates", async (IrpDb db) => await db.Rates.AsNoTracking().OrderByDescending(x => x.EffectiveDate).ToListAsync());
         api.MapPut("/rates/{id:int}", async (int id, RateInput input, IrpDb db) => {
             var entity=await db.Rates.SingleOrDefaultAsync(x=>x.Id==id); if(entity is null)return Results.NotFound();
+            if (input.Version is null || input.Version.Value != entity.Version) return Results.Conflict("تعرفه توسط کاربر دیگری تغییر کرده است؛ فهرست را تازه‌سازی کنید.");
             if(input.Amount<0||string.IsNullOrWhiteSpace(input.RateType))return Results.BadRequest("نوع تعرفه و مبلغ معتبر الزامی است.");
             var settings=await db.CompanySettings.AsNoTracking().SingleAsync(x=>x.Id==1);
             entity.EffectiveDate=input.EffectiveDate; entity.DeviceCode=input.DeviceCode.Trim(); entity.RateType=input.RateType.Trim(); entity.Amount=settings.CurrencyUnit=="toman"?input.Amount*10m:input.Amount;
-            await db.SaveChangesAsync(); return Results.Ok(entity);
+            try { await db.SaveChangesAsync(); } catch (DbUpdateConcurrencyException) { return Results.Conflict("تعرفه هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
+            return Results.Ok(entity);
         });
         api.MapDelete("/rates/{id:int}", async (int id, IrpDb db) => {
             var entity=await db.Rates.SingleOrDefaultAsync(x=>x.Id==id); if(entity is null)return Results.NotFound();

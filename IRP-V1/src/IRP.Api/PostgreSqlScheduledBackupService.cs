@@ -1,4 +1,4 @@
-// وضعیت مرحله D: نسخه‌های منطقی و فیزیکی بررسی می‌شوند؛ PITR در خوشه موقت بازیابی و سپس روی پایگاه اصلی اعمال می‌شود. خطاها و خروجی فرمان بازیابی WAL نیز ثبت می‌شوند.
+// وضعیت مرحله D: نسخه‌های منطقی و فیزیکی بررسی می‌شوند؛ PITR در خوشه موقت بازیابی و سپس روی پایگاه اصلی اعمال می‌شود. segment حاوی checkpoint از آرشیو کامل WAL جایگزین و حفظ می‌شود.
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
@@ -206,20 +206,13 @@ internal sealed class PostgreSqlScheduledBackupService(
         {
             EnsurePitrStagingSpace(baseBackupPath, stagingDirectory);
             CopyDirectory(baseBackupPath, stagingDirectory);
-            // The physical base backup can contain a WAL segment that ends at the backup checkpoint. If kept in the staging pg_wal directory, PostgreSQL may consume that local copy and stop before consulting restore_command for the complete archived segment.
-            // Remove only copied WAL segment files; preserve archive_status and every other PostgreSQL metadata directory so recovery must fetch the complete segments from the verified WAL archive.
+            // backup_label identifies the WAL segment containing the checkpoint required to start recovery.
+            // Replace that local copy with the complete archived segment, then remove only later/stale local segment copies so restore_command supplies the remaining WAL.
             var stagedWalDirectory = Path.Combine(stagingDirectory, "pg_wal");
-            if (!Directory.Exists(stagedWalDirectory))
-                throw new InvalidDataException("The PITR base backup does not contain its pg_wal directory.");
-            var stagedWalSegments = Directory.EnumerateFiles(stagedWalDirectory, "*", SearchOption.TopDirectoryOnly)
-                .Where(path => System.Text.RegularExpressions.Regex.IsMatch(
-                    Path.GetFileName(path),
-                    @"^[0-9A-F]{24}(?:\.partial)?$",
-                    System.Text.RegularExpressions.RegexOptions.CultureInvariant))
-                .ToArray();
-            foreach (var walSegment in stagedWalSegments)
-                File.Delete(walSegment);
-            logger.LogInformation("Removed {WalSegmentCount} copied WAL segment(s) from the PITR staging cluster so recovery reads complete segments from the WAL archive.", stagedWalSegments.Length);
+            var checkpointWalSegment = PreparePitrStagingWal(baseBackupPath, stagedWalDirectory, walArchive);
+            logger.LogInformation(
+                "Prepared PITR staging WAL. Preserved checkpoint segment {CheckpointWalSegment} from the complete archive and removed other copied WAL segments.",
+                checkpointWalSegment);
             var archiveForCommand = walArchive.Replace("'", "''", StringComparison.Ordinal);
             var targetText = targetTimeUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff+00:00", System.Globalization.CultureInfo.InvariantCulture);
             var restoreCommandLog = Path.Combine(stagingDirectory, "restore-command.log");
@@ -347,6 +340,53 @@ internal sealed class PostgreSqlScheduledBackupService(
             try { if (File.Exists(stagedDump)) File.Delete(stagedDump); }
             catch (Exception exception) { logger.LogWarning(exception, "Could not remove temporary PITR dump {DumpPath}.", stagedDump); }
         }
+    }
+
+    internal static string PreparePitrStagingWal(string baseBackupPath, string stagedWalDirectory, string walArchiveDirectory)
+    {
+        var backupLabelPath = Path.Combine(baseBackupPath, "backup_label");
+        if (!File.Exists(backupLabelPath))
+            throw new InvalidDataException("The PITR base backup is missing backup_label.");
+
+        var backupLabel = File.ReadAllText(backupLabelPath);
+        var checkpointMatch = System.Text.RegularExpressions.Regex.Match(
+            backupLabel,
+            @"(?m)^START WAL LOCATION:\\s*[0-9A-F]+/[0-9A-F]+\\s+\\(file\\s+([0-9A-F]{24})\\)\\s*$",
+            System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (!checkpointMatch.Success)
+            throw new InvalidDataException("The PITR backup_label does not contain a valid START WAL LOCATION segment.");
+
+        if (!Directory.Exists(stagedWalDirectory))
+            throw new InvalidDataException("The PITR base backup does not contain its pg_wal directory.");
+        if (!Directory.Exists(walArchiveDirectory))
+            throw new DirectoryNotFoundException("The PostgreSQL WAL archive directory is missing.");
+
+        var checkpointWalSegment = checkpointMatch.Groups[1].Value.ToUpperInvariant();
+        var archivedCheckpointPath = Path.Combine(walArchiveDirectory, checkpointWalSegment);
+        if (!File.Exists(archivedCheckpointPath))
+            throw new FileNotFoundException(
+                "The complete checkpoint WAL segment required by backup_label is not present in the WAL archive.",
+                archivedCheckpointPath);
+        if (new FileInfo(archivedCheckpointPath).Length <= 0)
+            throw new InvalidDataException("The archived checkpoint WAL segment is empty.");
+
+        var stagedCheckpointPath = Path.Combine(stagedWalDirectory, checkpointWalSegment);
+        File.Copy(archivedCheckpointPath, stagedCheckpointPath, overwrite: true);
+
+        var staleWalSegments = Directory.EnumerateFiles(stagedWalDirectory, "*", SearchOption.TopDirectoryOnly)
+            .Where(path => System.Text.RegularExpressions.Regex.IsMatch(
+                Path.GetFileName(path),
+                @"^[0-9A-F]{24}(?:\\.partial)?$",
+                System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            .Where(path => !string.Equals(
+                Path.GetFileName(path),
+                checkpointWalSegment,
+                StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        foreach (var staleWalSegment in staleWalSegments)
+            File.Delete(staleWalSegment);
+
+        return checkpointWalSegment;
     }
 
     private static ProcessStartInfo CreatePgToolStartInfo(string executable, NpgsqlConnectionStringBuilder connection, string outputPath)

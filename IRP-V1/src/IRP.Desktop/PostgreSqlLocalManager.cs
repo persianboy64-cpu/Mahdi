@@ -30,6 +30,7 @@ internal sealed class PostgreSqlLocalManager
     private LocalCredentials? _credentials;
 
     public string DataDirectory => _dataDirectory;
+    public string BinaryDirectory => _binaryDirectory;
 
     public string WalArchiveDirectory => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),

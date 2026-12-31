@@ -50,6 +50,8 @@ public sealed partial class MainWindow
             // Keep authentication disabled in the pre-release desktop build; the final release will restore it.
             start.Environment["IRP_PREVIEW_AUTH_BYPASS"] = "true";
             start.Environment["ConnectionStrings__Irp"] = postgresConnectionString;
+            var inheritedPath = start.Environment["PATH"] ?? Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
+            start.Environment["PATH"] = _postgres.BinaryDirectory + Path.PathSeparator + inheritedPath;
             // رمز مدیریتی فقط در محیط پردازش فرزند قرار می‌گیرد؛ در فایل‌ها یا لاگ‌ها نوشته نمی‌شود.
             start.Environment["Arya__Backup__AdminConnection"] = _postgres.AdminConnectionString;
             start.Environment["Arya__Backup__PhysicalBaseBackupEnabled"] = "true";

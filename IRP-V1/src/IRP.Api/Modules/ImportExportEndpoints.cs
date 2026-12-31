@@ -52,6 +52,7 @@ internal static class ImportExportEndpoints
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
+                ApiWriteMaintenanceGate.Unlock();
                 throw;
             }
             catch (Exception exception)

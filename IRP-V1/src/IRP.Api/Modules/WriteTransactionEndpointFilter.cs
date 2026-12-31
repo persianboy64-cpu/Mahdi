@@ -50,8 +50,8 @@ internal sealed class WriteTransactionEndpointFilter : IEndpointFilter
                     }
 
                     var principal = context.HttpContext.User;
-                    var userName = principal.Identity?.Name
-                        ?? principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                    var userName = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                        ?? principal.Identity?.Name
                         ?? "anonymous";
                     if (userName.Length > 256) userName = userName[..256];
                     if (path.Length > 512)

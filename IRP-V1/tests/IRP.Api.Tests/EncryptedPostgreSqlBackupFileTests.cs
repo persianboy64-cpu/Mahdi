@@ -312,6 +312,7 @@ public sealed class EncryptedPostgreSqlBackupFileTests
         }
     }
 
+    // وضعیت آزمون مرحله D: fixture بازیابی، اتصال مدیریتی مجزا برای pg_restore را از اتصال یکپارچه‌سازی CI فراهم می‌کند.
     [Fact]
     public async Task RestoreBackupAsync_RestoresSelectedBackupAfterCreatingSafetyCopy()
     {
@@ -335,6 +336,7 @@ public sealed class EncryptedPostgreSqlBackupFileTests
             var settings = new Dictionary<string, string?>
             {
                 ["ConnectionStrings:Irp"] = connectionString,
+                ["Arya:Backup:AdminConnection"] = connectionString,
                 ["Arya:Backup:Enabled"] = "true",
                 ["Arya:Backup:Directory"] = root,
                 ["Arya:Backup:MinimumFreeSpaceMb"] = "64",

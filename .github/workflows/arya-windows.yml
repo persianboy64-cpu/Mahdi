@@ -246,6 +246,7 @@ jobs:
             InstallBackupReady: Boolean;
             InstallCompleted: Boolean;
             BackupDirectory: String;
+            DatabaseBackupDirectory: String;
             RollbackFaultInjected: Boolean;
 
           procedure Sleep(dwMilliseconds: LongWord); external 'Sleep@kernel32.dll stdcall';
@@ -264,10 +265,142 @@ jobs:
             end;
           end;
 
+          function InstallInProgressMarkerPath(): String;
+          begin
+            Result := ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\InstallInProgress.marker');
+          end;
+
+          function SaveInstallMarker(const Value: String): Boolean;
+          var
+            MarkerLines: TArrayOfString;
+          begin
+            SetArrayLength(MarkerLines, 1);
+            MarkerLines[0] := Value;
+            Result := SaveStringsToUTF8File(InstallInProgressMarkerPath(), MarkerLines, False);
+          end;
+
+          function RestorePreviousInstall(LaunchPreviousApp: Boolean): Boolean;
+          var
+            Root, MarkerPath, AppDirectory, DataDirectory, PgCtlPath, RecoveryErrorPath, MarkerValue: String;
+            MarkerLines: TArrayOfString;
+            ResultCode: Integer;
+          begin
+            Result := True;
+            Root := ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates');
+            MarkerPath := InstallInProgressMarkerPath();
+            if not FileExists(MarkerPath) then
+              exit;
+
+            Result := False;
+            RecoveryErrorPath := AddBackslash(Root) + 'installer-recovery-error.log';
+            if not LoadStringsFromFile(MarkerPath, MarkerLines) then
+            begin
+              SaveStringToFile(RecoveryErrorPath, 'Could not read the interrupted-install marker.', False);
+              exit;
+            end;
+            MarkerValue := '';
+            if GetArrayLength(MarkerLines) > 0 then
+              MarkerValue := MarkerLines[0];
+
+            if MarkerValue = 'completed' then
+            begin
+              if DeleteFile(MarkerPath) then
+                Result := True
+              else
+                SaveStringToFile(RecoveryErrorPath, 'Could not remove the completed-install marker.', False);
+              exit;
+            end;
+
+            BackupDirectory := AddBackslash(Root) + 'PreviousStable';
+            if not DirExists(BackupDirectory) then
+            begin
+              SaveStringToFile(RecoveryErrorPath, 'Interrupted installation detected but PreviousStable is missing.', False);
+              exit;
+            end;
+
+            AppDirectory := ExpandConstant('{app}');
+            Log('ROLLBACK_RECOVERY: restoring application files from PreviousStable.');
+            if not Exec(
+              ExpandConstant('{sys}\\robocopy.exe'),
+              '"' + BackupDirectory + '" "' + AppDirectory + '" /MIR /R:2 /W:1',
+              '', SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode > 7) then
+            begin
+              SaveStringToFile(RecoveryErrorPath, 'Application file recovery failed. Robocopy exit code: ' + IntToStr(ResultCode), False);
+              exit;
+            end;
+
+            DatabaseBackupDirectory := MarkerValue;
+            if DatabaseBackupDirectory <> '' then
+            begin
+              if not FileExists(AddBackslash(DatabaseBackupDirectory) + 'PG_VERSION') then
+              begin
+                SaveStringToFile(RecoveryErrorPath, 'Interrupted installation database backup is missing PG_VERSION.', False);
+                exit;
+              end;
+
+              DataDirectory := ExpandConstant('{localappdata}\\AryaContractorManagement\\PostgreSQLData');
+              PgCtlPath := AddBackslash(BackupDirectory) + 'PostgreSQL\\pgsql\\bin\\pg_ctl.exe';
+              if not FileExists(PgCtlPath) then
+              begin
+                SaveStringToFile(RecoveryErrorPath, 'Previous PostgreSQL control utility is missing; database recovery stopped.', False);
+                exit;
+              end;
+              if not Exec(PgCtlPath, '-D "' + DataDirectory + '" status', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+              begin
+                SaveStringToFile(RecoveryErrorPath, 'Could not inspect PostgreSQL before interrupted-install recovery.', False);
+                exit;
+              end;
+              if ResultCode = 0 then
+              begin
+                if (not Exec(PgCtlPath, '-D "' + DataDirectory + '" -m fast -w stop', '', SW_HIDE, ewWaitUntilTerminated, ResultCode))
+                  or (ResultCode <> 0) then
+                begin
+                  SaveStringToFile(RecoveryErrorPath, 'Could not stop PostgreSQL before interrupted-install recovery.', False);
+                  exit;
+                end;
+              end
+              else if ResultCode <> 3 then
+              begin
+                SaveStringToFile(RecoveryErrorPath, 'PostgreSQL status is unknown; database recovery stopped.', False);
+                exit;
+              end;
+
+              Log('ROLLBACK_RECOVERY: restoring PostgreSQL data directory from the pre-update snapshot.');
+              if not Exec(
+                ExpandConstant('{sys}\\robocopy.exe'),
+                '"' + DatabaseBackupDirectory + '" "' + DataDirectory + '" /MIR /R:2 /W:1',
+                '', SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode > 7) then
+              begin
+                SaveStringToFile(RecoveryErrorPath, 'PostgreSQL data recovery failed. Robocopy exit code: ' + IntToStr(ResultCode), False);
+                exit;
+              end;
+            end;
+
+            if not DeleteFile(MarkerPath) then
+            begin
+              SaveStringToFile(RecoveryErrorPath, 'Recovery completed but the interrupted-install marker could not be removed.', False);
+              exit;
+            end;
+            DeleteFile(RecoveryErrorPath);
+            Log('ROLLBACK_RECOVERY: application files and PostgreSQL data recovery completed.');
+            if LaunchPreviousApp then
+            begin
+              if FileExists(AddBackslash(AppDirectory) + 'AryaContractorManagement.exe') then
+                Exec(AddBackslash(AppDirectory) + 'AryaContractorManagement.exe', '', AppDirectory, SW_SHOWNORMAL, ewNoWait, ResultCode);
+            end;
+            Result := True;
+          end;
+
           function InitializeSetup(): Boolean;
           var
             InstalledVersion: String;
           begin
+            Result := RestorePreviousInstall(False);
+            if not Result then
+            begin
+              MsgBox('بازیابی نصب ناقص قبلی موفق نبود. فایل installer-recovery-error.log را بررسی کنید؛ نصب جدید متوقف شد.', mbError, MB_OK);
+              exit;
+            end;
             Result := True;
             if '{#IsDeltaBuild}' = 'yes' then
             begin
@@ -309,7 +442,7 @@ jobs:
 
           procedure CreatePreUpdateBackup();
           var
-            Root, RollbackDir, TempDir, OldDir, DataDir, DbBackupDir, PreviousVersion, PgCtlPath: String;
+            Root, RollbackDir, TempDir, OldDir, DataDir, PreviousVersion, PgCtlPath: String;
             ResultCode: Integer;
           begin
             if not DirExists(ExpandConstant('{app}')) then
@@ -348,6 +481,7 @@ jobs:
             if not SaveStringToFile(AddBackslash(Root) + 'PreviousStable.version', PreviousVersion, False) then
               RaiseException('Cannot save the previous version number.');
 
+            DatabaseBackupDirectory := '';
             DataDir := ExpandConstant('{localappdata}\\AryaContractorManagement\\PostgreSQLData');
             PgCtlPath := ExpandConstant('{app}\\PostgreSQL\\pgsql\\bin\\pg_ctl.exe');
             if FileExists(AddBackslash(DataDir) + 'PG_VERSION') then
@@ -363,11 +497,13 @@ jobs:
               end
               else if ResultCode <> 3 then
                 RaiseException('PostgreSQL status is unknown; refusing an unsafe database backup.');
-              DbBackupDir := AddBackslash(Root) + 'PostgreSQL-' + GetDateTimeString('yyyymmddhhnnss', '-', ':');
-              if not ForceDirectories(DbBackupDir) then
+              DatabaseBackupDirectory := AddBackslash(Root) + 'PostgreSQL-' + GetDateTimeString('yyyymmddhhnnss', '-', ':');
+              if not ForceDirectories(DatabaseBackupDirectory) then
                 RaiseException('Cannot create PostgreSQL backup directory.');
-              CopyDirectoryRecursive(DataDir, DbBackupDir);
+              CopyDirectoryRecursive(DataDir, DatabaseBackupDirectory);
             end;
+            if not SaveInstallMarker(DatabaseBackupDirectory) then
+              RaiseException('Cannot persist the interrupted-install recovery marker.');
             InstallBackupReady := True;
           end;
 
@@ -431,46 +567,41 @@ jobs:
               CreatePreUpdateBackup();
             end;
             if CurStep = ssPostInstall then
+            begin
               InstallCompleted := True;
+              if FileExists(InstallInProgressMarkerPath()) then
+              begin
+                if not SaveInstallMarker('completed') then
+                  Log('Could not mark the install as completed; recovery marker remains active.')
+                else if not DeleteFile(InstallInProgressMarkerPath()) then
+                  Log('Could not remove the completed-install recovery marker.');
+              end;
+            end;
           end;
 
           procedure DeinitializeSetup();
           var
-            ResultCode: Integer;
             RestoreSucceeded: Boolean;
           begin
-            ResultCode := -1;
             if RollbackFaultInjected then
             begin
               Log('ROLLBACK_TEST: DeinitializeSetup entered.');
               if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-deinitialize.marker'), 'deinitialize-setup', False) then
                 Log('Could not write rollback DeinitializeSetup marker.');
+              if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-restore-started.marker'), 'restore-started', False) then
+                Log('ROLLBACK_TEST: could not write restore-started marker.');
             end;
             if InstallBackupReady and not InstallCompleted then
             begin
+              Log('ROLLBACK_TEST: restoring the previous application and PostgreSQL snapshots.');
+              RestoreSucceeded := RestorePreviousInstall(True);
               if RollbackFaultInjected then
-                if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-restore-started.marker'), 'restore-started', False) then
-                  Log('ROLLBACK_TEST: could not write restore-started marker.');
-              Log('ROLLBACK_TEST: starting robocopy restore.');
-              RestoreSucceeded := Exec(
-                ExpandConstant('{sys}\robocopy.exe'),
-                '"' + BackupDirectory + '" "' + ExpandConstant('{app}') + '" /MIR /R:2 /W:1',
-                '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode <= 7);
-              Log('ROLLBACK_TEST: robocopy restore returned; exit code ' + IntToStr(ResultCode) + '.');
-              if RollbackFaultInjected then
-                if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-restore-finished.marker'), IntToStr(ResultCode), False) then
+                if not SaveStringToFile(
+                  ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-restore-finished.marker'),
+                  'restore-completed=' + IntToStr(Ord(RestoreSucceeded)), False) then
                   Log('ROLLBACK_TEST: could not write restore-finished marker.');
-
-              if RestoreSucceeded then
-              begin
-                if FileExists(ExpandConstant('{app}\AryaContractorManagement.exe')) then
-                  Exec(ExpandConstant('{app}\AryaContractorManagement.exe'), '',
-                    ExpandConstant('{app}'), SW_SHOWNORMAL, ewNoWait, ResultCode);
-              end
-              else
-                SaveStringToFile(
-                  ExpandConstant('{localappdata}\AryaContractorManagement\Updates\installer-recovery-error.log'),
-                  'Automatic file rollback failed. Robocopy exit code: ' + IntToStr(ResultCode), False);
+              if not RestoreSucceeded then
+                Log('ROLLBACK_TEST: automatic application/database rollback failed; recovery marker was preserved.');
             end;
           end;
           '@ | Set-Content -Encoding UTF8 AryaSetup.iss

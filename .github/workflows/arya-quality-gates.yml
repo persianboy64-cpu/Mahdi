@@ -113,6 +113,8 @@ jobs:
           ASPNETCORE_URLS: http://127.0.0.1:5189
           ASPNETCORE_ENVIRONMENT: Production
           ConnectionStrings__Irp: Host=127.0.0.1;Port=5432;Database=arya_ci;Username=postgres;Password=arya_ci_test_password;Pooling=true
+          # وضعیت مرحله E: اتصال مهاجرت در CI صریحاً تنظیم شده است؛ این آزمون bootstrap از نقش مدیریتی PostgreSQL سرویس استفاده می‌کند.
+          ConnectionStrings__IrpMigrations: Host=127.0.0.1;Port=5432;Database=arya_ci;Username=postgres;Password=arya_ci_test_password;Pooling=false
           Jwt__Issuer: Arya.CI
           Jwt__Audience: Arya.CI.Client
           Jwt__SigningKey: arya-ci-only-signing-key-with-more-than-thirty-two-characters

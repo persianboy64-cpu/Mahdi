@@ -225,13 +225,7 @@ jobs:
           [Registry]
           Root: HKLM64; Subkey: "Software\Arya\ContractorManagement"; ValueType: string; ValueName: "Version"; ValueData: "{#MyAppVersion}"; Flags: uninsdeletevalue; Check: not IsExtractOnly
           [Code]
-          var
-            InstallBackupReady: Boolean;
-            InstallCompleted: Boolean;
-            BackupDirectory: String;
-            RollbackFaultInjected: Boolean;
-
-          // وضعیت مرحله F: صف پیام‌های Windows هنگام مکث آزمون پردازش می‌شود تا لغو واقعی Wizard امکان‌پذیر باشد؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
+          // وضعیت مرحله F: تعریف ساختار پیام‌ها و صف‌گردانی برای آزمون لغو نصب؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
           type
             TPoint = record
               X, Y: Longint;
@@ -247,6 +241,12 @@ jobs:
 
           const
             PM_REMOVE = 1;
+
+          var
+            InstallBackupReady: Boolean;
+            InstallCompleted: Boolean;
+            BackupDirectory: String;
+            RollbackFaultInjected: Boolean;
 
           procedure Sleep(dwMilliseconds: LongWord); external 'Sleep@kernel32.dll stdcall';
           function PeekMessage(var Msg: TInstallerMessage; hWnd: HWND; wMsgFilterMin, wMsgFilterMax, wRemoveMsg: LongWord): Boolean; external 'PeekMessageW@user32.dll stdcall';

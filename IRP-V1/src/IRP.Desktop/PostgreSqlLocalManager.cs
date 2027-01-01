@@ -18,6 +18,7 @@ internal sealed class PostgreSqlLocalManager
     private int _port = PreferredPort;
     private const string AdminRole = "postgres";
     private const string AppRole = "arya_app";
+    private const string MigrationRole = "arya_migrator";
     private const string DatabaseName = "arya_local";
 
     private readonly string _binaryDirectory = Path.Combine(AppContext.BaseDirectory, "PostgreSQL", "pgsql", "bin");
@@ -38,6 +39,30 @@ internal sealed class PostgreSqlLocalManager
         "AryaContractorManagement", "WalArchive");
 
     /* وضعیت مرحله D: رشته اتصال مدیریتی فقط از اعتبارنامه محافظت‌شده DPAPI در حافظه ساخته و فقط به پردازش فرزند API تحویل می‌شود؛ در فایل تنظیمات ذخیره نمی‌شود. */
+    /* وضعیت مرحله E: هویت مهاجرت EF از نقش اجرایی جداست و اعتبارنامه آن فقط از DPAPI همان نصب خوانده می‌شود. */
+    public string MigrationConnectionString
+    {
+        get
+        {
+            if (_credentials is null || _port <= 0)
+                throw new InvalidOperationException("اعتبارنامه مهاجرت PostgreSQL پیش از راه‌اندازی کامل در دسترس نیست.");
+
+            return new NpgsqlConnectionStringBuilder
+            {
+                Host = "127.0.0.1",
+                Port = _port,
+                Database = DatabaseName,
+                Username = MigrationRole,
+                Password = _credentials.MigrationPassword
+                    ?? throw new InvalidOperationException("اعتبارنامه مهاجرت PostgreSQL موجود نیست."),
+                Pooling = false,
+                Timeout = 15,
+                CommandTimeout = 60,
+                ApplicationName = "AryaLocalApiMigration"
+            }.ConnectionString;
+        }
+    }
+
     public string AdminConnectionString
     {
         get
@@ -404,18 +429,12 @@ internal sealed class PostgreSqlLocalManager
         await using var connection = new NpgsqlConnection(adminBuilder.ConnectionString);
         await connection.OpenAsync(cancellationToken);
 
-        await using (var roleExists = new NpgsqlCommand(
-            "SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'arya_app');", connection))
-        {
-            var exists = Convert.ToBoolean(await roleExists.ExecuteScalarAsync(cancellationToken));
-            var passwordLiteral = "'" + credentials.AppPassword.Replace("'", "''", StringComparison.Ordinal) + "'";
-            await using var roleCommand = new NpgsqlCommand(
-                exists
-                    ? $"ALTER ROLE arya_app WITH LOGIN PASSWORD {passwordLiteral} NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;"
-                    : $"CREATE ROLE arya_app LOGIN PASSWORD {passwordLiteral} NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;",
-                connection);
-            await roleCommand.ExecuteNonQueryAsync(cancellationToken);
-        }
+        await EnsureRoleAsync(connection, AppRole, credentials.AppPassword, cancellationToken);
+        await EnsureRoleAsync(
+            connection,
+            MigrationRole,
+            credentials.MigrationPassword ?? throw new InvalidOperationException("اعتبارنامه نقش مهاجرت PostgreSQL موجود نیست."),
+            cancellationToken);
 
         await using (var databaseExists = new NpgsqlCommand(
             "SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'arya_local');", connection))
@@ -423,22 +442,62 @@ internal sealed class PostgreSqlLocalManager
             var exists = Convert.ToBoolean(await databaseExists.ExecuteScalarAsync(cancellationToken));
             await using var databaseCommand = new NpgsqlCommand(
                 exists
-                    ? "ALTER DATABASE arya_local OWNER TO arya_app;"
-                    : "CREATE DATABASE arya_local OWNER arya_app;",
+                    ? "ALTER DATABASE arya_local OWNER TO arya_migrator;"
+                    : "CREATE DATABASE arya_local OWNER arya_migrator;",
                 connection);
             await databaseCommand.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        var appBuilder = new NpgsqlConnectionStringBuilder(adminBuilder.ConnectionString)
+        var migrationBuilder = new NpgsqlConnectionStringBuilder(adminBuilder.ConnectionString)
         {
             Database = DatabaseName
         };
-        await using var appConnection = new NpgsqlConnection(appBuilder.ConnectionString);
-        await appConnection.OpenAsync(cancellationToken);
-        await using var grant = new NpgsqlCommand(
-            "REVOKE ALL ON DATABASE arya_local FROM PUBLIC; GRANT CONNECT, TEMPORARY ON DATABASE arya_local TO arya_app; REVOKE CREATE ON SCHEMA public FROM PUBLIC; GRANT ALL ON SCHEMA public TO arya_app; ALTER SCHEMA public OWNER TO arya_app;",
-            appConnection);
-        await grant.ExecuteNonQueryAsync(cancellationToken);
+        await using var migrationConnection = new NpgsqlConnection(migrationBuilder.ConnectionString);
+        await migrationConnection.OpenAsync(cancellationToken);
+        await using var ownership = new NpgsqlCommand(
+            """
+            REASSIGN OWNED BY arya_app TO arya_migrator;
+            ALTER SCHEMA public OWNER TO arya_migrator;
+            REVOKE ALL ON DATABASE arya_local FROM PUBLIC;
+            GRANT CONNECT, TEMPORARY ON DATABASE arya_local TO arya_app;
+            GRANT CONNECT ON DATABASE arya_local TO arya_migrator;
+            REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+            GRANT USAGE ON SCHEMA public TO arya_app;
+            GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO arya_app;
+            GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO arya_app;
+            ALTER DEFAULT PRIVILEGES FOR ROLE arya_migrator IN SCHEMA public
+                GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO arya_app;
+            ALTER DEFAULT PRIVILEGES FOR ROLE arya_migrator IN SCHEMA public
+                GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO arya_app;
+            """,
+            migrationConnection);
+        await ownership.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private static async Task EnsureRoleAsync(
+        NpgsqlConnection connection,
+        string roleName,
+        string password,
+        CancellationToken cancellationToken)
+    {
+        if (roleName is not (AppRole or MigrationRole))
+            throw new InvalidOperationException("نام نقش PostgreSQL مجاز نیست.");
+        var exists = false;
+        await using (var roleExists = new NpgsqlCommand(
+            "SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = @role_name);", connection))
+        {
+            roleExists.Parameters.AddWithValue("role_name", roleName);
+            exists = Convert.ToBoolean(await roleExists.ExecuteScalarAsync(cancellationToken));
+        }
+
+        var passwordLiteral = "'" + password.Replace("'", "''", StringComparison.Ordinal) + "'";
+        await using var roleCommand = new NpgsqlCommand(
+            exists
+                ? $"ALTER ROLE \"{roleName}\" WITH LOGIN PASSWORD {passwordLiteral} NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;"
+                : $"CREATE ROLE \"{roleName}\" LOGIN PASSWORD {passwordLiteral} NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;",
+            connection);
+        await roleCommand.ExecuteNonQueryAsync(cancellationToken);
+    }
     }
 
     private static async Task<ProcessResult> RunProcessAsync(

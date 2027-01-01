@@ -231,6 +231,9 @@ jobs:
             BackupDirectory: String;
             RollbackFaultInjected: Boolean;
 
+          // وضعیت مرحله F: آزمون نصب در حالت silent با لغو کنترل‌شده از بیرون؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
+          procedure Sleep(dwMilliseconds: LongWord); external 'Sleep@kernel32.dll stdcall';
+
           function InitializeSetup(): Boolean;
           var
             InstalledVersion: String;
@@ -357,22 +360,20 @@ jobs:
               Result := '';
           end;
 
-          // وضعیت مرحله F: فقط آزمون آزمایشی پس از کپی اولین فایل خطا تزریق می‌کند؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
+          // وضعیت مرحله F: پس از کپی اولین فایل، نشانگر می‌سازد؛ Runner پنجرهٔ نصب را با WM_CLOSE لغو می‌کند.
           procedure InjectRollbackFaultAfterFileInstall();
           begin
             if RollbackFaultInjected then
               exit;
             RollbackFaultInjected := True;
-            Log('ROLLBACK_TEST: first AfterInstall callback reached; requesting Wizard cancellation.');
+            Log('ROLLBACK_TEST: first AfterInstall callback reached; waiting for external cancellation.');
             if not SaveStringToFile(ExpandConstant('{app}\\rollback-partial-install-probe.txt'), 'partial-install', False) then
               RaiseException('Could not write partial-install rollback probe.');
             if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-fault-injected.marker'), 'after-file-install', False) then
               RaiseException('Could not write rollback fault-injection confirmation marker.');
-            // وضعیت آزمون: Hook فقط یک‌بار اجرا می‌شود و لغو واقعی Wizard را درخواست می‌کند.
-            WizardForm.Close;
-            Log('ROLLBACK_TEST: WizardForm.Close returned.');
-            if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-close-returned.marker'), 'close-returned', False) then
-              Log('ROLLBACK_TEST: could not write close-returned marker.');
+            // وضعیت آزمون: فرصت کوتاه برای ارسال WM_CLOSE از Runner؛ سپس صف پیام‌های نصب‌کننده پردازش می‌شود.
+            Sleep(1500);
+            Log('ROLLBACK_TEST: external cancellation window elapsed.');
           end;
 
           // وضعیت آزمون rollback مرحله F: فقط در اجرای تزریق خطا، لغو Wizard بدون پیام تأیید انجام و ثبت می‌شود.
@@ -778,19 +779,69 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Rollback fault-injection installer compilation failed: $LASTEXITCODE" }
           if (!(Test-Path -LiteralPath $testInstaller -PathType Leaf)) { throw "Rollback fault-injection installer output is missing." }
           $rollbackLog = Join-Path $env:RUNNER_TEMP "Arya-Rollback-Fault-Test.log"
+          $updatesDir = Join-Path $env:LOCALAPPDATA "AryaContractorManagement\\Updates"
+          New-Item -ItemType Directory -Force -Path $updatesDir | Out-Null
+          $markerNames = @(
+            "rollback-fault-injected.marker",
+            "rollback-close-posted.marker",
+            "rollback-cancel-confirmation.marker",
+            "rollback-deinitialize.marker",
+            "rollback-restore-started.marker",
+            "rollback-restore-finished.marker"
+          )
+          foreach ($markerName in $markerNames) {
+            Remove-Item -LiteralPath (Join-Path $updatesDir $markerName) -Force -ErrorAction SilentlyContinue
+          }
+          Remove-Item -LiteralPath (Join-Path $updatesDir "installer-recovery-error.log") -Force -ErrorAction SilentlyContinue
+          # وضعیت مرحله F: /SILENT מונע המתנה לקלט בדפי Wizard ומשאיר חלון התקדמות שניתן לבטל.
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class AryaSetupWindowCloser {
+              private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+              [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
+              [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+              [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hWnd);
+              [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam);
+              public static int RequestClose(int targetProcessId) {
+                  int posted = 0;
+                  EnumWindows((hWnd, lParam) => {
+                      uint ownerProcessId;
+                      GetWindowThreadProcessId(hWnd, out ownerProcessId);
+                      if (ownerProcessId == (uint)targetProcessId && IsWindowVisible(hWnd) &&
+                          PostMessage(hWnd, 0x0010, IntPtr.Zero, IntPtr.Zero)) {
+                          posted++;
+                      }
+                      return true;
+                  }, IntPtr.Zero);
+                  return posted;
+              }
+          }
+          '@
           $setup = Start-Process -FilePath $testInstaller -ArgumentList @(
-            "/NORESTART", "/SP-", "/DIR=$installDir", "/NOAUTOLAUNCH", "/LOG=$rollbackLog"
+            "/SILENT", "/NORESTART", "/SP-", "/DIR=$installDir", "/NOAUTOLAUNCH", "/LOG=$rollbackLog"
           ) -PassThru
+          $injectedMarker = Join-Path $updatesDir "rollback-fault-injected.marker"
+          $cancelPosted = $false
+          $cancelDeadline = (Get-Date).AddSeconds(90)
+          while (-not $setup.HasExited -and (Get-Date) -lt $cancelDeadline) {
+            if (Test-Path -LiteralPath $injectedMarker -PathType Leaf) {
+              $postedWindows = [AryaSetupWindowCloser]::RequestClose($setup.Id)
+              if ($postedWindows -gt 0) {
+                "WM_CLOSE posted to $postedWindows installer window(s)." | Set-Content -LiteralPath (Join-Path $updatesDir "rollback-close-posted.marker") -Encoding ascii
+                Write-Host "Requested installer cancellation through its visible silent-progress window."
+                $cancelPosted = $true
+                break
+              }
+            }
+            Start-Sleep -Milliseconds 100
+          }
+          if (-not $cancelPosted -and -not $setup.HasExited) {
+            $tail = if (Test-Path -LiteralPath $rollbackLog -PathType Leaf) { (Get-Content -LiteralPath $rollbackLog -Tail 80) -join "`n" } else { "<installer log missing>" }
+            & taskkill.exe /PID $setup.Id /T /F | Out-Null
+            throw "Could not request cancellation through an installer window within 90 seconds. Installer log tail:`n$tail"
+          }
           if (-not $setup.WaitForExit(240000)) {
-            $updatesDir = Join-Path $env:LOCALAPPDATA "AryaContractorManagement\\Updates"
-            $markerNames = @(
-              "rollback-fault-injected.marker",
-              "rollback-close-returned.marker",
-              "rollback-cancel-confirmation.marker",
-              "rollback-deinitialize.marker",
-              "rollback-restore-started.marker",
-              "rollback-restore-finished.marker"
-            )
             $markerState = ($markerNames | ForEach-Object {
               $markerPath = Join-Path $updatesDir $_
               "$_=$((Test-Path -LiteralPath $markerPath -PathType Leaf))"

@@ -113,6 +113,7 @@ jobs:
         run: |
           $p = Start-Process -FilePath "artifacts/vc_redist.x64.exe" -ArgumentList "/install /quiet /norestart" -Wait -PassThru
           if ($p.ExitCode -notin @(0, 1638, 3010)) { throw "Visual C++ runtime installation failed with exit code $($p.ExitCode)." }
+      # وضعیت مرحله D: مقصد UNC عملیاتی از متغیر ARYA_TEST_REMOTE_SECONDARY_UNC و هویت Runner دارای مجوز فایل‌سرور تأمین می‌شود.
       - name: Smoke test local PostgreSQL API, RBAC and backup
         shell: pwsh
         run: ./scripts/smoke-test-offline.ps1

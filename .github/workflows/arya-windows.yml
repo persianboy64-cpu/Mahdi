@@ -1094,8 +1094,11 @@ jobs:
           if ($recoveryOnly.ExitCode -eq 0) {
             throw "Recovery-only Setup unexpectedly continued into a new installation."
           }
-          $recoveryOnlyOutput = if (Test-Path -LiteralPath $recoveryOnlyLog -PathType Leaf) { Get-Content -LiteralPath $recoveryOnlyLog -Raw } else { "" }
-          if ($recoveryOnlyOutput -notmatch "ROLLBACK_RECOVERY: application files and PostgreSQL data recovery completed") {
+          $recoveryCompleted = Test-Path -LiteralPath $recoveryOnlyLog -PathType Leaf
+          if ($recoveryCompleted) {
+            $recoveryCompleted = Select-String -LiteralPath $recoveryOnlyLog -SimpleMatch -Quiet -Pattern "ROLLBACK_RECOVERY: application files and PostgreSQL data recovery completed."
+          }
+          if (-not $recoveryCompleted) {
             throw "Recovery-only Setup did not report completed application and PostgreSQL recovery. Log tail: $((Get-Content -LiteralPath $recoveryOnlyLog -Tail 100) -join [Environment]::NewLine)"
           }
           if (Test-Path -LiteralPath $installInProgressMarker) { throw "Interrupted-install recovery marker was not removed." }

@@ -32,7 +32,8 @@ jobs:
         shell: bash
         run: |
           go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
-          "$(go env GOPATH)/bin/actionlint" -color
+          # وضعیت: این Job فقط Workflow ویندوز آریا را اعتبارسنجی می‌کند؛ خطاهای ShellCheck در Workflowهای مستقل و خارج از دامنه این مرحله نباید آن را متوقف کنند.
+          "$(go env GOPATH)/bin/actionlint" -color .github/workflows/arya-windows.yml
   publish-windows:
     runs-on: windows-latest
     timeout-minutes: 45

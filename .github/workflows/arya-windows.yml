@@ -1027,7 +1027,7 @@ jobs:
 
           # وضعیت مرحله F: خطای کنترل‌شده از [Files] AfterInstall پس از کپی واقعی payload آزمایشی ایجاد می‌شود؛ سپس بازگردانی و snapshot اختصاصی بررسی می‌شوند.
           $setup = Start-Process -FilePath $testInstaller -ArgumentList @(
-            "/SILENT", "/NORESTART", "/SP-", "/DIR=$installDir", "/NOAUTOLAUNCH", "/LOG=$rollbackLog"
+            "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/DIR=$installDir", "/NOAUTOLAUNCH", "/LOG=$rollbackLog"
           ) -PassThru
           if (-not $setup.WaitForExit(840000)) {
             $tail = if (Test-Path -LiteralPath $rollbackLog -PathType Leaf) { (Get-Content -LiteralPath $rollbackLog -Tail 100) -join [Environment]::NewLine } else { "<installer log missing>" }

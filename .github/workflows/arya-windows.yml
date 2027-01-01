@@ -233,7 +233,7 @@ jobs:
           }
           Remove-Item -LiteralPath (Join-Path $updatesDir "installer-recovery-error.log") -Force -ErrorAction SilentlyContinue
 
-          # وضعیت مرحله F: خطای کنترل‌شده از [Files] AfterInstall پس از کپی واقعی payload آزمایشی ایجاد می‌شود؛ سپس بازگردانی و snapshot اختصاصی بررسی می‌شوند.
+          # وضعیت مرحله F: خطای کنترل‌شده از CurStepChanged(ssInstall) پس از ساخت snapshot و کپی واقعی payload آزمایشی ایجاد می‌شود؛ سپس بازگردانی و snapshot اختصاصی بررسی می‌شوند.
           $setup = Start-Process -FilePath $testInstaller -ArgumentList @(
             "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/DIR=$installDir", "/NOAUTOLAUNCH", "/LOG=$rollbackLog"
           ) -PassThru
@@ -293,7 +293,7 @@ jobs:
           Get-CimInstance Win32_Process -Filter "Name='AryaContractorManagement.exe'" |
             Where-Object { $_.ExecutablePath -ieq $appExe } |
             ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-          Write-Host "PASS: controlled [Files] AfterInstall failure restored the exact previous app snapshot, removed the actual first-file payload, and preserved PostgreSQLData."
+          Write-Host "PASS: controlled ssInstall abort restored the exact previous app snapshot, removed the actual first-file payload, and preserved PostgreSQLData."
 
       # وضعیت مرحله F: بازیابی پس از قطع اجباری در گام مستقل اجرا می‌شود؛ مسیرها و markerها در هر Step دوباره از دیسک خوانده می‌شوند.
       - name: Verify installer recovery after abrupt termination
@@ -322,7 +322,7 @@ jobs:
           $deinitializeMarker = Join-Path $updatesDir "rollback-deinitialize.marker"
           $recoveryError = Join-Path $updatesDir "installer-recovery-error.log"
 
-          # وضعیت مرحله F: آزمون دوم Setup را پس از کپی واقعی payload توسط [Files] و ثبت manifest با TerminateProcess متوقف می‌کند؛ اجرای بعدی باید snapshot را بازیابی کند.
+          # وضعیت مرحله F: آزمون دوم Setup را پس از ساخت snapshot، کپی واقعی payload و ثبت manifest در ssInstall با TerminateProcess متوقف می‌کند؛ اجرای بعدی باید snapshot را بازیابی کند.
           foreach ($markerName in $markerNames) {
             Remove-Item -LiteralPath (Join-Path $updatesDir $markerName) -Force -ErrorAction SilentlyContinue
           }

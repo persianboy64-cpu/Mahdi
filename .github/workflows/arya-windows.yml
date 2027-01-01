@@ -212,6 +212,9 @@ jobs:
           [Tasks]
           Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
           [Files]
+          #if EnableRollbackFault == "yes"
+          Source: "{#SourceDir}\rollback-test-payload.txt"; DestDir: "{app}"; Flags: ignoreversion; AfterInstall: InjectRollbackFaultAfterFileInstall
+          #endif
           Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
           [Icons]
           Name: "{group}\Arya"; Filename: "{app}\AryaContractorManagement.exe"; Check: not IsExtractOnly
@@ -267,6 +270,20 @@ jobs:
             Result := ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\InstallInProgress.marker');
           end;
 
+          function PreviousInstallDirectoryMarkerPath(): String;
+          begin
+            Result := AddBackslash(ExtractFileDir(InstallInProgressMarkerPath())) + 'PreviousInstallDirectory.marker';
+          end;
+
+          function SavePreviousInstallDirectoryMarker(const Value: String): Boolean;
+          var
+            MarkerLines: TArrayOfString;
+          begin
+            SetArrayLength(MarkerLines, 1);
+            MarkerLines[0] := Value;
+            Result := SaveStringsToUTF8File(PreviousInstallDirectoryMarkerPath(), MarkerLines, False);
+          end;
+
           function SaveInstallMarker(const Value: String): Boolean;
           var
             MarkerLines: TArrayOfString;
@@ -279,7 +296,7 @@ jobs:
           function RestorePreviousInstall(LaunchPreviousApp: Boolean): Boolean;
           var
             Root, MarkerPath, AppDirectory, DataDirectory, PgCtlPath, RecoveryErrorPath, MarkerValue: String;
-            MarkerLines: TArrayOfString;
+            MarkerLines, AppDirectoryLines: TArrayOfString;
             ResultCode: Integer;
           begin
             Result := True;
@@ -301,6 +318,11 @@ jobs:
 
             if MarkerValue = 'completed' then
             begin
+              if FileExists(PreviousInstallDirectoryMarkerPath()) and not DeleteFile(PreviousInstallDirectoryMarkerPath()) then
+              begin
+                SaveStringToFile(RecoveryErrorPath, 'Could not remove the completed-install path manifest.', False);
+                exit;
+              end;
               if DeleteFile(MarkerPath) then
                 Result := True
               else
@@ -315,16 +337,18 @@ jobs:
               exit;
             end;
 
-            // وضعیت مرحله F: بازیابی پیش از مقداردهی ثابت {app} انجام می‌شود؛ مسیر از مقدار استاندارد Inno Setup خوانده می‌شود و InstallLocation فقط fallback سازگار است.
+            // وضعیت مرحله F: مسیر نصب قبلی پیش از شروع نصب در manifest پایدار ذخیره می‌شود؛ بازیابی به زمان‌بندی یا محتوای رجیستری Uninstall وابسته نیست.
             AppDirectory := '';
-            if not RegQueryStringValue(HKLM64, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{A4F5B6E1-5D8C-4D30-9A2C-4A7A20261217}_is1', 'Inno Setup: App Path', AppDirectory) then
-              RegQueryStringValue(HKLM, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{A4F5B6E1-5D8C-4D30-9A2C-4A7A20261217}_is1', 'Inno Setup: App Path', AppDirectory);
-            if AppDirectory = '' then
-              if not RegQueryStringValue(HKLM64, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{A4F5B6E1-5D8C-4D30-9A2C-4A7A20261217}_is1', 'InstallLocation', AppDirectory) then
-                RegQueryStringValue(HKLM, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{A4F5B6E1-5D8C-4D30-9A2C-4A7A20261217}_is1', 'InstallLocation', AppDirectory);
-            if AppDirectory = '' then
+            if not LoadStringsFromFile(PreviousInstallDirectoryMarkerPath(), AppDirectoryLines) then
             begin
-              SaveStringToFile(RecoveryErrorPath, 'Interrupted installation detected but the previous application install location is missing from the Inno Setup uninstall registry.', False);
+              SaveStringToFile(RecoveryErrorPath, 'Interrupted installation detected but the previous install path manifest is missing or unreadable.', False);
+              exit;
+            end;
+            if GetArrayLength(AppDirectoryLines) > 0 then
+              AppDirectory := AppDirectoryLines[0];
+            if (AppDirectory = '') or (Pos(#13, AppDirectory) > 0) or (Pos(#10, AppDirectory) > 0) then
+            begin
+              SaveStringToFile(RecoveryErrorPath, 'Interrupted installation detected but the previous install path manifest is invalid.', False);
               exit;
             end;
             Log('ROLLBACK_RECOVERY: restoring application files from PreviousStable.');
@@ -390,6 +414,16 @@ jobs:
               end;
             end;
 
+            if not SaveInstallMarker('completed') then
+            begin
+              SaveStringToFile(RecoveryErrorPath, 'Recovery completed but the completed-install marker could not be persisted.', False);
+              exit;
+            end;
+            if FileExists(PreviousInstallDirectoryMarkerPath()) and not DeleteFile(PreviousInstallDirectoryMarkerPath()) then
+            begin
+              SaveStringToFile(RecoveryErrorPath, 'Recovery completed but the install path manifest could not be removed.', False);
+              exit;
+            end;
             if not DeleteFile(MarkerPath) then
             begin
               SaveStringToFile(RecoveryErrorPath, 'Recovery completed but the interrupted-install marker could not be removed.', False);
@@ -524,6 +558,8 @@ jobs:
                 RaiseException('Cannot create PostgreSQL backup directory.');
               CopyDirectoryRecursive(DataDir, AddBackslash(Root) + DatabaseBackupDirectory);
             end;
+            if not SavePreviousInstallDirectoryMarker(ExpandConstant('{app}')) then
+              RaiseException('Cannot persist the previous application install directory.');
             if not SaveInstallMarker(DatabaseBackupDirectory) then
               RaiseException('Cannot persist the interrupted-install recovery marker.');
             InstallBackupReady := True;
@@ -548,57 +584,40 @@ jobs:
               Result := '';
           end;
 
-          // وضعیت مرحله F: پس از ثبت snapshot ایمنی در رویداد ssInstall، کپی واقعی فایل اجرایی به‌عنوان فایل نیمه‌نصب ساخته و Abort بی‌صدا از رویداد مجاز برای توقف نصب فراخوانی می‌شود؛ تغییر مجدد این بخش نیازمند تأیید مالک پروژه است.
-          procedure InjectRollbackFaultDuringInstall();
+          // وضعیت مرحله F: این hook فقط در نصاب آزمایشی و پس از کپی واقعی فایل probe توسط بخش [Files] اجرا می‌شود؛ نسخه تولیدی فاقد hook است.
+          procedure InjectRollbackFaultAfterFileInstall();
           var
             FaultMarkerValue: String;
           begin
             if RollbackFaultInjected then
               exit;
             RollbackFaultInjected := True;
-            Log('ROLLBACK_TEST: ssInstall callback reached after safety snapshot; copying the existing executable into a partial-install probe.');
-            if not CopyFile(
-              ExpandConstant('{app}\\AryaContractorManagement.exe'),
-              ExpandConstant('{app}\\rollback-partial-install-probe.txt'),
-              False) then
-            begin
-              Log('ROLLBACK_TEST: could not copy the executable into the partial-install probe; aborting safely.');
-              Abort;
-            end;
-
+            Log('ROLLBACK_TEST: [Files] AfterInstall reached after the first real payload file was copied.');
             if Pos('/ROLLBACKKILLTEST', Uppercase(GetCmdTail)) > 0 then
             begin
-              FaultMarkerValue := 'after-partial-file-copy-waiting-for-kill';
+              FaultMarkerValue := 'after-first-file-install-waiting-for-kill';
               Log('ROLLBACK_TEST: abrupt-termination mode; waiting for the external test runner to terminate Setup.');
             end
             else
-              FaultMarkerValue := 'after-partial-file-copy';
-
+              FaultMarkerValue := 'after-first-file-install';
             if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-fault-injected.marker'), FaultMarkerValue, False) then
             begin
               Log('ROLLBACK_TEST: could not write fault-injection marker; aborting safely.');
               Abort;
             end;
-
             if Pos('/ROLLBACKKILLTEST', Uppercase(GetCmdTail)) > 0 then
             begin
               while True do
                 Sleep(250);
             end;
-
-            Log('ROLLBACK_TEST: deliberately aborting from CurStepChanged(ssInstall) without a modal exception dialog.');
+            Log('ROLLBACK_TEST: deliberately aborting from [Files] AfterInstall after a real file copy.');
             Abort;
           end;
 
           procedure CurStepChanged(CurStep: TSetupStep);
           begin
             if (CurStep = ssInstall) and not IsExtractOnly() then
-            begin
               CreatePreUpdateBackup();
-              #if EnableRollbackFault == "yes"
-              InjectRollbackFaultDuringInstall();
-              #endif
-            end;
             if CurStep = ssPostInstall then
             begin
               InstallCompleted := True;
@@ -606,6 +625,8 @@ jobs:
               begin
                 if not SaveInstallMarker('completed') then
                   Log('Could not mark the install as completed; recovery marker remains active.')
+                else if FileExists(PreviousInstallDirectoryMarkerPath()) and not DeleteFile(PreviousInstallDirectoryMarkerPath()) then
+                  Log('Could not remove the completed-install path manifest; completed marker remains for cleanup.')
                 else if not DeleteFile(InstallInProgressMarkerPath()) then
                   Log('Could not remove the completed-install recovery marker.');
               end;
@@ -965,13 +986,16 @@ jobs:
           $installDir = Join-Path $env:RUNNER_TEMP "Arya-Install-Smoke"
           $appExe = Join-Path $installDir "AryaContractorManagement.exe"
           $probe = Join-Path $installDir "rollback-probe.txt"
-          $partialProbe = Join-Path $installDir "rollback-partial-install-probe.txt"
+          $partialProbe = Join-Path $installDir "rollback-install-probe.txt"
           $dataDir = $env:ARYA_POSTGRES_DATA_DIR
           $pgVersion = Join-Path $dataDir "PG_VERSION"
           if (!(Test-Path -LiteralPath $appExe -PathType Leaf)) { throw "Previously installed executable is missing before rollback test." }
           if (!(Test-Path -LiteralPath $pgVersion -PathType Leaf)) { throw "PostgreSQL data directory is missing before rollback test." }
           $appExeHashBefore = (Get-FileHash -LiteralPath $appExe -Algorithm SHA256).Hash
           "stable-before-update" | Set-Content -LiteralPath $probe -Encoding ascii
+          $rollbackPayloadSource = Join-Path "package" "rollback-test-payload.txt"
+          Set-Content -LiteralPath $rollbackPayloadSource -Value "rollback-test-payload-v2" -Encoding ascii
+          if (Test-Path -LiteralPath $partialProbe) { Remove-Item -LiteralPath $partialProbe -Force }
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (!(Test-Path -LiteralPath $iscc)) { throw "Inno Setup compiler not found: $iscc" }
           $testInstaller = Join-Path $env:RUNNER_TEMP "Arya-Rollback-Fault-Test.exe"
@@ -992,7 +1016,7 @@ jobs:
           }
           Remove-Item -LiteralPath (Join-Path $updatesDir "installer-recovery-error.log") -Force -ErrorAction SilentlyContinue
 
-          # وضعیت مرحله F: Abort کنترل‌شده از CurStepChanged(ssInstall) باید نصب را بدون پنجره خطا متوقف کند و DeinitializeSetup را فعال کند؛ اعتبارسنجی نهایی بر markerها و وضعیت فایل‌ها متکی است.
+          # وضعیت مرحله F: خطای کنترل‌شده از [Files] AfterInstall پس از کپی واقعی payload آزمایشی ایجاد می‌شود؛ سپس بازگردانی و snapshot اختصاصی بررسی می‌شوند.
           $setup = Start-Process -FilePath $testInstaller -ArgumentList @(
             "/SILENT", "/NORESTART", "/SP-", "/DIR=$installDir", "/NOAUTOLAUNCH", "/LOG=$rollbackLog"
           ) -PassThru
@@ -1015,7 +1039,7 @@ jobs:
           if (!(Test-Path -LiteralPath $injectedMarker -PathType Leaf)) {
             throw "Fault-injection hook did not confirm the first installed file. Installer log tail: $logTail"
           }
-          if ((Get-Content -LiteralPath $injectedMarker -Raw).Trim() -ne "after-partial-file-copy") { throw "Fault-injection marker does not confirm the controlled abort after the partial file copy." }
+          if ((Get-Content -LiteralPath $injectedMarker -Raw).Trim() -ne "after-first-file-install") { throw "Fault-injection marker does not confirm the controlled abort after the first real installed file." }
 
           $deinitializeMarker = Join-Path $updatesDir "rollback-deinitialize.marker"
           if (!(Test-Path -LiteralPath $deinitializeMarker -PathType Leaf)) { throw "DeinitializeSetup did not run after the injected installation failure. Installer log tail: $logTail" }
@@ -1039,7 +1063,7 @@ jobs:
             throw "Rollback restore reported failure: $restoreFinishedValue. RecoveryError=$recoveryFailure; PostgreSQLProcesses=$($postgresProcesses | ConvertTo-Json -Depth 3 -Compress); AryaProcesses=$($aryaProcesses | ConvertTo-Json -Depth 3 -Compress); InstallerLogTail=$logTail"
           }
 
-          if (Test-Path -LiteralPath $partialProbe) { throw "Rollback left the partial-install probe behind." }
+          if (Test-Path -LiteralPath $partialProbe) { throw "Rollback left the real first-file installation payload behind." }
           if (!(Test-Path -LiteralPath $probe -PathType Leaf)) { throw "Rollback did not restore the pre-update probe file." }
           $probeValue = (Get-Content -LiteralPath $probe -Raw).Trim()
           if ($probeValue -ne "stable-before-update") { throw "Rollback did not restore the previous file content: $probeValue" }
@@ -1052,9 +1076,9 @@ jobs:
           Get-CimInstance Win32_Process -Filter "Name='AryaContractorManagement.exe'" |
             Where-Object { $_.ExecutablePath -ieq $appExe } |
             ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-          Write-Host "PASS: controlled ssInstall abort restored the exact previous app snapshot, removed the partial-install probe, and preserved PostgreSQLData."
+          Write-Host "PASS: controlled [Files] AfterInstall failure restored the exact previous app snapshot, removed the actual first-file payload, and preserved PostgreSQLData."
 
-          # وضعیت مرحله F: آزمون دوم Setup را پس از کپی فایل و ثبت marker با TerminateProcess متوقف می‌کند؛ سپس اجرای بعدی InitializeSetup باید snapshot را بازیابی کند.
+          # وضعیت مرحله F: آزمون دوم Setup را پس از کپی واقعی payload توسط [Files] و ثبت manifest با TerminateProcess متوقف می‌کند؛ اجرای بعدی باید snapshot را بازیابی کند.
           foreach ($markerName in $markerNames) {
             Remove-Item -LiteralPath (Join-Path $updatesDir $markerName) -Force -ErrorAction SilentlyContinue
           }
@@ -1077,7 +1101,7 @@ jobs:
             & taskkill.exe /PID $killSetup.Id /T /F | Out-Null
             throw "Process-kill setup did not reach the partial-file-copy marker within 180 seconds."
           }
-          if ((Get-Content -LiteralPath $injectedMarker -Raw).Trim() -ne "after-partial-file-copy-waiting-for-kill") {
+          if ((Get-Content -LiteralPath $injectedMarker -Raw).Trim() -ne "after-first-file-install-waiting-for-kill") {
             & taskkill.exe /PID $killSetup.Id /T /F | Out-Null
             throw "Process-kill setup did not enter the expected abrupt-termination hook."
           }
@@ -1086,9 +1110,9 @@ jobs:
             & taskkill.exe /PID $killSetup.Id /T /F | Out-Null
             throw "Pre-update recovery marker was not present before abrupt termination."
           }
-          if (!(Test-Path -LiteralPath $partialProbe -PathType Leaf)) {
+          if (!(Test-Path -LiteralPath $partialProbe -PathType Leaf) -or (Get-Content -LiteralPath $partialProbe -Raw).Trim() -ne "rollback-test-payload-v2") {
             & taskkill.exe /PID $killSetup.Id /T /F | Out-Null
-            throw "Partial-install probe was not present before abrupt termination."
+            throw "The first real payload file was not present with its installed content before abrupt termination."
           }
           $killSetup.Refresh()
           if (!$killSetup.HasExited) { Stop-Process -Id $killSetup.Id -Force }
@@ -1124,7 +1148,7 @@ jobs:
             throw "Recovery-only Setup did not report completed application and PostgreSQL recovery. RecoveryError=$recoveryFailure; InstallMarker=$markerContent; BackupDirectories=$backupDirectories; LogTail=$recoveryLogTail"
           }
           if (Test-Path -LiteralPath $installInProgressMarker) { throw "Interrupted-install recovery marker was not removed." }
-          if (Test-Path -LiteralPath $partialProbe) { throw "Interrupted-install recovery left the partial-install probe behind." }
+          if (Test-Path -LiteralPath $partialProbe) { throw "Interrupted-install recovery left the first real installation payload behind." }
           if (!(Test-Path -LiteralPath $probe -PathType Leaf)) { throw "Interrupted-install recovery did not restore the previous probe file." }
           if ((Get-Content -LiteralPath $probe -Raw).Trim() -ne "stable-before-update") { throw "Interrupted-install recovery did not restore the previous probe content." }
           if (!(Test-Path -LiteralPath $appExe -PathType Leaf)) { throw "Interrupted-install recovery did not restore the application executable." }
@@ -1132,7 +1156,7 @@ jobs:
           if ($recoveredExeHash -ne $appExeHashBefore) { throw "Interrupted-install recovery did not restore the exact previous executable." }
           if (!(Test-Path -LiteralPath $pgVersion -PathType Leaf)) { throw "Interrupted-install recovery did not preserve PostgreSQLData." }
           if (Test-Path -LiteralPath $recoveryError) { throw "Interrupted-install recovery recorded an error: $(Get-Content -LiteralPath $recoveryError -Raw)" }
-          Write-Host "PASS: forcibly terminated Setup left its recovery marker; the next InitializeSetup restored the previous app and PostgreSQL snapshots without running DeinitializeSetup."
+          Write-Host "PASS: forcibly terminated Setup left its recovery manifest; the next InitializeSetup restored the previous app and PostgreSQL snapshots without running DeinitializeSetup."
 
       # وضعیت: همه گزارش‌ها پیش از آپلود در یک پوشه از volume مربوط به Runner.Temp تجمیع می‌شوند.
       - name: Stage WebView2 diagnostics artifact

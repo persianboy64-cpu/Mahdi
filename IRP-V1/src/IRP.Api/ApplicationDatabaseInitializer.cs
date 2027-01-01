@@ -79,7 +79,7 @@ internal static class ApplicationDatabaseInitializer
         else
         {
             await migrationDb.Database.ExecuteSqlRawAsync(
-                "CREATE UNIQUE INDEX IF NOT EXISTS \\"IX_Users_Username\\" ON \\"Users\\" (\\"Username\\");");
+                """CREATE UNIQUE INDEX IF NOT EXISTS "IX_Users_Username" ON "Users" ("Username");""");
         }
 
         await ApplicationSeedInitializer.SeedAsync(db, scope.ServiceProvider, app.Configuration);

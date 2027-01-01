@@ -590,9 +590,17 @@ try {
         throw "Destructive test seeder safety check did not terminate the Production API startup."
     }
     if ($guardProcess.ExitCode -eq 0) { throw "Destructive test seeder unexpectedly started against a Production database." }
-    $guardOutput = (Get-Content $guardStdout -Raw -ErrorAction SilentlyContinue) + (Get-Content $guardStderr -Raw -ErrorAction SilentlyContinue)
+    $guardStdoutContent = Get-Content $guardStdout -Raw -ErrorAction SilentlyContinue
+    $guardStderrContent = Get-Content $guardStderr -Raw -ErrorAction SilentlyContinue
+    $guardOutput = [string]$guardStdoutContent + [Environment]::NewLine + [string]$guardStderrContent
+    # وضعیت آزمون مرحله F: خروجی کامل فرایند Seeder پیش از ارزیابی guard ثبت می‌شود تا علت شکست CI قابل تشخیص باشد.
+    Write-Host "Seeder safety guard exit code: $($guardProcess.ExitCode)"
+    Write-Host "Seeder safety guard stdout:"
+    Write-Host $guardStdoutContent
+    Write-Host "Seeder safety guard stderr:"
+    Write-Host $guardStderrContent
     if ($guardOutput -notmatch "Development" -or $guardOutput -notmatch "loopback") {
-        throw "Destructive test seeder did not fail with the expected environment and loopback guard."
+        throw "Destructive test seeder did not fail with the expected environment and loopback guard. ExitCode=$($guardProcess.ExitCode); stdout=$guardStdoutContent; stderr=$guardStderrContent"
     }
     $contractorsAfterGuard = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM public."Contractors"').Trim()
     if ($LASTEXITCODE -ne 0 -or $contractorsAfterGuard -ne $contractorsBeforeGuard) {

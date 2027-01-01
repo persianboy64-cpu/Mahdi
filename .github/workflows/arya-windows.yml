@@ -33,10 +33,6 @@ jobs:
         run: |
           go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
           "$(go env GOPATH)/bin/actionlint" -color
-      - name: Validate YAML syntax
-        shell: ruby
-        run: |
-          ruby -e 'require "yaml"; Dir.glob(".github/workflows/*.{yml,yaml}").each { |path| YAML.load_file(path, aliases: true); puts "PASS: #{path}" }'
   publish-windows:
     runs-on: windows-latest
     timeout-minutes: 45

@@ -375,7 +375,6 @@ internal sealed class PostgreSqlScheduledBackupService(
             // وضعیت مرحله E: پس از PITR مالکیت اشیای بازیابی‌شده به نقش مهاجرت منتقل و مجوزهای DML نقش runtime بازگردانده می‌شوند.
             await RestoreDatabaseRolesAsync(
                 live,
-                primaryRestoreConnection.Username,
                 liveConnection.Username,
                 cancellationToken);
 
@@ -640,7 +639,6 @@ internal sealed class PostgreSqlScheduledBackupService(
         // وضعیت مرحله E: بازیابی پشتیبان نیز مالکیت Schema و اشیای برنامه را به نقش مستقل مهاجرت می‌دهد.
         await RestoreDatabaseRolesAsync(
             restored,
-            restoreConnection.Username,
             runtimeConnection.Username,
             cancellationToken);
 
@@ -659,10 +657,9 @@ internal sealed class PostgreSqlScheduledBackupService(
         logger.LogInformation("PostgreSQL database restore completed from {BackupFile}; {TableCount} user tables verified.", fileName, tableCount);
     }
 
-    // وضعیت مرحله E: pg_restore با حساب مدیریتی اجرا می‌شود؛ پس از بازیابی، مالکیت اشیای پایگاه به نقش مهاجرت منتقل و دسترسی DML runtime و default privileges بازتنظیم می‌شود.
+    // وضعیت مرحله E: pg_restore با حساب مدیریتی اجرا می‌شود؛ پس از بازیابی، مالکیت فقط اشیای برنامه و schemaهای غیرسیستمی به نقش مهاجرت منتقل می‌شود و دسترسی DML runtime بازتنظیم می‌شود.
     private async Task RestoreDatabaseRolesAsync(
         NpgsqlConnection connection,
-        string administrativeRoleName,
         string runtimeRoleName,
         CancellationToken cancellationToken)
     {
@@ -671,10 +668,8 @@ internal sealed class PostgreSqlScheduledBackupService(
             throw new InvalidOperationException("ConnectionStrings:IrpMigrations is required to restore migration ownership.");
 
         var migrationRoleName = new NpgsqlConnectionStringBuilder(migrationConnectionString).Username;
-        if (string.IsNullOrWhiteSpace(administrativeRoleName)
-            || string.IsNullOrWhiteSpace(migrationRoleName)
-            || string.IsNullOrWhiteSpace(runtimeRoleName))
-            throw new InvalidOperationException("Administrative, migration, and runtime PostgreSQL role names are required after restore.");
+        if (string.IsNullOrWhiteSpace(migrationRoleName) || string.IsNullOrWhiteSpace(runtimeRoleName))
+            throw new InvalidOperationException("Migration and runtime PostgreSQL role names are required after restore.");
 
         static string QuoteIdentifier(string value) =>
             "\"" + value.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
@@ -682,24 +677,21 @@ internal sealed class PostgreSqlScheduledBackupService(
         var quotedMigrationRole = QuoteIdentifier(migrationRoleName);
         var quotedRuntimeRole = QuoteIdentifier(runtimeRoleName);
 
-        if (!string.Equals(administrativeRoleName, migrationRoleName, StringComparison.Ordinal))
-        {
-            await using var reassignOwnership = new NpgsqlCommand(
-                $"REASSIGN OWNED BY {QuoteIdentifier(administrativeRoleName)} TO {quotedMigrationRole};",
-                connection);
-            await reassignOwnership.ExecuteNonQueryAsync(cancellationToken);
-        }
-
         var schemas = new List<string>();
         await using (var schemaQuery = new NpgsqlCommand(
             """
-            SELECT nspname
-            FROM pg_catalog.pg_namespace
-            WHERE nspname NOT IN ('pg_catalog', 'information_schema')
-              AND nspname NOT LIKE 'pg_toast%'
-              AND nspname NOT LIKE 'pg_temp_%'
-              AND nspname NOT LIKE 'pg_toast_temp_%'
-            ORDER BY nspname
+            SELECT n.nspname
+            FROM pg_catalog.pg_namespace AS n
+            WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
+              AND n.nspname NOT LIKE 'pg_toast%'
+              AND n.nspname NOT LIKE 'pg_temp_%'
+              AND n.nspname NOT LIKE 'pg_toast_temp_%'
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM pg_catalog.pg_extension AS e
+                  WHERE e.extnamespace = n.oid
+              )
+            ORDER BY n.nspname
             """, connection))
         await using (var schemaReader = await schemaQuery.ExecuteReaderAsync(cancellationToken))
         {
@@ -710,8 +702,69 @@ internal sealed class PostgreSqlScheduledBackupService(
         foreach (var schema in schemas)
         {
             var quotedSchema = QuoteIdentifier(schema);
+            await using (var schemaOwner = new NpgsqlCommand(
+                $"ALTER SCHEMA {quotedSchema} OWNER TO {quotedMigrationRole};",
+                connection))
+            {
+                await schemaOwner.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            var relations = new List<(string Name, char Kind)>();
+            await using (var relationQuery = new NpgsqlCommand(
+                """
+                SELECT c.relname, c.relkind
+                FROM pg_catalog.pg_class AS c
+                WHERE c.relnamespace = (
+                    SELECT n.oid
+                    FROM pg_catalog.pg_namespace AS n
+                    WHERE n.nspname = @schema
+                )
+                  AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM pg_catalog.pg_depend AS d
+                      WHERE d.classid = 'pg_catalog.pg_class'::regclass
+                        AND d.objid = c.oid
+                        AND d.refclassid = 'pg_catalog.pg_extension'::regclass
+                        AND d.deptype = 'e'
+                  )
+                ORDER BY
+                    CASE c.relkind
+                        WHEN 'p' THEN 0
+                        WHEN 'r' THEN 1
+                        WHEN 'v' THEN 2
+                        WHEN 'm' THEN 3
+                        WHEN 'f' THEN 4
+                        WHEN 'S' THEN 5
+                        ELSE 6
+                    END,
+                    c.relname
+                """, connection))
+            {
+                relationQuery.Parameters.AddWithValue("schema", schema);
+                await using var relationReader = await relationQuery.ExecuteReaderAsync(cancellationToken);
+                while (await relationReader.ReadAsync(cancellationToken))
+                    relations.Add((relationReader.GetString(0), relationReader.GetValue(1).ToString()![0]));
+            }
+
+            foreach (var relation in relations)
+            {
+                var objectType = relation.Kind switch
+                {
+                    'r' or 'p' => "TABLE",
+                    'v' => "VIEW",
+                    'm' => "MATERIALIZED VIEW",
+                    'S' => "SEQUENCE",
+                    'f' => "FOREIGN TABLE",
+                    _ => throw new InvalidOperationException("Unsupported PostgreSQL relation kind during ownership recovery.")
+                };
+                await using var relationOwner = new NpgsqlCommand(
+                    $"ALTER {objectType} {quotedSchema}.{QuoteIdentifier(relation.Name)} OWNER TO {quotedMigrationRole};",
+                    connection);
+                await relationOwner.ExecuteNonQueryAsync(cancellationToken);
+            }
+
             await using var restoreSchemaAccess = new NpgsqlCommand(
-                $"ALTER SCHEMA {quotedSchema} OWNER TO {quotedMigrationRole}; " +
                 $"GRANT USAGE ON SCHEMA {quotedSchema} TO {quotedRuntimeRole}; " +
                 $"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA {quotedSchema} TO {quotedRuntimeRole}; " +
                 $"GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA {quotedSchema} TO {quotedRuntimeRole}; " +

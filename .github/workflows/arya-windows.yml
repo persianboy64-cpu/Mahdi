@@ -941,6 +941,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path $updatesDir | Out-Null
           $markerNames = @(
             "rollback-fault-injected.marker",
+            "rollback-deinitialize.marker",
             "rollback-restore-started.marker",
             "rollback-restore-finished.marker"
           )

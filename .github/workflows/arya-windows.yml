@@ -1099,7 +1099,11 @@ jobs:
             $recoveryCompleted = Select-String -LiteralPath $recoveryOnlyLog -SimpleMatch -Quiet -Pattern "ROLLBACK_RECOVERY: application files and PostgreSQL data recovery completed."
           }
           if (-not $recoveryCompleted) {
-            throw "Recovery-only Setup did not report completed application and PostgreSQL recovery. Log tail: $((Get-Content -LiteralPath $recoveryOnlyLog -Tail 100) -join [Environment]::NewLine)"
+            $recoveryFailure = if (Test-Path -LiteralPath $recoveryError -PathType Leaf) { Get-Content -LiteralPath $recoveryError -Raw } else { "<no recovery error file>" }
+            $markerContent = if (Test-Path -LiteralPath $installInProgressMarker -PathType Leaf) { Get-Content -LiteralPath $installInProgressMarker -Raw } else { "<marker missing>" }
+            $backupDirectories = @(Get-ChildItem -LiteralPath $updatesDir -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name) -join ", "
+            $recoveryLogTail = if (Test-Path -LiteralPath $recoveryOnlyLog -PathType Leaf) { (Get-Content -LiteralPath $recoveryOnlyLog -Tail 100) -join [Environment]::NewLine } else { "<recovery log missing>" }
+            throw "Recovery-only Setup did not report completed application and PostgreSQL recovery. RecoveryError=$recoveryFailure; InstallMarker=$markerContent; BackupDirectories=$backupDirectories; LogTail=$recoveryLogTail"
           }
           if (Test-Path -LiteralPath $installInProgressMarker) { throw "Interrupted-install recovery marker was not removed." }
           if (Test-Path -LiteralPath $partialProbe) { throw "Interrupted-install recovery left the partial-install probe behind." }

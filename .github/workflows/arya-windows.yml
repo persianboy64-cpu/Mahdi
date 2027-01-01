@@ -115,6 +115,10 @@ jobs:
           if ($p.ExitCode -notin @(0, 1638, 3010)) { throw "Visual C++ runtime installation failed with exit code $($p.ExitCode)." }
       - name: Smoke test local PostgreSQL API, RBAC and backup
         shell: pwsh
+        env:
+          ARYA_TEST_REMOTE_SECONDARY_UNC: ${{ secrets.ARYA_TEST_REMOTE_SECONDARY_UNC }}
+          ARYA_TEST_REMOTE_USERNAME: ${{ secrets.ARYA_TEST_REMOTE_USERNAME }}
+          ARYA_TEST_REMOTE_PASSWORD: ${{ secrets.ARYA_TEST_REMOTE_PASSWORD }}
         run: ./scripts/smoke-test-offline.ps1
       - name: Restore desktop
         run: dotnet restore IRP-V1/src/IRP.Desktop/IRP.Desktop.csproj

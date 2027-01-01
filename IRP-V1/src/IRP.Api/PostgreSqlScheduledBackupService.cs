@@ -537,6 +537,7 @@ internal sealed class PostgreSqlScheduledBackupService(
         }
     }
 
+    // وضعیت مرحله D: بازیابی نسخه پشتیبان با اتصال مدیریتی انجام می‌شود تا مالکیت اشیای مقصد رعایت شود؛ دسترسی DML نقش runtime پس از restore صریحاً بازگردانده می‌شود.
     private async Task RestoreBackupCoreAsync(string fileName, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(fileName) ||
@@ -549,9 +550,20 @@ internal sealed class PostgreSqlScheduledBackupService(
         if (!backupPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || !File.Exists(backupPath))
             throw new FileNotFoundException("نسخه پشتیبان انتخاب‌شده در مسیر اصلی پیدا نشد.", fileName);
 
-        var connectionString = configuration.GetConnectionString("Irp")
+        var runtimeConnectionString = configuration.GetConnectionString("Irp")
             ?? throw new InvalidOperationException("ConnectionStrings:Irp is required for restore.");
-        var connection = BuildConnectionString(connectionString);
+        var runtimeConnection = BuildConnectionString(runtimeConnectionString);
+        if (string.IsNullOrWhiteSpace(runtimeConnection.Database) || string.IsNullOrWhiteSpace(runtimeConnection.Username))
+            throw new InvalidOperationException("The runtime PostgreSQL database and username are required for restore.");
+
+        var adminConnectionString = configuration["Arya:Backup:AdminConnection"];
+        if (string.IsNullOrWhiteSpace(adminConnectionString))
+            throw new InvalidOperationException("Arya:Backup:AdminConnection is required for PostgreSQL restore; runtime credentials are never used for privileged restore operations.");
+
+        var restoreConnection = BuildConnectionString(adminConnectionString);
+        restoreConnection.Database = runtimeConnection.Database;
+        restoreConnection.Pooling = false;
+
         var pgRestore = ResolvePgRestorePath(configuration["Arya:Backup:PgRestorePath"]);
         var start = new ProcessStartInfo(pgRestore)
         {
@@ -563,15 +575,15 @@ internal sealed class PostgreSqlScheduledBackupService(
         foreach (var argument in new[]
         {
             "--no-password", "--clean", "--if-exists", "--no-owner", "--no-privileges",
-            "--exit-on-error", "--single-transaction", "--host", connection.Host,
-            "--port", connection.Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            "--username", connection.Username, "--dbname", connection.Database!, backupPath
+            "--exit-on-error", "--single-transaction", "--host", restoreConnection.Host,
+            "--port", restoreConnection.Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            "--username", restoreConnection.Username, "--dbname", restoreConnection.Database!, backupPath
         })
             start.ArgumentList.Add(argument);
-        start.Environment["PGPASSWORD"] = connection.Password;
+        start.Environment["PGPASSWORD"] = restoreConnection.Password;
         start.Environment["PGCONNECT_TIMEOUT"] = "15";
         start.Environment["PGAPPNAME"] = "AryaVerifiedBackupRestore";
-        start.Environment["PGSSLMODE"] = connection.SslMode switch
+        start.Environment["PGSSLMODE"] = restoreConnection.SslMode switch
         {
             SslMode.Disable => "disable",
             SslMode.Allow => "allow",
@@ -606,8 +618,38 @@ internal sealed class PostgreSqlScheduledBackupService(
                 throw new InvalidOperationException("pg_restore failed with exit code " + process.ExitCode + ". " + error);
         }
 
-        await using var restored = new NpgsqlConnection(connection.ConnectionString);
+        await using var restored = new NpgsqlConnection(restoreConnection.ConnectionString);
         await restored.OpenAsync(cancellationToken);
+
+        var schemas = new List<string>();
+        await using (var schemaQuery = new NpgsqlCommand(
+            """
+            SELECT nspname
+            FROM pg_catalog.pg_namespace
+            WHERE nspname NOT IN ('pg_catalog', 'information_schema')
+              AND nspname NOT LIKE 'pg_toast%'
+              AND nspname NOT LIKE 'pg_temp_%'
+              AND nspname NOT LIKE 'pg_toast_temp_%'
+            ORDER BY nspname
+            """, restored))
+        await using (var schemaReader = await schemaQuery.ExecuteReaderAsync(cancellationToken))
+        {
+            while (await schemaReader.ReadAsync(cancellationToken))
+                schemas.Add(schemaReader.GetString(0));
+        }
+
+        var quotedRuntimeRole = "\"" + runtimeConnection.Username.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+        foreach (var schema in schemas)
+        {
+            var quotedSchema = "\"" + schema.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+            await using var grant = new NpgsqlCommand(
+                $"GRANT USAGE ON SCHEMA {quotedSchema} TO {quotedRuntimeRole}; " +
+                $"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA {quotedSchema} TO {quotedRuntimeRole}; " +
+                $"GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA {quotedSchema} TO {quotedRuntimeRole};",
+                restored);
+            await grant.ExecuteNonQueryAsync(cancellationToken);
+        }
+
         await using var verify = new NpgsqlCommand(
             """
             SELECT COUNT(*)

@@ -3,30 +3,12 @@
 name: Arya Windows Offline Desktop
 # وضعیت: گردش‌کار انتشار مستقل آریا در مخزن Mahdi؛ تغییرات بعدی نیازمند تأیید است.
 # Build and publish the Windows package from the standalone repository.
+# وضعیت مرحله F: آزمون نصب ویندوز برای هر Push شاخه‌های مجاز و هر Pull Request به شاخهٔ ادامه اجرا می‌شود؛ فیلتر مسیر حذف شده تا تغییرات Trigger یا فایل‌های وابسته باعث حذف بی‌صدای اجرای آزمون نشوند. اجرای دستی نیز فعال است.
 on:
   push:
     branches: ["main", "database-postgresql-unification", "feat/arya-controls", "feat/kashi-base", "fix/all-issues", "fix/all-issues-continuation", "feat/arya-stage-e"]
-    paths:
-      - "IRP-V1/src/IRP.Desktop/**"
-      - "IRP-V1/src/IRP.Updater/**"
-      - "IRP-V1/src/IRP.OnlineSetup/**"
-      - "IRP-V1/src/IRP.Api/**"
-      - "IRP-V1/scripts/build-kashi-vendor.mjs"
-      - "IRP-V1/kashi-version.json"
-      - "IRP-V1/scripts/**"
-      - "third_party/kashi/**"
-      - "IRP-V1/assets/arya.ico"
-      - "scripts/**"
-      - ".github/workflows/arya-windows.yml"
   pull_request:
-    paths:
-      - "IRP-V1/src/IRP.Desktop/**"
-      - "IRP-V1/src/IRP.Updater/**"
-      - "IRP-V1/src/IRP.Api/**"
-      - "IRP-V1/scripts/**"
-      - "IRP-V1/assets/arya.ico"
-      - "scripts/**"
-      - ".github/workflows/arya-windows.yml"
+    branches: ["fix/all-issues-continuation"]
   workflow_dispatch:
 # وضعیت مرحله D: هر اجرای CI شناسهٔ هم‌زمانی مستقل دارد تا اجرای جدید، آزمون Windows قبلی را لغو یا در صف جایگزین نکند.
 concurrency:

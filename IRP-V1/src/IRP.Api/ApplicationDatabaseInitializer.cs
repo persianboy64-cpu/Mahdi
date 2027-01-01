@@ -60,8 +60,27 @@ internal static class ApplicationDatabaseInitializer
         }
 
         await migrationDb.Database.MigrateAsync();
-        await migrationDb.Database.ExecuteSqlRawAsync(
-            "CREATE UNIQUE INDEX IF NOT EXISTS \"IX_Users_Username\" ON \"Users\" (\"Username\");");
+
+        // وضعیت مرحله D: پس از بازیابی با pg_restore --no-owner، جدول Users ممکن است مالکیت نقش مدیریتی را داشته باشد؛ ساخت ایندکس یکتا باید با اتصال مدیریتی همان پایگاه انجام شود. تغییر مجدد این بخش نیازمند تأیید مالک پروژه است.
+        var adminConnectionString = app.Configuration["Arya:Backup:AdminConnection"];
+        if (!string.IsNullOrWhiteSpace(adminConnectionString))
+        {
+            var adminConnection = new Npgsql.NpgsqlConnectionStringBuilder(adminConnectionString)
+            {
+                Database = migrationDb.Database.GetDbConnection().Database,
+                Pooling = false
+            };
+            await using var admin = new Npgsql.NpgsqlConnection(adminConnection.ConnectionString);
+            await admin.OpenAsync();
+            await using var createUsernameIndex = new Npgsql.NpgsqlCommand(
+                """CREATE UNIQUE INDEX IF NOT EXISTS "IX_Users_Username" ON "Users" ("Username");""", admin);
+            await createUsernameIndex.ExecuteNonQueryAsync();
+        }
+        else
+        {
+            await migrationDb.Database.ExecuteSqlRawAsync(
+                "CREATE UNIQUE INDEX IF NOT EXISTS \\"IX_Users_Username\\" ON \\"Users\\" (\\"Username\\");");
+        }
 
         await ApplicationSeedInitializer.SeedAsync(db, scope.ServiceProvider, app.Configuration);
     }

@@ -1,4 +1,4 @@
-# وضعیت مرحله F: این Workflow موقت و مستقل فقط فایل Arya Windows را با actionlint اعتبارسنجی می‌کند تا خطای تعریف Workflow اصلی، مستقل از اجرای Jobهای آن آشکار شود؛ پس از رفع خطا حذف خواهد شد.
+# وضعیت مرحله F: این Workflow موقت و مستقل فقط فایل Arya Windows را با actionlint اعتبارسنجی می‌کند؛ بررسی فعلی پس از اصلاح shell نامعتبر موفق شده و برای تأیید اجرای مجدد Workflow اصلی فعال است.
 name: Arya Windows Workflow Diagnostics
 
 on:

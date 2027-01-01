@@ -542,15 +542,15 @@ jobs:
             if not SaveStringToFile(ExpandConstant('{app}\\rollback-partial-install-probe.txt'), 'partial-install', False) then
             begin
               Log('ROLLBACK_TEST: could not create partial-install probe; aborting safely.');
-              Abort();
+              Abort;
             end;
             if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-fault-injected.marker'), 'before-first-file-copy', False) then
             begin
               Log('ROLLBACK_TEST: could not write fault-injection marker; aborting safely.');
-              Abort();
+              Abort;
             end;
             Log('ROLLBACK_TEST: deliberately aborting from CurStepChanged(ssInstall) without a modal exception dialog.');
-            Abort();
+            Abort;
           end;
 
           procedure CurStepChanged(CurStep: TSetupStep);

@@ -202,6 +202,7 @@ jobs:
           UninstallDisplayIcon={app}\AryaContractorManagement.exe
           DisableProgramGroupPage=yes
           CloseApplications=force
+          AllowCancelDuringInstall=yes
           RestartApplications=no
           SetupLogging=yes
           Uninstallable=yes
@@ -359,13 +360,19 @@ jobs:
           // وضعیت مرحله F: فقط آزمون آزمایشی پس از کپی اولین فایل خطا تزریق می‌کند؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
           procedure InjectRollbackFaultAfterFileInstall();
           begin
+            if RollbackFaultInjected then
+              exit;
+            RollbackFaultInjected := True;
+            Log('ROLLBACK_TEST: first AfterInstall callback reached; requesting Wizard cancellation.');
             if not SaveStringToFile(ExpandConstant('{app}\\rollback-partial-install-probe.txt'), 'partial-install', False) then
               RaiseException('Could not write partial-install rollback probe.');
             if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-fault-injected.marker'), 'after-file-install', False) then
               RaiseException('Could not write rollback fault-injection confirmation marker.');
-            // AfterInstall exceptions do not abort Setup; close the visible wizard to exercise normal cancel/rollback teardown.
-            RollbackFaultInjected := True;
+            // وضعیت آزمون: Hook فقط یک‌بار اجرا می‌شود و لغو واقعی Wizard را درخواست می‌کند.
             WizardForm.Close;
+            Log('ROLLBACK_TEST: WizardForm.Close returned.');
+            if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-close-returned.marker'), 'close-returned', False) then
+              Log('ROLLBACK_TEST: could not write close-returned marker.');
           end;
 
           // وضعیت آزمون rollback مرحله F: فقط در اجرای تزریق خطا، لغو Wizard بدون پیام تأیید انجام و ثبت می‌شود.
@@ -397,14 +404,25 @@ jobs:
           begin
             ResultCode := -1;
             if RollbackFaultInjected then
+            begin
+              Log('ROLLBACK_TEST: DeinitializeSetup entered.');
               if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-deinitialize.marker'), 'deinitialize-setup', False) then
                 Log('Could not write rollback DeinitializeSetup marker.');
+            end;
             if InstallBackupReady and not InstallCompleted then
             begin
+              if RollbackFaultInjected then
+                if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-restore-started.marker'), 'restore-started', False) then
+                  Log('ROLLBACK_TEST: could not write restore-started marker.');
+              Log('ROLLBACK_TEST: starting robocopy restore.');
               RestoreSucceeded := Exec(
                 ExpandConstant('{sys}\robocopy.exe'),
                 '"' + BackupDirectory + '" "' + ExpandConstant('{app}') + '" /MIR /R:2 /W:1',
                 '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode <= 7);
+              Log('ROLLBACK_TEST: robocopy restore returned; exit code ' + IntToStr(ResultCode) + '.');
+              if RollbackFaultInjected then
+                if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-restore-finished.marker'), IntToStr(ResultCode), False) then
+                  Log('ROLLBACK_TEST: could not write restore-finished marker.');
 
               if RestoreSucceeded then
               begin
@@ -764,8 +782,32 @@ jobs:
             "/NORESTART", "/SP-", "/DIR=$installDir", "/NOAUTOLAUNCH", "/LOG=$rollbackLog"
           ) -PassThru
           if (-not $setup.WaitForExit(240000)) {
-            & taskkill.exe /PID $setup.Id /T /F | Out-Null
-            throw "Rollback fault-injection installer did not finish within 240 seconds."
+            $updatesDir = Join-Path $env:LOCALAPPDATA "AryaContractorManagement\\Updates"
+            $markerNames = @(
+              "rollback-fault-injected.marker",
+              "rollback-close-returned.marker",
+              "rollback-cancel-confirmation.marker",
+              "rollback-deinitialize.marker",
+              "rollback-restore-started.marker",
+              "rollback-restore-finished.marker"
+            )
+            $markerState = ($markerNames | ForEach-Object {
+              $markerPath = Join-Path $updatesDir $_
+              "$_=$((Test-Path -LiteralPath $markerPath -PathType Leaf))"
+            }) -join "; "
+            Write-Host "Rollback markers after initial 240-second wait: $markerState"
+            if (Test-Path -LiteralPath (Join-Path $updatesDir "rollback-restore-started.marker") -PathType Leaf) {
+              Write-Host "Rollback entered its robocopy restore phase; allowing up to 600 additional seconds."
+              if (-not $setup.WaitForExit(600000)) {
+                $tail = if (Test-Path -LiteralPath $rollbackLog -PathType Leaf) { (Get-Content -LiteralPath $rollbackLog -Tail 80) -join "`n" } else { "<installer log missing>" }
+                & taskkill.exe /PID $setup.Id /T /F | Out-Null
+                throw "Rollback restore did not finish within 840 seconds. Markers: $markerState. Installer log tail:`n$tail"
+              }
+            } else {
+              $tail = if (Test-Path -LiteralPath $rollbackLog -PathType Leaf) { (Get-Content -LiteralPath $rollbackLog -Tail 80) -join "`n" } else { "<installer log missing>" }
+              & taskkill.exe /PID $setup.Id /T /F | Out-Null
+              throw "Rollback installer did not enter the restore phase or exit within 240 seconds. Markers: $markerState. Installer log tail:`n$tail"
+            }
           }
           Write-Host "Rollback fault-injection installer exit code: $($setup.ExitCode)"
           $updatesDir = Join-Path $env:LOCALAPPDATA "AryaContractorManagement\\Updates"

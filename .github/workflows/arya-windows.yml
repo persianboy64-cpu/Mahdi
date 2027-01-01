@@ -1081,6 +1081,33 @@ jobs:
             ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
           Write-Host "PASS: controlled [Files] AfterInstall failure restored the exact previous app snapshot, removed the actual first-file payload, and preserved PostgreSQLData."
 
+      # وضعیت مرحله F: بازیابی پس از قطع اجباری در گام مستقل اجرا می‌شود؛ مسیرها و markerها در هر Step دوباره از دیسک خوانده می‌شوند.
+      - name: Verify installer recovery after abrupt termination
+        shell: pwsh
+        run: |
+          $installDir = Join-Path $env:RUNNER_TEMP "Arya-Install-Smoke"
+          $appExe = Join-Path $installDir "AryaContractorManagement.exe"
+          $probe = Join-Path $installDir "rollback-probe.txt"
+          $partialProbe = Join-Path $installDir "rollback-install-probe.txt"
+          $dataDir = $env:ARYA_POSTGRES_DATA_DIR
+          $pgVersion = Join-Path $dataDir "PG_VERSION"
+          if (!(Test-Path -LiteralPath $appExe -PathType Leaf)) { throw "Previously installed executable is missing before abrupt-recovery test." }
+          if (!(Test-Path -LiteralPath $pgVersion -PathType Leaf)) { throw "PostgreSQL data directory is missing before abrupt-recovery test." }
+          if (!(Test-Path -LiteralPath $probe -PathType Leaf) -or (Get-Content -LiteralPath $probe -Raw).Trim() -ne "stable-before-update") { throw "Controlled rollback did not leave the original probe file ready for abrupt-recovery test." }
+          $appExeHashBefore = (Get-FileHash -LiteralPath $appExe -Algorithm SHA256).Hash
+          $testInstaller = Join-Path $env:RUNNER_TEMP "Arya-Rollback-Fault-Test.exe"
+          if (!(Test-Path -LiteralPath $testInstaller -PathType Leaf)) { throw "Rollback fault-injection installer output is missing before abrupt-recovery test." }
+          $updatesDir = Join-Path $env:LOCALAPPDATA "AryaContractorManagement\Updates"
+          $markerNames = @(
+            "rollback-fault-injected.marker",
+            "rollback-deinitialize.marker",
+            "rollback-restore-started.marker",
+            "rollback-restore-finished.marker"
+          )
+          $injectedMarker = Join-Path $updatesDir "rollback-fault-injected.marker"
+          $deinitializeMarker = Join-Path $updatesDir "rollback-deinitialize.marker"
+          $recoveryError = Join-Path $updatesDir "installer-recovery-error.log"
+
           # وضعیت مرحله F: آزمون دوم Setup را پس از کپی واقعی payload توسط [Files] و ثبت manifest با TerminateProcess متوقف می‌کند؛ اجرای بعدی باید snapshot را بازیابی کند.
           foreach ($markerName in $markerNames) {
             Remove-Item -LiteralPath (Join-Path $updatesDir $markerName) -Force -ErrorAction SilentlyContinue

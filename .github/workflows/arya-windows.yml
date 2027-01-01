@@ -16,6 +16,27 @@ concurrency:
 permissions:
   contents: write
 jobs:
+  # وضعیت مرحله F: این Job مستقل، نحو و schema گردش‌کارهای GitHub Actions را پیش از آزمون Windows بررسی می‌کند؛ برای تشخیص خطاهای سطح تعریف Workflow اضافه شده است.
+  workflow-definition-diagnostics:
+    name: Workflow definition diagnostics
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout workflow definitions
+        uses: actions/checkout@v4
+      - name: Setup Go for actionlint
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24.x"
+      - name: Validate GitHub Actions workflow schema
+        shell: bash
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+          "$(go env GOPATH)/bin/actionlint" -color
+      - name: Validate YAML syntax
+        shell: ruby
+        run: |
+          ruby -e 'require "yaml"; Dir.glob(".github/workflows/*.{yml,yaml}").each { |path| YAML.load_file(path, aliases: true); puts "PASS: #{path}" }'
   publish-windows:
     runs-on: windows-latest
     timeout-minutes: 45

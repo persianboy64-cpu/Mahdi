@@ -6,6 +6,7 @@ public sealed class FinancialTransactionConfiguration : IEntityTypeConfiguration
 {
     public void Configure(EntityTypeBuilder<FinancialTransaction> b)
     {
+        b.Property(x => x.Version).HasColumnName("xmin").HasColumnType("xid").IsRowVersion();
         b.Property(x => x.Amount).HasPrecision(18, 2);
         b.HasIndex(x => new { x.TransactionDate, x.Direction, x.Category });
     }

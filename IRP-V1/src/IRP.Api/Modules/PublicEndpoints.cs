@@ -1,9 +1,10 @@
-/* وضعیت: ماژول مستقل endpointهای عمومی، سلامت و احراز هویت؛ قراردادهای HTTP فعلی حفظ شده‌اند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت مرحله E: محدودسازی ورود به ۱۰ درخواست در دقیقه برای IP و قفل پایدار حساب پس از ۵ رمز ناموفق به مدت ۱۵ دقیقه در PostgreSQL. */
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Reflection;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,9 @@ namespace IRP.Api.Modules;
 
 internal static class PublicEndpoints
 {
+    private static readonly TimeSpan LoginLockoutDuration = TimeSpan.FromMinutes(15);
+    private const int LoginFailureLimit = 5;
+
     internal static void Map(WebApplication app)
     {
         app.MapGet("/app-info", () =>
@@ -52,14 +56,32 @@ internal static class PublicEndpoints
             if (input is null || string.IsNullOrWhiteSpace(input.Username) || string.IsNullOrEmpty(input.Password))
                 return Results.Unauthorized();
             var username = input.Username.Trim();
+            if (username.Length > 80) return Results.Unauthorized();
+            var now = DateTime.UtcNow;
             var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Username == username && x.IsActive);
-            if (user is null || hasher.VerifyHashedPassword(user, user.PasswordHash, input.Password) == PasswordVerificationResult.Failed) return Results.Unauthorized();
-            var now = DateTime.UtcNow; var expires = now.AddHours(8);
+            if (user?.LockoutUntilUtc is { } lockoutUntil && lockoutUntil > now)
+                return Results.Json(new { message = "به دلیل تلاش‌های ناموفق، ورود این حساب برای ۱۵ دقیقه مسدود شده است." }, statusCode: StatusCodes.Status429TooManyRequests);
+            if (user is null || hasher.VerifyHashedPassword(user, user.PasswordHash, input.Password) == PasswordVerificationResult.Failed)
+            {
+                if (user is not null)
+                {
+                    await db.Users.Where(x => x.Id == user.Id).ExecuteUpdateAsync(setters => setters
+                        .SetProperty(x => x.FailedLoginAttempts, x => x.FailedLoginAttempts + 1)
+                        .SetProperty(x => x.LockoutUntilUtc, x => x.FailedLoginAttempts + 1 >= LoginFailureLimit
+                            ? now.Add(LoginLockoutDuration)
+                            : x.LockoutUntilUtc));
+                }
+                return Results.Unauthorized();
+            }
+            await db.Users.Where(x => x.Id == user.Id).ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.FailedLoginAttempts, 0)
+                .SetProperty(x => x.LockoutUntilUtc, (DateTime?)null));
+            var expires = now.AddHours(8);
             var claims = new[] { new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()), new Claim(ClaimTypes.Name, user.Username), new Claim(ClaimTypes.Role, user.Role) };
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(cfg["Jwt:SigningKey"]!));
             var token = new JwtSecurityToken(cfg["Jwt:Issuer"], cfg["Jwt:Audience"], claims, now, expires, new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
             return Results.Ok(new TokenOutput(new JwtSecurityTokenHandler().WriteToken(token), user.Username, user.Role, expires));
-        });
+        }).RequireRateLimiting("login");
 
         app.MapGet("/api/auth/preview-status", (IConfiguration cfg) =>
             Results.Ok(new { enabled = cfg.GetValue<bool>("IRP_PREVIEW_AUTH_BYPASS") })

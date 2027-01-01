@@ -1,4 +1,4 @@
-/* وضعیت: ماژول مستقل API آریا؛ مسیرها و رفتار فعلی حفظ شده‌اند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت مرحله E: ماژول‌های CRUD از فیلتر تراکنش اتمیک و Idempotency استفاده می‌کنند؛ مسیرهای Import/Backup و عملیات دارای تراکنش طولانی مستقل باقی مانده‌اند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 
@@ -9,14 +9,17 @@ internal static class AryaApiModules
     internal static void MapAll(WebApplication app)
     {
         var api = app.MapGroup("/api").RequireAuthorization();
+        var transactionalApi = app.MapGroup("/api").RequireAuthorization()
+            .AddEndpointFilter(new WriteTransactionEndpointFilter());
         DiagnosticsEndpoints.Map(api);
-        IdentitySettingsEndpoints.Map(api);
-        ContractorDeviceRateEndpoints.Map(api);
-        OperationsEndpoints.Map(api);
-        FuelEndpoints.Map(api);
-        FinanceEndpoints.Map(api);
-        ReportsEndpoints.Map(api);
-        ReferenceDataEndpoints.Map(api);
+        IdentitySettingsEndpoints.Map(transactionalApi);
+        ContractorDeviceRateEndpoints.Map(transactionalApi);
+        OperationsEndpoints.Map(transactionalApi);
+        FuelEndpoints.Map(transactionalApi);
+        FinanceEndpoints.Map(transactionalApi);
+        SoftDeleteEndpoints.Map(transactionalApi);
+        ReportsEndpoints.Map(transactionalApi);
+        ReferenceDataEndpoints.Map(transactionalApi);
         LoadPlanningEndpoints.Map(api);
         ImportExportEndpoints.Map(api);
     }

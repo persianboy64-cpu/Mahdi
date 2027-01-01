@@ -1,5 +1,5 @@
 /* وضعیت مرحله C: صفحهٔ controls-test.html نیز در version sync و پوستهٔ آفلاین قرار دارد تا کنترل‌های آزمون همیشه دارایی‌های هم‌نسخه بگیرند؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
-/* وضعیت مرحله A: URL تمام دارایی‌ها، manifest و نسخه کش پوسته از SHA-256 محتوای واقعی در زمان build تولید و با --check راستی‌آزمایی می‌شوند. */
+/* وضعیت مرحله F: پس از تبدیل URLها به هش محتوا، ورودی‌های تکراری manifest حذف می‌شوند تا Cache.addAll با مسیر یکسان شکست نخورد؛ --check همین خروجی را راستی‌آزمایی می‌کند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 'use strict';
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -45,8 +45,12 @@ for (const [asset, version] of Object.entries(config.assets).sort(([a], [b]) => 
   replaceAsset(asset, hash);
   hashes[asset] = hash;
 }
-const normalizedManifest = JSON.stringify(JSON.parse(moduleManifestText), null, 2) + '\n';
-const fontAssets = (JSON.parse(normalizedManifest).precache || []).filter(asset => asset.startsWith('/vendor/kashi/fonts/'));
+const normalizedManifestData = JSON.parse(moduleManifestText);
+if (Array.isArray(normalizedManifestData.precache)) {
+  normalizedManifestData.precache = [...new Set(normalizedManifestData.precache)];
+}
+const normalizedManifest = JSON.stringify(normalizedManifestData, null, 2) + '\n';
+const fontAssets = (normalizedManifestData.precache || []).filter(asset => asset.startsWith('/vendor/kashi/fonts/'));
 if (fontAssets.length < 3 || fontAssets.some(asset => !/\.woff2\?v=[a-f0-9]{16}$/.test(asset))) throw new Error('Kashi font assets are missing content-hash URLs from the offline manifest.');
 const manifestHash = crypto.createHash('sha256').update(normalizedManifest, 'utf8').digest('hex').slice(0, 16);
 const manifestUrl = '/modules/manifest.json?v=' + manifestHash;

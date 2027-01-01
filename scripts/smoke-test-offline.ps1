@@ -1,5 +1,5 @@
 $ErrorActionPreference = "Stop"
-# وضعیت مرحله D: آزمون یکپارچه Windows برای WAL archiving و PITR، به‌علاوه کپی واقعی روی SMB/UNC، احراز HMAC، رمزگشایی و restore نسخه ثانویه. تغییر بعدی نیازمند تأیید مالک پروژه است.
+# وضعیت مرحله F: آزمون Windows برای PITR/SMB، بازیابی رمزگذاری‌شده، توقف نوشتن و ۵۰ ویرایش هم‌زمان با یک موفقیت و ۴۹ تعارض. تغییر بعدی نیازمند تأیید مالک پروژه است.
 $root = (Get-Location).Path
 $server = Join-Path $root "artifacts/local-server/IRP.Api.exe"
 if (!(Test-Path $server)) { throw "Published local API executable was not found: $server" }
@@ -30,11 +30,36 @@ Add-Content -Path (Join-Path $pgData "pg_hba.conf") -Value "host replication pos
 if ($LASTEXITCODE -ne 0) { throw "PostgreSQL server failed to start." }
 & $createdb -h 127.0.0.1 -p $pgPort -U postgres arya_smoke
 if ($LASTEXITCODE -ne 0) { throw "PostgreSQL smoke database creation failed." }
+$appPassword = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")
+$migrationPassword = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")
+$roleSetupSql = @"
+CREATE ROLE arya_app LOGIN PASSWORD '$appPassword' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
+CREATE ROLE arya_migrator LOGIN PASSWORD '$migrationPassword' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
+ALTER DATABASE arya_smoke OWNER TO arya_migrator;
+"@
+& (Join-Path $pgBin "psql.exe") -h 127.0.0.1 -p $pgPort -U postgres -d postgres -v ON_ERROR_STOP=1 -c $roleSetupSql
+if ($LASTEXITCODE -ne 0) { throw "PostgreSQL runtime/migration roles could not be created." }
+$privilegeSetupSql = @"
+ALTER SCHEMA public OWNER TO arya_migrator;
+REVOKE ALL ON DATABASE arya_smoke FROM PUBLIC;
+GRANT CONNECT, TEMPORARY ON DATABASE arya_smoke TO arya_app;
+GRANT CONNECT ON DATABASE arya_smoke TO arya_migrator;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO arya_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE arya_migrator IN SCHEMA public
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO arya_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE arya_migrator IN SCHEMA public
+  GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO arya_app;
+"@
+$env:PGPASSWORD = ""
+& (Join-Path $pgBin "psql.exe") -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -v ON_ERROR_STOP=1 -c $privilegeSetupSql
+if ($LASTEXITCODE -ne 0) { throw "PostgreSQL runtime/migration grants could not be configured." }
 $url = "http://127.0.0.1:$port"
 $env:ASPNETCORE_URLS = $url
 $env:ASPNETCORE_ENVIRONMENT = "Production"
 $env:IRP_STORAGE = "postgresql"
-$env:ConnectionStrings__Irp = "Host=127.0.0.1;Port=$pgPort;Database=arya_smoke;Username=postgres;Pooling=true"
+$env:ConnectionStrings__Irp = "Host=127.0.0.1;Port=$pgPort;Database=arya_smoke;Username=arya_app;Password=$appPassword;Pooling=true"
+$env:ConnectionStrings__IrpMigrations = "Host=127.0.0.1;Port=$pgPort;Database=arya_smoke;Username=arya_migrator;Password=$migrationPassword;Pooling=false;Command Timeout=60"
 $backupDirectory = Join-Path $temp "backups"
 $env:Arya__Backup__Directory = $backupDirectory
 $env:Arya__Backup__AdminConnection = "Host=127.0.0.1;Port=$pgPort;Database=postgres;Username=postgres;Pooling=false"
@@ -106,6 +131,16 @@ try {
     }
     if (!$ready) { throw "Local API did not become ready. $((Get-Content $stderr -Raw -ErrorAction SilentlyContinue))" }
 
+    # وضعیت مرحله E: نقش runtime باید DML داشته باشد اما نتواند Schema را تغییر دهد؛ نقش migrator باید DDL را انجام داده باشد.
+    $env:PGPASSWORD = $appPassword
+    $runtimeDdlOutput = & (Join-Path $pgBin "psql.exe") -h 127.0.0.1 -p $pgPort -U arya_app -d arya_smoke -v ON_ERROR_STOP=1 -c "CREATE TABLE public.runtime_ddl_probe (id integer); " 2>&1
+    if ($LASTEXITCODE -eq 0) { throw "Runtime role arya_app unexpectedly has DDL permission." }
+    Write-Host "PASS: runtime role arya_app cannot create database objects."
+    $env:PGPASSWORD = $migrationPassword
+    $migrationDdlOutput = & (Join-Path $pgBin "psql.exe") -h 127.0.0.1 -p $pgPort -U arya_migrator -d arya_smoke -v ON_ERROR_STOP=1 -c "CREATE TABLE public.migration_ddl_probe (id integer); DROP TABLE public.migration_ddl_probe;" 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "Migration role arya_migrator could not execute DDL: $migrationDdlOutput" }
+    $env:PGPASSWORD = ""
+
     $login = Invoke-Api POST "/api/auth/login" $null @{ username = "admin"; password = "SmokeAdmin@12345" }
     $adminToken = ($login.Content | ConvertFrom-Json).accessToken
     if (!$adminToken) { throw "Admin login failed." }
@@ -126,6 +161,51 @@ try {
 
     $managerContractorData = $managerContractor.Content | ConvertFrom-Json
     $contractorId = $managerContractorData.id
+
+    # All 50 writers intentionally submit the same PostgreSQL xmin version.
+    $concurrencyVersion = [uint32]$managerContractorData.version
+    $concurrencyContractorId = [int]$contractorId
+    $concurrencyContractorName = [string]$managerContractorData.name
+    $concurrencyUrl = $url
+    $concurrencyToken = $managerToken
+    $concurrencyResults = 1..50 | ForEach-Object -Parallel {
+        $attempt = $_
+        $targetUrl = $using:concurrencyUrl
+        $targetId = $using:concurrencyContractorId
+        $token = $using:concurrencyToken
+        $version = $using:concurrencyVersion
+        $name = $using:concurrencyContractorName
+        $body = @{ name = $name; address = "Concurrent update $attempt"; version = $version } | ConvertTo-Json -Compress
+        try {
+            $response = Invoke-WebRequest -Method Put -Uri "$targetUrl/api/contractors/$targetId" -Headers @{ Authorization = "Bearer $token" } -ContentType "application/json" -Body $body -UseBasicParsing -TimeoutSec 30
+            [pscustomobject]@{ Status = [int]$response.StatusCode }
+        } catch {
+            $status = 0
+            try { $status = [int]$_.Exception.Response.StatusCode } catch {}
+            [pscustomobject]@{ Status = $status }
+        }
+    } -ThrottleLimit 50
+    $concurrencySuccesses = @($concurrencyResults | Where-Object { $_.Status -eq 200 }).Count
+    $concurrencyConflicts = @($concurrencyResults | Where-Object { $_.Status -eq 409 }).Count
+    if ($concurrencyResults.Count -ne 50 -or $concurrencySuccesses -ne 1 -or $concurrencyConflicts -ne 49) {
+        throw "Optimistic concurrency test failed: requests=$($concurrencyResults.Count), successes=$concurrencySuccesses, conflicts=$concurrencyConflicts, statuses=$(($concurrencyResults | Group-Object Status | ForEach-Object { "$($_.Name):$($_.Count)" }) -join ', ')."
+    }
+    Write-Host "PASS: 50 concurrent writes using one PostgreSQL xmin version produced exactly one success and 49 HTTP 409 conflicts."
+
+    # Replay a body-less DELETE with the same idempotency key; the original 204 must be preserved.
+    $idempotencyProbeName = "Idempotency delete smoke " + [guid]::NewGuid().ToString("N")
+    $idempotencyProbeResponse = Invoke-Api POST "/api/contractors" $managerToken @{ name = $idempotencyProbeName }
+    if ($idempotencyProbeResponse.StatusCode -ne 201) { throw "Could not create the idempotency DELETE probe contractor." }
+    $idempotencyProbe = $idempotencyProbeResponse.Content | ConvertFrom-Json
+    $idempotencyKey = "smoke-delete-" + [guid]::NewGuid().ToString("N")
+    $idempotencyDeleteUri = "$url/api/contractors/$($idempotencyProbe.id)?version=$($idempotencyProbe.version)"
+    $idempotencyHeaders = @{ Authorization = "Bearer $managerToken"; "Idempotency-Key" = $idempotencyKey }
+    $firstDelete = Invoke-WebRequest -Method Delete -Uri $idempotencyDeleteUri -Headers $idempotencyHeaders -UseBasicParsing
+    $replayedDelete = Invoke-WebRequest -Method Delete -Uri $idempotencyDeleteUri -Headers $idempotencyHeaders -UseBasicParsing
+    if ($firstDelete.StatusCode -ne 204 -or $replayedDelete.StatusCode -ne 204) {
+        throw "Body-less DELETE idempotency replay did not preserve HTTP 204: first=$($firstDelete.StatusCode), replay=$($replayedDelete.StatusCode)."
+    }
+    Write-Host "PASS: body-less DELETE replay with the same Idempotency-Key preserved HTTP 204."
     $device = Invoke-Api POST "/api/devices" $managerToken @{
         code = "SMOKE-TRUCK"; name = "Smoke Truck"; type = "کامیون"; workRole = "بارگیرنده"; contractorId = $contractorId; identityMode = "name"
     }
@@ -249,6 +329,20 @@ try {
     $viewerToken = ($viewerLogin.Content | ConvertFrom-Json).accessToken
     if (!$viewerToken) { throw "Viewer login failed." }
 
+    $lockoutUser = Invoke-Api POST "/api/users" $adminToken @{ username = "lockout-smoke"; password = "LockoutSmoke@12345"; role = "Operator" }
+    if ($lockoutUser.StatusCode -ne 201) { throw "Could not create persistent lockout smoke account." }
+    for ($attempt = 1; $attempt -le 5; $attempt++) {
+        $failedLoginRejected = $false
+        try { Invoke-Api POST "/api/auth/login" $null @{ username = "lockout-smoke"; password = "WrongSmoke@12345" } | Out-Null }
+        catch { if ([int]$_.Exception.Response.StatusCode -eq 401) { $failedLoginRejected = $true } else { throw } }
+        if (!$failedLoginRejected) { throw "Failed login attempt $attempt was not rejected with HTTP 401." }
+    }
+    $lockedLoginRejected = $false
+    try { Invoke-Api POST "/api/auth/login" $null @{ username = "lockout-smoke"; password = "LockoutSmoke@12345" } | Out-Null }
+    catch { if ([int]$_.Exception.Response.StatusCode -eq 429) { $lockedLoginRejected = $true } else { throw } }
+    if (!$lockedLoginRejected) { throw "Persistent account lockout did not reject the correct password after five failures." }
+    Write-Host "PASS: PostgreSQL-backed login lockout rejected the sixth login attempt."
+
     $read = Invoke-Api GET "/api/contractors" $viewerToken
     if ($read.StatusCode -ne 200) { throw "Viewer should be able to read contractor data." }
 
@@ -288,7 +382,8 @@ try {
     $pgVerifyBackup = Join-Path $pgBin "pg_verifybackup.exe"
     $psql = Join-Path $pgBin "psql.exe"
     if (!(Test-Path $pgBaseBackup) -or !(Test-Path $pgVerifyBackup) -or !(Test-Path $psql)) { throw "PostgreSQL PITR utilities were not packaged." }
-    & $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -v ON_ERROR_STOP=1 -c 'CREATE TABLE IF NOT EXISTS public."PitrProbe" (id integer PRIMARY KEY, value text NOT NULL);'
+    # وضعیت مرحله F: جدول آزمایشی PITR با مدیر ساخته می‌شود اما مجوز خواندن آن صریحاً به نقش runtime داده می‌شود تا آزمون pg_dump با اصل کمترین دسترسی سازگار بماند. تغییر بعدی نیازمند تأیید مالک پروژه است.
+    & $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -v ON_ERROR_STOP=1 -c 'CREATE TABLE IF NOT EXISTS public."PitrProbe" (id integer PRIMARY KEY, value text NOT NULL); GRANT SELECT ON TABLE public."PitrProbe" TO arya_app;'
     if ($LASTEXITCODE -ne 0) { throw "Could not create the PITR probe table." }
     try {
         $verifyResponse = Invoke-WebRequest -Method Post -Uri "$url/api/backup/verify" -UseBasicParsing -TimeoutSec 600
@@ -300,6 +395,16 @@ try {
     if ($verifyResponse.StatusCode -ne 200) { throw "Verified backup/PITR preparation endpoint failed." }
     $verifyBody = $verifyResponse.Content | ConvertFrom-Json
     if (!$verifyBody.verified) { throw "Verified backup endpoint did not report success." }
+
+    # در پنجره نگهداری که به‌روزرسانی را شبیه‌سازی می‌کند، API نباید هیچ نوشتن جدیدی بپذیرد.
+    $maintenanceWriteBlocked = $false
+    try {
+        Invoke-Api POST "/api/pellas" $managerToken @{ name = "Must Not Write During Update" } | Out-Null
+    } catch {
+        if ([int]$_.Exception.Response.StatusCode -eq 503) { $maintenanceWriteBlocked = $true } else { throw }
+    }
+    if (!$maintenanceWriteBlocked) { throw "API accepted a write while the update maintenance gate was locked." }
+    Write-Host "PASS: API rejected writes while update maintenance was locked."
 
     # وضعیت: فایل ثانویه روی SMB/UNC بررسی، HMAC آن احراز و سپس dump رمزگشایی‌شده واقعاً restore می‌شود.
     $encryptedDeadline = (Get-Date).AddSeconds(30)
@@ -411,6 +516,17 @@ try {
     if ($pitrResponse.StatusCode -ne 200) { throw "PITR restore endpoint failed: $($pitrResponse.Content)" }
     $recoveredRows = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM public."PitrProbe" WHERE id = 1').Trim()
     if ($LASTEXITCODE -ne 0 -or $recoveredRows -ne "0") { throw "PITR did not restore the expected pre-insert database state." }
+
+    # وضعیت مرحله E: پس از PITR، نقش مهاجرت باید مالک جدول بازیابی‌شده و قادر به DDL باشد؛ نقش runtime فقط DML انجام می‌دهد.
+    $env:PGPASSWORD = $migrationPassword
+    & $psql -h 127.0.0.1 -p $pgPort -U arya_migrator -d arya_smoke -v ON_ERROR_STOP=1 -c 'ALTER TABLE public."Contractors" ADD COLUMN "MigrationOwnershipProbe" integer; ALTER TABLE public."Contractors" DROP COLUMN "MigrationOwnershipProbe";'
+    if ($LASTEXITCODE -ne 0) { throw "Migration role could not alter a restored application table after PITR." }
+    $env:PGPASSWORD = $appPassword
+    & $psql -h 127.0.0.1 -p $pgPort -U arya_app -d arya_smoke -v ON_ERROR_STOP=1 -c 'INSERT INTO public."PitrProbe" (id, value) VALUES (2, ''runtime-after-pitr''); DELETE FROM public."PitrProbe" WHERE id = 2;'
+    if ($LASTEXITCODE -ne 0) { throw "Runtime role lost DML permissions after PITR." }
+    $env:PGPASSWORD = ""
+    Write-Host "PASS: PITR restored migration ownership for DDL and runtime DML grants."
+
     Write-Host "PASS: PostgreSQL WAL archive, pg_basebackup manifest verification, and point-in-time recovery to a pre-transaction target passed."
     # Verify a native PostgreSQL physical backup/restore cycle in an isolated database.
     $pgDump = Join-Path $pgBin "pg_dump.exe"
@@ -440,6 +556,7 @@ try {
         throw "PostgreSQL migration history did not survive backup/restore."
     }
 
+    # وضعیت مرحله F: در شکست آزمون بار، جزئیات درخواست‌ها و انتهای لاگ‌های API/PostgreSQL برای تشخیص خطای داخلی ثبت می‌شوند.
     # Exercise 50 simultaneous authenticated API reads and enforce a bounded response time.
     $loadTimer = [Diagnostics.Stopwatch]::StartNew()
     $loadResults = 1..50 | ForEach-Object -Parallel {
@@ -447,15 +564,41 @@ try {
         try {
             $response = Invoke-WebRequest -Uri "$using:url/api/contractors" -Headers @{ Authorization = "Bearer $using:adminToken" } -UseBasicParsing -TimeoutSec 30
             $requestTimer.Stop()
-            [pscustomobject]@{ Ok = ($response.StatusCode -eq 200); Status = [int]$response.StatusCode; ElapsedMs = $requestTimer.ElapsedMilliseconds }
+            [pscustomobject]@{ Ok = ($response.StatusCode -eq 200); Status = [int]$response.StatusCode; ElapsedMs = $requestTimer.ElapsedMilliseconds; Error = $null; Response = $null }
         } catch {
             $requestTimer.Stop()
-            [pscustomobject]@{ Ok = $false; Status = 0; ElapsedMs = $requestTimer.ElapsedMilliseconds; Error = $_.Exception.Message }
+            $status = 0
+            $responseBody = $null
+            try {
+                if ($null -ne $_.Exception.Response) {
+                    $status = [int]$_.Exception.Response.StatusCode
+                    $stream = $_.Exception.Response.GetResponseStream()
+                    if ($null -ne $stream) {
+                        $reader = [System.IO.StreamReader]::new($stream)
+                        try { $responseBody = $reader.ReadToEnd() } finally { $reader.Dispose() }
+                    }
+                }
+            } catch {}
+            [pscustomobject]@{ Ok = $false; Status = $status; ElapsedMs = $requestTimer.ElapsedMilliseconds; Error = $_.Exception.Message; Response = $responseBody }
         }
     } -ThrottleLimit 50
     $loadTimer.Stop()
     $failedRequests = @($loadResults | Where-Object { !$_.Ok })
     if ($loadResults.Count -ne 50 -or $failedRequests.Count -gt 0) {
+        $failureDetails = @($failedRequests | Select-Object -First 10 | ForEach-Object {
+            "status=$($_.Status), elapsedMs=$($_.ElapsedMs), error=$($_.Error), response=$($_.Response)"
+        }) -join [Environment]::NewLine
+        Write-Host "50-client PostgreSQL API load test failure details (first 10):"
+        Write-Host $failureDetails
+        $apiStderr = (Get-Content $stderr -Tail 160 -ErrorAction SilentlyContinue) -join [Environment]::NewLine
+        $apiStdout = (Get-Content $stdout -Tail 160 -ErrorAction SilentlyContinue) -join [Environment]::NewLine
+        $postgresLogTail = (Get-Content $pgLog -Tail 120 -ErrorAction SilentlyContinue) -join [Environment]::NewLine
+        Write-Host "API stderr (last 160 lines):"
+        Write-Host $apiStderr
+        Write-Host "API stdout (last 160 lines):"
+        Write-Host $apiStdout
+        Write-Host "PostgreSQL log (last 120 lines):"
+        Write-Host $postgresLogTail
         throw "50-client PostgreSQL API load test failed: completed=$($loadResults.Count), failed=$($failedRequests.Count)."
     }
     $latencies = @($loadResults | ForEach-Object { [long]$_.ElapsedMs } | Sort-Object)
@@ -479,9 +622,17 @@ try {
         throw "Destructive test seeder safety check did not terminate the Production API startup."
     }
     if ($guardProcess.ExitCode -eq 0) { throw "Destructive test seeder unexpectedly started against a Production database." }
-    $guardOutput = (Get-Content $guardStdout -Raw -ErrorAction SilentlyContinue) + (Get-Content $guardStderr -Raw -ErrorAction SilentlyContinue)
+    $guardStdoutContent = Get-Content $guardStdout -Raw -ErrorAction SilentlyContinue
+    $guardStderrContent = Get-Content $guardStderr -Raw -ErrorAction SilentlyContinue
+    $guardOutput = [string]$guardStdoutContent + [Environment]::NewLine + [string]$guardStderrContent
+    # وضعیت آزمون مرحله F: خروجی کامل فرایند Seeder پیش از ارزیابی guard ثبت می‌شود تا علت شکست CI قابل تشخیص باشد.
+    Write-Host "Seeder safety guard exit code: $($guardProcess.ExitCode)"
+    Write-Host "Seeder safety guard stdout:"
+    Write-Host $guardStdoutContent
+    Write-Host "Seeder safety guard stderr:"
+    Write-Host $guardStderrContent
     if ($guardOutput -notmatch "Development" -or $guardOutput -notmatch "loopback") {
-        throw "Destructive test seeder did not fail with the expected environment and loopback guard."
+        throw "Destructive test seeder did not fail with the expected environment and loopback guard. ExitCode=$($guardProcess.ExitCode); stdout=$guardStdoutContent; stderr=$guardStderrContent"
     }
     $contractorsAfterGuard = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM public."Contractors"').Trim()
     if ($LASTEXITCODE -ne 0 -or $contractorsAfterGuard -ne $contractorsBeforeGuard) {

@@ -1,4 +1,4 @@
-// وضعیت: تنظیمات مسیر کپی ثانویه پشتیبان‌گیری از فایل اختصاصی میزبان ویندوز با بارگذاری مجدد زنده خوانده می‌شود؛ SQLite پشتیبانی اجرایی ندارد. تغییر بعدی نیازمند تأیید مالک پروژه است.
+// وضعیت مرحله E: middleware هش درخواست و محدودکننده نرخ ورود پیش از endpointها فعال‌اند؛ وضعیت مرحله D: تنظیمات مسیر کپی ثانویه پشتیبان‌گیری از فایل اختصاصی میزبان ویندوز بارگذاری می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است.
 using IRP.Api;
 using IRP.Api.Modules;
 
@@ -9,6 +9,8 @@ if (!string.IsNullOrWhiteSpace(backupSettingsFile))
 builder.AddAryaServices();
 var app = builder.Build();
 app.UseAryaPipeline();
+app.UseRateLimiter();
+app.UseMiddleware<IdempotencyRequestHashMiddleware>();
 await ApplicationDatabaseInitializer.InitializeAsync(app);
 // وضعیت: اطلاعات نسخه وب و PWA به‌صورت عمومی و فقط‌خواندنی ارائه می‌شود.
 PublicEndpoints.Map(app);

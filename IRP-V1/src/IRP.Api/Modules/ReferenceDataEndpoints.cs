@@ -1,4 +1,4 @@
-/* وضعیت: ماژول مستقل API آریا؛ مسیرها و رفتار فعلی حفظ شده‌اند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت مرحله E: ایجاد پله از advisory lock در تراکنش مشترک فیلتر نوشتن استفاده می‌کند و تراکنش تو‌در‌تو ندارد؛ مسیرها و قراردادهای دیگر حفظ شده‌اند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -28,26 +28,19 @@ internal static class ReferenceDataEndpoints
         api.MapPost("/pellas", async (PellaInput input, IrpDb db) => {
             var name = input.Name?.Trim();
             if (string.IsNullOrWhiteSpace(name) || name.Length > 100) return Results.BadRequest("نام پله الزامی است.");
-            // Serialize concurrent creates by normalized name inside the provider's retryable transaction.
-            var strategy = db.Database.CreateExecutionStrategy();
-            return await strategy.ExecuteAsync(async () => {
-                await using var transaction = await db.Database.BeginTransactionAsync();
-                if (db.Database.ProviderName?.Contains("Npgsql", StringComparison.OrdinalIgnoreCase) == true) {
-                    var lockKey = name.ToUpperInvariant();
-                    await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtext({lockKey})::bigint)");
-                }
-                if (await db.Pellas.AnyAsync(x => x.Name.ToUpper() == name.ToUpper()))
-                    return (IResult)Results.Conflict("این پله قبلاً ثبت شده است.");
-                var x = new Pella { Name = name };
-                db.Pellas.Add(x);
-                try {
-                    await db.SaveChangesAsync();
-                    await transaction.CommitAsync();
-                } catch (DbUpdateException) {
-                    return (IResult)Results.Conflict("این پله قبلاً ثبت شده است.");
-                }
-                return (IResult)Results.Created($"/api/pellas/{x.Id}", x);
-            });
+            // قفل advisory در تراکنش endpoint-filter از ایجاد هم‌زمان نام تکراری جلوگیری می‌کند.
+            if (db.Database.ProviderName?.Contains("Npgsql", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                var lockKey = name.ToUpperInvariant();
+                await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtext({lockKey})::bigint)");
+            }
+            if (await db.Pellas.AnyAsync(x => x.Name.ToUpper() == name.ToUpper()))
+                return Results.Conflict("این پله قبلاً ثبت شده است.");
+            var entity = new Pella { Name = name };
+            db.Pellas.Add(entity);
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateException) { return Results.Conflict("این پله قبلاً ثبت شده است."); }
+            return Results.Created($"/api/pellas/{entity.Id}", entity);
         });
 
         api.MapPut("/pellas/{id:int}", async (int id, PellaInput input, IrpDb db) => { var x=await db.Pellas.FindAsync(id);if(x is null)return Results.NotFound();var name=input.Name?.Trim();if(string.IsNullOrWhiteSpace(name)||name.Length>100)return Results.BadRequest("نام پله معتبر نیست.");if(await db.Pellas.AnyAsync(y=>y.Id!=id&&y.Name.ToUpper()==name.ToUpper()))return Results.Conflict("این پله قبلاً ثبت شده است.");var oldName=x.Name;
@@ -59,7 +52,7 @@ internal static class ReferenceDataEndpoints
         api.MapPost("/base-categories", async (BaseCategoryInput input, IrpDb db) => { var name=input.Name?.Trim();if(string.IsNullOrWhiteSpace(name)||name.Length>150)return Results.BadRequest("نام دسته‌بندی الزامی است.");if(await db.BaseCategories.AnyAsync(x=>x.Name.ToUpper()==name.ToUpper()))return Results.Conflict("این دسته‌بندی قبلاً ثبت شده است.");var x=new BaseCategory{Name=name};db.BaseCategories.Add(x);try{await db.SaveChangesAsync();}catch(DbUpdateException){return Results.Conflict("این دسته‌بندی قبلاً ثبت شده است.");}return Results.Created($"/api/base-categories/{x.Id}",x); });
         api.MapPut("/base-categories/{id:int}", async (int id, BaseCategoryInput input, IrpDb db) => { var x=await db.BaseCategories.FindAsync(id);if(x is null)return Results.NotFound();var name=input.Name?.Trim();if(string.IsNullOrWhiteSpace(name)||name.Length>150)return Results.BadRequest("نام دسته‌بندی معتبر نیست.");if(await db.BaseCategories.AnyAsync(y=>y.Id!=id&&y.Name.ToUpper()==name.ToUpper()))return Results.Conflict("این دسته‌بندی قبلاً ثبت شده است.");x.Name=name;x.UpdatedAtUtc=DateTime.UtcNow;try{await db.SaveChangesAsync();}catch(DbUpdateException){return Results.Conflict("این دسته‌بندی قبلاً ثبت شده است.");}return Results.Ok(x); });
         api.MapPut("/base-categories/{id:int}/status", async (int id, DeviceStatusInput input, IrpDb db) => { var x=await db.BaseCategories.FindAsync(id);if(x is null)return Results.NotFound();x.IsActive=input.IsActive;x.UpdatedAtUtc=DateTime.UtcNow;await db.SaveChangesAsync();return Results.Ok(x); });
-        api.MapGet("/base-mappings", async (IrpDb db) => await db.BaseMappings.AsNoTracking().OrderBy(x=>x.CargoType).ThenBy(x=>x.Pella).Select(x=>new {x.Id,x.CargoType,x.Pella,x.MatchKey,x.BaseName,x.BaseCategoryId,IsAssigned=!string.IsNullOrWhiteSpace(x.BaseName)&&x.BaseCategoryId!=null,BaseCategoryName=db.BaseCategories.Where(c=>c.Id==x.BaseCategoryId).Select(c=>c.Name).FirstOrDefault()}).ToListAsync());
+        api.MapGet("/base-mappings", async (IrpDb db) => await db.BaseMappings.AsNoTracking().OrderBy(x=>x.CargoType).ThenBy(x=>x.Pella).Select(x=>new {x.Id,x.Version,x.CargoType,x.Pella,x.MatchKey,x.BaseName,x.BaseCategoryId,IsAssigned=!string.IsNullOrWhiteSpace(x.BaseName)&&x.BaseCategoryId!=null,BaseCategoryName=db.BaseCategories.Where(c=>c.Id==x.BaseCategoryId).Select(c=>c.Name).FirstOrDefault()}).ToListAsync());
         api.MapPost("/base-mappings/discover", async (BaseMappingDiscoverInput input, IrpDb db) => {
             var items=(input.Items??[]).Where(x=>!string.IsNullOrWhiteSpace(x.CargoType)&&!string.IsNullOrWhiteSpace(x.Pella))
                 .Select(x=>new {Cargo=x.CargoType.Trim(),Pella=x.Pella.Trim()})
@@ -76,12 +69,34 @@ internal static class ReferenceDataEndpoints
             if(string.IsNullOrWhiteSpace(input.CargoType)||string.IsNullOrWhiteSpace(input.Pella)||string.IsNullOrWhiteSpace(input.BaseName))return Results.BadRequest("نوع بار، پله و نام مبنا الزامی است.");
             if(input.BaseCategoryId is null||!await db.BaseCategories.AnyAsync(x=>x.Id==input.BaseCategoryId&&x.IsActive))return Results.BadRequest("انتخاب دسته‌بندی فعال الزامی است.");
             if(!await db.Pellas.AnyAsync(x=>x.Name==input.Pella.Trim()&&x.IsActive))return Results.BadRequest("پله انتخاب‌شده فعال نیست.");
-            var key=ScaleMatchKey(input.CargoType,input.Pella);var entity=await db.BaseMappings.SingleOrDefaultAsync(x=>x.MatchKey==key);
-            if(entity is null){entity=new BaseMapping{CargoType=input.CargoType.Trim(),Pella=input.Pella.Trim(),MatchKey=key,BaseName=input.BaseName.Trim(),BaseCategoryId=input.BaseCategoryId};db.BaseMappings.Add(entity);}
-            else{entity.CargoType=input.CargoType.Trim();entity.Pella=input.Pella.Trim();entity.BaseName=input.BaseName.Trim();entity.BaseCategoryId=input.BaseCategoryId;entity.UpdatedAtUtc=DateTime.UtcNow;}
-            await db.SaveChangesAsync();return Results.Ok(entity);
+            var key = ScaleMatchKey(input.CargoType, input.Pella);
+            var entity = await db.BaseMappings.SingleOrDefaultAsync(x => x.MatchKey == key);
+            if (entity is null)
+            {
+                entity = new BaseMapping { CargoType = input.CargoType.Trim(), Pella = input.Pella.Trim(), MatchKey = key, BaseName = input.BaseName.Trim(), BaseCategoryId = input.BaseCategoryId };
+                db.BaseMappings.Add(entity);
+            }
+            else
+            {
+                if (input.Version is null || input.Version.Value != entity.Version)
+                    return Results.Conflict("نسخه نگاشت مبنا تغییر کرده است؛ فهرست را تازه‌سازی کنید.");
+                entity.CargoType = input.CargoType.Trim(); entity.Pella = input.Pella.Trim(); entity.BaseName = input.BaseName.Trim();
+                entity.BaseCategoryId = input.BaseCategoryId; entity.UpdatedAtUtc = DateTime.UtcNow;
+            }
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateConcurrencyException) { return Results.Conflict("نگاشت مبنا هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
+            return Results.Ok(entity);
         });
-        api.MapDelete("/base-mappings/{id:int}",async(int id,IrpDb db)=>{var x=await db.BaseMappings.FindAsync(id);if(x is null)return Results.NotFound();db.BaseMappings.Remove(x);await db.SaveChangesAsync();return Results.NoContent();});
+        api.MapDelete("/base-mappings/{id:int}", async (int id, uint? version, IrpDb db, ClaimsPrincipal principal) =>
+        {
+            var x = await db.BaseMappings.SingleOrDefaultAsync(m => m.Id == id);
+            if (x is null) return Results.NotFound();
+            if (version is null || version.Value != x.Version) return Results.Conflict("نسخه نگاشت مبنا تغییر کرده است؛ فهرست را تازه‌سازی کنید.");
+            x.IsDeleted = true; x.DeletedAtUtc = DateTime.UtcNow; x.DeletedBy = principal.Identity?.Name;
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateConcurrencyException) { return Results.Conflict("نگاشت مبنا هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
+            return Results.NoContent();
+        });
     }
 
 }

@@ -1,5 +1,7 @@
-// وضعیت: ثبت مستقل سرویس‌های API آریا؛ وابستگی‌های زیرساختی در این ماژول ثبت می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است.
+// وضعیت مرحله E: ثبت هویت Audit و محدودسازی نرخ تلاش ورود (۱۰ درخواست در دقیقه برای هر IP) در سمت سرور؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
 using System.Text;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Identity;
@@ -13,6 +15,20 @@ internal static class ApiServiceRegistration
 {
     internal static void AddAryaServices(this WebApplicationBuilder builder)
     {
+        builder.Services.AddHttpContextAccessor();
+        builder.Services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy("login", httpContext => RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                factory: _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 10,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    AutoReplenishment = true
+                }));
+        });
         builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
         var signingKey = builder.Configuration["Jwt:SigningKey"] ?? throw new InvalidOperationException("Jwt:SigningKey is required.");
         if (signingKey.Length < 32 || signingKey.StartsWith("CHANGE_", StringComparison.Ordinal))

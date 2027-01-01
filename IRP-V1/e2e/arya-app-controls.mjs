@@ -1,4 +1,4 @@
-/* وضعیت مرحله D: فیلدهای تاریخ و ساعت PITR از کنترل‌های Kashi استفاده می‌کنند؛ شمار کنترل‌های زمانی ۶ و انواع ورودی‌های Base TextBox برابر ۷۶ است و آزمون با قرارداد فعلی هماهنگ شده است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت مرحله F: آزمون مرورگری کنترل‌های آریا، ارتقای Service Worker و حضور تمام دارایی‌های یکتای manifest در کش؛ شکست فعال‌سازی با جزئیات ثبت می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت Workstream C: layout تقویم و dropdown در دو عرض و دو تم آزموده و screenshotها در artifacts/kashi-layout ذخیره می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت مرحله A: آزمون DOM واقعی در 390/1280 و تم روشن/تیره؛ Action باید راست و Clear چپ باشد. */
 import { createServer } from "node:http";
@@ -18,6 +18,7 @@ const types = {
   ".svg": "image/svg+xml"
 };
 const apiRequests = [];
+const staticAssetRequests = [];
 const json = (res, value) => {
   res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
   res.end(JSON.stringify(value));
@@ -25,6 +26,20 @@ const json = (res, value) => {
 const server = createServer(async (req, res) => {
   try {
     const requestPath = (req.url || "/").split("?")[0];
+    if (requestPath.startsWith("/vendor/kashi/") || requestPath.startsWith("/arya/") || requestPath === "/modules/manifest.json") {
+      const entry = { path: requestPath, startedAt: Date.now(), completed: false, status: null };
+      staticAssetRequests.push(entry);
+      res.on("finish", () => {
+        entry.completed = true;
+        entry.status = res.statusCode;
+        entry.elapsedMs = Date.now() - entry.startedAt;
+      });
+    }
+    if (requestPath === "/__sw-upgrade-test__") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+      res.end("<!doctype html><html><head><meta charset=utf-8></head><body>service worker upgrade fixture</body></html>");
+      return;
+    }
     if (requestPath.startsWith("/api/")) apiRequests.push(requestPath);
     if (requestPath === "/health/ready") {
       json(res, { status: "ok" });
@@ -45,7 +60,26 @@ const server = createServer(async (req, res) => {
     const normalized = normalize(decodeURIComponent(requestPath)).replace(/^([.][.][/\\])+/, "");
     const file = join(root, normalized === "/" ? "index.html" : normalized);
     if (!file.startsWith(root)) throw new Error("Invalid path");
-    const body = await readFile(file);
+    let body = await readFile(file);
+    if (requestPath === "/sw.js") {
+      let source = body.toString("utf8");
+      const diagnostics = [
+        ["async function cacheApplicationShell() {", "async function cacheApplicationShell() { console.log('[sw-test] shell cache started');"],
+        ["await cacheAssetsInBatches(cache, APP_SHELL);", "console.log('[sw-test] app shell assets:', APP_SHELL.length); await cacheAssetsInBatches(cache, APP_SHELL); console.log('[sw-test] app shell cached');"],
+        ["await cacheAssetsInBatches(cache, moduleAssets);", "console.log('[sw-test] module assets:', moduleAssets.length); await cacheAssetsInBatches(cache, moduleAssets); console.log('[sw-test] module assets cached');"],
+        ["const moduleAssets = Array.isArray(moduleManifest.precache) ? moduleManifest.precache : [];", "const moduleAssets = Array.isArray(moduleManifest.precache) ? moduleManifest.precache : []; console.log('[sw-test] unique module assets:', new Set(moduleAssets).size);"],
+        ["for (let offset = 0; offset < assets.length; offset += batchSize) {", "for (let offset = 0; offset < assets.length; offset += batchSize) { console.log('[sw-test] cache batch start:', offset, assets.length);"],
+        ["await cache.addAll(assets.slice(offset, offset + batchSize));", "await cache.addAll(assets.slice(offset, offset + batchSize)); console.log('[sw-test] cache batch done:', offset);"],
+        ["self.addEventListener('install', event => {", "self.addEventListener('install', event => { console.log('[sw-test] install event');"],
+        ["self.addEventListener('activate', event => {", "self.addEventListener('activate', event => { console.log('[sw-test] activate event');"],
+        [".then(() => self.clients.claim()));", ".then(() => self.clients.claim()).then(() => console.log('[sw-test] clients claimed')));"]
+      ];
+      for (const [before, after] of diagnostics) {
+        if (!source.includes(before)) throw new Error("Could not instrument service worker diagnostic point: " + before);
+        source = source.replace(before, after);
+      }
+      body = Buffer.from(source, "utf8");
+    }
     res.writeHead(200, { "content-type": types[extname(file)] || "application/octet-stream" });
     res.end(body);
   } catch (error) {
@@ -76,7 +110,8 @@ try {
       console.error("Application HTTP failure:", JSON.stringify(failure));
     }
   });
-  await page.goto(`http://127.0.0.1:${address.port}/`, { waitUntil: "domcontentloaded" });
+  const origin = `http://127.0.0.1:${address.port}`;
+  await page.goto(origin + "/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() =>
     !!window.AryaControls &&
     !!window.AryaTextBox &&
@@ -837,6 +872,79 @@ try {
       controlsTestPage.uploadFiles !== 0 || controlsTestPage.apiRequests.length !== 0) {
     throw new Error("Standalone controls test page failed: " + JSON.stringify(controlsTestPage));
   }
+  const serviceWorkerContext = await browser.newContext();
+  const serviceWorkerPage = await serviceWorkerContext.newPage();
+  const serviceWorkerConsole = [];
+  const serviceWorkerRequestFailures = [];
+  serviceWorkerContext.on("serviceworker", worker => {
+    worker.on("console", message => serviceWorkerConsole.push(message.text()));
+    worker.on("close", () => serviceWorkerConsole.push("[sw-test] worker closed"));
+  });
+  serviceWorkerPage.on("requestfailed", request => serviceWorkerRequestFailures.push({
+    url: request.url(),
+    error: request.failure()?.errorText ?? "unknown"
+  }));
+  let serviceWorkerUpgrade;
+  try {
+    await serviceWorkerPage.goto(origin + "/__sw-upgrade-test__", { waitUntil: "domcontentloaded" });
+    await serviceWorkerPage.evaluate(async () => {
+      const cache = await caches.open("arya-shell-old-upgrade-fixture");
+      await cache.put("/__arya-old-cache-marker", new Response("stale"));
+    });
+    try {
+      await serviceWorkerPage.evaluate(async () => {
+        await navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
+        const activation = await Promise.race([
+          navigator.serviceWorker.ready.then(() => ({ ready: true })),
+          new Promise(resolve => setTimeout(() => resolve({ ready: false }), 120000))
+        ]);
+        if (!activation.ready) {
+          const registration = await navigator.serviceWorker.getRegistration("/");
+          throw new Error("Service worker activation timed out: " + JSON.stringify({
+            installing: registration?.installing?.state ?? null,
+            waiting: registration?.waiting?.state ?? null,
+            active: registration?.active?.state ?? null,
+            caches: await caches.keys()
+          }));
+        }
+      });
+    } catch (error) {
+      throw new Error(String(error?.stack || error) +
+        "\nService worker console: " + JSON.stringify(serviceWorkerConsole) +
+        "\nService worker request failures: " + JSON.stringify(serviceWorkerRequestFailures) +
+        "\nServer static asset requests: " + JSON.stringify(staticAssetRequests.slice(-120)));
+    }
+    await serviceWorkerPage.reload({ waitUntil: "domcontentloaded" });
+    await serviceWorkerPage.waitForFunction(() => !!navigator.serviceWorker.controller, { timeout: 10000 });
+    const expectedModuleAssets = JSON.parse(await readFile(join(root, "modules", "manifest.json"), "utf8")).precache || [];
+    serviceWorkerUpgrade = await serviceWorkerPage.evaluate(async assets => {
+      const cacheNames = await caches.keys();
+      const currentShellCacheName = cacheNames.find(key =>
+        key.startsWith("arya-shell-") && key !== "arya-shell-old-upgrade-fixture"
+      );
+      const cache = currentShellCacheName ? await caches.open(currentShellCacheName) : null;
+      const missingModuleAssets = [];
+      for (const asset of assets) {
+        const key = new URL(asset, location.origin).toString();
+        if (!cache || !(await cache.match(key))) missingModuleAssets.push(asset);
+      }
+      return {
+        controlled: !!navigator.serviceWorker.controller,
+        oldCacheRetained: cacheNames.includes("arya-shell-old-upgrade-fixture"),
+        currentShellCache: !!currentShellCacheName,
+        moduleAssetCount: assets.length,
+        uniqueModuleAssetCount: new Set(assets).size,
+        missingModuleAssets
+      };
+    }, expectedModuleAssets);
+  } finally {
+    await serviceWorkerContext.close();
+  }
+  result.serviceWorkerUpgrade = serviceWorkerUpgrade;
+  if (!serviceWorkerUpgrade.controlled || serviceWorkerUpgrade.oldCacheRetained || !serviceWorkerUpgrade.currentShellCache ||
+      serviceWorkerUpgrade.moduleAssetCount !== serviceWorkerUpgrade.uniqueModuleAssetCount ||
+      serviceWorkerUpgrade.missingModuleAssets.length !== 0)
+    throw new Error("Service worker old-cache/offline-asset upgrade failed: " + JSON.stringify(serviceWorkerUpgrade));
   if (errors.length) throw new Error("Application browser errors: " + errors.join(" | "));
   console.log("Application Kashi integration passed:", JSON.stringify(result));
 } finally {

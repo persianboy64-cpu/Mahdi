@@ -1,4 +1,4 @@
-/* وضعیت: کش پوسته آریا نسخه ۱۴۲؛ منابع کنترل‌های مستقل و دارایی‌های نسخه‌دار از فهرست مرکزی پیش‌کش می‌شوند. */
+/* وضعیت مرحله F: نصب پوستهٔ آفلاین و به‌روزرسانی manifest، دارایی‌ها را دسته‌های کوچک کش می‌کند تا نصب Service Worker با تعداد بالای chunkها متوقف نشود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 const CACHE_NAME = 'arya-shell-v8d7ba3c6d3c398ea';
 const API_CACHE = 'arya-api-v11';
 const DB_NAME = 'arya-offline-queue';
@@ -64,20 +64,32 @@ const APP_SHELL = [
   "/modules/manifest.json?v=0bf0a09b1b03e496"
 ];
 
+async function cacheAssetsInBatches(cache, assets, batchSize = 12) {
+  for (let offset = 0; offset < assets.length; offset += batchSize) {
+    await cache.addAll(assets.slice(offset, offset + batchSize));
+  }
+}
+
+async function cacheOptionalAssetsInBatches(cache, assets, batchSize = 12) {
+  for (let offset = 0; offset < assets.length; offset += batchSize) {
+    await Promise.allSettled(assets.slice(offset, offset + batchSize).map(asset => cache.add(asset)));
+  }
+}
+
 async function cacheApplicationShell() {
   const cache = await caches.open(CACHE_NAME);
-  await cache.addAll(APP_SHELL);
+  await cacheAssetsInBatches(cache, APP_SHELL);
   const moduleResponse = await fetch('/modules/manifest.json', { cache: 'no-store' });
   if (!moduleResponse.ok) throw new Error('Shared module manifest could not be loaded.');
   const moduleManifest = await moduleResponse.json();
   const moduleAssets = Array.isArray(moduleManifest.precache) ? moduleManifest.precache : [];
   if (moduleAssets.length === 0) throw new Error('Shared module manifest has no offline assets.');
-  await cache.addAll(moduleAssets);
+  await cacheAssetsInBatches(cache, moduleAssets);
   try {
     const response = await fetch('/fonts/manifest.json', { cache: 'no-store' });
     if (response.ok) {
       const assets = await response.json();
-      await Promise.allSettled((Array.isArray(assets) ? assets : []).map(path => cache.add(path)));
+      await cacheOptionalAssetsInBatches(cache, Array.isArray(assets) ? assets : []);
     }
   } catch {}
 }
@@ -413,7 +425,7 @@ self.addEventListener('fetch', event => {
             previousAssets = Array.isArray(previousManifest.precache) ? previousManifest.precache : [];
           } catch {}
         }
-        await cache.addAll(moduleAssets);
+        await cacheAssetsInBatches(cache, moduleAssets);
         await cache.put(request, response.clone());
         for (const oldAsset of previousAssets) {
           if (!moduleAssets.includes(oldAsset)) await cache.delete(oldAsset);

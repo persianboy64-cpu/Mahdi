@@ -1,5 +1,5 @@
 # وضعیت مرحله C: ساخت و آزمون وب از مرجع واحد نسخهٔ Kashi استفاده می‌کند. تغییر بعدی نیازمند تأیید مالک پروژه است.
-# وضعیت مرحله D: مسیر ابزارهای PostgreSQL 16 برای آزمون بازیابی رمزگذاری‌شده، با تأیید مالک پروژه تثبیت شد؛ تغییر دوبارهٔ این گردش‌کار نیازمند تأیید مالک پروژه است.
+# وضعیت مرحله F: آزمون API شامل قفل ورود پایدار، ۵۰ نوشتن هم‌زمان و Idempotency است؛ تغییر دوبارهٔ این گردش‌کار نیازمند تأیید مالک پروژه است.
 name: Arya Quality Gates
 on:
   push:
@@ -113,6 +113,8 @@ jobs:
           ASPNETCORE_URLS: http://127.0.0.1:5189
           ASPNETCORE_ENVIRONMENT: Production
           ConnectionStrings__Irp: Host=127.0.0.1;Port=5432;Database=arya_ci;Username=postgres;Password=arya_ci_test_password;Pooling=true
+          # وضعیت مرحله E: اتصال مهاجرت در CI صریحاً تنظیم شده است؛ این آزمون bootstrap از نقش مدیریتی PostgreSQL سرویس استفاده می‌کند.
+          ConnectionStrings__IrpMigrations: Host=127.0.0.1;Port=5432;Database=arya_ci;Username=postgres;Password=arya_ci_test_password;Pooling=false
           Jwt__Issuer: Arya.CI
           Jwt__Audience: Arya.CI.Client
           Jwt__SigningKey: arya-ci-only-signing-key-with-more-than-thirty-two-characters
@@ -150,6 +152,24 @@ jobs:
           fi
           echo "PostgreSQL API bootstrap and readiness check passed."
           IRP_BASE_URL=http://127.0.0.1:5189 node IRP-V1/scripts/test-load-planning-api.mjs
+          lockout_state="$(PGPASSWORD=arya_ci_test_password psql --host 127.0.0.1 --port 5432 --username postgres --dbname arya_ci --tuples-only --no-align --command "SELECT \"FailedLoginAttempts\" || '|' || (\"LockoutUntilUtc\" > now())::text FROM \"Users\" WHERE \"Username\" = 'ci-lockout';")"
+          if [ "$lockout_state" != "5|true" ]; then echo "Persistent PostgreSQL login lockout assertion failed: $lockout_state" >&2; exit 1; fi
+          echo "Persistent PostgreSQL login lockout assertion passed."
+          # Restart the API process and verify the account lockout survives process memory loss.
+          kill "$api_pid" 2>/dev/null || true
+          wait "$api_pid" 2>/dev/null || true
+          dotnet run --no-build --configuration Release --project IRP-V1/src/IRP.Api/IRP.Api.csproj > /tmp/arya-api-ci-restarted.log 2>&1 &
+          api_pid=$!
+          restarted=false
+          for attempt in $(seq 1 30); do
+            if ! kill -0 "$api_pid" 2>/dev/null; then cat /tmp/arya-api-ci-restarted.log; exit 1; fi
+            if curl --fail --silent http://127.0.0.1:5189/health/ready >/dev/null; then restarted=true; break; fi
+            sleep 2
+          done
+          if [ "$restarted" != true ]; then cat /tmp/arya-api-ci-restarted.log; echo "API did not restart after the lockout persistence check." >&2; exit 1; fi
+          restart_status="$(curl --silent --output /tmp/arya-lockout-after-restart.json --write-out '%{http_code}' --header 'Content-Type: application/json' --data '{"username":"ci-lockout","password":"Lockout-Pass-123!"}' http://127.0.0.1:5189/api/auth/login)"
+          if [ "$restart_status" != "429" ]; then echo "Login lockout did not survive API restart: HTTP $restart_status" >&2; cat /tmp/arya-lockout-after-restart.json; exit 1; fi
+          echo "Persistent PostgreSQL login lockout survived API restart."
           PGPASSWORD=arya_ci_test_password psql --host 127.0.0.1 --port 5432 --username postgres --dbname arya_ci --set ON_ERROR_STOP=1 --file IRP-V1/scripts/postgresql-load-planning-constraints.sql
           dotnet test IRP-V1/tests/IRP.Api.Tests/IRP.Api.Tests.csproj --configuration Release
       - name: Audit PostgreSQL relationship integrity (read-only)

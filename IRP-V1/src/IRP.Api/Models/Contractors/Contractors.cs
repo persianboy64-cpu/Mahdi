@@ -3,8 +3,9 @@ using IRP.Api;
 
 namespace IRP.Api;
 
-public sealed class Contractor {
+public sealed class Contractor : ISoftDeletable {
     public int Id { get; set; }
+    public uint Version { get; set; }
     public string Name { get; set; } = "";
     public string? Address { get; set; }
     public string? Phone { get; set; }
@@ -15,6 +16,9 @@ public sealed class Contractor {
     public DateOnly? ContractStartDate { get; set; }
     public DateOnly? ContractEndDate { get; set; }
     public bool IsActive { get; set; } = true;
+    public bool IsDeleted { get; set; }
+    public DateTime? DeletedAtUtc { get; set; }
+    public string? DeletedBy { get; set; }
 }
 public sealed class ContractorStatusHistory {    public long Id { get; set; }
     public int ContractorId { get; set; }

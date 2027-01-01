@@ -1,3 +1,4 @@
+<!-- وضعیت مرحله E: رابط فهرست حذف‌شده‌ها و بازیابی امن رکوردها؛ تغییر بعدی نیازمند تأیید مالک پروژه است. -->
 <!doctype html>
 <!-- وضعیت: فیلترهای داشبورد خودکارند؛ روند تناژ و خدمات در یک نمودار ترکیبی نمایش داده می‌شود و موتور مشترک نمودارها از تنظیمات Modern Controls 2 و گرادیانت پشتیبانی می‌کند. تغییر بعدی نیازمند تأیید مالک پروژه است. -->
 <!-- وضعیت مرحله A: فونت Kashi به‌صورت آفلاین از بستهٔ محلی vendor بارگذاری می‌شود و گزینهٔ پیش‌فرض رابط است. -->
@@ -94,7 +95,7 @@
  <div class="nav-label">گزارش‌گیری</div>
  <nav class="nav"><div class="nav-entry"><button data-page="reports"><span class="ico"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#i-reports"></use></svg></span>گزارش و دریافت فایل</button><button type="button" class="nav-add" aria-label="افزودن نگاشت مبنا" title="تعریف نگاشت مبنا" onclick="quickAdd('reports')">+</button></div></nav>
  <div class="nav-label">پیکربندی</div>
- <nav class="nav"><div class="nav-entry"><button data-page="users" id="usersNav" hidden><span class="ico"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#i-users"></use></svg></span>کاربران و دسترسی‌ها</button><button type="button" class="nav-add" aria-label="افزودن کاربران و دسترسی‌ها" title="افزودن سریع" onclick="quickAdd('users')">+</button></div><div class="nav-entry"><button data-page="diagnostics"><span class="ico"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#i-diagnostics"></use></svg></span>عیب‌یابی و بنچمارک</button></div><div class="nav-entry"><button data-page="settings"><span class="ico"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#i-settings"></use></svg></span>تنظیمات</button></div></nav>
+ <nav class="nav"><div class="nav-entry"><button data-page="users" id="usersNav" hidden><span class="ico"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#i-users"></use></svg></span>کاربران و دسترسی‌ها</button><button type="button" class="nav-add" aria-label="افزودن کاربران و دسترسی‌ها" title="افزودن سریع" onclick="quickAdd('users')">+</button></div><div class="nav-entry"><button data-page="diagnostics"><span class="ico"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#i-diagnostics"></use></svg></span>عیب‌یابی و بنچمارک</button></div><div class="nav-entry"><button data-page="deleted" id="deletedNav" hidden><span class="ico"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 14h28M18 14V9h12v5m-15 0 2 27h14l2-27M20 21v13m8-13v13"/></svg></span>حذف‌شده‌ها و بازیابی</button></div><div class="nav-entry"><button data-page="settings"><span class="ico"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#i-settings"></use></svg></span>تنظیمات</button></div></nav>
  </div>
  <div class="side-foot">نسخه پیش‌نمایش · نسخه پیش‌نمایش<br><span id="sideUser">کاربر سامانه</span></div>
 <button type="button" class="menu-close" onclick="closeMenu()" aria-label="بستن منو">×</button>
@@ -375,6 +376,10 @@
    <div class="panel"><div class="panel-head"><h2>آزمون ارتباط پایگاه داده</h2><span id="diagDbState" class="pill">اجرا نشده</span></div><p id="diagDbDetail" class="muted">با اجرای آزمون، پنج رفت‌وبرگشت آزمایشی به پایگاه داده اندازه‌گیری می‌شود؛ داده‌ای در جدول‌ها تغییر نمی‌کند.</p></div>
    <div class="panel"><div class="panel-head"><h2>آخرین درخواست‌های مرورگر</h2><span class="muted">حداکثر ۵۰۰ نمونه در نشست فعلی</span></div><div class="table-wrap"><table><thead><tr><th>زمان</th><th>روش</th><th>مسیر</th><th>وضعیت</th><th>مدت</th><th>خطا</th></tr></thead><tbody id="diagClientRows"><tr><td colspan="6" class="empty">هنوز درخواستی ثبت نشده است.</td></tr></tbody></table></div></div>
    <div class="panel"><div class="panel-head"><h2>درخواست‌های ثبت‌شده در سرور</h2><span class="muted">نمونه‌های اخیر؛ حداکثر ۱۰۰۰ درخواست در حافظه سرویس</span></div><div class="table-wrap"><table><thead><tr><th>زمان هماهنگ جهانی</th><th>شناسه درخواست</th><th>روش</th><th>مسیر</th><th>وضعیت</th><th>مدت</th></tr></thead><tbody id="diagServerRows"><tr><td colspan="6" class="empty">برای دریافت گزارش، آزمون را اجرا کنید.</td></tr></tbody></table></div></div>
+  </section>
+  <section class="page" id="page-deleted">
+   <div class="page-title"><div><h1>حذف‌شده‌ها و بازیابی</h1><p>رکوردهای حذف نرم‌شده را بررسی و در صورت نیاز با نسخه ثبت‌شده بازیابی کنید.</p></div><div class="form-actions"><button class="btn secondary" type="button" onclick="loadDeletedRecords()">به‌روزرسانی فهرست</button></div></div>
+   <div class="panel"><div class="panel-head"><h2>رکوردهای قابل بازیابی</h2><span class="muted">بازیابی با کنترل نسخه و محدودیت‌های یکتا انجام می‌شود.</span></div><div class="table-wrap"><table><thead><tr><th>نوع رکورد</th><th>عنوان</th><th>زمان حذف</th><th>حذف توسط</th><th>عملیات</th></tr></thead><tbody id="deletedRows"><tr><td colspan="5" class="empty">برای دریافت فهرست، به‌روزرسانی را انتخاب کنید.</td></tr></tbody></table></div></div>
   </section>
   <section class="page" id="page-settings">
    <div id="settingsHomeView">

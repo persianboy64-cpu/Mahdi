@@ -3,8 +3,8 @@ using IRP.Api;
 
 namespace IRP.Api;
 
-public sealed class Device { public int Id { get; set; } public string Code { get; set; } = ""; public string Name { get; set; } = ""; public string Type { get; set; } = ""; public string WorkRole { get; set; } = ""; public int? ContractorId { get; set; } public Contractor? Contractor { get; set; } public string? OwnerName { get; set; } public string IdentityMode { get; set; } = "name"; public string? LicensePlate { get; set; } public string? LicensePlateNormalized { get; set; } public bool IsActive { get; set; } = true; }
-public sealed class Rate { public int Id { get; set; } public DateOnly EffectiveDate { get; set; } public string DeviceCode { get; set; } = ""; public string RateType { get; set; } = "وزنی"; public decimal Amount { get; set; } }
+public sealed class Device : ISoftDeletable { public int Id { get; set; } public uint Version { get; set; } public bool IsDeleted { get; set; } public DateTime? DeletedAtUtc { get; set; } public string? DeletedBy { get; set; } public string Code { get; set; } = ""; public string Name { get; set; } = ""; public string Type { get; set; } = ""; public string WorkRole { get; set; } = ""; public int? ContractorId { get; set; } public Contractor? Contractor { get; set; } public string? OwnerName { get; set; } public string IdentityMode { get; set; } = "name"; public string? LicensePlate { get; set; } public string? LicensePlateNormalized { get; set; } public bool IsActive { get; set; } = true; }
+public sealed class Rate : ISoftDeletable { public int Id { get; set; } public uint Version { get; set; } public bool IsDeleted { get; set; } public DateTime? DeletedAtUtc { get; set; } public string? DeletedBy { get; set; } public DateOnly EffectiveDate { get; set; } public string DeviceCode { get; set; } = ""; public string RateType { get; set; } = "وزنی"; public decimal Amount { get; set; } }
 
 public static class DevicePlateNormalizer
 {

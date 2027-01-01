@@ -34,13 +34,17 @@ internal static class FinanceEndpoints
             var direction=input.Direction?.Trim().ToLowerInvariant()??"";if(direction!="income"&&direction!="expense")return Results.BadRequest("نوع تراکنش معتبر نیست.");
             if(string.IsNullOrWhiteSpace(input.Category)||input.Amount<=0)return Results.BadRequest("دسته‌بندی و مبلغ مثبت الزامی است.");
             var entity=new FinancialTransaction{TransactionDate=input.TransactionDate,Direction=direction,Category=input.Category.Trim(),Amount=input.Amount,Party=input.Party?.Trim(),Account=string.IsNullOrWhiteSpace(input.Account)?"صندوق":input.Account.Trim(),Reference=input.Reference?.Trim(),Description=input.Description?.Trim()};
-            db.FinancialTransactions.Add(entity);await db.SaveChangesAsync();db.OperationAuditEntries.Add(OperationAudit.Create("finance",entity.Id,"create",principal.Identity?.Name,null,entity,entity.CreatedAtUtc));await db.SaveChangesAsync();return Results.Created($"/api/finance/transactions/{entity.Id}",entity);
+            db.FinancialTransactions.Add(entity);await db.SaveChangesAsync();await db.SaveChangesAsync();return Results.Created($"/api/finance/transactions/{entity.Id}",entity);
         });
-        api.MapDelete("/finance/transactions/{id:long}", async (long id, IrpDb db, ClaimsPrincipal principal) =>
+        api.MapDelete("/finance/transactions/{id:long}", async (long id, uint? version, IrpDb db, ClaimsPrincipal principal) =>
         {
-            var entity=await db.FinancialTransactions.FindAsync(id);if(entity is null)return Results.NotFound();
-            db.OperationAuditEntries.Add(OperationAudit.Create("finance",entity.Id,"delete",principal.Identity?.Name,entity,null));
-            db.FinancialTransactions.Remove(entity);await db.SaveChangesAsync();return Results.NoContent();
+            var entity = await db.FinancialTransactions.SingleOrDefaultAsync(x => x.Id == id);
+            if (entity is null) return Results.NotFound();
+            if (version is null || version.Value != entity.Version) return Results.Conflict("نسخه تراکنش مالی تغییر کرده است؛ فهرست را تازه‌سازی کنید.");
+            entity.IsDeleted = true; entity.DeletedAtUtc = DateTime.UtcNow; entity.DeletedBy = principal.Identity?.Name;
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateConcurrencyException) { return Results.Conflict("تراکنش مالی هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی کنید."); }
+            return Results.NoContent();
         });
         api.MapGet("/finance/journal", async (DateOnly? from, DateOnly? to, IrpDb db) =>
         {

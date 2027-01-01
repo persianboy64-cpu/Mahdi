@@ -33,7 +33,7 @@ SolidCompression=yes
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
 [Files]
 #if EnableRollbackFault == "yes"
-Source: "{#SourceDir}\rollback-test-payload.txt"; DestDir: "{app}"; Flags: ignoreversion; AfterInstall: InjectRollbackFaultAfterFileInstall
+Source: "{#SourceDir}\rollback-test-payload.txt"; Flags: dontcopy noencryption
 #endif
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]
@@ -409,40 +409,45 @@ begin
     Result := '';
 end;
 
-// وضعیت مرحله F: این hook فقط در نصاب آزمایشی و پس از کپی واقعی فایل probe توسط بخش [Files] اجرا می‌شود؛ نسخه تولیدی فاقد hook است.
-procedure InjectRollbackFaultAfterFileInstall();
+// وضعیت مرحله F: تزریق خطای Rollback فقط از ssInstall انجام می‌شود؛ Abort در این رویداد طبق قرارداد Inno Setup نصب را متوقف می‌کند.
+#if EnableRollbackFault == "yes"
+procedure InjectRollbackFaultAtInstallStart(WaitForKill: Boolean);
 var
-  FaultMarkerValue: String;
+  FaultMarkerValue, PayloadPath, PartialPath, MarkerPath: String;
 begin
-  if RollbackFaultInjected then
-    exit;
-  RollbackFaultInjected := True;
-  Log('ROLLBACK_TEST: [Files] AfterInstall reached after the first real payload file was copied.');
-  if Pos('/ROLLBACKKILLTEST', Uppercase(GetCmdTail)) > 0 then
-  begin
-    FaultMarkerValue := 'after-first-file-install-waiting-for-kill';
-    Log('ROLLBACK_TEST: abrupt-termination mode; waiting for the external test runner to terminate Setup.');
-  end
+  ExtractTemporaryFile('rollback-test-payload.txt');
+  PayloadPath := ExpandConstant('{tmp}\rollback-test-payload.txt');
+  PartialPath := ExpandConstant('{app}\rollback-install-probe.txt');
+  MarkerPath := ExpandConstant('{localappdata}\AryaContractorManagement\Updates\rollback-fault-injected.marker');
+  if not FileCopy(PayloadPath, PartialPath, False) then
+    RaiseException('Could not copy the first rollback test payload into the previous installation directory.');
+  if WaitForKill then
+    FaultMarkerValue := 'after-first-file-install-waiting-for-kill'
   else
     FaultMarkerValue := 'after-first-file-install';
-  if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-fault-injected.marker'), FaultMarkerValue, False) then
-  begin
-    Log('ROLLBACK_TEST: could not write fault-injection marker; aborting safely.');
+  if not SaveStringToFile(MarkerPath, FaultMarkerValue, False) then
     RaiseException('Could not persist the rollback fault-injection marker.');
-  end;
-  if Pos('/ROLLBACKKILLTEST', Uppercase(GetCmdTail)) > 0 then
+  Log('ROLLBACK_TEST: first real payload file copied after the pre-install snapshot was created.');
+  if WaitForKill then
   begin
+    Log('ROLLBACK_TEST: abrupt-termination mode; waiting for the external test runner to terminate Setup.');
     while True do
       Sleep(250);
   end;
-  Log('ROLLBACK_TEST: deliberately aborting from [Files] AfterInstall after a real file copy.');
-  RaiseException('Injected rollback test failure after the first file install.');
+  Log('ROLLBACK_TEST: deliberately aborting from CurStepChanged(ssInstall) after the first payload file copy.');
+  Abort;
 end;
+#endif
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if (CurStep = ssInstall) and not IsExtractOnly() then
+  begin
     CreatePreUpdateBackup();
+    #if EnableRollbackFault == "yes"
+    InjectRollbackFaultAtInstallStart(Pos('/ROLLBACKKILLTEST', Uppercase(GetCmdTail)) > 0);
+    #endif
+  end;
   if CurStep = ssPostInstall then
   begin
     InstallCompleted := True;
@@ -472,7 +477,7 @@ begin
   end;
   if InstallBackupReady and not InstallCompleted then
   begin
-    Log('ROLLBACK_TEST: Inno Setup handles file rollback; Arya restores the PostgreSQL snapshot and retains a full snapshot for abrupt termination.');
+    Log('ROLLBACK_TEST: Arya restores the application files and PostgreSQL snapshot created before the injected partial file copy.');
     RestoreSucceeded := RestorePreviousInstall(True, False);
     if RollbackFaultInjected then
       if not SaveStringToFile(

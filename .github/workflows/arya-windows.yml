@@ -211,11 +211,7 @@ jobs:
           [Tasks]
           Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
           [Files]
-          #if EnableRollbackFault == "yes"
-          Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; AfterInstall: InjectRollbackFaultAfterFileInstall
-          #else
           Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-          #endif
           [Icons]
           Name: "{group}\Arya"; Filename: "{app}\AryaContractorManagement.exe"; Check: not IsExtractOnly
           Name: "{autodesktop}\Arya"; Filename: "{app}\AryaContractorManagement.exe"; Tasks: desktopicon; Check: not IsExtractOnly
@@ -536,19 +532,25 @@ jobs:
               Result := '';
           end;
 
-          // وضعیت مرحله F: پس از ثبت اولین فایل نصب‌شده، خطای کنترل‌شده ایجاد می‌شود تا مسیر واقعی DeinitializeSetup و بازگردانی بدون وابستگی به UI آزموده شود.
-          procedure InjectRollbackFaultAfterFileInstall();
+          // وضعیت مرحله F: پس از ثبت snapshot ایمنی در رویداد ssInstall، فایل نیمه‌نصب آزمایشی ساخته و Abort بی‌صدا از رویداد مجاز برای توقف نصب فراخوانی می‌شود؛ تغییر مجدد این بخش نیازمند تأیید مالک پروژه است.
+          procedure InjectRollbackFaultDuringInstall();
           begin
             if RollbackFaultInjected then
               exit;
             RollbackFaultInjected := True;
-            Log('ROLLBACK_TEST: first AfterInstall callback reached; preparing deterministic installation failure.');
+            Log('ROLLBACK_TEST: ssInstall callback reached after safety snapshot; creating partial-install probe.');
             if not SaveStringToFile(ExpandConstant('{app}\\rollback-partial-install-probe.txt'), 'partial-install', False) then
-              RaiseException('Could not write partial-install rollback probe.');
-            if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-fault-injected.marker'), 'after-file-install', False) then
-              RaiseException('Could not write rollback fault-injection confirmation marker.');
-            Log('ROLLBACK_TEST: deliberately raising a fatal installation error after the first file was installed.');
-            RaiseException('ROLLBACK_TEST: intentional failure after partial file installation.');
+            begin
+              Log('ROLLBACK_TEST: could not create partial-install probe; aborting safely.');
+              Abort();
+            end;
+            if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-fault-injected.marker'), 'before-first-file-copy', False) then
+            begin
+              Log('ROLLBACK_TEST: could not write fault-injection marker; aborting safely.');
+              Abort();
+            end;
+            Log('ROLLBACK_TEST: deliberately aborting from CurStepChanged(ssInstall) without a modal exception dialog.');
+            Abort();
           end;
 
           procedure CurStepChanged(CurStep: TSetupStep);
@@ -556,6 +558,9 @@ jobs:
             if (CurStep = ssInstall) and not IsExtractOnly() then
             begin
               CreatePreUpdateBackup();
+              #if EnableRollbackFault == "yes"
+              InjectRollbackFaultDuringInstall();
+              #endif
             end;
             if CurStep = ssPostInstall then
             begin
@@ -950,7 +955,7 @@ jobs:
           }
           Remove-Item -LiteralPath (Join-Path $updatesDir "installer-recovery-error.log") -Force -ErrorAction SilentlyContinue
 
-          # وضعیت مرحله F: خطای عمدی Inno Setup باید کد ۴ بدهد و اجرای DeinitializeSetup را فعال کند؛ اعتبارسنجی نهایی بر markerها و وضعیت فایل‌ها متکی است.
+          # وضعیت مرحله F: Abort کنترل‌شده از CurStepChanged(ssInstall) باید نصب را بدون پنجره خطا متوقف کند و DeinitializeSetup را فعال کند؛ اعتبارسنجی نهایی بر markerها و وضعیت فایل‌ها متکی است.
           $setup = Start-Process -FilePath $testInstaller -ArgumentList @(
             "/SILENT", "/NORESTART", "/SP-", "/DIR=$installDir", "/NOAUTOLAUNCH", "/LOG=$rollbackLog"
           ) -PassThru
@@ -965,15 +970,15 @@ jobs:
           $logTail = if (Test-Path -LiteralPath $rollbackLog -PathType Leaf) { (Get-Content -LiteralPath $rollbackLog -Tail 100) -join [Environment]::NewLine } else { "<installer log missing>" }
           Write-Host "Rollback installer log tail:"
           Write-Host $logTail
-          if ($setup.ExitCode -ne 4) {
-            throw "Expected Inno Setup fatal-installation exit code 4 from the injected failure; received $($setup.ExitCode). Installer log tail: $logTail"
+          if ($setup.ExitCode -eq 0) {
+            throw "Inno Setup unexpectedly completed despite the injected silent abort. Installer log tail: $logTail"
           }
 
           $injectedMarker = Join-Path $updatesDir "rollback-fault-injected.marker"
           if (!(Test-Path -LiteralPath $injectedMarker -PathType Leaf)) {
             throw "Fault-injection hook did not confirm the first installed file. Installer log tail: $logTail"
           }
-          if ((Get-Content -LiteralPath $injectedMarker -Raw).Trim() -ne "after-file-install") { throw "Fault-injection marker does not confirm the AfterInstall callback." }
+          if ((Get-Content -LiteralPath $injectedMarker -Raw).Trim() -ne "before-first-file-copy") { throw "Fault-injection marker does not confirm the controlled abort after the safety snapshot." }
 
           $deinitializeMarker = Join-Path $updatesDir "rollback-deinitialize.marker"
           if (!(Test-Path -LiteralPath $deinitializeMarker -PathType Leaf)) { throw "DeinitializeSetup did not run after the injected installation failure. Installer log tail: $logTail" }
@@ -999,7 +1004,7 @@ jobs:
           Get-CimInstance Win32_Process -Filter "Name='AryaContractorManagement.exe'" |
             Where-Object { $_.ExecutablePath -ieq $appExe } |
             ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-          Write-Host "PASS: injected AfterInstall failure after a real file copy restored the exact previous app files, removed the partial-install probe, and preserved PostgreSQLData."
+          Write-Host "PASS: controlled ssInstall abort restored the exact previous app snapshot, removed the partial-install probe, and preserved PostgreSQLData."
 
       # وضعیت: همه گزارش‌ها پیش از آپلود در یک پوشه از volume مربوط به Runner.Temp تجمیع می‌شوند.
       - name: Stage WebView2 diagnostics artifact

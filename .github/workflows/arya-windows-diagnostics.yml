@@ -1,0 +1,39 @@
+# وضعیت مرحله F: این Workflow موقت و مستقل فقط فایل Arya Windows را با actionlint اعتبارسنجی می‌کند تا خطای تعریف Workflow اصلی، مستقل از اجرای Jobهای آن آشکار شود؛ پس از رفع خطا حذف خواهد شد.
+name: Arya Windows Workflow Diagnostics
+
+on:
+  push:
+    branches: ["feat/arya-stage-e"]
+    paths:
+      - ".github/workflows/arya-windows.yml"
+      - ".github/workflows/arya-windows-diagnostics.yml"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arya-windows-diagnostics-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-windows-workflow:
+    name: Validate Arya Windows workflow definition
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24.x"
+
+      - name: Run actionlint against both workflow files
+        shell: bash
+        run: |
+          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 -color \
+            .github/workflows/arya-windows.yml \
+            .github/workflows/arya-windows-diagnostics.yml

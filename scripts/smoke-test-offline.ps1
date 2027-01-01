@@ -89,7 +89,7 @@ try {
         if (-not (Test-Path -LiteralPath $secondaryUnc)) {
             throw "Runner administrative SMB/UNC path is not accessible: $secondaryUnc"
         }
-        Write-Warning "Remote SMB/UNC integration was not run; configure ARYA_TEST_REMOTE_SECONDARY_UNC and optional credentials to test the operational file server."
+        Write-Warning "Remote SMB/UNC integration was not run; configure ARYA_TEST_REMOTE_SECONDARY_UNC and use a Windows Runner identity with operational file-server access."
     }
     $backupEncryptionKey = [System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32)
     $env:Arya__Backup__SecondaryDirectory = $secondaryUnc
@@ -550,5 +550,5 @@ finally {
         & $pgCtl -D $pgData -m fast -w stop | Out-Null
     }
     Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
-    Remove-Item Env:ASPNETCORE_URLS, Env:ASPNETCORE_ENVIRONMENT, Env:IRP_STORAGE, Env:IRP_PREVIEW_AUTH_BYPASS, Env:ConnectionStrings__Irp, Env:Jwt__Issuer, Env:Jwt__Audience, Env:Jwt__SigningKey, Env:IRP_ADMIN_USERNAME, Env:IRP_ADMIN_PASSWORD, Env:Arya__Backup__Directory, Env:Arya__Backup__AdminConnection, Env:Arya__Backup__PhysicalBaseBackupEnabled, Env:Arya__Backup__DataDirectory, Env:Arya__Backup__WalArchiveDirectory, Env:Arya__Backup__MinimumFreeSpaceMb, Env:Arya__Backup__SecondaryDirectory, Env:Arya__Backup__EncryptionKey -ErrorAction SilentlyContinue
+    Remove-Item Env:ASPNETCORE_URLS, Env:ASPNETCORE_ENVIRONMENT, Env:IRP_STORAGE, Env:IRP_PREVIEW_AUTH_BYPASS, Env:ConnectionStrings__Irp, Env:Jwt__Issuer, Env:Jwt__Audience, Env:Jwt__SigningKey, Env:IRP_ADMIN_USERNAME, Env:IRP_ADMIN_PASSWORD, Env:Arya__Backup__Directory, Env:Arya__Backup__AdminConnection, Env:Arya__Backup__PhysicalBaseBackupEnabled, Env:Arya__Backup__DataDirectory, Env:Arya__Backup__WalArchiveDirectory, Env:Arya__Backup__MinimumFreeSpaceMb, Env:Arya__Backup__SecondaryDirectory, Env:Arya__Backup__EncryptionKey, Env:ARYA_TEST_REMOTE_SECONDARY_UNC -ErrorAction SilentlyContinue
 }

@@ -336,7 +336,7 @@ jobs:
             DatabaseBackupDirectory := '';
             if MarkerValue <> '' then
             begin
-              if (Pos('PostgreSQL-', MarkerValue) <> 1) or (Pos('\\', MarkerValue) > 0) or (Pos('/', MarkerValue) > 0) then
+              if (Pos('PostgreSQL-', MarkerValue) <> 1) or (Pos('\', MarkerValue) > 0) or (Pos('/', MarkerValue) > 0) then
               begin
                 SaveStringToFile(RecoveryErrorPath, 'Interrupted-install database backup name is invalid.', False);
                 exit;

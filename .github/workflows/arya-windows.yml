@@ -360,7 +360,7 @@ jobs:
               Result := '';
           end;
 
-          // وضعیت مرحله F: پس از کپی اولین فایل، نشانگر می‌سازد؛ Runner پنجرهٔ نصب را با WM_CLOSE لغو می‌کند.
+          // وضعیت مرحله F: پس از کپی اولین فایل، نشانگر می‌سازد؛ Runner دکمهٔ Cancel پنجرهٔ نصب را کلیک می‌کند.
           procedure InjectRollbackFaultAfterFileInstall();
           begin
             if RollbackFaultInjected then
@@ -793,26 +793,38 @@ jobs:
             Remove-Item -LiteralPath (Join-Path $updatesDir $markerName) -Force -ErrorAction SilentlyContinue
           }
           Remove-Item -LiteralPath (Join-Path $updatesDir "installer-recovery-error.log") -Force -ErrorAction SilentlyContinue
-          # وضعیت مرحله F: گزینهٔ /SILENT از انتظار برای ورودی در صفحات Wizard جلوگیری می‌کند و پنجرهٔ پیشرفت قابل لغو را نگه می‌دارد.
+          # وضعیت مرحله F: آزمون لغو نصب از طریق کلیک واقعی روی دکمهٔ Cancel پنجرهٔ پیشرفت؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
           Add-Type -TypeDefinition @'
           using System;
           using System.Runtime.InteropServices;
+          using System.Text;
           public static class AryaSetupWindowCloser {
               private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+              private delegate bool EnumChildWindowsProc(IntPtr hWnd, IntPtr lParam);
               [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
+              [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr parent, EnumChildWindowsProc callback, IntPtr lParam);
               [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
               [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hWnd);
+              [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr hWnd);
+              [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int maxCount);
+              [DllImport("user32.dll")] private static extern int GetDlgCtrlID(IntPtr hWnd);
               [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam);
               public static int RequestCancel(int targetProcessId) {
                   int posted = 0;
-                  EnumWindows((hWnd, lParam) => {
+                  EnumWindows((parent, lParam) => {
                       uint ownerProcessId;
-                      GetWindowThreadProcessId(hWnd, out ownerProcessId);
-                      // IDCANCEL is the standard cancel command for a Windows dialog.
-                      if (ownerProcessId == (uint)targetProcessId && IsWindowVisible(hWnd) &&
-                          PostMessage(hWnd, 0x0111, new IntPtr(2), IntPtr.Zero)) {
-                          posted++;
-                      }
+                      GetWindowThreadProcessId(parent, out ownerProcessId);
+                      if (ownerProcessId != (uint)targetProcessId || !IsWindowVisible(parent)) return true;
+                      EnumChildWindows(parent, (child, childParam) => {
+                          if (!IsWindowVisible(child) || !IsWindowEnabled(child)) return true;
+                          var caption = new StringBuilder(128);
+                          GetWindowText(child, caption, caption.Capacity);
+                          bool cancelButton = string.Equals(caption.ToString().Trim(), "Cancel", StringComparison.OrdinalIgnoreCase)
+                              || GetDlgCtrlID(child) == 2;
+                          if (cancelButton && PostMessage(child, 0x00F5, IntPtr.Zero, IntPtr.Zero))
+                              posted++;
+                          return true;
+                      }, IntPtr.Zero);
                       return true;
                   }, IntPtr.Zero);
                   return posted;
@@ -829,8 +841,8 @@ jobs:
             if (Test-Path -LiteralPath $injectedMarker -PathType Leaf) {
               $postedWindows = [AryaSetupWindowCloser]::RequestCancel($setup.Id)
               if ($postedWindows -gt 0) {
-                "WM_COMMAND/IDCANCEL posted to $postedWindows installer window(s)." | Set-Content -LiteralPath (Join-Path $updatesDir "rollback-close-posted.marker") -Encoding ascii
-                Write-Host "Requested the installer Cancel command through its visible silent-progress window."
+                "BM_CLICK posted to $postedWindows Cancel button(s)." | Set-Content -LiteralPath (Join-Path $updatesDir "rollback-close-posted.marker") -Encoding ascii
+                Write-Host "Requested cancellation through the visible installer Cancel button."
                 $cancelPosted = $true
                 break
               }

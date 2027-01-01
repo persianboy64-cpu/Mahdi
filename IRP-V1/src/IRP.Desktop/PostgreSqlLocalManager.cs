@@ -498,7 +498,6 @@ internal sealed class PostgreSqlLocalManager
             connection);
         await roleCommand.ExecuteNonQueryAsync(cancellationToken);
     }
-    }
 
     private static async Task<ProcessResult> RunProcessAsync(
         string executable,

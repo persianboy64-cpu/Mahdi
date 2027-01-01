@@ -315,11 +315,15 @@ jobs:
               exit;
             end;
 
+            // وضعیت مرحله F: بازیابی در InitializeSetup پیش از مقداردهی ثابت {app} انجام می‌شود؛ مسیر نصب قبلی باید از رجیستری خوانده شود و در نبود آن بازیابی ایمن متوقف شود.
             AppDirectory := '';
             if not RegQueryStringValue(HKLM64, 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{A4F5B6E1-5D8C-4D30-9A2C-4A7A20261217}_is1', 'InstallLocation', AppDirectory) then
               RegQueryStringValue(HKLM, 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{A4F5B6E1-5D8C-4D30-9A2C-4A7A20261217}_is1', 'InstallLocation', AppDirectory);
             if AppDirectory = '' then
-              AppDirectory := ExpandConstant('{app}');
+            begin
+              SaveStringToFile(RecoveryErrorPath, 'Interrupted installation detected but the previous application install location is missing from the uninstall registry.', False);
+              exit;
+            end;
             Log('ROLLBACK_RECOVERY: restoring application files from PreviousStable.');
             if not Exec(
               ExpandConstant('{sys}\\robocopy.exe'),

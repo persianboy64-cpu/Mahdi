@@ -524,6 +524,7 @@ try {
         throw "PostgreSQL migration history did not survive backup/restore."
     }
 
+    # وضعیت مرحله F: تشخیص آزمون بار ۵۰ درخواست؛ خطاها و کد HTTP برای رفع علت شکست ثبت می‌شوند.
     # Exercise 50 simultaneous authenticated API reads and enforce a bounded response time.
     $loadTimer = [Diagnostics.Stopwatch]::StartNew()
     $loadResults = 1..50 | ForEach-Object -Parallel {
@@ -531,15 +532,32 @@ try {
         try {
             $response = Invoke-WebRequest -Uri "$using:url/api/contractors" -Headers @{ Authorization = "Bearer $using:adminToken" } -UseBasicParsing -TimeoutSec 30
             $requestTimer.Stop()
-            [pscustomobject]@{ Ok = ($response.StatusCode -eq 200); Status = [int]$response.StatusCode; ElapsedMs = $requestTimer.ElapsedMilliseconds }
+            [pscustomobject]@{ Ok = ($response.StatusCode -eq 200); Status = [int]$response.StatusCode; ElapsedMs = $requestTimer.ElapsedMilliseconds; Error = $null; Response = $null }
         } catch {
             $requestTimer.Stop()
-            [pscustomobject]@{ Ok = $false; Status = 0; ElapsedMs = $requestTimer.ElapsedMilliseconds; Error = $_.Exception.Message }
+            $status = 0
+            $responseBody = $null
+            try {
+                if ($null -ne $_.Exception.Response) {
+                    $status = [int]$_.Exception.Response.StatusCode
+                    $stream = $_.Exception.Response.GetResponseStream()
+                    if ($null -ne $stream) {
+                        $reader = [System.IO.StreamReader]::new($stream)
+                        try { $responseBody = $reader.ReadToEnd() } finally { $reader.Dispose() }
+                    }
+                }
+            } catch {}
+            [pscustomobject]@{ Ok = $false; Status = $status; ElapsedMs = $requestTimer.ElapsedMilliseconds; Error = $_.Exception.Message; Response = $responseBody }
         }
     } -ThrottleLimit 50
     $loadTimer.Stop()
     $failedRequests = @($loadResults | Where-Object { !$_.Ok })
     if ($loadResults.Count -ne 50 -or $failedRequests.Count -gt 0) {
+        $failureDetails = @($failedRequests | Select-Object -First 10 | ForEach-Object {
+            "status=$($_.Status), elapsedMs=$($_.ElapsedMs), error=$($_.Error), response=$($_.Response)"
+        }) -join [Environment]::NewLine
+        Write-Host "50-client PostgreSQL API load test failure details (first 10):"
+        Write-Host $failureDetails
         throw "50-client PostgreSQL API load test failed: completed=$($loadResults.Count), failed=$($failedRequests.Count)."
     }
     $latencies = @($loadResults | ForEach-Object { [long]$_.ElapsedMs } | Sort-Object)

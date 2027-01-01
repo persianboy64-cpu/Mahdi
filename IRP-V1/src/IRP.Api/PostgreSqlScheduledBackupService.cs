@@ -686,11 +686,6 @@ internal sealed class PostgreSqlScheduledBackupService(
               AND n.nspname NOT LIKE 'pg_toast%'
               AND n.nspname NOT LIKE 'pg_temp_%'
               AND n.nspname NOT LIKE 'pg_toast_temp_%'
-              AND NOT EXISTS (
-                  SELECT 1
-                  FROM pg_catalog.pg_extension AS e
-                  WHERE e.extnamespace = n.oid
-              )
             ORDER BY n.nspname
             """, connection))
         await using (var schemaReader = await schemaQuery.ExecuteReaderAsync(cancellationToken))

@@ -606,7 +606,7 @@ jobs:
             if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-fault-injected.marker'), FaultMarkerValue, False) then
             begin
               Log('ROLLBACK_TEST: could not write fault-injection marker; aborting safely.');
-              Abort;
+              RaiseException('Could not persist the rollback fault-injection marker.');
             end;
             if Pos('/ROLLBACKKILLTEST', Uppercase(GetCmdTail)) > 0 then
             begin
@@ -614,7 +614,7 @@ jobs:
                 Sleep(250);
             end;
             Log('ROLLBACK_TEST: deliberately aborting from [Files] AfterInstall after a real file copy.');
-            Abort;
+            RaiseException('Injected rollback test failure after the first file install.');
           end;
 
           procedure CurStepChanged(CurStep: TSetupStep);

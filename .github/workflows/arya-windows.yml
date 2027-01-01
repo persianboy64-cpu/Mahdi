@@ -231,8 +231,38 @@ jobs:
             BackupDirectory: String;
             RollbackFaultInjected: Boolean;
 
-          // وضعیت مرحله F: آزمون نصب در حالت silent با لغو کنترل‌شده از بیرون؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
+          // وضعیت مرحله F: صف پیام‌های Windows هنگام مکث آزمون پردازش می‌شود تا لغو واقعی Wizard امکان‌پذیر باشد؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
+          type
+            TPoint = record
+              X, Y: Longint;
+            end;
+            TInstallerMessage = record
+              hwnd: HWND;
+              message: LongWord;
+              wParam: NativeUInt;
+              lParam: NativeInt;
+              time: LongWord;
+              pt: TPoint;
+            end;
+
+          const
+            PM_REMOVE = 1;
+
           procedure Sleep(dwMilliseconds: LongWord); external 'Sleep@kernel32.dll stdcall';
+          function PeekMessage(var Msg: TInstallerMessage; hWnd: HWND; wMsgFilterMin, wMsgFilterMax, wRemoveMsg: LongWord): Boolean; external 'PeekMessageW@user32.dll stdcall';
+          function TranslateMessage(const Msg: TInstallerMessage): Boolean; external 'TranslateMessage@user32.dll stdcall';
+          function DispatchMessage(const Msg: TInstallerMessage): NativeInt; external 'DispatchMessageW@user32.dll stdcall';
+
+          procedure PumpInstallerMessages();
+          var
+            Msg: TInstallerMessage;
+          begin
+            while PeekMessage(Msg, 0, 0, 0, PM_REMOVE) do
+            begin
+              TranslateMessage(Msg);
+              DispatchMessage(Msg);
+            end;
+          end;
 
           function InitializeSetup(): Boolean;
           var
@@ -360,20 +390,26 @@ jobs:
               Result := '';
           end;
 
-          // وضعیت مرحله F: پس از کپی اولین فایل، نشانگر می‌سازد؛ Runner دکمهٔ Cancel پنجرهٔ نصب را کلیک می‌کند.
+          // وضعیت مرحله F: پس از کپی اولین فایل، پیام‌های پنجره در حین انتظار پردازش می‌شوند تا Runner بتواند Cancel را فعال کند.
           procedure InjectRollbackFaultAfterFileInstall();
+          var
+            WaitIndex: Integer;
           begin
             if RollbackFaultInjected then
               exit;
             RollbackFaultInjected := True;
-            Log('ROLLBACK_TEST: first AfterInstall callback reached; waiting for external cancellation.');
+            Log('ROLLBACK_TEST: first AfterInstall callback reached; pumping messages while waiting for external cancellation.');
             if not SaveStringToFile(ExpandConstant('{app}\\rollback-partial-install-probe.txt'), 'partial-install', False) then
               RaiseException('Could not write partial-install rollback probe.');
             if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-fault-injected.marker'), 'after-file-install', False) then
               RaiseException('Could not write rollback fault-injection confirmation marker.');
-            // وضعیت آزمون: فرصت کوتاه برای ارسال WM_CLOSE از Runner؛ سپس صف پیام‌های نصب‌کننده پردازش می‌شود.
-            Sleep(1500);
-            Log('ROLLBACK_TEST: external cancellation window elapsed.');
+            for WaitIndex := 1 to 50 do
+            begin
+              PumpInstallerMessages();
+              Sleep(100);
+            end;
+            PumpInstallerMessages();
+            Log('ROLLBACK_TEST: external cancellation window elapsed after processing installer messages.');
           end;
 
           // وضعیت آزمون rollback مرحله F: فقط در اجرای تزریق خطا، لغو Wizard بدون پیام تأیید انجام و ثبت می‌شود.

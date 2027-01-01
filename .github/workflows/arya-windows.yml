@@ -1019,9 +1019,18 @@ jobs:
           $restoreStartedMarker = Join-Path $updatesDir "rollback-restore-started.marker"
           if (!(Test-Path -LiteralPath $restoreStartedMarker -PathType Leaf)) { throw "Rollback did not enter the restore phase. Installer log tail: $logTail" }
           $restoreFinishedMarker = Join-Path $updatesDir "rollback-restore-finished.marker"
-          if (!(Test-Path -LiteralPath $restoreFinishedMarker -PathType Leaf)) { throw "Rollback did not finish the restore phase. Installer log tail: $logTail" }
-          if ((Get-Content -LiteralPath $restoreFinishedMarker -Raw).Trim() -ne "restore-completed=1") {
-            throw "Rollback restore reported failure: $(Get-Content -LiteralPath $restoreFinishedMarker -Raw). Installer log tail: $logTail"
+          $recoveryError = Join-Path $updatesDir "installer-recovery-error.log"
+          $recoveryFailure = if (Test-Path -LiteralPath $recoveryError -PathType Leaf) { (Get-Content -LiteralPath $recoveryError -Raw).Trim() } else { "<no recovery error file>" }
+          $postgresProcesses = @(Get-CimInstance Win32_Process -Filter "Name='postgres.exe'" -ErrorAction SilentlyContinue |
+            Select-Object ProcessId, ParentProcessId, ExecutablePath, CommandLine)
+          Write-Host "Rollback recovery error detail: $recoveryFailure"
+          Write-Host ("PostgreSQL process state after rollback: " + ($postgresProcesses | ConvertTo-Json -Depth 3 -Compress))
+          if (!(Test-Path -LiteralPath $restoreFinishedMarker -PathType Leaf)) {
+            throw "Rollback did not finish the restore phase. RecoveryError=$recoveryFailure; PostgreSQLProcesses=$($postgresProcesses | ConvertTo-Json -Depth 3 -Compress); InstallerLogTail=$logTail"
+          }
+          $restoreFinishedValue = (Get-Content -LiteralPath $restoreFinishedMarker -Raw).Trim()
+          if ($restoreFinishedValue -ne "restore-completed=1") {
+            throw "Rollback restore reported failure: $restoreFinishedValue. RecoveryError=$recoveryFailure; PostgreSQLProcesses=$($postgresProcesses | ConvertTo-Json -Depth 3 -Compress); InstallerLogTail=$logTail"
           }
 
           if (Test-Path -LiteralPath $partialProbe) { throw "Rollback left the partial-install probe behind." }
@@ -1033,7 +1042,6 @@ jobs:
           if ($appExeHashAfter -ne $appExeHashBefore) { throw "Rollback did not restore the exact previous Arya executable." }
           if (!(Test-Path -LiteralPath $pgVersion -PathType Leaf)) { throw "Rollback test damaged the local PostgreSQL data directory." }
 
-          $recoveryError = Join-Path $updatesDir "installer-recovery-error.log"
           if (Test-Path -LiteralPath $recoveryError) { throw "Installer recorded a rollback recovery error: $(Get-Content -LiteralPath $recoveryError -Raw)" }
           Get-CimInstance Win32_Process -Filter "Name='AryaContractorManagement.exe'" |
             Where-Object { $_.ExecutablePath -ieq $appExe } |

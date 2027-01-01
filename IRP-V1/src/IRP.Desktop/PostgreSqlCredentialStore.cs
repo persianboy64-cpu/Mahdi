@@ -7,7 +7,7 @@ using System.Text.Json;
 
 namespace AryaContractorManagement;
 
-internal sealed record LocalPostgreSqlCredentials(string AdminPassword, string AppPassword, string? ApplicationAdminPassword = null);
+internal sealed record LocalPostgreSqlCredentials(string AdminPassword, string AppPassword, string? ApplicationAdminPassword = null, string? MigrationPassword = null);
 
 internal static class PostgreSqlCredentialStore
 {
@@ -20,12 +20,22 @@ internal static class PostgreSqlCredentialStore
             var clearBytes = ProtectedData.Unprotect(protectedBytes, null, DataProtectionScope.CurrentUser);
             var credentials = JsonSerializer.Deserialize<LocalPostgreSqlCredentials>(clearBytes)
                 ?? throw new InvalidDataException("فایل امن اعتبارنامه PostgreSQL قابل خواندن نیست.");
-            if (!string.IsNullOrWhiteSpace(credentials.ApplicationAdminPassword)) return credentials;
-            credentials = credentials with { ApplicationAdminPassword = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)) };
+            if (!string.IsNullOrWhiteSpace(credentials.ApplicationAdminPassword)
+                && !string.IsNullOrWhiteSpace(credentials.MigrationPassword)) return credentials;
+            credentials = credentials with
+            {
+                ApplicationAdminPassword = string.IsNullOrWhiteSpace(credentials.ApplicationAdminPassword)
+                    ? Convert.ToHexString(RandomNumberGenerator.GetBytes(32))
+                    : credentials.ApplicationAdminPassword,
+                MigrationPassword = string.IsNullOrWhiteSpace(credentials.MigrationPassword)
+                    ? Convert.ToHexString(RandomNumberGenerator.GetBytes(32))
+                    : credentials.MigrationPassword
+            };
             Persist(credentialsPath, credentials);
             return credentials;
         }
         var created = new LocalPostgreSqlCredentials(
+            Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),
             Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),
             Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),
             Convert.ToHexString(RandomNumberGenerator.GetBytes(32)));

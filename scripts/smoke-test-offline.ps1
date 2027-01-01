@@ -524,7 +524,7 @@ try {
         throw "PostgreSQL migration history did not survive backup/restore."
     }
 
-    # وضعیت مرحله F: تشخیص آزمون بار ۵۰ درخواست؛ خطاها و کد HTTP برای رفع علت شکست ثبت می‌شوند.
+    # وضعیت مرحله F: در شکست آزمون بار، جزئیات درخواست‌ها و انتهای لاگ‌های API/PostgreSQL برای تشخیص خطای داخلی ثبت می‌شوند.
     # Exercise 50 simultaneous authenticated API reads and enforce a bounded response time.
     $loadTimer = [Diagnostics.Stopwatch]::StartNew()
     $loadResults = 1..50 | ForEach-Object -Parallel {
@@ -558,6 +558,15 @@ try {
         }) -join [Environment]::NewLine
         Write-Host "50-client PostgreSQL API load test failure details (first 10):"
         Write-Host $failureDetails
+        $apiStderr = (Get-Content $stderr -Tail 160 -ErrorAction SilentlyContinue) -join [Environment]::NewLine
+        $apiStdout = (Get-Content $stdout -Tail 160 -ErrorAction SilentlyContinue) -join [Environment]::NewLine
+        $postgresLogTail = (Get-Content $pgLog -Tail 120 -ErrorAction SilentlyContinue) -join [Environment]::NewLine
+        Write-Host "API stderr (last 160 lines):"
+        Write-Host $apiStderr
+        Write-Host "API stdout (last 160 lines):"
+        Write-Host $apiStdout
+        Write-Host "PostgreSQL log (last 120 lines):"
+        Write-Host $postgresLogTail
         throw "50-client PostgreSQL API load test failed: completed=$($loadResults.Count), failed=$($failedRequests.Count)."
     }
     $latencies = @($loadResults | ForEach-Object { [long]$_.ElapsedMs } | Sort-Object)

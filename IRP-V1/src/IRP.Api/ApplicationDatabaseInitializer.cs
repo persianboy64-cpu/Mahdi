@@ -14,17 +14,28 @@ internal static class ApplicationDatabaseInitializer
     {
         await using var scope = app.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<IrpDb>();
-        var legacyPostgresSchema = await PostgreSqlMigrationBootstrap.IsLegacySchemaAsync(db);
+        var migrationConnection = app.Configuration.GetConnectionString("IrpMigrations");
+        if (string.IsNullOrWhiteSpace(migrationConnection))
+            throw new InvalidOperationException(
+                "اتصال مستقل مهاجرت پایگاه‌داده تنظیم نشده است؛ ConnectionStrings:IrpMigrations را با اعتبارنامه arya_migrator تنظیم کنید.");
+
+        var migrationOptions = new DbContextOptionsBuilder<IrpDb>()
+            .UseNpgsql(migrationConnection, npgsql => npgsql.EnableRetryOnFailure(5, TimeSpan.FromSeconds(2), null))
+            .Options;
+        await using var migrationDb = new IrpDb(migrationOptions);
+
+        // وضعیت مرحله E: تمام تشخیص Schema، baseline و EF Migration با arya_migrator انجام می‌شود؛ حساب runtime فقط DML دارد.
+        var legacyPostgresSchema = await PostgreSqlMigrationBootstrap.IsLegacySchemaAsync(migrationDb);
         var migrationRequired = legacyPostgresSchema;
         if (!legacyPostgresSchema)
         {
-            var pendingMigrations = await db.Database.GetPendingMigrationsAsync();
+            var pendingMigrations = await migrationDb.Database.GetPendingMigrationsAsync();
             migrationRequired = pendingMigrations.Any();
         }
 
         if (migrationRequired)
         {
-            var existingTableCount = legacyPostgresSchema ? 1 : await CountExistingTablesAsync(db);
+            var existingTableCount = legacyPostgresSchema ? 1 : await CountExistingTablesAsync(migrationDb);
             if (existingTableCount > 0)
             {
                 if (!bool.TryParse(app.Configuration["Arya:Backup:Enabled"], out var backupEnabled) || !backupEnabled)
@@ -45,16 +56,13 @@ internal static class ApplicationDatabaseInitializer
         if (legacyPostgresSchema)
         {
             // Record the six-table legacy schema as the baseline; the following versioned migration upgrades it idempotently.
-            await PostgreSqlMigrationBootstrap.AdoptInitialMigrationAsync(db);
-            await db.Database.MigrateAsync();
-        }
-        else
-        {
-            await db.Database.MigrateAsync();
+            await PostgreSqlMigrationBootstrap.AdoptInitialMigrationAsync(migrationDb);
         }
 
-        await db.Database.ExecuteSqlRawAsync("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_Users_Username\" ON \"Users\" (\"Username\");");
-    
+        await migrationDb.Database.MigrateAsync();
+        await migrationDb.Database.ExecuteSqlRawAsync(
+            "CREATE UNIQUE INDEX IF NOT EXISTS \"IX_Users_Username\" ON \"Users\" (\"Username\");");
+
         await ApplicationSeedInitializer.SeedAsync(db, scope.ServiceProvider, app.Configuration);
     }
 

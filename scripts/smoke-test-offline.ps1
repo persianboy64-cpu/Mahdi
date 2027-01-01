@@ -50,7 +50,8 @@ $env:IRP_ADMIN_PASSWORD = "SmokeAdmin@12345"
 $process = $null
 $backupEncryptionKey = $null
 $encryptedRestoreDatabaseCreated = $false
-$remoteCredentialTarget = $null
+$remoteBaseUnc = $null
+$remoteTestDirectory = $null
 
 function Invoke-Api($Method, $Path, $Token, $Body = $null) {
     $headers = @{}
@@ -64,32 +65,21 @@ function Invoke-Api($Method, $Path, $Token, $Body = $null) {
 }
 
 try {
-    # وضعیت مرحله D: در صورت پیکربندی Secrets، مقصد واقعی فایل‌سرور UNC آزموده می‌شود؛ در غیر این صورت فقط fallback محلی Runner اجرا و محدودیت صریحاً گزارش می‌شود.
+    # وضعیت مرحله D: مقصد واقعی UNC با هویت سرویس Runner آزموده می‌شود؛ در نبود مقصد عملیاتی فقط fallback محلی اجرا و محدودیت صریحاً گزارش می‌شود.
     $remoteSecondaryUnc = $env:ARYA_TEST_REMOTE_SECONDARY_UNC
     if (-not [string]::IsNullOrWhiteSpace($remoteSecondaryUnc)) {
-        $secondaryUnc = $remoteSecondaryUnc.TrimEnd('\')
-        if ($secondaryUnc -notmatch '^\\\\[^\\]+\\[^\\]+(?:\\.*)?$') {
+        $remoteBaseUnc = $remoteSecondaryUnc.TrimEnd('\')
+        if ($remoteBaseUnc -notmatch '^\\\\[^\\]+\\[^\\]+(?:\\.*)?$') {
             throw "ARYA_TEST_REMOTE_SECONDARY_UNC must be a valid UNC share path."
         }
 
-        $remoteServer = [regex]::Match($secondaryUnc, '^\\\\([^\\]+)\\').Groups[1].Value
-        $remoteUsername = $env:ARYA_TEST_REMOTE_USERNAME
-        $remotePassword = $env:ARYA_TEST_REMOTE_PASSWORD
-        if ([string]::IsNullOrWhiteSpace($remoteUsername) -xor [string]::IsNullOrWhiteSpace($remotePassword)) {
-            throw "Both remote SMB username and password secrets must be configured together."
-        }
-        if (-not [string]::IsNullOrWhiteSpace($remoteUsername)) {
-            $remoteCredentialTarget = $remoteServer
-            $cmdkey = Join-Path $env:SystemRoot "System32\cmdkey.exe"
-            & $cmdkey "/add:$remoteServer" "/user:$remoteUsername" "/pass:$remotePassword" | Out-Null
-            if ($LASTEXITCODE -ne 0) { throw "Could not register temporary credentials for the remote SMB server." }
-        }
-
+        $remoteTestDirectory = "arya-ci-" + [guid]::NewGuid().ToString("N")
+        $secondaryUnc = Join-Path $remoteBaseUnc $remoteTestDirectory
         New-Item -ItemType Directory -Force -Path $secondaryUnc | Out-Null
         if (-not (Test-Path -LiteralPath $secondaryUnc)) {
-            throw "Configured remote SMB/UNC destination is not accessible: $secondaryUnc"
+            throw "Configured remote SMB/UNC destination is not accessible using the Runner identity: $secondaryUnc"
         }
-        Write-Host "Using configured remote SMB/UNC destination: $secondaryUnc"
+        Write-Host "Using isolated remote SMB/UNC test directory: $secondaryUnc"
     } else {
         $secondarySharePath = Join-Path $temp "secondary-share"
         New-Item -ItemType Directory -Force $secondarySharePath | Out-Null
@@ -546,8 +536,11 @@ try {
 }
 finally {
     if ($process -and !$process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
-    if (-not [string]::IsNullOrWhiteSpace($remoteCredentialTarget)) {
-        & (Join-Path $env:SystemRoot "System32\cmdkey.exe") "/delete:$remoteCredentialTarget" | Out-Null
+    if ($remoteTestDirectory -and $remoteBaseUnc) {
+        $remoteTestPath = Join-Path $remoteBaseUnc $remoteTestDirectory
+        if (Test-Path -LiteralPath $remoteTestPath) {
+            Remove-Item -LiteralPath $remoteTestPath -Recurse -Force -ErrorAction SilentlyContinue
+        }
     }
     if ($encryptedRestoreDatabaseCreated -and (Test-Path (Join-Path $pgBin "dropdb.exe"))) {
         & (Join-Path $pgBin "dropdb.exe") -h 127.0.0.1 -p $pgPort -U postgres arya_smoke_encrypted_restore | Out-Null

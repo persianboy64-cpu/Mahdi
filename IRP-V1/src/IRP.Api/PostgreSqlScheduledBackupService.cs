@@ -402,6 +402,25 @@ internal sealed class PostgreSqlScheduledBackupService(
                 await grant.ExecuteNonQueryAsync(cancellationToken);
             }
 
+            // وضعیت مرحله D: پس از PITR، نقش مستقل مهاجرت باید بتواند تاریخچه EF را بخواند و به‌روزرسانی کند؛ restore مدیریتی مالکیت جدول را تغییر داده است.
+            var migrationConnectionString = configuration.GetConnectionString("IrpMigrations");
+            if (string.IsNullOrWhiteSpace(migrationConnectionString))
+                throw new InvalidOperationException("اتصال مستقل نقش مهاجرت برای بازگرداندن مجوز تاریخچه EF در دسترس نیست.");
+            var migrationRoleName = new NpgsqlConnectionStringBuilder(migrationConnectionString).Username;
+            if (string.IsNullOrWhiteSpace(migrationRoleName))
+                throw new InvalidOperationException("نام نقش مستقل مهاجرت برای بازگرداندن مجوز تاریخچه EF تنظیم نشده است.");
+            var quotedMigrationRole = "\"" + migrationRoleName.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+            await using var migrationHistoryExists = new NpgsqlCommand(
+                """SELECT to_regclass('public."__EFMigrationsHistory"') IS NOT NULL;""", live);
+            if (Convert.ToBoolean(await migrationHistoryExists.ExecuteScalarAsync(cancellationToken)))
+            {
+                await using var migrationHistoryGrant = new NpgsqlCommand(
+                    $"GRANT USAGE ON SCHEMA public TO {quotedMigrationRole}; " +
+                    $"GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.\"__EFMigrationsHistory\" TO {quotedMigrationRole};",
+                    live);
+                await migrationHistoryGrant.ExecuteNonQueryAsync(cancellationToken);
+            }
+
             await using var verify = new NpgsqlCommand("SELECT COUNT(*) FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg_toast%' AND c.relkind IN ('r','p');", live);
             var tableCount = Convert.ToInt64(await verify.ExecuteScalarAsync(cancellationToken));
             if (tableCount <= 0) throw new InvalidDataException("بازیابی PITR انجام شد اما جدول‌های برنامه قابل تأیید نیستند.");

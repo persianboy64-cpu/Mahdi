@@ -225,7 +225,7 @@ jobs:
           [Registry]
           Root: HKLM64; Subkey: "Software\Arya\ContractorManagement"; ValueType: string; ValueName: "Version"; ValueData: "{#MyAppVersion}"; Flags: uninsdeletevalue; Check: not IsExtractOnly
           [Code]
-          // وضعیت مرحله F: تعریف ساختار پیام‌ها و صف‌گردانی برای آزمون لغو نصب؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
+          // وضعیت مرحله F: ساختار پیام‌های Win32 برای فرایند ۳۲بیتی نصب‌ساز با LongWord/Longint تعریف شده است؛ تغییر مجدد این بخش نیازمند تأیید مالک پروژه است.
           type
             TInstallerPoint = record
               X, Y: Longint;
@@ -233,8 +233,8 @@ jobs:
             TInstallerMessage = record
               hwnd: HWND;
               message: LongWord;
-              wParam: NativeUInt;
-              lParam: NativeInt;
+              wParam: LongWord;
+              lParam: Longint;
               time: LongWord;
               pt: TInstallerPoint;
             end;
@@ -252,7 +252,7 @@ jobs:
           procedure Sleep(dwMilliseconds: LongWord); external 'Sleep@kernel32.dll stdcall';
           function PeekMessage(var Msg: TInstallerMessage; hWnd: HWND; wMsgFilterMin, wMsgFilterMax, wRemoveMsg: LongWord): Boolean; external 'PeekMessageW@user32.dll stdcall';
           function TranslateMessage(const Msg: TInstallerMessage): Boolean; external 'TranslateMessage@user32.dll stdcall';
-          function DispatchMessage(const Msg: TInstallerMessage): NativeInt; external 'DispatchMessageW@user32.dll stdcall';
+          function DispatchMessage(const Msg: TInstallerMessage): Longint; external 'DispatchMessageW@user32.dll stdcall';
 
           procedure PumpInstallerMessages();
           var

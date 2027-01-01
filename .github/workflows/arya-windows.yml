@@ -318,7 +318,11 @@ jobs:
               exit;
             end;
 
-            AppDirectory := ExpandConstant('{app}');
+            AppDirectory := '';
+            if not RegQueryStringValue(HKLM64, 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{A4F5B6E1-5D8C-4D30-9A2C-4A7A20261217}_is1', 'InstallLocation', AppDirectory) then
+              RegQueryStringValue(HKLM, 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{A4F5B6E1-5D8C-4D30-9A2C-4A7A20261217}_is1', 'InstallLocation', AppDirectory);
+            if AppDirectory = '' then
+              AppDirectory := ExpandConstant('{app}');
             Log('ROLLBACK_RECOVERY: restoring application files from PreviousStable.');
             if not Exec(
               ExpandConstant('{sys}\\robocopy.exe'),
@@ -329,9 +333,15 @@ jobs:
               exit;
             end;
 
-            DatabaseBackupDirectory := MarkerValue;
-            if DatabaseBackupDirectory <> '' then
+            DatabaseBackupDirectory := '';
+            if MarkerValue <> '' then
             begin
+              if (Pos('PostgreSQL-', MarkerValue) <> 1) or (Pos('\\', MarkerValue) > 0) or (Pos('/', MarkerValue) > 0) then
+              begin
+                SaveStringToFile(RecoveryErrorPath, 'Interrupted-install database backup name is invalid.', False);
+                exit;
+              end;
+              DatabaseBackupDirectory := AddBackslash(Root) + MarkerValue;
               if not FileExists(AddBackslash(DatabaseBackupDirectory) + 'PG_VERSION') then
               begin
                 SaveStringToFile(RecoveryErrorPath, 'Interrupted installation database backup is missing PG_VERSION.', False);
@@ -497,10 +507,10 @@ jobs:
               end
               else if ResultCode <> 3 then
                 RaiseException('PostgreSQL status is unknown; refusing an unsafe database backup.');
-              DatabaseBackupDirectory := AddBackslash(Root) + 'PostgreSQL-' + GetDateTimeString('yyyymmddhhnnss', '-', ':');
-              if not ForceDirectories(DatabaseBackupDirectory) then
+              DatabaseBackupDirectory := 'PostgreSQL-' + GetDateTimeString('yyyymmddhhnnss', '-', ':');
+              if not ForceDirectories(AddBackslash(Root) + DatabaseBackupDirectory) then
                 RaiseException('Cannot create PostgreSQL backup directory.');
-              CopyDirectoryRecursive(DataDir, DatabaseBackupDirectory);
+              CopyDirectoryRecursive(DataDir, AddBackslash(Root) + DatabaseBackupDirectory);
             end;
             if not SaveInstallMarker(DatabaseBackupDirectory) then
               RaiseException('Cannot persist the interrupted-install recovery marker.');

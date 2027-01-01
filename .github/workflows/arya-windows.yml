@@ -793,7 +793,7 @@ jobs:
             Remove-Item -LiteralPath (Join-Path $updatesDir $markerName) -Force -ErrorAction SilentlyContinue
           }
           Remove-Item -LiteralPath (Join-Path $updatesDir "installer-recovery-error.log") -Force -ErrorAction SilentlyContinue
-          # وضعیت مرحله F: /SILENT מונע המתנה לקלט בדפי Wizard ומשאיר חלון התקדמות שניתן לבטל.
+          # وضعیت مرحله F: گزینهٔ /SILENT از انتظار برای ورودی در صفحات Wizard جلوگیری می‌کند و پنجرهٔ پیشرفت قابل لغو را نگه می‌دارد.
           Add-Type -TypeDefinition @'
           using System;
           using System.Runtime.InteropServices;

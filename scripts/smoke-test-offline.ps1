@@ -361,7 +361,8 @@ try {
     $pgVerifyBackup = Join-Path $pgBin "pg_verifybackup.exe"
     $psql = Join-Path $pgBin "psql.exe"
     if (!(Test-Path $pgBaseBackup) -or !(Test-Path $pgVerifyBackup) -or !(Test-Path $psql)) { throw "PostgreSQL PITR utilities were not packaged." }
-    & $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -v ON_ERROR_STOP=1 -c 'CREATE TABLE IF NOT EXISTS public."PitrProbe" (id integer PRIMARY KEY, value text NOT NULL);'
+    # وضعیت مرحله F: جدول آزمایشی PITR با مدیر ساخته می‌شود اما مجوز خواندن آن صریحاً به نقش runtime داده می‌شود تا آزمون pg_dump با اصل کمترین دسترسی سازگار بماند. تغییر بعدی نیازمند تأیید مالک پروژه است.
+    & $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -v ON_ERROR_STOP=1 -c 'CREATE TABLE IF NOT EXISTS public."PitrProbe" (id integer PRIMARY KEY, value text NOT NULL); GRANT SELECT ON TABLE public."PitrProbe" TO arya_app;'
     if ($LASTEXITCODE -ne 0) { throw "Could not create the PITR probe table." }
     try {
         $verifyResponse = Invoke-WebRequest -Method Post -Uri "$url/api/backup/verify" -UseBasicParsing -TimeoutSec 600

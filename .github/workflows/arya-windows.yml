@@ -293,7 +293,7 @@ jobs:
             Result := SaveStringsToUTF8File(InstallInProgressMarkerPath(), MarkerLines, False);
           end;
 
-          function RestorePreviousInstall(LaunchPreviousApp: Boolean): Boolean;
+          function RestorePreviousInstall(LaunchPreviousApp, RestoreApplicationFiles: Boolean): Boolean;
           var
             Root, MarkerPath, AppDirectory, DataDirectory, PgCtlPath, RecoveryErrorPath, MarkerValue: String;
             MarkerLines, AppDirectoryLines: TArrayOfString;
@@ -351,15 +351,20 @@ jobs:
               SaveStringToFile(RecoveryErrorPath, 'Interrupted installation detected but the previous install path manifest is invalid.', False);
               exit;
             end;
-            Log('ROLLBACK_RECOVERY: restoring application files from PreviousStable.');
-            if not Exec(
-              ExpandConstant('{sys}\\robocopy.exe'),
-              '"' + BackupDirectory + '" "' + AppDirectory + '" /MIR /R:2 /W:1',
-              '', SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode > 7) then
+            if RestoreApplicationFiles then
             begin
-              SaveStringToFile(RecoveryErrorPath, 'Application file recovery failed. Robocopy exit code: ' + IntToStr(ResultCode), False);
-              exit;
-            end;
+              Log('ROLLBACK_RECOVERY: restoring application files from PreviousStable after abrupt process termination.');
+              if not Exec(
+                ExpandConstant('{sys}\\robocopy.exe'),
+                '"' + BackupDirectory + '" "' + AppDirectory + '" /MIR /R:2 /W:1',
+                '', SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode > 7) then
+              begin
+                SaveStringToFile(RecoveryErrorPath, 'Application file recovery failed. Robocopy exit code: ' + IntToStr(ResultCode), False);
+                exit;
+              end;
+            end
+            else
+              Log('ROLLBACK_RECOVERY: application files are delegated to Inno Setup native rollback; restoring only the PostgreSQL data snapshot.');
 
             DatabaseBackupDirectory := '';
             if MarkerValue <> '' then
@@ -443,7 +448,7 @@ jobs:
           var
             InstalledVersion: String;
           begin
-            Result := RestorePreviousInstall(False);
+            Result := RestorePreviousInstall(False, True);
             if not Result then
             begin
               MsgBox('بازیابی نصب ناقص قبلی موفق نبود. فایل installer-recovery-error.log را بررسی کنید؛ نصب جدید متوقف شد.', mbError, MB_OK);
@@ -647,8 +652,8 @@ jobs:
             end;
             if InstallBackupReady and not InstallCompleted then
             begin
-              Log('ROLLBACK_TEST: restoring the previous application and PostgreSQL snapshots.');
-              RestoreSucceeded := RestorePreviousInstall(True);
+              Log('ROLLBACK_TEST: Inno Setup handles file rollback; Arya restores the PostgreSQL snapshot and retains a full snapshot for abrupt termination.');
+              RestoreSucceeded := RestorePreviousInstall(True, False);
               if RollbackFaultInjected then
                 if not SaveStringToFile(
                   ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-restore-finished.marker'),

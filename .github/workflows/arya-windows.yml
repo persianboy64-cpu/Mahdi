@@ -532,19 +532,22 @@ jobs:
               Result := '';
           end;
 
-          // وضعیت مرحله F: پس از ثبت snapshot ایمنی در رویداد ssInstall، فایل نیمه‌نصب آزمایشی ساخته و Abort بی‌صدا از رویداد مجاز برای توقف نصب فراخوانی می‌شود؛ تغییر مجدد این بخش نیازمند تأیید مالک پروژه است.
+          // وضعیت مرحله F: پس از ثبت snapshot ایمنی در رویداد ssInstall، کپی واقعی فایل اجرایی به‌عنوان فایل نیمه‌نصب ساخته و Abort بی‌صدا از رویداد مجاز برای توقف نصب فراخوانی می‌شود؛ تغییر مجدد این بخش نیازمند تأیید مالک پروژه است.
           procedure InjectRollbackFaultDuringInstall();
           begin
             if RollbackFaultInjected then
               exit;
             RollbackFaultInjected := True;
-            Log('ROLLBACK_TEST: ssInstall callback reached after safety snapshot; creating partial-install probe.');
-            if not SaveStringToFile(ExpandConstant('{app}\\rollback-partial-install-probe.txt'), 'partial-install', False) then
+            Log('ROLLBACK_TEST: ssInstall callback reached after safety snapshot; copying the existing executable into a partial-install probe.');
+            if not CopyFile(
+              ExpandConstant('{app}\\AryaContractorManagement.exe'),
+              ExpandConstant('{app}\\rollback-partial-install-probe.txt'),
+              False) then
             begin
-              Log('ROLLBACK_TEST: could not create partial-install probe; aborting safely.');
+              Log('ROLLBACK_TEST: could not copy the executable into the partial-install probe; aborting safely.');
               Abort;
             end;
-            if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-fault-injected.marker'), 'before-first-file-copy', False) then
+            if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-fault-injected.marker'), 'after-partial-file-copy', False) then
             begin
               Log('ROLLBACK_TEST: could not write fault-injection marker; aborting safely.');
               Abort;
@@ -978,7 +981,7 @@ jobs:
           if (!(Test-Path -LiteralPath $injectedMarker -PathType Leaf)) {
             throw "Fault-injection hook did not confirm the first installed file. Installer log tail: $logTail"
           }
-          if ((Get-Content -LiteralPath $injectedMarker -Raw).Trim() -ne "before-first-file-copy") { throw "Fault-injection marker does not confirm the controlled abort after the safety snapshot." }
+          if ((Get-Content -LiteralPath $injectedMarker -Raw).Trim() -ne "after-partial-file-copy") { throw "Fault-injection marker does not confirm the controlled abort after the partial file copy." }
 
           $deinitializeMarker = Join-Path $updatesDir "rollback-deinitialize.marker"
           if (!(Test-Path -LiteralPath $deinitializeMarker -PathType Leaf)) { throw "DeinitializeSetup did not run after the injected installation failure. Installer log tail: $logTail" }

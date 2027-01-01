@@ -227,7 +227,7 @@ jobs:
           [Code]
           // وضعیت مرحله F: تعریف ساختار پیام‌ها و صف‌گردانی برای آزمون لغو نصب؛ تغییر بعدی نیازمند تأیید مالک پروژه است.
           type
-            TPoint = record
+            TInstallerPoint = record
               X, Y: Longint;
             end;
             TInstallerMessage = record
@@ -236,11 +236,11 @@ jobs:
               wParam: NativeUInt;
               lParam: NativeInt;
               time: LongWord;
-              pt: TPoint;
+              pt: TInstallerPoint;
             end;
 
           const
-            PM_REMOVE = 1;
+            INSTALLER_PM_REMOVE = 1;
 
           var
             InstallBackupReady: Boolean;
@@ -257,7 +257,7 @@ jobs:
           var
             Msg: TInstallerMessage;
           begin
-            while PeekMessage(Msg, 0, 0, 0, PM_REMOVE) do
+            while PeekMessage(Msg, 0, 0, 0, INSTALLER_PM_REMOVE) do
             begin
               TranslateMessage(Msg);
               DispatchMessage(Msg);

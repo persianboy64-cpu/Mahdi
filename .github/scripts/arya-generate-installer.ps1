@@ -427,6 +427,7 @@ begin
     FaultMarkerValue := 'after-first-file-install';
   if not SaveStringToFile(MarkerPath, FaultMarkerValue, False) then
     RaiseException('Could not persist the rollback fault-injection marker.');
+  RollbackFaultInjected := True;
   Log('ROLLBACK_TEST: first real payload file copied after the pre-install snapshot was created.');
   if WaitForKill then
   begin

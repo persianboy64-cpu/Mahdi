@@ -371,6 +371,37 @@ internal sealed class PostgreSqlScheduledBackupService(
             logger.LogInformation("PITR transactional restore completed; verifying primary database tables.");
             await using var live = new NpgsqlConnection(primaryRestoreConnection.ConnectionString);
             await live.OpenAsync(cancellationToken);
+
+            // وضعیت مرحله D: پس از PITR مجوزهای نقش runtime روی همه schemaها، جدول‌ها و sequenceهای بازیابی‌شده بازگردانده می‌شوند.
+            var runtimeRole = "\"" + liveConnection.Username.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+            var restoredSchemas = new List<string>();
+            await using (var schemaQuery = new NpgsqlCommand(
+                """
+                SELECT nspname
+                FROM pg_catalog.pg_namespace
+                WHERE nspname NOT IN ('pg_catalog', 'information_schema')
+                  AND nspname NOT LIKE 'pg_toast%'
+                  AND nspname NOT LIKE 'pg_temp_%'
+                  AND nspname NOT LIKE 'pg_toast_temp_%'
+                ORDER BY nspname
+                """, live))
+            await using (var schemaReader = await schemaQuery.ExecuteReaderAsync(cancellationToken))
+            {
+                while (await schemaReader.ReadAsync(cancellationToken))
+                    restoredSchemas.Add(schemaReader.GetString(0));
+            }
+
+            foreach (var schema in restoredSchemas)
+            {
+                var quotedSchema = "\"" + schema.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+                await using var grant = new NpgsqlCommand(
+                    $"GRANT USAGE ON SCHEMA {quotedSchema} TO {runtimeRole}; " +
+                    $"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA {quotedSchema} TO {runtimeRole}; " +
+                    $"GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA {quotedSchema} TO {runtimeRole};",
+                    live);
+                await grant.ExecuteNonQueryAsync(cancellationToken);
+            }
+
             await using var verify = new NpgsqlCommand("SELECT COUNT(*) FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg_toast%' AND c.relkind IN ('r','p');", live);
             var tableCount = Convert.ToInt64(await verify.ExecuteScalarAsync(cancellationToken));
             if (tableCount <= 0) throw new InvalidDataException("بازیابی PITR انجام شد اما جدول‌های برنامه قابل تأیید نیستند.");

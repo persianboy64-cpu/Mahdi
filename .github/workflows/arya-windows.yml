@@ -409,6 +409,14 @@ jobs:
               exit;
             end;
             Result := True;
+            #if EnableRollbackFault == "yes"
+            if Pos('/ROLLBACKRECOVERYONLY', Uppercase(GetCmdTail)) > 0 then
+            begin
+              Log('ROLLBACK_TEST: recovery-only startup restored the previous installation; stopping before a new installation.');
+              Result := False;
+              exit;
+            end;
+            #endif
             if '{#IsDeltaBuild}' = 'yes' then
             begin
               InstalledVersion := '';
@@ -535,6 +543,8 @@ jobs:
 
           // وضعیت مرحله F: پس از ثبت snapshot ایمنی در رویداد ssInstall، کپی واقعی فایل اجرایی به‌عنوان فایل نیمه‌نصب ساخته و Abort بی‌صدا از رویداد مجاز برای توقف نصب فراخوانی می‌شود؛ تغییر مجدد این بخش نیازمند تأیید مالک پروژه است.
           procedure InjectRollbackFaultDuringInstall();
+          var
+            FaultMarkerValue: String;
           begin
             if RollbackFaultInjected then
               exit;
@@ -548,11 +558,27 @@ jobs:
               Log('ROLLBACK_TEST: could not copy the executable into the partial-install probe; aborting safely.');
               Abort;
             end;
-            if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-fault-injected.marker'), 'after-partial-file-copy', False) then
+
+            if Pos('/ROLLBACKKILLTEST', Uppercase(GetCmdTail)) > 0 then
+            begin
+              FaultMarkerValue := 'after-partial-file-copy-waiting-for-kill';
+              Log('ROLLBACK_TEST: abrupt-termination mode; waiting for the external test runner to terminate Setup.');
+            end
+            else
+              FaultMarkerValue := 'after-partial-file-copy';
+
+            if not SaveStringToFile(ExpandConstant('{localappdata}\\AryaContractorManagement\\Updates\\rollback-fault-injected.marker'), FaultMarkerValue, False) then
             begin
               Log('ROLLBACK_TEST: could not write fault-injection marker; aborting safely.');
               Abort;
             end;
+
+            if Pos('/ROLLBACKKILLTEST', Uppercase(GetCmdTail)) > 0 then
+            begin
+              while True do
+                Sleep(250);
+            end;
+
             Log('ROLLBACK_TEST: deliberately aborting from CurStepChanged(ssInstall) without a modal exception dialog.');
             Abort;
           end;
@@ -1009,6 +1035,79 @@ jobs:
             Where-Object { $_.ExecutablePath -ieq $appExe } |
             ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
           Write-Host "PASS: controlled ssInstall abort restored the exact previous app snapshot, removed the partial-install probe, and preserved PostgreSQLData."
+
+          # وضعیت مرحله F: آزمون دوم Setup را پس از کپی فایل و ثبت marker با TerminateProcess متوقف می‌کند؛ سپس اجرای بعدی InitializeSetup باید snapshot را بازیابی کند.
+          foreach ($markerName in $markerNames) {
+            Remove-Item -LiteralPath (Join-Path $updatesDir $markerName) -Force -ErrorAction SilentlyContinue
+          }
+          Remove-Item -LiteralPath (Join-Path $updatesDir "InstallInProgress.marker") -Force -ErrorAction SilentlyContinue
+          Remove-Item -LiteralPath $recoveryError -Force -ErrorAction SilentlyContinue
+          $killLog = Join-Path $env:RUNNER_TEMP "Arya-Rollback-Process-Kill.log"
+          $killSetup = Start-Process -FilePath $testInstaller -ArgumentList @(
+            "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/DIR=$installDir", "/NOAUTOLAUNCH", "/ROLLBACKKILLTEST", "/LOG=$killLog"
+          ) -PassThru
+          $killMarkerDeadline = (Get-Date).AddSeconds(180)
+          while (!(Test-Path -LiteralPath $injectedMarker -PathType Leaf) -and (Get-Date) -lt $killMarkerDeadline) {
+            $killSetup.Refresh()
+            if ($killSetup.HasExited) {
+              $killTail = if (Test-Path -LiteralPath $killLog -PathType Leaf) { (Get-Content -LiteralPath $killLog -Tail 80) -join [Environment]::NewLine } else { "<installer log missing>" }
+              throw "Process-kill setup exited before writing its fault marker. Log tail: $killTail"
+            }
+            Start-Sleep -Milliseconds 250
+          }
+          if (!(Test-Path -LiteralPath $injectedMarker -PathType Leaf)) {
+            & taskkill.exe /PID $killSetup.Id /T /F | Out-Null
+            throw "Process-kill setup did not reach the partial-file-copy marker within 180 seconds."
+          }
+          if ((Get-Content -LiteralPath $injectedMarker -Raw).Trim() -ne "after-partial-file-copy-waiting-for-kill") {
+            & taskkill.exe /PID $killSetup.Id /T /F | Out-Null
+            throw "Process-kill setup did not enter the expected abrupt-termination hook."
+          }
+          $installInProgressMarker = Join-Path $updatesDir "InstallInProgress.marker"
+          if (!(Test-Path -LiteralPath $installInProgressMarker -PathType Leaf)) {
+            & taskkill.exe /PID $killSetup.Id /T /F | Out-Null
+            throw "Pre-update recovery marker was not present before abrupt termination."
+          }
+          if (!(Test-Path -LiteralPath $partialProbe -PathType Leaf)) {
+            & taskkill.exe /PID $killSetup.Id /T /F | Out-Null
+            throw "Partial-install probe was not present before abrupt termination."
+          }
+          $killSetup.Refresh()
+          if (!$killSetup.HasExited) { Stop-Process -Id $killSetup.Id -Force }
+          if (-not $killSetup.WaitForExit(30000)) {
+            & taskkill.exe /PID $killSetup.Id /T /F | Out-Null
+            throw "Could not terminate the installer process for the abrupt-recovery test."
+          }
+          if (Test-Path -LiteralPath $deinitializeMarker) {
+            throw "DeinitializeSetup unexpectedly ran after the installer process was forcibly terminated."
+          }
+
+          $recoveryOnlyLog = Join-Path $env:RUNNER_TEMP "Arya-Rollback-Recovery-Only.log"
+          $recoveryOnly = Start-Process -FilePath $testInstaller -ArgumentList @(
+            "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/DIR=$installDir", "/NOAUTOLAUNCH", "/ROLLBACKRECOVERYONLY", "/LOG=$recoveryOnlyLog"
+          ) -PassThru
+          if (-not $recoveryOnly.WaitForExit(840000)) {
+            & taskkill.exe /PID $recoveryOnly.Id /T /F | Out-Null
+            throw "Recovery-only Setup did not finish within 840 seconds."
+          }
+          $recoveryOnly.Refresh()
+          if ($recoveryOnly.ExitCode -eq 0) {
+            throw "Recovery-only Setup unexpectedly continued into a new installation."
+          }
+          $recoveryOnlyOutput = if (Test-Path -LiteralPath $recoveryOnlyLog -PathType Leaf) { Get-Content -LiteralPath $recoveryOnlyLog -Raw } else { "" }
+          if ($recoveryOnlyOutput -notmatch "ROLLBACK_RECOVERY: application files and PostgreSQL data recovery completed") {
+            throw "Recovery-only Setup did not report completed application and PostgreSQL recovery. Log tail: $((Get-Content -LiteralPath $recoveryOnlyLog -Tail 100) -join [Environment]::NewLine)"
+          }
+          if (Test-Path -LiteralPath $installInProgressMarker) { throw "Interrupted-install recovery marker was not removed." }
+          if (Test-Path -LiteralPath $partialProbe) { throw "Interrupted-install recovery left the partial-install probe behind." }
+          if (!(Test-Path -LiteralPath $probe -PathType Leaf)) { throw "Interrupted-install recovery did not restore the previous probe file." }
+          if ((Get-Content -LiteralPath $probe -Raw).Trim() -ne "stable-before-update") { throw "Interrupted-install recovery did not restore the previous probe content." }
+          if (!(Test-Path -LiteralPath $appExe -PathType Leaf)) { throw "Interrupted-install recovery did not restore the application executable." }
+          $recoveredExeHash = (Get-FileHash -LiteralPath $appExe -Algorithm SHA256).Hash
+          if ($recoveredExeHash -ne $appExeHashBefore) { throw "Interrupted-install recovery did not restore the exact previous executable." }
+          if (!(Test-Path -LiteralPath $pgVersion -PathType Leaf)) { throw "Interrupted-install recovery did not preserve PostgreSQLData." }
+          if (Test-Path -LiteralPath $recoveryError) { throw "Interrupted-install recovery recorded an error: $(Get-Content -LiteralPath $recoveryError -Raw)" }
+          Write-Host "PASS: forcibly terminated Setup left its recovery marker; the next InitializeSetup restored the previous app and PostgreSQL snapshots without running DeinitializeSetup."
 
       # وضعیت: همه گزارش‌ها پیش از آپلود در یک پوشه از volume مربوط به Runner.Temp تجمیع می‌شوند.
       - name: Stage WebView2 diagnostics artifact

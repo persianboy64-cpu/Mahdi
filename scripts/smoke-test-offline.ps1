@@ -30,11 +30,36 @@ Add-Content -Path (Join-Path $pgData "pg_hba.conf") -Value "host replication pos
 if ($LASTEXITCODE -ne 0) { throw "PostgreSQL server failed to start." }
 & $createdb -h 127.0.0.1 -p $pgPort -U postgres arya_smoke
 if ($LASTEXITCODE -ne 0) { throw "PostgreSQL smoke database creation failed." }
+$appPassword = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")
+$migrationPassword = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")
+$roleSetupSql = @"
+CREATE ROLE arya_app LOGIN PASSWORD '$appPassword' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
+CREATE ROLE arya_migrator LOGIN PASSWORD '$migrationPassword' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
+ALTER DATABASE arya_smoke OWNER TO arya_migrator;
+"@
+& (Join-Path $pgBin "psql.exe") -h 127.0.0.1 -p $pgPort -U postgres -d postgres -v ON_ERROR_STOP=1 -c $roleSetupSql
+if ($LASTEXITCODE -ne 0) { throw "PostgreSQL runtime/migration roles could not be created." }
+$privilegeSetupSql = @"
+ALTER SCHEMA public OWNER TO arya_migrator;
+REVOKE ALL ON DATABASE arya_smoke FROM PUBLIC;
+GRANT CONNECT, TEMPORARY ON DATABASE arya_smoke TO arya_app;
+GRANT CONNECT ON DATABASE arya_smoke TO arya_migrator;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO arya_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE arya_migrator IN SCHEMA public
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO arya_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE arya_migrator IN SCHEMA public
+  GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO arya_app;
+"@
+$env:PGPASSWORD = ""
+& (Join-Path $pgBin "psql.exe") -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -v ON_ERROR_STOP=1 -c $privilegeSetupSql
+if ($LASTEXITCODE -ne 0) { throw "PostgreSQL runtime/migration grants could not be configured." }
 $url = "http://127.0.0.1:$port"
 $env:ASPNETCORE_URLS = $url
 $env:ASPNETCORE_ENVIRONMENT = "Production"
 $env:IRP_STORAGE = "postgresql"
-$env:ConnectionStrings__Irp = "Host=127.0.0.1;Port=$pgPort;Database=arya_smoke;Username=postgres;Pooling=true"
+$env:ConnectionStrings__Irp = "Host=127.0.0.1;Port=$pgPort;Database=arya_smoke;Username=arya_app;Password=$appPassword;Pooling=true"
+$env:ConnectionStrings__IrpMigrations = "Host=127.0.0.1;Port=$pgPort;Database=arya_smoke;Username=arya_migrator;Password=$migrationPassword;Pooling=false;Command Timeout=60"
 $backupDirectory = Join-Path $temp "backups"
 $env:Arya__Backup__Directory = $backupDirectory
 $env:Arya__Backup__AdminConnection = "Host=127.0.0.1;Port=$pgPort;Database=postgres;Username=postgres;Pooling=false"
@@ -84,6 +109,16 @@ try {
         } catch { Start-Sleep -Milliseconds 500 }
     }
     if (!$ready) { throw "Local API did not become ready. $((Get-Content $stderr -Raw -ErrorAction SilentlyContinue))" }
+
+    # وضعیت مرحله E: نقش runtime باید DML داشته باشد اما نتواند Schema را تغییر دهد؛ نقش migrator باید DDL را انجام داده باشد.
+    $env:PGPASSWORD = $appPassword
+    $runtimeDdlOutput = & (Join-Path $pgBin "psql.exe") -h 127.0.0.1 -p $pgPort -U arya_app -d arya_smoke -v ON_ERROR_STOP=1 -c "CREATE TABLE public.runtime_ddl_probe (id integer); " 2>&1
+    if ($LASTEXITCODE -eq 0) { throw "Runtime role arya_app unexpectedly has DDL permission." }
+    Write-Host "PASS: runtime role arya_app cannot create database objects."
+    $env:PGPASSWORD = $migrationPassword
+    $migrationDdlOutput = & (Join-Path $pgBin "psql.exe") -h 127.0.0.1 -p $pgPort -U arya_migrator -d arya_smoke -v ON_ERROR_STOP=1 -c "CREATE TABLE public.migration_ddl_probe (id integer); DROP TABLE public.migration_ddl_probe;" 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "Migration role arya_migrator could not execute DDL: $migrationDdlOutput" }
+    $env:PGPASSWORD = ""
 
     $login = Invoke-Api POST "/api/auth/login" $null @{ username = "admin"; password = "SmokeAdmin@12345" }
     $adminToken = ($login.Content | ConvertFrom-Json).accessToken

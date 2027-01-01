@@ -50,6 +50,8 @@ public sealed partial class MainWindow
             // Keep authentication disabled in the pre-release desktop build; the final release will restore it.
             start.Environment["IRP_PREVIEW_AUTH_BYPASS"] = "true";
             start.Environment["ConnectionStrings__Irp"] = postgresConnectionString;
+            // وضعیت مرحله E: اتصال مهاجرت با هویت مستقل arya_migrator فقط به فرایند API تحویل می‌شود؛ نقش runtime مجوز DDL ندارد.
+            start.Environment["ConnectionStrings__IrpMigrations"] = _postgres.MigrationConnectionString;
             var inheritedPath = start.Environment["PATH"] ?? Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
             start.Environment["PATH"] = _postgres.BinaryDirectory + Path.PathSeparator + inheritedPath;
             // رمز مدیریتی فقط در محیط پردازش فرزند قرار می‌گیرد؛ در فایل‌ها یا لاگ‌ها نوشته نمی‌شود.

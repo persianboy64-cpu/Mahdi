@@ -357,11 +357,19 @@ internal sealed class PostgreSqlScheduledBackupService(
             logger.LogInformation("PITR temporary database export completed ({DumpBytes} bytes).", new FileInfo(stagedDump).Length);
 
             NpgsqlConnection.ClearAllPools();
-            var restoreStart = CreatePgRestoreStartInfo(pgRestore, liveConnection, stagedDump);
+            // وضعیت مرحله D: اعمال نهایی PITR با اتصال مدیریتی و روی همان پایگاه اصلی انجام می‌شود تا مالکیت همه اشیای بازیابی‌شده رعایت شود.
+            var primaryRestoreConnection = new NpgsqlConnectionStringBuilder(adminConnection.ConnectionString)
+            {
+                Database = liveConnection.Database,
+                Pooling = false,
+                Timeout = 15,
+                CommandTimeout = 60
+            };
+            var restoreStart = CreatePgRestoreStartInfo(pgRestore, primaryRestoreConnection, stagedDump);
             logger.LogInformation("PITR applying the recovered database to the primary database in a single transaction.");
             await RunPostgreSqlToolAsync(restoreStart, TimeSpan.FromMinutes(45), cancellationToken);
             logger.LogInformation("PITR transactional restore completed; verifying primary database tables.");
-            await using var live = new NpgsqlConnection(liveConnection.ConnectionString);
+            await using var live = new NpgsqlConnection(primaryRestoreConnection.ConnectionString);
             await live.OpenAsync(cancellationToken);
             await using var verify = new NpgsqlCommand("SELECT COUNT(*) FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg_toast%' AND c.relkind IN ('r','p');", live);
             var tableCount = Convert.ToInt64(await verify.ExecuteScalarAsync(cancellationToken));

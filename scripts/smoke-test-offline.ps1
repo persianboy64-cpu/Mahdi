@@ -495,6 +495,17 @@ try {
     if ($pitrResponse.StatusCode -ne 200) { throw "PITR restore endpoint failed: $($pitrResponse.Content)" }
     $recoveredRows = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM public."PitrProbe" WHERE id = 1').Trim()
     if ($LASTEXITCODE -ne 0 -or $recoveredRows -ne "0") { throw "PITR did not restore the expected pre-insert database state." }
+
+    # وضعیت مرحله E: پس از PITR، نقش مهاجرت باید مالک جدول بازیابی‌شده و قادر به DDL باشد؛ نقش runtime فقط DML انجام می‌دهد.
+    $env:PGPASSWORD = $migrationPassword
+    & $psql -h 127.0.0.1 -p $pgPort -U arya_migrator -d arya_smoke -v ON_ERROR_STOP=1 -c 'ALTER TABLE public."Contractors" ADD COLUMN "MigrationOwnershipProbe" integer; ALTER TABLE public."Contractors" DROP COLUMN "MigrationOwnershipProbe";'
+    if ($LASTEXITCODE -ne 0) { throw "Migration role could not alter a restored application table after PITR." }
+    $env:PGPASSWORD = $appPassword
+    & $psql -h 127.0.0.1 -p $pgPort -U arya_app -d arya_smoke -v ON_ERROR_STOP=1 -c 'INSERT INTO public."PitrProbe" (id, value) VALUES (2, ''runtime-after-pitr''); DELETE FROM public."PitrProbe" WHERE id = 2;'
+    if ($LASTEXITCODE -ne 0) { throw "Runtime role lost DML permissions after PITR." }
+    $env:PGPASSWORD = ""
+    Write-Host "PASS: PITR restored migration ownership for DDL and runtime DML grants."
+
     Write-Host "PASS: PostgreSQL WAL archive, pg_basebackup manifest verification, and point-in-time recovery to a pre-transaction target passed."
     # Verify a native PostgreSQL physical backup/restore cycle in an isolated database.
     $pgDump = Join-Path $pgBin "pg_dump.exe"

@@ -336,6 +336,7 @@ public sealed class EncryptedPostgreSqlBackupFileTests
             var settings = new Dictionary<string, string?>
             {
                 ["ConnectionStrings:Irp"] = connectionString,
+                ["ConnectionStrings:IrpMigrations"] = connectionString,
                 ["Arya:Backup:AdminConnection"] = connectionString,
                 ["Arya:Backup:Enabled"] = "true",
                 ["Arya:Backup:Directory"] = root,

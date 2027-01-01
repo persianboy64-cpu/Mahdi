@@ -372,54 +372,12 @@ internal sealed class PostgreSqlScheduledBackupService(
             await using var live = new NpgsqlConnection(primaryRestoreConnection.ConnectionString);
             await live.OpenAsync(cancellationToken);
 
-            // وضعیت مرحله D: پس از PITR مجوزهای نقش runtime روی همه schemaها، جدول‌ها و sequenceهای بازیابی‌شده بازگردانده می‌شوند.
-            var runtimeRole = "\"" + liveConnection.Username.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
-            var restoredSchemas = new List<string>();
-            await using (var schemaQuery = new NpgsqlCommand(
-                """
-                SELECT nspname
-                FROM pg_catalog.pg_namespace
-                WHERE nspname NOT IN ('pg_catalog', 'information_schema')
-                  AND nspname NOT LIKE 'pg_toast%'
-                  AND nspname NOT LIKE 'pg_temp_%'
-                  AND nspname NOT LIKE 'pg_toast_temp_%'
-                ORDER BY nspname
-                """, live))
-            await using (var schemaReader = await schemaQuery.ExecuteReaderAsync(cancellationToken))
-            {
-                while (await schemaReader.ReadAsync(cancellationToken))
-                    restoredSchemas.Add(schemaReader.GetString(0));
-            }
-
-            foreach (var schema in restoredSchemas)
-            {
-                var quotedSchema = "\"" + schema.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
-                await using var grant = new NpgsqlCommand(
-                    $"GRANT USAGE ON SCHEMA {quotedSchema} TO {runtimeRole}; " +
-                    $"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA {quotedSchema} TO {runtimeRole}; " +
-                    $"GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA {quotedSchema} TO {runtimeRole};",
-                    live);
-                await grant.ExecuteNonQueryAsync(cancellationToken);
-            }
-
-            // وضعیت مرحله D: پس از PITR، نقش مستقل مهاجرت باید بتواند تاریخچه EF را بخواند و به‌روزرسانی کند؛ restore مدیریتی مالکیت جدول را تغییر داده است.
-            var migrationConnectionString = configuration.GetConnectionString("IrpMigrations");
-            if (string.IsNullOrWhiteSpace(migrationConnectionString))
-                throw new InvalidOperationException("اتصال مستقل نقش مهاجرت برای بازگرداندن مجوز تاریخچه EF در دسترس نیست.");
-            var migrationRoleName = new NpgsqlConnectionStringBuilder(migrationConnectionString).Username;
-            if (string.IsNullOrWhiteSpace(migrationRoleName))
-                throw new InvalidOperationException("نام نقش مستقل مهاجرت برای بازگرداندن مجوز تاریخچه EF تنظیم نشده است.");
-            var quotedMigrationRole = "\"" + migrationRoleName.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
-            await using var migrationHistoryExists = new NpgsqlCommand(
-                """SELECT to_regclass('public."__EFMigrationsHistory"') IS NOT NULL;""", live);
-            if (Convert.ToBoolean(await migrationHistoryExists.ExecuteScalarAsync(cancellationToken)))
-            {
-                await using var migrationHistoryGrant = new NpgsqlCommand(
-                    $"GRANT USAGE ON SCHEMA public TO {quotedMigrationRole}; " +
-                    $"GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.\"__EFMigrationsHistory\" TO {quotedMigrationRole};",
-                    live);
-                await migrationHistoryGrant.ExecuteNonQueryAsync(cancellationToken);
-            }
+            // وضعیت مرحله E: پس از PITR مالکیت اشیای بازیابی‌شده به نقش مهاجرت منتقل و مجوزهای DML نقش runtime بازگردانده می‌شوند.
+            await RestoreDatabaseRolesAsync(
+                live,
+                primaryRestoreConnection.Username,
+                liveConnection.Username,
+                cancellationToken);
 
             await using var verify = new NpgsqlCommand("SELECT COUNT(*) FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg_toast%' AND c.relkind IN ('r','p');", live);
             var tableCount = Convert.ToInt64(await verify.ExecuteScalarAsync(cancellationToken));
@@ -679,34 +637,12 @@ internal sealed class PostgreSqlScheduledBackupService(
         await using var restored = new NpgsqlConnection(restoreConnection.ConnectionString);
         await restored.OpenAsync(cancellationToken);
 
-        var schemas = new List<string>();
-        await using (var schemaQuery = new NpgsqlCommand(
-            """
-            SELECT nspname
-            FROM pg_catalog.pg_namespace
-            WHERE nspname NOT IN ('pg_catalog', 'information_schema')
-              AND nspname NOT LIKE 'pg_toast%'
-              AND nspname NOT LIKE 'pg_temp_%'
-              AND nspname NOT LIKE 'pg_toast_temp_%'
-            ORDER BY nspname
-            """, restored))
-        await using (var schemaReader = await schemaQuery.ExecuteReaderAsync(cancellationToken))
-        {
-            while (await schemaReader.ReadAsync(cancellationToken))
-                schemas.Add(schemaReader.GetString(0));
-        }
-
-        var quotedRuntimeRole = "\"" + runtimeConnection.Username.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
-        foreach (var schema in schemas)
-        {
-            var quotedSchema = "\"" + schema.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
-            await using var grant = new NpgsqlCommand(
-                $"GRANT USAGE ON SCHEMA {quotedSchema} TO {quotedRuntimeRole}; " +
-                $"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA {quotedSchema} TO {quotedRuntimeRole}; " +
-                $"GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA {quotedSchema} TO {quotedRuntimeRole};",
-                restored);
-            await grant.ExecuteNonQueryAsync(cancellationToken);
-        }
+        // وضعیت مرحله E: بازیابی پشتیبان نیز مالکیت Schema و اشیای برنامه را به نقش مستقل مهاجرت می‌دهد.
+        await RestoreDatabaseRolesAsync(
+            restored,
+            restoreConnection.Username,
+            runtimeConnection.Username,
+            cancellationToken);
 
         await using var verify = new NpgsqlCommand(
             """
@@ -721,6 +657,71 @@ internal sealed class PostgreSqlScheduledBackupService(
         if (tableCount <= 0)
             throw new InvalidDataException("The restored database contains no user tables.");
         logger.LogInformation("PostgreSQL database restore completed from {BackupFile}; {TableCount} user tables verified.", fileName, tableCount);
+    }
+
+    // وضعیت مرحله E: pg_restore با حساب مدیریتی اجرا می‌شود؛ پس از بازیابی، مالکیت اشیای پایگاه به نقش مهاجرت منتقل و دسترسی DML runtime و default privileges بازتنظیم می‌شود.
+    private async Task RestoreDatabaseRolesAsync(
+        NpgsqlConnection connection,
+        string administrativeRoleName,
+        string runtimeRoleName,
+        CancellationToken cancellationToken)
+    {
+        var migrationConnectionString = configuration.GetConnectionString("IrpMigrations");
+        if (string.IsNullOrWhiteSpace(migrationConnectionString))
+            throw new InvalidOperationException("ConnectionStrings:IrpMigrations is required to restore migration ownership.");
+
+        var migrationRoleName = new NpgsqlConnectionStringBuilder(migrationConnectionString).Username;
+        if (string.IsNullOrWhiteSpace(administrativeRoleName)
+            || string.IsNullOrWhiteSpace(migrationRoleName)
+            || string.IsNullOrWhiteSpace(runtimeRoleName))
+            throw new InvalidOperationException("Administrative, migration, and runtime PostgreSQL role names are required after restore.");
+
+        static string QuoteIdentifier(string value) =>
+            "\"" + value.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+
+        var quotedMigrationRole = QuoteIdentifier(migrationRoleName);
+        var quotedRuntimeRole = QuoteIdentifier(runtimeRoleName);
+
+        if (!string.Equals(administrativeRoleName, migrationRoleName, StringComparison.Ordinal))
+        {
+            await using var reassignOwnership = new NpgsqlCommand(
+                $"REASSIGN OWNED BY {QuoteIdentifier(administrativeRoleName)} TO {quotedMigrationRole};",
+                connection);
+            await reassignOwnership.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        var schemas = new List<string>();
+        await using (var schemaQuery = new NpgsqlCommand(
+            """
+            SELECT nspname
+            FROM pg_catalog.pg_namespace
+            WHERE nspname NOT IN ('pg_catalog', 'information_schema')
+              AND nspname NOT LIKE 'pg_toast%'
+              AND nspname NOT LIKE 'pg_temp_%'
+              AND nspname NOT LIKE 'pg_toast_temp_%'
+            ORDER BY nspname
+            """, connection))
+        await using (var schemaReader = await schemaQuery.ExecuteReaderAsync(cancellationToken))
+        {
+            while (await schemaReader.ReadAsync(cancellationToken))
+                schemas.Add(schemaReader.GetString(0));
+        }
+
+        foreach (var schema in schemas)
+        {
+            var quotedSchema = QuoteIdentifier(schema);
+            await using var restoreSchemaAccess = new NpgsqlCommand(
+                $"ALTER SCHEMA {quotedSchema} OWNER TO {quotedMigrationRole}; " +
+                $"GRANT USAGE ON SCHEMA {quotedSchema} TO {quotedRuntimeRole}; " +
+                $"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA {quotedSchema} TO {quotedRuntimeRole}; " +
+                $"GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA {quotedSchema} TO {quotedRuntimeRole}; " +
+                $"ALTER DEFAULT PRIVILEGES FOR ROLE {quotedMigrationRole} IN SCHEMA {quotedSchema} " +
+                $"GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO {quotedRuntimeRole}; " +
+                $"ALTER DEFAULT PRIVILEGES FOR ROLE {quotedMigrationRole} IN SCHEMA {quotedSchema} " +
+                $"GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO {quotedRuntimeRole};",
+                connection);
+            await restoreSchemaAccess.ExecuteNonQueryAsync(cancellationToken);
+        }
     }
 
     private string ResolveBackupDirectory()

@@ -1,4 +1,4 @@
-/* وضعیت: بخش به‌روزرسان از میزبان ویندوز آریا؛ انتقال به فایل partial بدون تغییر رفتار. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت مرحله D: پیش از به‌روزرسانی، WebView متوقف و نسخه منطقیِ restore-verified به‌همراه نسخه فیزیکی WAL/PITR تهیه می‌شود؛ مهلت HTTP برای این فرایند ۱۶۰ دقیقه است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using System.Diagnostics;
@@ -160,6 +160,7 @@ public sealed partial class MainWindow
             using var downloadCancellation = new CancellationTokenSource();
             _cancelDownload = downloadCancellation.Cancel;
             var cancellationToken = downloadCancellation.Token;
+            var updaterStarted = false;
             _cancelUpdate.Visible = true;
             _stopUpdate.Visible = true;
             _updateProgress.Visible = true;
@@ -310,6 +311,9 @@ public sealed partial class MainWindow
                 var updaterPath = Path.Combine(AppContext.BaseDirectory, "AryaUpdater.exe");
                 if (!File.Exists(updaterPath))
                     throw new FileNotFoundException("ابزار مستقل مدیریت نصب در پوشه برنامه پیدا نشد.", updaterPath);
+                if (!await RequestWebViewPreparationAsync())
+                    throw new InvalidOperationException("ذخیره عملیات و تهیه پشتیبان قابل بازیابی پیش از به‌روزرسانی کامل نشد.");
+
                 var start = new ProcessStartInfo(updaterPath)
                 {
                     UseShellExecute = true,
@@ -323,6 +327,7 @@ public sealed partial class MainWindow
                 if (silent) start.ArgumentList.Add("--silent");
                 if (_lanMode) start.ArgumentList.Add("--lan");
                 _ = Process.Start(start) ?? throw new InvalidOperationException("ابزار مستقل به‌روزرسانی اجرا نشد.");
+                updaterStarted = true;
 
                 _pendingUpdateReady = true;
                 _updateProgress.Visible = false;
@@ -333,6 +338,8 @@ public sealed partial class MainWindow
             }
             catch
             {
+                if (!updaterStarted && _pendingUpdateReady)
+                    CancelWebViewPreparation();
                 _updateProgress.Visible = false;
                 _updateDetails.Text = File.Exists(partialPath)
                     ? "نسخه " + version + " · دریافت ناقص نگهداری شد"
@@ -348,6 +355,22 @@ public sealed partial class MainWindow
         private void CancelUpdateDownload()
         {
             _cancelDownload?.Invoke();
+            _ = ReleaseBackupMaintenanceLockAsync();
+        }
+
+        private async Task ReleaseBackupMaintenanceLockAsync()
+        {
+            try
+            {
+                using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+                using var response = await client.PostAsync(LocalUrl + "/api/backup/verify/release", content: null);
+                if (!response.IsSuccessStatusCode)
+                    DiagnosticService.Record("update.maintenance-lock.release.failed", new { status = (int)response.StatusCode }, "warning");
+            }
+            catch (Exception exception)
+            {
+                DiagnosticService.Record("update.maintenance-lock.release.failed", new { error = exception.Message }, "warning");
+            }
         }
 
         private string RollbackDirectory => Path.Combine(_dataDirectory, "Updates", "PreviousStable");
@@ -531,6 +554,7 @@ public sealed partial class MainWindow
 
         private async Task<bool> RequestWebViewPreparationAsync()
         {
+            if (_pendingUpdateReady) return true;
             if (InvokeRequired)
             {
                 var marshalled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -543,6 +567,7 @@ public sealed partial class MainWindow
             }
             if (Interlocked.Exchange(ref _updatePreparationRunning, 1) != 0)
                 return false;
+            var webViewPrepared = false;
             try
             {
                 if (_web.CoreWebView2 is null || _web.IsDisposed) return false;
@@ -557,12 +582,26 @@ public sealed partial class MainWindow
                     _status.Text = "آماده‌سازی کامل نشد؛ برنامه باز می‌ماند و نصب آغاز نمی‌شود.";
                     return false;
                 }
+
+                webViewPrepared = true;
+                _status.Text = "در حال تهیه و آزمون بازیابی نسخه پشتیبان پیش از به‌روزرسانی...";
+                using (var backupClient = new HttpClient { Timeout = TimeSpan.FromMinutes(160) })
+                using (var backupResponse = await backupClient.PostAsync(LocalUrl + "/api/backup/verify", content: null))
+                {
+                    if (!backupResponse.IsSuccessStatusCode)
+                        throw new InvalidOperationException(
+                            "تهیه و آزمون بازیابی نسخه پشتیبان ناموفق بود (HTTP " +
+                            (int)backupResponse.StatusCode + "). نصب نسخه جدید آغاز نمی‌شود.");
+                }
+
                 _pendingUpdateReady = true;
                 _status.Text = "همه عملیات ذخیره‌سازی تکمیل شد؛ آریا آماده بسته‌شدن است.";
                 return true;
             }
             catch (Exception ex)
             {
+                if (webViewPrepared)
+                    CancelWebViewPreparation();
                 _updateTimer.Start();
                 _status.Text = "آماده‌سازی برای به‌روزرسانی ناموفق بود؛ برنامه باز می‌ماند.";
                 DiagnosticService.Record("update.prepare.failed", new { error = ex.Message });
@@ -595,6 +634,7 @@ public sealed partial class MainWindow
             }
 
             _pendingUpdateReady = false;
+            _ = ReleaseBackupMaintenanceLockAsync();
             _updateTimer.Start();
             _status.Text = "درخواست به‌روزرسانی لغو شد؛ آریا باز می‌ماند و قابل استفاده است.";
         }

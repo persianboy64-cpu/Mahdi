@@ -1,4 +1,4 @@
-/* وضعیت: ماژول احراز هویت، ناوبری، درباره برنامه و عیب‌یابی؛ وابستگی‌ها از طریق قراردادهای مشترک رابط مصرف می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت مرحله D: پنل بازیابی ویندوز، نسخه‌های پایه PITR و زمان هدف را از API امن دریافت می‌کند؛ بازیابی فقط پس از تأیید صریح مدیر آغاز می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 'use strict';
 function showShell(user,role){currentUser=user||'کاربر';currentUserRole=role||currentUserRole||'';const isAdmin=currentUserRole==='Admin',canManage=isAdmin||currentUserRole==='Manager',isViewer=currentUserRole==='Viewer';document.body.dataset.role=currentUserRole;$('settingsUsersPanel').hidden=!isAdmin;$('usersNav').hidden=!isAdmin;$('usersNav').closest('.nav-entry').hidden=!isAdmin;$('companySettingsPanel').hidden=false;const settingsReadOnlyHint=$('companySettingsReadOnlyHint');if(settingsReadOnlyHint)settingsReadOnlyHint.hidden=isAdmin;document.querySelectorAll('#settingsForm input,#settingsForm select').forEach(el=>el.disabled=!isAdmin);$('baseMappingPanel').hidden=!canManage;const monthlyTargetsPanel=$('monthlyLoadTargetsPanel');if(monthlyTargetsPanel)monthlyTargetsPanel.hidden=!canManage;$('scaleImportPanel').hidden=!canManage;['deviceForm','contractorForm','rateForm','pellaForm','baseCategoryForm'].forEach(id=>{const form=$(id);if(form){const panel=form.closest('.panel');if(panel)panel.hidden=!canManage}});if(isViewer)['weightForm','hoursForm','fuelForm'].forEach(id=>{const form=$(id);if(form){const panel=form.closest('.panel');if(panel)panel.hidden=true}});$('loginScreen').classList.add('hidden');$('shell').classList.remove('hidden');$('sideUser').textContent=currentUser;const avatar=$('avatar');if(avatar)avatar.textContent=currentUser.slice(0,1);$('todayLabel').textContent=dateFmt(new Date().toISOString(),{dateStyle:'full'});}
 async function login(){
@@ -62,10 +62,28 @@ async function loadAboutInfo(){
   else{if(status)status.textContent=error?.message||'دریافت اطلاعات نسخه ناموفق بود.';const v=$('aboutInstalledVersion');if(v)v.textContent='نامشخص';}
  }
 }
-window.addEventListener('message',event=>{if(event.data?.type==='arya-application-info')renderAboutInfo(event.data);});
-if(window.chrome?.webview)window.chrome.webview.addEventListener('message',event=>{if(event.data?.type==='arya-application-info')renderAboutInfo(event.data);});
+function handleDesktopSettingsMessage(message){
+ if(!message)return;
+ if(message.type==='arya-application-info')renderAboutInfo(message);
+ if(message.type==='arya-backup-preferences'){
+  const primary=$('backupPrimaryDirectory'),secondary=$('backupSecondaryDirectory');
+  if(primary)primary.textContent=message.primaryDirectory||'نامشخص';
+  if(secondary&&document.activeElement!==secondary)secondary.value=message.secondaryDirectory||'';
+  const status=$('backupSettingsStatus');if(status)status.textContent='تنظیمات مسیر از میزبان ویندوز دریافت شد.';
+ }
+ if(message.type==='arya-backup-folder-selected'){
+  const secondary=$('backupSecondaryDirectory');if(secondary){secondary.value=message.path||'';secondary.focus();}
+ }
+ if(message.type==='arya-backup-settings-result'){
+  const status=$('backupSettingsStatus');if(status)status.textContent=message.message||'';
+  if(message.success)toast(message.message||'مسیر پشتیبان‌گیری ذخیره شد.');
+  else if(message.message)toast(message.message);
+ }
+}
+window.addEventListener('message',event=>handleDesktopSettingsMessage(event.data));
+if(window.chrome?.webview)window.chrome.webview.addEventListener('message',event=>handleDesktopSettingsMessage(event.data));
 /* وضعیت: بخش «درباره برنامه» اطلاعات نسخه واقعی میزبان و پوسته نصب‌شده را نمایش می‌دهد؛ تغییر بعدی نیازمند تأیید مالک پروژه است. */
-const settingsDetailMeta={general:['عمومی و محاسبات','مشخصات شرکت، زبان، تقویم و واحدهای محاسباتی'],security:['حساب و امنیت','مدیریت رمز عبور و سطح دسترسی حساب'],appearance:['ظاهر و تجربه کاربری','پوسته، فونت، اندازه نوشته‌ها و حرکت صفحات'],updates:['به‌روزرسانی','بررسی نسخه جدید و مدیریت دریافت خودکار'],about:['درباره برنامه','معرفی سامانه، قابلیت‌ها و مشخصات نسخه نصب‌شده']};
+const settingsDetailMeta={general:['عمومی و محاسبات','مشخصات شرکت، زبان، تقویم و واحدهای محاسباتی'],security:['حساب و امنیت','مدیریت رمز عبور و سطح دسترسی حساب'],appearance:['ظاهر و تجربه کاربری','پوسته، فونت، اندازه نوشته‌ها و حرکت صفحات'],updates:['به‌روزرسانی','بررسی نسخه جدید و مدیریت دریافت خودکار'],backup:['پشتیبان‌گیری','انتخاب مسیر نسخه ثانویه و شبکه‌ای'],about:['درباره برنامه','معرفی سامانه، قابلیت‌ها و مشخصات نسخه نصب‌شده']};
 function openSettingsDetail(key){
  const meta=settingsDetailMeta[key];if(!meta)return;
  $('settingsHomeView').hidden=true;$('settingsDetailView').hidden=false;
@@ -78,6 +96,7 @@ function openSettingsDetail(key){
  if(key==='general'){loadSettings();if(currentUserRole==='Manager'||currentUserRole==='Admin')loadPlanningSettings();}
  if(key==='security'&&currentUserRole==='Admin')loadUsers();
  if(key==='about')loadAboutInfo();
+ if(key==='backup'&&window.chrome?.webview)window.chrome.webview.postMessage({type:'arya-get-backup-preferences'});
 }
 function backToSettingsMenu(){
  $('settingsDetailView').hidden=true;$('settingsHomeView').hidden=false;
@@ -93,10 +112,116 @@ function settingsQuickAction(event,key){
   const next=appearanceState.mode==='dark'?'light':'dark';setAppearanceMode(next);toast('حالت نمایش: '+(next==='dark'?'تاریک':'روشن'));return;
  }
  openSettingsDetail(key);
+ if(key==='backup'&&desktopBackupHost)loadBackupList();
  if(key==='general')setTimeout(()=>$('settingCompanyName')?.focus(),120);
  if(key==='security')setTimeout(()=>$('selfCurrentPassword')?.focus(),120);
 }
 function scrollToSettingsGroup(id){const target=$(id);if(!target)return;target.scrollIntoView({behavior:uiPreferences.animation==='none'?'auto':'smooth',block:'start'});target.classList.remove('settings-group-focus');void target.offsetWidth;target.classList.add('settings-group-focus');setTimeout(()=>target.classList.remove('settings-group-focus'),900)}
+const desktopBackupHost=!!window.chrome?.webview;
+const backupCard=$('backupSettingsCard');
+if(backupCard)backupCard.hidden=!desktopBackupHost;
+const desktopBackupPanel=$('desktopBackupSettings'),webBackupPanel=$('webBackupInfo');
+if(desktopBackupPanel)desktopBackupPanel.hidden=!desktopBackupHost;
+if(webBackupPanel)webBackupPanel.hidden=desktopBackupHost;
+$('openBackupSettings')?.addEventListener('click',()=>{openSettingsDetail('backup');if(desktopBackupHost){loadBackupList();loadPitrBackupList()}});
+$('openBackupSettingsQuick')?.addEventListener('click',()=>{openSettingsDetail('backup');if(desktopBackupHost){loadBackupList();loadPitrBackupList()}});
+$('browseBackupDirectory')?.addEventListener('click',()=>window.chrome?.webview?.postMessage({type:'arya-browse-backup-folder'}));
+$('saveBackupSettings')?.addEventListener('click',()=>{
+ const path=$('backupSecondaryDirectory')?.value?.trim()||'';
+ const status=$('backupSettingsStatus');if(status)status.textContent='در حال بررسی دسترسی و ذخیره مسیر…';
+ window.chrome?.webview?.postMessage({type:'arya-save-backup-settings',secondaryDirectory:path});
+});
+
+const desktopBackupRestorePanel=$('desktopBackupRestore');
+if(desktopBackupRestorePanel)desktopBackupRestorePanel.hidden=!desktopBackupHost;
+const desktopPitrRestorePanel=$('desktopPitrRestore');
+if(desktopPitrRestorePanel)desktopPitrRestorePanel.hidden=!desktopBackupHost;
+let selectedBackupFileName='';
+let selectedPitrBaseBackupDirectoryName='';
+async function loadBackupList(){
+ const options=$('backupRestoreOptions'),status=$('backupRestoreStatus');if(!options)return;
+ if(status)status.textContent='در حال دریافت فهرست نسخه‌های پشتیبان…';
+ try{
+  const backups=await api('/api/backup/list');options.replaceChildren();selectedBackupFileName='';
+  if(!Array.isArray(backups)||backups.length===0){
+   const empty=document.createElement('span');empty.className='muted';empty.textContent='نسخه پشتیبان موجود نیست';options.append(empty);
+   if(status)status.textContent='نسخه پشتیبان کامل و قابل بازیابی پیدا نشد.';return;
+  }
+  for(const backup of backups){
+   const button=document.createElement('button');button.type='button';button.className='btn secondary';
+   button.setAttribute('aria-pressed','false');
+   const size=(Number(backup.sizeBytes||0)/1024/1024).toFixed(1)+' MB';
+   button.textContent=backup.fileName+' — '+size;
+   button.addEventListener('click',()=>{
+    selectedBackupFileName=backup.fileName;
+    options.querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+    if(status)status.textContent='نسخه انتخاب‌شده: '+backup.fileName;
+   });
+   options.append(button);
+  }
+  if(status)status.textContent=backups.length+' نسخه پشتیبان کامل پیدا شد؛ یکی را انتخاب کنید.';
+ }catch(error){if(status)status.textContent=error.message||'خطا در دریافت فهرست نسخه‌ها.'}
+}
+async function loadPitrBackupList(){
+ const options=$('pitrBaseBackupOptions'),status=$('pitrRestoreStatus');if(!options)return;
+ if(status)status.textContent='در حال دریافت نسخه‌های پایه PITR…';
+ try{
+  const backups=await api('/api/backup/pitr/list');options.replaceChildren();selectedPitrBaseBackupDirectoryName='';
+  if(!Array.isArray(backups)||backups.length===0){
+   const empty=document.createElement('span');empty.className='muted';empty.textContent='نسخه فیزیکی پایه موجود نیست';options.append(empty);
+   if(status)status.textContent='برای PITR هنوز نسخه فیزیکی پایه ثبت نشده است.';return;
+  }
+  for(const backup of backups){
+   const button=document.createElement('button');button.type='button';button.className='btn secondary';button.setAttribute('aria-pressed','false');
+   const created=backup.lastWriteTimeUtc?new Date(backup.lastWriteTimeUtc).toLocaleString():'زمان نامشخص';
+   button.textContent=backup.directoryName+' — '+created;
+   button.addEventListener('click',()=>{selectedPitrBaseBackupDirectoryName=backup.directoryName;options.querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));if(status)status.textContent='نسخه پایه انتخاب‌شده: '+backup.directoryName});
+   options.append(button);
+  }
+  if(status)status.textContent=backups.length+' نسخه پایه PITR پیدا شد؛ یکی را انتخاب کنید.';
+ }catch(error){if(status)status.textContent=error.message||'خطا در دریافت نسخه‌های پایه PITR.'}
+}
+async function restoreSelectedPitrBackup(){
+ const button=$('restorePitrBackup'),status=$('pitrRestoreStatus'),datePicker=$('pitrTargetDatePicker'),timePicker=$('pitrTargetTime');
+ const baseBackupDirectoryName=selectedPitrBaseBackupDirectoryName;
+ if(!baseBackupDirectoryName){if(status)status.textContent='ابتدا یک نسخه فیزیکی پایه انتخاب کنید.';return;}
+ const dateValue=String(datePicker?.value||'').trim(),timeValue=String(timePicker?.value||'00:00').trim();
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(dateValue)){if(status)status.textContent='تاریخ هدف را با تقویم انتخاب کنید.';return;}
+ if(!/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(timeValue)){if(status)status.textContent='ساعت هدف معتبر نیست.';return;}
+ const targetDate=new Date(dateValue+'T'+timeValue.slice(0,5)+':00');
+ if(Number.isNaN(targetDate.getTime())||targetDate.getTime()>Date.now()-5000){if(status)status.textContent='زمان هدف باید معتبر و حداقل پنج ثانیه در گذشته باشد.';return;}
+ if(!confirm('تمام داده‌های فعلی پایگاه‌داده تا زمان انتخاب‌شده بازگردانی می‌شوند. پیش از عملیات نسخه ایمنی خودکار ساخته خواهد شد. ادامه می‌دهید؟'))return;
+ if(button)button.disabled=true;if(status)status.textContent='در حال ساخت نسخه ایمنی و بازیابی WAL؛ لطفاً برنامه را نبندید…';
+ try{
+  const response=await fetch('/api/backup/pitr/restore',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({baseBackupDirectoryName,targetTimeUtc:targetDate.toISOString()})});
+  const body=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(body.title||body.message||'بازیابی نقطه‌ای ناموفق بود (HTTP '+response.status+').');
+  if(status)status.textContent='بازیابی نقطه‌ای انجام شد. نسخه ایمنی: '+(body.safetyBackup||'ثبت شد');
+  toast('بازیابی نقطه‌ای پایگاه‌داده با موفقیت انجام شد.');
+  setTimeout(()=>window.location.reload(),1500);
+ }catch(error){if(status)status.textContent=error.message||'بازیابی نقطه‌ای ناموفق بود.';toast(error.message||'بازیابی نقطه‌ای ناموفق بود.')}
+ finally{if(button)button.disabled=false}
+}
+$('refreshPitrBackupList')?.addEventListener('click',loadPitrBackupList);
+$('restorePitrBackup')?.addEventListener('click',restoreSelectedPitrBackup);
+async function restoreSelectedBackup(){
+ const button=$('restoreBackup'),status=$('backupRestoreStatus'),fileName=selectedBackupFileName;
+ if(!fileName){if(status)status.textContent='ابتدا یک نسخه پشتیبان انتخاب کنید.';return;}
+ if(!confirm('بازیابی نسخه انتخاب‌شده، اطلاعات فعلی پایگاه‌داده را با اطلاعات نسخه پشتیبان جایگزین می‌کند. قبل از آن نسخه ایمنی خودکار ساخته می‌شود. ادامه می‌دهید؟'))return;
+ if(button)button.disabled=true;if(status)status.textContent='در حال تهیه نسخه ایمنی و بازیابی پایگاه‌داده؛ لطفاً برنامه را نبندید…';
+ try{
+  const response=await fetch('/api/backup/restore',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({fileName})});
+  const body=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(body.title||body.message||'بازیابی ناموفق بود (HTTP '+response.status+').');
+  if(status)status.textContent='بازیابی با موفقیت انجام شد. نسخه ایمنی: '+(body.safetyBackup||'ثبت شد');
+  toast('بازیابی نسخه پشتیبان با موفقیت انجام شد.');
+  await loadBackupList();
+  setTimeout(()=>window.location.reload(),1200);
+ }catch(error){if(status)status.textContent=error.message||'بازیابی ناموفق بود.';toast(error.message||'بازیابی ناموفق بود.')}
+ finally{if(button)button.disabled=false}
+}
+$('refreshBackupList')?.addEventListener('click',loadBackupList);
+$('restoreBackup')?.addEventListener('click',restoreSelectedBackup);
 document.querySelectorAll('.nav button[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 function quickAdd(page){
  if(page==='reports'){go(page);requestAnimationFrame(()=>{$('baseMappingPanel')?.scrollIntoView({behavior:'smooth',block:'center'});$('mapCargo')?.focus({preventScroll:true})});return}

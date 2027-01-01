@@ -1,10 +1,10 @@
 $ErrorActionPreference = "Stop"
-# وضعیت مرحله B: آزمون CRUD واقعی فهرست‌های قابل مدیریت ComboBox از مسیر API روی PostgreSQL، همراه با آزمون یکپارچگی، پشتیبان‌گیری/بازیابی و بار همزمان.
+# وضعیت مرحله D: آزمون یکپارچه Windows برای WAL archiving و PITR، به‌علاوه کپی واقعی روی SMB/UNC، احراز HMAC، رمزگشایی و restore نسخه ثانویه. تغییر بعدی نیازمند تأیید مالک پروژه است.
 $root = (Get-Location).Path
 $server = Join-Path $root "artifacts/local-server/IRP.Api.exe"
 if (!(Test-Path $server)) { throw "Published local API executable was not found: $server" }
 
-$temp = Join-Path $env:TEMP ("arya-smoke-" + [guid]::NewGuid().ToString("N"))
+$temp = Join-Path $env:SystemDrive ("a-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Force $temp | Out-Null
 $stdout = Join-Path $temp "api.out.log"
 $stderr = Join-Path $temp "api.err.log"
@@ -20,6 +20,12 @@ if (!(Test-Path $pgCtl) -or !(Test-Path $initdb) -or !(Test-Path $createdb)) { t
 $env:PATH = "$pgBin;$env:PATH"
 & $initdb -D $pgData -U postgres --encoding=UTF8 --auth=trust
 if ($LASTEXITCODE -ne 0) { throw "PostgreSQL initdb failed." }
+$walArchive = Join-Path $temp "wal-archive"
+New-Item -ItemType Directory -Force $walArchive | Out-Null
+$walArchiveConfigPath = $walArchive.Replace('\', '\\')
+$archiveCommand = "archive_command = 'copy /Y `"%p`" `"$($walArchiveConfigPath)\\%f`" >NUL'"
+Add-Content -Path (Join-Path $pgData "postgresql.conf") -Value @("wal_level = replica", "archive_mode = on", "archive_timeout = 1", $archiveCommand)
+Add-Content -Path (Join-Path $pgData "pg_hba.conf") -Value "host replication postgres 127.0.0.1/32 trust"
 & $pgCtl -D $pgData -l $pgLog -o "-h 127.0.0.1 -p $pgPort" -w start
 if ($LASTEXITCODE -ne 0) { throw "PostgreSQL server failed to start." }
 & $createdb -h 127.0.0.1 -p $pgPort -U postgres arya_smoke
@@ -29,12 +35,23 @@ $env:ASPNETCORE_URLS = $url
 $env:ASPNETCORE_ENVIRONMENT = "Production"
 $env:IRP_STORAGE = "postgresql"
 $env:ConnectionStrings__Irp = "Host=127.0.0.1;Port=$pgPort;Database=arya_smoke;Username=postgres;Pooling=true"
+$backupDirectory = Join-Path $temp "backups"
+$env:Arya__Backup__Directory = $backupDirectory
+$env:Arya__Backup__AdminConnection = "Host=127.0.0.1;Port=$pgPort;Database=postgres;Username=postgres;Pooling=false"
+$env:Arya__Backup__PhysicalBaseBackupEnabled = "true"
+$env:Arya__Backup__DataDirectory = $pgData
+$env:Arya__Backup__WalArchiveDirectory = $walArchive
+$env:Arya__Backup__MinimumFreeSpaceMb = "64"
 $env:Jwt__Issuer = "Arya.Smoke"
 $env:Jwt__Audience = "Arya.Smoke.Client"
 $env:Jwt__SigningKey = "smoke-test-signing-key-which-is-longer-than-thirty-two-characters"
 $env:IRP_ADMIN_USERNAME = "admin"
 $env:IRP_ADMIN_PASSWORD = "SmokeAdmin@12345"
 $process = $null
+$backupEncryptionKey = $null
+$encryptedRestoreDatabaseCreated = $false
+$remoteBaseUnc = $null
+$remoteTestDirectory = $null
 
 function Invoke-Api($Method, $Path, $Token, $Body = $null) {
     $headers = @{}
@@ -48,6 +65,36 @@ function Invoke-Api($Method, $Path, $Token, $Body = $null) {
 }
 
 try {
+    # وضعیت مرحله D: مقصد واقعی UNC با هویت سرویس Runner آزموده می‌شود؛ در نبود مقصد عملیاتی فقط fallback محلی اجرا و محدودیت صریحاً گزارش می‌شود.
+    $remoteSecondaryUnc = $env:ARYA_TEST_REMOTE_SECONDARY_UNC
+    if (-not [string]::IsNullOrWhiteSpace($remoteSecondaryUnc)) {
+        $remoteBaseUnc = $remoteSecondaryUnc.TrimEnd('\')
+        if ($remoteBaseUnc -notmatch '^\\\\[^\\]+\\[^\\]+(?:\\.*)?$') {
+            throw "ARYA_TEST_REMOTE_SECONDARY_UNC must be a valid UNC share path."
+        }
+
+        $remoteTestDirectory = "arya-ci-" + [guid]::NewGuid().ToString("N")
+        $secondaryUnc = Join-Path $remoteBaseUnc $remoteTestDirectory
+        New-Item -ItemType Directory -Force -Path $secondaryUnc | Out-Null
+        if (-not (Test-Path -LiteralPath $secondaryUnc)) {
+            throw "Configured remote SMB/UNC destination is not accessible using the Runner identity: $secondaryUnc"
+        }
+        Write-Host "Using isolated remote SMB/UNC test directory: $secondaryUnc"
+    } else {
+        $secondarySharePath = Join-Path $temp "secondary-share"
+        New-Item -ItemType Directory -Force $secondarySharePath | Out-Null
+        $driveLetter = [System.IO.Path]::GetPathRoot($secondarySharePath).Substring(0, 1)
+        $relativeSharePath = $secondarySharePath.Substring(3).Replace("/", "\")
+        $secondaryUnc = '\\localhost\' + $driveLetter + '$\' + $relativeSharePath
+        if (-not (Test-Path -LiteralPath $secondaryUnc)) {
+            throw "Runner administrative SMB/UNC path is not accessible: $secondaryUnc"
+        }
+        Write-Warning "Remote SMB/UNC integration was not run; configure ARYA_TEST_REMOTE_SECONDARY_UNC and use a Windows Runner identity with operational file-server access."
+    }
+    $backupEncryptionKey = [System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32)
+    $env:Arya__Backup__SecondaryDirectory = $secondaryUnc
+    $env:Arya__Backup__EncryptionKey = [Convert]::ToBase64String($backupEncryptionKey)
+
     $process = Start-Process -FilePath $server -WorkingDirectory (Split-Path $server) -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
     $ready = $false
     for ($i = 0; $i -lt 60; $i++) {
@@ -236,6 +283,135 @@ try {
     if ($backupJson.users | Where-Object { $_.PSObject.Properties.Name -contains "PasswordHash" }) { throw "Backup must not export password hashes." }
     if (!$backupJson.fuelTypes -or !$backupJson.fuelPurchases -or !$backupJson.financialTransactions) { throw "Backup omitted fuel inventory or finance data." }
 
+    # Verify a PostgreSQL physical base backup and recover to a point before a later committed row.
+    $pgBaseBackup = Join-Path $pgBin "pg_basebackup.exe"
+    $pgVerifyBackup = Join-Path $pgBin "pg_verifybackup.exe"
+    $psql = Join-Path $pgBin "psql.exe"
+    if (!(Test-Path $pgBaseBackup) -or !(Test-Path $pgVerifyBackup) -or !(Test-Path $psql)) { throw "PostgreSQL PITR utilities were not packaged." }
+    & $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -v ON_ERROR_STOP=1 -c 'CREATE TABLE IF NOT EXISTS public."PitrProbe" (id integer PRIMARY KEY, value text NOT NULL);'
+    if ($LASTEXITCODE -ne 0) { throw "Could not create the PITR probe table." }
+    try {
+        $verifyResponse = Invoke-WebRequest -Method Post -Uri "$url/api/backup/verify" -UseBasicParsing -TimeoutSec 600
+    } catch {
+        $apiStderr = (Get-Content $stderr -Tail 100 -ErrorAction SilentlyContinue) -join "`n"
+        $apiStdout = (Get-Content $stdout -Tail 100 -ErrorAction SilentlyContinue) -join "`n"
+        throw "Verified backup/PITR preparation endpoint failed: $($_.Exception.Message)`nAPI stderr:`n$apiStderr`nAPI stdout:`n$apiStdout"
+    }
+    if ($verifyResponse.StatusCode -ne 200) { throw "Verified backup/PITR preparation endpoint failed." }
+    $verifyBody = $verifyResponse.Content | ConvertFrom-Json
+    if (!$verifyBody.verified) { throw "Verified backup endpoint did not report success." }
+
+    # وضعیت: فایل ثانویه روی SMB/UNC بررسی، HMAC آن احراز و سپس dump رمزگشایی‌شده واقعاً restore می‌شود.
+    $encryptedDeadline = (Get-Date).AddSeconds(30)
+    $encryptedBackup = $null
+    do {
+        $encryptedBackup = Get-ChildItem -LiteralPath $secondaryUnc -Filter "arya-*.dump.enc" -File -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+        if ($encryptedBackup) { break }
+        Start-Sleep -Seconds 1
+    } while ((Get-Date) -lt $encryptedDeadline)
+    if (-not $encryptedBackup) { throw "Verified backup did not create an encrypted file on the SMB/UNC destination." }
+
+    $encryptedBytes = [System.IO.File]::ReadAllBytes($encryptedBackup.FullName)
+    if ($encryptedBytes.Length -lt 72 -or [Text.Encoding]::ASCII.GetString($encryptedBytes, 0, 8) -ne "ARYABKP1") {
+        throw "Encrypted secondary backup has an invalid or truncated header."
+    }
+    $authenticatedLength = $encryptedBytes.Length - 32
+    $authenticatedBytes = [byte[]]::new($authenticatedLength)
+    [Array]::Copy($encryptedBytes, 0, $authenticatedBytes, 0, $authenticatedLength)
+    $actualTag = [byte[]]::new(32)
+    [Array]::Copy($encryptedBytes, $authenticatedLength, $actualTag, 0, 32)
+    $macDeriver = [System.Security.Cryptography.HMACSHA256]::new($backupEncryptionKey)
+    try { $macKey = $macDeriver.ComputeHash([Text.Encoding]::ASCII.GetBytes("AryaBackupFileMac-v1")) }
+    finally { $macDeriver.Dispose() }
+    $mac = [System.Security.Cryptography.HMACSHA256]::new($macKey)
+    try { $expectedTag = $mac.ComputeHash($authenticatedBytes) }
+    finally {
+        $mac.Dispose()
+        [System.Security.Cryptography.CryptographicOperations]::ZeroMemory($macKey)
+    }
+    if (-not [System.Security.Cryptography.CryptographicOperations]::FixedTimeEquals($expectedTag, $actualTag)) {
+        throw "Encrypted secondary backup HMAC authentication failed."
+    }
+
+    $cipherLength = $authenticatedLength - 24
+    if ($cipherLength -le 0 -or ($cipherLength % 16) -ne 0) { throw "Encrypted backup ciphertext length is invalid." }
+    $iv = [byte[]]::new(16)
+    [Array]::Copy($encryptedBytes, 8, $iv, 0, 16)
+    $ciphertext = [byte[]]::new($cipherLength)
+    [Array]::Copy($encryptedBytes, 24, $ciphertext, 0, $cipherLength)
+    $aes = [System.Security.Cryptography.Aes]::Create()
+    try {
+        $aes.KeySize = 256
+        $aes.BlockSize = 128
+        $aes.Mode = [System.Security.Cryptography.CipherMode]::CBC
+        $aes.Padding = [System.Security.Cryptography.PaddingMode]::PKCS7
+        $aes.Key = $backupEncryptionKey
+        $aes.IV = $iv
+        $decryptor = $aes.CreateDecryptor()
+        try { $decryptedBytes = $decryptor.TransformFinalBlock($ciphertext, 0, $ciphertext.Length) }
+        finally { $decryptor.Dispose() }
+    } finally {
+        $aes.Dispose()
+        [System.Security.Cryptography.CryptographicOperations]::ZeroMemory($iv)
+    }
+    $decryptedDump = Join-Path $temp "secondary-restored.dump"
+    [System.IO.File]::WriteAllBytes($decryptedDump, $decryptedBytes)
+    [System.Security.Cryptography.CryptographicOperations]::ZeroMemory($decryptedBytes)
+
+    $pgRestore = Join-Path $pgBin "pg_restore.exe"
+    $psql = Join-Path $pgBin "psql.exe"
+    if (!(Test-Path $pgRestore) -or !(Test-Path $psql)) { throw "PostgreSQL restore verification tools are missing." }
+    & $createdb -h 127.0.0.1 -p $pgPort -U postgres arya_smoke_encrypted_restore
+    if ($LASTEXITCODE -ne 0) { throw "Could not create the encrypted-backup restore database." }
+    $encryptedRestoreDatabaseCreated = $true
+    & $pgRestore --host=127.0.0.1 --port=$pgPort --username=postgres --dbname=arya_smoke_encrypted_restore --no-owner --exit-on-error $decryptedDump
+    if ($LASTEXITCODE -ne 0) { throw "The decrypted SMB backup could not be restored by pg_restore." }
+    $sourceContractors = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM "Contractors"').Trim()
+    if ($LASTEXITCODE -ne 0) { throw "Could not read source contractor count." }
+    $restoredContractors = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke_encrypted_restore -Atc 'SELECT COUNT(*) FROM "Contractors"').Trim()
+    if ($LASTEXITCODE -ne 0 -or $restoredContractors -ne $sourceContractors) {
+        throw "Encrypted SMB restore failed: source contractors=$sourceContractors, restored contractors=$restoredContractors."
+    }
+    Write-Host "PASS: encrypted PostgreSQL backup was copied to SMB/UNC, HMAC-authenticated, decrypted and restored; contractor rows=$restoredContractors."
+
+    $null = Invoke-WebRequest -Method Post -Uri "$url/api/backup/verify/release" -UseBasicParsing -TimeoutSec 10
+    $baseBackup = Get-ChildItem (Join-Path $backupDirectory "PITR") -Directory -Filter "arya-base-*" | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+    if (!$baseBackup -or !(Test-Path (Join-Path $baseBackup.FullName "backup_manifest"))) { throw "A physical PostgreSQL base backup with manifest was not created." }
+    & $pgVerifyBackup $baseBackup.FullName
+    if ($LASTEXITCODE -ne 0) { throw "pg_verifybackup rejected the physical base backup." }
+    $targetTime = [DateTime]::UtcNow.AddSeconds(3)
+    Start-Sleep -Seconds 9
+    & $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -v ON_ERROR_STOP=1 -c 'INSERT INTO public."PitrProbe" (id, value) VALUES (1, ''after-target'');'
+    if ($LASTEXITCODE -ne 0) { throw "Could not create the post-target transaction for PITR verification." }
+    $postInsertWalName = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT pg_walfile_name(pg_switch_wal() - 1)').Trim()
+    if ($LASTEXITCODE -ne 0 -or $postInsertWalName -notmatch '^[0-9A-F]{24}$') { throw "Could not identify the exact post-target WAL segment for PITR verification: $postInsertWalName" }
+    $postInsertWalPath = Join-Path $walArchive $postInsertWalName
+    $archivedWalReady = $false
+    for ($attempt = 0; $attempt -lt 30; $attempt++) {
+        if (Test-Path -LiteralPath $postInsertWalPath -PathType Leaf) { $archivedWalReady = $true; break }
+        Start-Sleep -Seconds 1
+    }
+    if (!$archivedWalReady) {
+        $archiverDiagnostics = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d postgres -Atc "SELECT 'archived_count=' || archived_count || ', failed_count=' || failed_count || ', last_failed_wal=' || COALESCE(last_failed_wal, '') || ', last_failed_time=' || COALESCE(last_failed_time::text, '') || ', last_archived_wal=' || COALESCE(last_archived_wal, '') || ', last_archived_time=' || COALESCE(last_archived_time::text, '') FROM pg_stat_archiver; SHOW archive_command;") -join [Environment]::NewLine
+        $archiverExitCode = $LASTEXITCODE
+        $archiveFiles = (Get-ChildItem $walArchive -File -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name) -join ", "
+        $pgLogTail = (Get-Content $pgLog -Tail 80 -ErrorAction SilentlyContinue) -join [Environment]::NewLine
+        throw "PostgreSQL did not archive required WAL segment $postInsertWalName within 30 seconds (pg_stat_archiver exit=$archiverExitCode). Archiver diagnostics:$([Environment]::NewLine)$archiverDiagnostics$([Environment]::NewLine)Archive files:$([Environment]::NewLine)$archiveFiles$([Environment]::NewLine)PostgreSQL log:$([Environment]::NewLine)$pgLogTail"
+    }
+    $pitrRequest = @{ baseBackupDirectoryName = $baseBackup.Name; targetTimeUtc = $targetTime.ToString("o", [Globalization.CultureInfo]::InvariantCulture) }
+    try {
+        $pitrResponse = Invoke-WebRequest -Method Post -Uri "$url/api/backup/pitr/restore" -Headers @{ Authorization = "Bearer $adminToken" } -ContentType "application/json" -Body ($pitrRequest | ConvertTo-Json -Compress) -UseBasicParsing -TimeoutSec 1200
+    } catch {
+        $apiStderr = (Get-Content $stderr -Tail 160 -ErrorAction SilentlyContinue) -join "`n"
+        $apiStdout = (Get-Content $stdout -Tail 160 -ErrorAction SilentlyContinue) -join "`n"
+        $postgresLogTail = (Get-Content $pgLog -Tail 100 -ErrorAction SilentlyContinue) -join "`n"
+        throw "PITR restore endpoint failed: $($_.Exception.Message)`nAPI stderr:`n$apiStderr`nAPI stdout:`n$apiStdout`nPostgreSQL log:`n$postgresLogTail"
+    }
+    if ($pitrResponse.StatusCode -ne 200) { throw "PITR restore endpoint failed: $($pitrResponse.Content)" }
+    $recoveredRows = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM public."PitrProbe" WHERE id = 1').Trim()
+    if ($LASTEXITCODE -ne 0 -or $recoveredRows -ne "0") { throw "PITR did not restore the expected pre-insert database state." }
+    Write-Host "PASS: PostgreSQL WAL archive, pg_basebackup manifest verification, and point-in-time recovery to a pre-transaction target passed."
     # Verify a native PostgreSQL physical backup/restore cycle in an isolated database.
     $pgDump = Join-Path $pgBin "pg_dump.exe"
     $pgRestore = Join-Path $pgBin "pg_restore.exe"
@@ -286,7 +462,35 @@ try {
     $p95Index = [Math]::Min($latencies.Count - 1, [Math]::Ceiling($latencies.Count * 0.95) - 1)
     Write-Host "PASS: PostgreSQL pg_dump/pg_restore verified; contractor rows=$restoredContractors; 50 concurrent reads passed in $($loadTimer.ElapsedMilliseconds) ms; p95=$($latencies[$p95Index]) ms."
 
-    # Verify the exact authentication-bypass mode used by the pre-release Windows desktop.
+        # Prove the destructive test seeder fails closed on a Production database.
+    if ($process -and !$process.HasExited) {
+        Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+        $process.WaitForExit(5000)
+    }
+    $contractorsBeforeGuard = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM public."Contractors"').Trim()
+    if ($LASTEXITCODE -ne 0) { throw "Could not capture contractor count before the seeder safety check." }
+    $env:ARYA_TEST_DATA_SEED_ON_START = "true"
+    $env:ARYA_TEST_DATABASE = "arya_smoke"
+    $guardStdout = Join-Path $temp "seeder-guard.out.log"
+    $guardStderr = Join-Path $temp "seeder-guard.err.log"
+    $guardProcess = Start-Process -FilePath $server -WorkingDirectory (Split-Path $server) -PassThru -WindowStyle Hidden -RedirectStandardOutput $guardStdout -RedirectStandardError $guardStderr
+    if (!$guardProcess.WaitForExit(30000)) {
+        Stop-Process -Id $guardProcess.Id -Force -ErrorAction SilentlyContinue
+        throw "Destructive test seeder safety check did not terminate the Production API startup."
+    }
+    if ($guardProcess.ExitCode -eq 0) { throw "Destructive test seeder unexpectedly started against a Production database." }
+    $guardOutput = (Get-Content $guardStdout -Raw -ErrorAction SilentlyContinue) + (Get-Content $guardStderr -Raw -ErrorAction SilentlyContinue)
+    if ($guardOutput -notmatch "Development" -or $guardOutput -notmatch "loopback") {
+        throw "Destructive test seeder did not fail with the expected environment and loopback guard."
+    }
+    $contractorsAfterGuard = (& $psql -h 127.0.0.1 -p $pgPort -U postgres -d arya_smoke -Atc 'SELECT COUNT(*) FROM public."Contractors"').Trim()
+    if ($LASTEXITCODE -ne 0 -or $contractorsAfterGuard -ne $contractorsBeforeGuard) {
+        throw "Production seeder guard changed contractor data: before=$contractorsBeforeGuard, after=$contractorsAfterGuard."
+    }
+    Remove-Item Env:ARYA_TEST_DATA_SEED_ON_START, Env:ARYA_TEST_DATABASE -ErrorAction SilentlyContinue
+    Write-Host "PASS: destructive test seeder refused Production startup and preserved existing PostgreSQL contractor data."
+
+# Verify the exact authentication-bypass mode used by the pre-release Windows desktop.
     if ($process -and !$process.HasExited) {
         Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
         $process.WaitForExit(5000)
@@ -332,9 +536,19 @@ try {
 }
 finally {
     if ($process -and !$process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
+    if ($remoteTestDirectory -and $remoteBaseUnc) {
+        $remoteTestPath = Join-Path $remoteBaseUnc $remoteTestDirectory
+        if (Test-Path -LiteralPath $remoteTestPath) {
+            Remove-Item -LiteralPath $remoteTestPath -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+    if ($encryptedRestoreDatabaseCreated -and (Test-Path (Join-Path $pgBin "dropdb.exe"))) {
+        & (Join-Path $pgBin "dropdb.exe") -h 127.0.0.1 -p $pgPort -U postgres arya_smoke_encrypted_restore | Out-Null
+    }
+    if ($backupEncryptionKey) { [System.Security.Cryptography.CryptographicOperations]::ZeroMemory($backupEncryptionKey) }
     if ((Test-Path $pgCtl) -and (Test-Path (Join-Path $pgData "PG_VERSION"))) {
         & $pgCtl -D $pgData -m fast -w stop | Out-Null
     }
     Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
-    Remove-Item Env:ASPNETCORE_URLS, Env:ASPNETCORE_ENVIRONMENT, Env:IRP_STORAGE, Env:IRP_PREVIEW_AUTH_BYPASS, Env:ConnectionStrings__Irp, Env:Jwt__Issuer, Env:Jwt__Audience, Env:Jwt__SigningKey, Env:IRP_ADMIN_USERNAME, Env:IRP_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+    Remove-Item Env:ASPNETCORE_URLS, Env:ASPNETCORE_ENVIRONMENT, Env:IRP_STORAGE, Env:IRP_PREVIEW_AUTH_BYPASS, Env:ConnectionStrings__Irp, Env:Jwt__Issuer, Env:Jwt__Audience, Env:Jwt__SigningKey, Env:IRP_ADMIN_USERNAME, Env:IRP_ADMIN_PASSWORD, Env:Arya__Backup__Directory, Env:Arya__Backup__AdminConnection, Env:Arya__Backup__PhysicalBaseBackupEnabled, Env:Arya__Backup__DataDirectory, Env:Arya__Backup__WalArchiveDirectory, Env:Arya__Backup__MinimumFreeSpaceMb, Env:Arya__Backup__SecondaryDirectory, Env:Arya__Backup__EncryptionKey, Env:ARYA_TEST_REMOTE_SECONDARY_UNC -ErrorAction SilentlyContinue
 }

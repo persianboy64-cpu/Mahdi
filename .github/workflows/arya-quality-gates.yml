@@ -1,5 +1,5 @@
 # وضعیت مرحله C: ساخت و آزمون وب از مرجع واحد نسخهٔ Kashi استفاده می‌کند. تغییر بعدی نیازمند تأیید مالک پروژه است.
-# وضعیت: دروازه‌های کنترل کیفیت شاخه کاری آریا؛ تغییر این گردش‌کار نیازمند تأیید است.
+# وضعیت مرحله D: مسیر ابزارهای PostgreSQL 16 برای آزمون بازیابی رمزگذاری‌شده، با تأیید مالک پروژه تثبیت شد؛ تغییر دوبارهٔ این گردش‌کار نیازمند تأیید مالک پروژه است.
 name: Arya Quality Gates
 on:
   push:
@@ -83,6 +83,26 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
+      - name: Install PostgreSQL 16 client tools for encrypted restore integration test
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ca-certificates curl
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo ${VERSION_CODENAME})-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-16
+          pg_bin="/usr/lib/postgresql/16/bin"
+          test -x "$pg_bin/pg_dump"
+          test -x "$pg_bin/pg_restore"
+          echo "$pg_bin" >> "$GITHUB_PATH"
+          export PATH="$pg_bin:$PATH"
+          test "$(command -v pg_dump)" = "$pg_bin/pg_dump"
+          test "$(command -v pg_restore)" = "$pg_bin/pg_restore"
+          pg_dump --version | tee /tmp/pg_dump-version.txt
+          pg_restore --version | tee /tmp/pg_restore-version.txt
+          grep -Eq 'PostgreSQL\) 16\.' /tmp/pg_dump-version.txt
+          grep -Eq 'PostgreSQL\) 16\.' /tmp/pg_restore-version.txt
       - name: Restore and build API
         run: |
           dotnet restore IRP-V1/src/IRP.Api/IRP.Api.csproj
@@ -98,6 +118,7 @@ jobs:
           Jwt__SigningKey: arya-ci-only-signing-key-with-more-than-thirty-two-characters
           IRP_ADMIN_USERNAME: ci-admin
           IRP_ADMIN_PASSWORD: Arya-CI-Admin-Password-123!
+          ARYA_BACKUP_INTEGRATION_CONNECTION: Host=127.0.0.1;Port=5432;Database=arya_ci;Username=postgres;Password=arya_ci_test_password;Pooling=true
         run: |
           set -euo pipefail
           dotnet run --no-build --configuration Release --project IRP-V1/src/IRP.Api/IRP.Api.csproj > /tmp/arya-api-ci.log 2>&1 &

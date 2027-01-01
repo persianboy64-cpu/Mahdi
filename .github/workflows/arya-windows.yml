@@ -5,7 +5,7 @@ name: Arya Windows Offline Desktop
 # Build and publish the Windows package from the standalone repository.
 on:
   push:
-    branches: ["main", "database-postgresql-unification", "feat/arya-controls", "feat/kashi-base", "fix/all-issues"]
+    branches: ["main", "database-postgresql-unification", "feat/arya-controls", "feat/kashi-base", "fix/all-issues", "fix/all-issues-continuation"]
     paths:
       - "IRP-V1/src/IRP.Desktop/**"
       - "IRP-V1/src/IRP.Updater/**"
@@ -28,14 +28,15 @@ on:
       - "scripts/**"
       - ".github/workflows/arya-windows.yml"
   workflow_dispatch:
+# وضعیت مرحله D: هر اجرای CI شناسهٔ هم‌زمانی مستقل دارد تا اجرای جدید، آزمون Windows قبلی را لغو یا در صف جایگزین نکند.
 concurrency:
-  group: arya-windows-${{ github.ref }}
-  cancel-in-progress: true
+  group: arya-windows-${{ github.run_id }}
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
   publish-windows:
-    runs-on: windows-latest
+    runs-on: ${{ vars.ARYA_WINDOWS_RUNNER_LABEL || 'windows-latest' }}
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -114,6 +115,8 @@ jobs:
           if ($p.ExitCode -notin @(0, 1638, 3010)) { throw "Visual C++ runtime installation failed with exit code $($p.ExitCode)." }
       - name: Smoke test local PostgreSQL API, RBAC and backup
         shell: pwsh
+        env:
+          ARYA_TEST_REMOTE_SECONDARY_UNC: ${{ vars.ARYA_TEST_REMOTE_SECONDARY_UNC }}
         run: ./scripts/smoke-test-offline.ps1
       - name: Restore desktop
         run: dotnet restore IRP-V1/src/IRP.Desktop/IRP.Desktop.csproj
@@ -333,7 +336,8 @@ jobs:
 
           function ShouldLaunchApp(): Boolean;
           begin
-            Result := not IsExtractOnly();
+            // وضعیت مرحله D: آزمون Uninstaller با /NOAUTOLAUNCH برنامه را فقط یک‌بار و به‌صورت صریح اجرا می‌کند؛ نصب عادی همچنان رفتار قبلی را دارد.
+            Result := not IsExtractOnly() and (Pos('/NOAUTOLAUNCH', Uppercase(GetCmdTail)) = 0);
           end;
 
           function GetLaunchParameters(Param: String): String;
@@ -386,7 +390,7 @@ jobs:
           $installerInfo = Get-Item -LiteralPath $installer
           if ($installerInfo.Length -lt 1MB) { throw "Installer output is unexpectedly small: $($installerInfo.Length) bytes" }
           Write-Host "Verified installer: $($installerInfo.Name) ($($installerInfo.Length) bytes)"
-      # وضعیت: نصاب کامل ویندوز پس از ساخت، روی Runner نصب و اجرای واقعی برنامه از مسیر نصب‌شده بررسی می‌شود.
+      # وضعیت مرحله D: این smoke test روی Windows Runner نصب، اجرای برنامه، اجرای واقعی Inno Setup Uninstaller و بقای PG_VERSION و marker در LOCALAPPDATA را بررسی می‌کند؛ تغییرات بعدی نیازمند تأیید مالک پروژه است.
       - name: Install and launch Windows desktop smoke test
         shell: pwsh
         run: |
@@ -678,6 +682,25 @@ jobs:
           Write-Host "WebView2 page and popup automation report: $automationReport"
           Write-Host "Installed Arya desktop launched successfully from $appExe (PID $($appProcess.ProcessId))."
           Stop-Process -Id $appProcess.ProcessId -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
+
+          # وضعیت: پیش از حذف نصب، سرویس PostgreSQL متوقف می‌شود تا آزمون حفظ پوشه داده مستقل از فایل‌های در حال استفاده باشد.
+          if (!(Test-Path -LiteralPath (Join-Path $postgresDataDir "PG_VERSION") -PathType Leaf)) {
+            throw "Installed desktop did not create its local PostgreSQL data directory."
+          }
+          $pgCtl = Join-Path $installDir "PostgreSQL\pgsql\bin\pg_ctl.exe"
+          if (!(Test-Path -LiteralPath $pgCtl -PathType Leaf)) { throw "Installed PostgreSQL pg_ctl.exe is missing." }
+          & $pgCtl -D $postgresDataDir status | Out-Null
+          $pgStatus = $LASTEXITCODE
+          if ($pgStatus -eq 0) {
+            & $pgCtl -D $postgresDataDir -m fast -w stop
+            if ($LASTEXITCODE -ne 0) { throw "Could not stop PostgreSQL cleanly before uninstall." }
+          } elseif ($pgStatus -ne 3) {
+            throw "PostgreSQL status returned an unexpected exit code before uninstall: $pgStatus"
+          }
+
+          # وضعیت مرحله D: آزمون حذف نصب به Job مستقل منتقل شده است؛ این Job فقط نصب، راه‌اندازی و توقف امن PostgreSQL را آماده می‌کند.
+          Write-Host "PASS: Windows installer installed and launched Arya; PostgreSQLData was initialized and PostgreSQL stopped cleanly for the independent uninstaller job."
 
       # وضعیت: همه گزارش‌ها پیش از آپلود در یک پوشه از volume مربوط به Runner.Temp تجمیع می‌شوند.
       - name: Stage WebView2 diagnostics artifact
@@ -846,6 +869,158 @@ jobs:
             arya-update.json
           if-no-files-found: error
           retention-days: 30
+  # وضعیت مرحله D: آزمون مستقل نصب و حذف نصب ویندوز از Artifact ساخته‌شده اجرا می‌شود؛ حفظ PostgreSQLData در LOCALAPPDATA شرط موفقیت است.
+  windows-uninstaller-validation:
+    name: Windows uninstaller and data preservation
+    needs: publish-windows
+    if: always() && needs.publish-windows.result == 'success'
+    runs-on: ${{ vars.ARYA_WINDOWS_RUNNER_LABEL || 'windows-latest' }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Download verified Windows installer artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Arya-Windows-Installer
+          path: installer
+      - name: Install, launch, uninstall, and verify local data preservation
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem -LiteralPath installer -Filter "Arya-Setup-Windows-x64-*.exe" -File |
+            Where-Object { $_.Name -notlike "Arya-Delta-*" } |
+            Select-Object -First 1
+          if (-not $installer) { throw "Verified full Windows installer artifact is missing." }
+
+          $localAppData = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
+          $env:LOCALAPPDATA = $localAppData
+          $appDataRoot = Join-Path $localAppData "AryaContractorManagement"
+          $diagnosticsDir = Join-Path $appDataRoot "Diagnostics"
+          $postgresDataDir = Join-Path $appDataRoot "PostgreSQLData"
+          New-Item -ItemType Directory -Force $diagnosticsDir | Out-Null
+          '{"enabled":false}' | Set-Content -LiteralPath (Join-Path $diagnosticsDir "cloud-consent.json") -Encoding utf8
+          $env:ARYA_DIAGNOSTICS_DIR = $diagnosticsDir
+          $env:ARYA_POSTGRES_DATA_DIR = $postgresDataDir
+
+          # وضعیت مرحله D: اجرای خودکار نصاب در آزمون حذف نصب خاموش است؛ برنامه فقط یک‌بار در ادامه همین آزمون اجرا می‌شود.
+          $installDir = Join-Path $env:RUNNER_TEMP "Arya-Uninstaller-Validation"
+          $install = Start-Process -FilePath $installer.FullName -ArgumentList @(
+            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/NOAUTOLAUNCH", "/DIR=$installDir"
+          ) -PassThru
+          if (-not $install.WaitForExit(240000)) {
+            Stop-Process -Id $install.Id -Force -ErrorAction SilentlyContinue
+            throw "Windows installer did not finish within 240 seconds."
+          }
+          if ($install.ExitCode -ne 0) { throw "Windows installer failed with exit code $($install.ExitCode)." }
+
+          $appExe = Join-Path $installDir "AryaContractorManagement.exe"
+          if (!(Test-Path -LiteralPath $appExe -PathType Leaf)) { throw "Installed Arya executable is missing." }
+          $appProcess = Start-Process -FilePath $appExe -PassThru
+          $deadline = (Get-Date).AddSeconds(420)
+          $apiReady = $false
+          while ((Get-Date) -lt $deadline) {
+            if ($appProcess.HasExited) { throw "Arya exited before its local API became ready." }
+            $dataInitialized = Test-Path -LiteralPath (Join-Path $postgresDataDir "PG_VERSION") -PathType Leaf
+            $apiListening = Test-NetConnection -ComputerName 127.0.0.1 -Port 5187 -InformationLevel Quiet -WarningAction SilentlyContinue
+            if ($dataInitialized -and $apiListening) {
+              $apiReady = $true
+              break
+            }
+            Start-Sleep -Seconds 2
+          }
+          if (!$apiReady) {
+            throw "Arya did not finish PostgreSQL initialization and start its local API within 420 seconds."
+          }
+
+          # وضعیت مرحله D: درخواست بستن پنجره پس از Refresh پردازش انجام می‌شود؛ اگر MainWindowHandle در Process cache نشده باشد، WM_CLOSE فقط به پنجره‌های قابل‌مشاهده همان PID ارسال می‌شود تا FormClosed و توقف امن PostgreSQL اجرا شوند.
+          # Close the desktop normally so FormClosed can stop PostgreSQL cleanly; never kill it during database initialization.
+          Start-Sleep -Seconds 2
+          $appProcess.Refresh()
+          $closeRequested = $appProcess.CloseMainWindow()
+          if (!$closeRequested) {
+            Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+
+          public static class AryaWindowCloseRequest
+          {
+              private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+              [DllImport("user32.dll")]
+              private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
+
+              [DllImport("user32.dll")]
+              private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+              [DllImport("user32.dll")]
+              private static extern bool IsWindowVisible(IntPtr hWnd);
+
+              [DllImport("user32.dll", SetLastError = true)]
+              private static extern bool PostMessage(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam);
+
+              public static int RequestClose(int targetProcessId)
+              {
+                  const uint WM_CLOSE = 0x0010;
+                  int posted = 0;
+                  EnumWindows((hWnd, lParam) =>
+                  {
+                      uint ownerProcessId;
+                      GetWindowThreadProcessId(hWnd, out ownerProcessId);
+                      if (ownerProcessId == (uint)targetProcessId && IsWindowVisible(hWnd) &&
+                          PostMessage(hWnd, WM_CLOSE, IntPtr.Zero, IntPtr.Zero))
+                      {
+                          posted++;
+                      }
+                      return true;
+                  }, IntPtr.Zero);
+                  return posted;
+              }
+          }
+          '@
+            $postedCloseMessages = [AryaWindowCloseRequest]::RequestClose($appProcess.Id)
+            if ($postedCloseMessages -lt 1) {
+              $appProcess.Refresh()
+              throw "Could not find a visible Arya window to close gracefully (PID $($appProcess.Id), MainWindowHandle $($appProcess.MainWindowHandle))."
+            }
+            Write-Host "CloseMainWindow returned false; posted WM_CLOSE to $postedCloseMessages visible Arya window(s) owned by PID $($appProcess.Id)."
+          }
+          if (!$appProcess.WaitForExit(90000)) {
+            throw "Arya did not shut down gracefully within 90 seconds after WM_CLOSE was requested."
+          }
+          Start-Sleep -Seconds 2
+          $pgCtl = Join-Path $installDir "PostgreSQL\pgsql\bin\pg_ctl.exe"
+          if (!(Test-Path -LiteralPath $pgCtl -PathType Leaf)) { throw "Bundled PostgreSQL pg_ctl.exe is missing." }
+          & $pgCtl -D $postgresDataDir status | Out-Null
+          $pgStatus = $LASTEXITCODE
+          if ($pgStatus -eq 0) {
+            & $pgCtl -D $postgresDataDir -m fast -w stop
+            if ($LASTEXITCODE -ne 0) { throw "Could not stop PostgreSQL before uninstall." }
+          } elseif ($pgStatus -ne 3) {
+            throw "PostgreSQL status returned unexpected exit code $pgStatus."
+          }
+
+          $marker = Join-Path $appDataRoot "uninstall-preserve-probe.txt"
+          Set-Content -LiteralPath $marker -Value "Arya uninstaller preservation validation" -Encoding utf8
+          $uninstaller = Join-Path $installDir "unins000.exe"
+          if (!(Test-Path -LiteralPath $uninstaller -PathType Leaf)) { throw "Inno Setup uninstaller is missing." }
+          $uninstall = Start-Process -FilePath $uninstaller -ArgumentList @(
+            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-"
+          ) -PassThru
+          if (-not $uninstall.WaitForExit(240000)) {
+            Stop-Process -Id $uninstall.Id -Force -ErrorAction SilentlyContinue
+            throw "Silent uninstall did not finish within 240 seconds."
+          }
+          if ($uninstall.ExitCode -ne 0) { throw "Uninstaller failed with exit code $($uninstall.ExitCode)." }
+          if (Test-Path -LiteralPath $appExe) { throw "Uninstaller left Arya application files behind." }
+          if (!(Test-Path -LiteralPath (Join-Path $postgresDataDir "PG_VERSION") -PathType Leaf)) {
+            throw "Uninstaller removed PostgreSQLData from LOCALAPPDATA."
+          }
+          if (!(Test-Path -LiteralPath $marker -PathType Leaf)) {
+            throw "Uninstaller removed the LOCALAPPDATA preservation marker."
+          }
+          Remove-Item -LiteralPath $marker -Force
+          Write-Host "PASS: independent Windows job installed and launched Arya, ran the actual Inno Setup uninstaller, and verified PostgreSQLData preservation."
+
   publish-versioned-release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: publish-windows

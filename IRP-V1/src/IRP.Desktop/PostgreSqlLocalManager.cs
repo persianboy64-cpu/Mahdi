@@ -30,6 +30,34 @@ internal sealed class PostgreSqlLocalManager
     private LocalCredentials? _credentials;
 
     public string DataDirectory => _dataDirectory;
+    public string BinaryDirectory => _binaryDirectory;
+
+    public string WalArchiveDirectory => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "AryaContractorManagement", "WalArchive");
+
+    /* وضعیت مرحله D: رشته اتصال مدیریتی فقط از اعتبارنامه محافظت‌شده DPAPI در حافظه ساخته و فقط به پردازش فرزند API تحویل می‌شود؛ در فایل تنظیمات ذخیره نمی‌شود. */
+    public string AdminConnectionString
+    {
+        get
+        {
+            if (_credentials is null || _port <= 0)
+                throw new InvalidOperationException("اعتبارنامه مدیریتی PostgreSQL پیش از راه‌اندازی کامل در دسترس نیست.");
+
+            return new NpgsqlConnectionStringBuilder
+            {
+                Host = "127.0.0.1",
+                Port = _port,
+                Database = "postgres",
+                Username = AdminRole,
+                Password = _credentials.AdminPassword,
+                Pooling = false,
+                Timeout = 15,
+                CommandTimeout = 30,
+                ApplicationName = "AryaLocalApiBackupAdmin"
+            }.ConnectionString;
+        }
+    }
 
     public async Task<string> StartAsync(CancellationToken cancellationToken = default)
     {
@@ -43,7 +71,8 @@ internal sealed class PostgreSqlLocalManager
         DiagnosticService.Record("postgresql.start.credentials.ready");
         await EnsureClusterInitializedAsync(_credentials, cancellationToken);
         DiagnosticService.Record("postgresql.start.cluster.ready");
-        _port = await EnsureServerRunningAsync(cancellationToken);
+        var walConfigurationChanged = await EnsureWalArchivingConfiguredAsync(cancellationToken);
+        _port = await EnsureServerRunningAsync(cancellationToken, walConfigurationChanged);
         DiagnosticService.Record("postgresql.start.server.ready", new { port = _port });
         await EnsureApplicationDatabaseAsync(_credentials, _port, cancellationToken);
         DiagnosticService.Record("postgresql.start.database.ready", new { port = _port, database = DatabaseName });
@@ -173,7 +202,36 @@ internal sealed class PostgreSqlLocalManager
     }
 
     /* وضعیت: PostgreSQL محلی در صورت اشغال پورت پیش‌فرض، یک پورت آزاد loopback انتخاب می‌کند؛ هیچ سرویس یا پایگاه‌داده دیگری متوقف/استفاده نمی‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
-    private async Task<int> EnsureServerRunningAsync(CancellationToken cancellationToken)
+    private async Task<bool> EnsureWalArchivingConfiguredAsync(CancellationToken cancellationToken)
+    {
+        var archiveDirectory = WalArchiveDirectory;
+        Directory.CreateDirectory(archiveDirectory);
+        var configuration = Path.Combine(_dataDirectory, "postgresql.conf");
+        var safeArchiveDirectory = archiveDirectory.Replace("'", "''", StringComparison.Ordinal);
+        const string marker = "# ARYA_WAL_ARCHIVING_V2";
+        var existing = await File.ReadAllTextAsync(configuration, cancellationToken);
+        var configurationChanged = !existing.Contains(marker, StringComparison.Ordinal);
+        if (configurationChanged)
+        {
+            var walSettings = Environment.NewLine + marker + Environment.NewLine +
+                "wal_level = replica" + Environment.NewLine +
+                "archive_mode = on" + Environment.NewLine +
+                "archive_timeout = 300" + Environment.NewLine +
+                $"""archive_command = 'copy /Y "%p" "{safeArchiveDirectory}\%f" >NUL'""" + Environment.NewLine;
+            await File.AppendAllTextAsync(configuration, walSettings, new UTF8Encoding(false), cancellationToken);
+        }
+
+        var hba = Path.Combine(_dataDirectory, "pg_hba.conf");
+        var hbaText = await File.ReadAllTextAsync(hba, cancellationToken);
+        const string replicationRule = "host replication postgres 127.0.0.1/32 scram-sha-256";
+        var hbaChanged = !hbaText.Contains(replicationRule, StringComparison.OrdinalIgnoreCase);
+        if (hbaChanged)
+            await File.AppendAllTextAsync(hba, Environment.NewLine + replicationRule + Environment.NewLine, new UTF8Encoding(false), cancellationToken);
+        DiagnosticService.Record("postgresql.wal_archiving.configured", new { archiveDirectory, configurationChanged, hbaChanged });
+        return configurationChanged || hbaChanged;
+    }
+    /* وضعیت مرحله D: تنظیمات archive_mode پس از فعال‌سازی با restart کنترل‌شده اعمال می‌شوند. */
+    private async Task<int> EnsureServerRunningAsync(CancellationToken cancellationToken, bool restartForWalConfiguration = false)
     {
         var pgCtl = Path.Combine(_binaryDirectory, "pg_ctl.exe");
         var status = await RunProcessAsync(
@@ -184,7 +242,18 @@ internal sealed class PostgreSqlLocalManager
             cancellationToken);
 
         if (status.ExitCode == 0)
-            return ReadRunningPort() ?? PreferredPort;
+        {
+            var runningPort = ReadRunningPort() ?? PreferredPort;
+            if (restartForWalConfiguration)
+            {
+                var restartLogPath = Path.Combine(_dataDirectory, "server-startup.log");
+                await RunProcessAsync(pgCtl,
+                    new[] { "-D", _dataDirectory, "-l", restartLogPath, "-o", "-p " + runningPort + " -h 127.0.0.1", "-w", "restart" },
+                    TimeSpan.FromMinutes(2), false, cancellationToken);
+                DiagnosticService.Record("postgresql.wal_archiving.restart.completed", new { port = runningPort });
+            }
+            return runningPort;
+        }
 
         for (var candidate = PreferredPort; candidate <= MaximumPort; candidate++)
         {

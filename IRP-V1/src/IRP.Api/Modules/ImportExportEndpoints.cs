@@ -1,5 +1,7 @@
-/* وضعیت: ماژول مستقل API آریا؛ مسیرها و رفتار فعلی حفظ شده‌اند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت مرحله D: endpointهای backup/restore و PITR فقط برای Admin و loopback فعال‌اند؛ پیش از بازیابی نقطه‌ای نسخه ایمنی گرفته و درخواست‌های شبکه تخلیه می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 using System.IdentityModel.Tokens.Jwt;
+using System.Net;
+using Microsoft.Extensions.Hosting;
 using System.Security.Claims;
 using System.Text;
 using System.Diagnostics;
@@ -24,7 +26,149 @@ internal static class ImportExportEndpoints
 {
     internal static void Map(RouteGroupBuilder api)
     {
-        api.MapPost("/import/scale-preview-xlsx", async (HttpRequest request, IrpDb db) =>
+        api.MapGet("/backup/list", (HttpContext context, IEnumerable<IHostedService> hostedServices) =>
+        {
+            if (!IPAddress.IsLoopback(context.Connection.RemoteIpAddress)) return Results.Forbid();
+            var backupService = hostedServices.OfType<PostgreSqlScheduledBackupService>().FirstOrDefault();
+            if (backupService is null) return Results.Problem(title: "سرویس پشتیبان‌گیری در دسترس نیست.", statusCode: StatusCodes.Status503ServiceUnavailable);
+            return Results.Ok(backupService.ListCompletedBackups());
+        }).RequireAuthorization(policy => policy.RequireRole("Admin"));
+
+        api.MapGet("/backup/pitr/list", (HttpContext context, IEnumerable<IHostedService> hostedServices) =>
+        {
+            if (!IPAddress.IsLoopback(context.Connection.RemoteIpAddress)) return Results.Forbid();
+            var backupService = hostedServices.OfType<PostgreSqlScheduledBackupService>().FirstOrDefault();
+            if (backupService is null) return Results.Problem(title: "سرویس پشتیبان‌گیری در دسترس نیست.", statusCode: StatusCodes.Status503ServiceUnavailable);
+            return Results.Ok(backupService.ListPhysicalBaseBackups());
+        }).RequireAuthorization(policy => policy.RequireRole("Admin"));
+
+        api.MapPost("/backup/pitr/restore", async Task<IResult> (
+            HttpContext context,
+            BackupPitrRestoreRequest request,
+            IEnumerable<IHostedService> hostedServices,
+            ILogger<PostgreSqlScheduledBackupService> logger,
+            CancellationToken cancellationToken) =>
+        {
+            if (!IPAddress.IsLoopback(context.Connection.RemoteIpAddress)) return Results.Forbid();
+            var backupService = hostedServices.OfType<PostgreSqlScheduledBackupService>().FirstOrDefault();
+            if (backupService is null) return Results.Problem(title: "سرویس پشتیبان‌گیری در دسترس نیست.", statusCode: StatusCodes.Status503ServiceUnavailable);
+            if (request.TargetTimeUtc == default) return Results.BadRequest("زمان هدف بازیابی معتبر نیست.");
+            try { await ApiWriteMaintenanceGate.LockAndDrainAsync(cancellationToken); }
+            catch (InvalidOperationException) { return Results.Conflict("یک عملیات آماده‌سازی یا بازیابی دیگر در حال اجرا است."); }
+            try
+            {
+                var safetyBackup = await backupService.RestorePointInTimeWithSafetyBackupAsync(request.BaseBackupDirectoryName, request.TargetTimeUtc, cancellationToken);
+                return Results.Ok(new { restored = true, safetyBackup = Path.GetFileName(safetyBackup), baseBackup = request.BaseBackupDirectoryName, targetTimeUtc = request.TargetTimeUtc });
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+            catch (Exception exception)
+            {
+                logger.LogError(exception, "Point-in-time PostgreSQL restore failed; the pre-restore safety backup was preserved.");
+                return Results.Problem(title: "بازیابی نقطه‌ای انجام نشد. نسخه پشتیبان ایمنی پیش از عملیات حفظ شده است.", statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+            finally { ApiWriteMaintenanceGate.Unlock(); }
+        }).RequireAuthorization(policy => policy.RequireRole("Admin"));
+
+        api.MapPost("/backup/restore", async Task<IResult> (
+            HttpContext context,
+            BackupRestoreRequest request,
+            IEnumerable<IHostedService> hostedServices,
+            ILogger<PostgreSqlScheduledBackupService> logger,
+            CancellationToken cancellationToken) =>
+        {
+            if (!IPAddress.IsLoopback(context.Connection.RemoteIpAddress)) return Results.Forbid();
+            var backupService = hostedServices.OfType<PostgreSqlScheduledBackupService>().FirstOrDefault();
+            if (backupService is null) return Results.Problem(title: "سرویس پشتیبان‌گیری در دسترس نیست.", statusCode: StatusCodes.Status503ServiceUnavailable);
+
+            try
+            {
+                await ApiWriteMaintenanceGate.LockAndDrainAsync(cancellationToken);
+            }
+            catch (InvalidOperationException)
+            {
+                return Results.Conflict("یک عملیات آماده‌سازی یا بازیابی دیگر در حال اجرا است.");
+            }
+
+            try
+            {
+                var safetyBackup = await backupService.CreateBackupAsync(cancellationToken);
+                await backupService.RestoreBackupAsync(request.FileName, cancellationToken);
+                return Results.Ok(new { restored = true, safetyBackup = Path.GetFileName(safetyBackup), restoredFile = request.FileName });
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                ApiWriteMaintenanceGate.Unlock();
+                throw;
+            }
+            catch (Exception exception)
+            {
+                ApiWriteMaintenanceGate.Unlock();
+                logger.LogError(exception, "Database restore failed; the pre-restore safety backup was preserved.");
+                return Results.Problem(title: "بازیابی انجام نشد. نسخه پشتیبان ایمنی پیش از بازیابی حفظ شده است.", statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+            finally
+            {
+                ApiWriteMaintenanceGate.Unlock();
+            }
+        }).RequireAuthorization(policy => policy.RequireRole("Admin"));
+
+        api.MapPost("/backup/verify", async Task<IResult> (
+            HttpContext context,
+            IEnumerable<IHostedService> hostedServices,
+            ILogger<PostgreSqlScheduledBackupService> logger,
+            CancellationToken cancellationToken) =>
+        {
+            if (!IPAddress.IsLoopback(context.Connection.RemoteIpAddress))
+                return Results.Forbid();
+
+            var backupService = hostedServices.OfType<PostgreSqlScheduledBackupService>().FirstOrDefault();
+            if (backupService is null)
+                return Results.Problem(
+                    title: "سرویس پشتیبان‌گیری در دسترس نیست.",
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+
+            try
+            {
+                await ApiWriteMaintenanceGate.LockAndDrainAsync(cancellationToken);
+            }
+            catch (InvalidOperationException)
+            {
+                return Results.Conflict("یک عملیات آماده‌سازی یا به‌روزرسانی دیگر در حال اجرا است.");
+            }
+
+            try
+            {
+                var backupPath = await backupService.CreateBackupAsync(cancellationToken);
+                var backup = new FileInfo(backupPath);
+                return Results.Ok(new { verified = true, maintenanceLocked = true, fileName = backup.Name, sizeBytes = backup.Length });
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                ApiWriteMaintenanceGate.Unlock();
+                throw;
+            }
+            catch (Exception exception)
+            {
+                ApiWriteMaintenanceGate.Unlock();
+                logger.LogError(exception, "Pre-update PostgreSQL backup and restore verification failed.");
+                return Results.Problem(
+                    title: "تهیه و بازیابی آزمایشی نسخه پشتیبان ناموفق بود؛ به‌روزرسانی متوقف شد.",
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+        }).AllowAnonymous();
+
+        api.MapPost("/backup/verify/release", (HttpContext context) =>
+        {
+            if (!IPAddress.IsLoopback(context.Connection.RemoteIpAddress)) return Results.Forbid();
+            ApiWriteMaintenanceGate.Unlock();
+            return Results.Ok(new { released = true });
+        }).AllowAnonymous();
+
+        api.MapPost("/import/scale-preview-xlsx", async (
+            HttpRequest request,
+            IrpDb db,
+            IEnumerable<IHostedService> hostedServices,
+            CancellationToken cancellationToken) =>
         {
             if (!request.HasFormContentType) return Results.BadRequest("فرمت ارسال فایل معتبر نیست.");
             var form = await request.ReadFormAsync();
@@ -122,13 +266,22 @@ internal static class ImportExportEndpoints
                 var existingKeys=await db.BaseMappings.AsNoTracking().Where(x=>discoveredKeys.Contains(x.MatchKey)).Select(x=>x.MatchKey).ToListAsync();
                 var existingSet=existingKeys.ToHashSet(StringComparer.Ordinal);
                 var additions=newlyDiscovered.Where(x=>!existingSet.Contains(x.Key)).Select(x=>x.Value).ToList();
-                if(additions.Count>0){db.BaseMappings.AddRange(additions);await db.SaveChangesAsync();}
+                if (additions.Count > 0)
+                {
+                    await CreateVerifiedBackupBeforeWriteAsync(hostedServices, cancellationToken);
+                    db.BaseMappings.AddRange(additions);
+                    await db.SaveChangesAsync();
+                }
             }
             return Results.Ok(new { total = rows.Count, ready, rows,
                 devices = activeLoaders.Select(x => new { code = x.Code, name = x.Name, workRole = x.WorkRole, type = x.Type }), pellas = activePellas });
         }).DisableAntiforgery();
 
-        api.MapPost("/import/scale-finalize", async (ScaleImportFinalizeInput input, IrpDb db) =>
+        api.MapPost("/import/scale-finalize", async (
+            ScaleImportFinalizeInput input,
+            IrpDb db,
+            IEnumerable<IHostedService> hostedServices,
+            CancellationToken cancellationToken) =>
         {
             if (input.Rows is null || input.Rows.Count == 0) return Results.BadRequest("ردیفی برای ثبت وجود ندارد.");
             if (input.Rows.Count > 10000) return Results.BadRequest("حداکثر ۱۰ هزار ردیف در هر بار قابل ثبت است.");
@@ -187,6 +340,7 @@ internal static class ImportExportEndpoints
                     UnitRate = rate?.Amount ?? 0m, Amount = totalWeight * (rate?.Amount ?? 0m), SourceReference = "SCALE_IMPORT"
                 });
             }
+            await CreateVerifiedBackupBeforeWriteAsync(hostedServices, cancellationToken);
             db.RawScaleRecords.AddRange(raw);
             db.WeightOperations.AddRange(operations);
             // EF Core SaveChanges wraps both sets in one atomic transaction and remains compatible with Npgsql retry execution strategy.
@@ -209,4 +363,17 @@ internal static class ImportExportEndpoints
         });
     }
 
+    private static async Task CreateVerifiedBackupBeforeWriteAsync(
+        IEnumerable<IHostedService> hostedServices,
+        CancellationToken cancellationToken)
+    {
+        var backupService = hostedServices.OfType<PostgreSqlScheduledBackupService>().FirstOrDefault()
+            ?? throw new InvalidOperationException("ثبت داده متوقف شد؛ سرویس پشتیبان‌گیری در دسترس نیست.");
+        await PostgreSqlScheduledBackupService.CreateVerifiedBackupBeforeDestructiveWriteAsync(
+            hostedServices, cancellationToken);
+    }
 }
+
+
+internal sealed record BackupRestoreRequest(string FileName);
+internal sealed record BackupPitrRestoreRequest(string BaseBackupDirectoryName, DateTimeOffset TargetTimeUtc);

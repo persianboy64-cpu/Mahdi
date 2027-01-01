@@ -1,4 +1,4 @@
-/* وضعیت: راه‌اندازی مستقل میزبان ویندوز آریا؛ آغاز سرویس محلی، PostgreSQL و WebView2 در این ماژول نگهداری می‌شود. تغییر بعدی نیازمند تأیید مالک پروژه است. */
+/* وضعیت مرحله D: میزبان محلی، اتصال مدیریتی DPAPI، مسیر داده و آرشیو WAL را فقط در محیط فرزند API تنظیم می‌کند؛ بازیابی PITR از همین مسیرهای امن استفاده می‌کند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 // وضعیت: میزبان اصلی پنجره آریا؛ مسئول هماهنگی راه‌اندازی و نمایش است. منطق به‌روزرسان، WebView، چرخه‌عمر و عیب‌یابی در فایل‌های partial مستقل نگهداری می‌شوند.
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -50,12 +50,23 @@ public sealed partial class MainWindow
             // Keep authentication disabled in the pre-release desktop build; the final release will restore it.
             start.Environment["IRP_PREVIEW_AUTH_BYPASS"] = "true";
             start.Environment["ConnectionStrings__Irp"] = postgresConnectionString;
+            var inheritedPath = start.Environment["PATH"] ?? Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
+            start.Environment["PATH"] = _postgres.BinaryDirectory + Path.PathSeparator + inheritedPath;
+            // رمز مدیریتی فقط در محیط پردازش فرزند قرار می‌گیرد؛ در فایل‌ها یا لاگ‌ها نوشته نمی‌شود.
+            start.Environment["Arya__Backup__AdminConnection"] = _postgres.AdminConnectionString;
+            start.Environment["Arya__Backup__PhysicalBaseBackupEnabled"] = "true";
+            start.Environment["Arya__Backup__DataDirectory"] = _postgres.DataDirectory;
+            start.Environment["Arya__Backup__WalArchiveDirectory"] = _postgres.WalArchiveDirectory;
             start.Environment["Jwt__Issuer"] = "Arya.Local";
             start.Environment["Jwt__Audience"] = "Arya.Desktop";
             start.Environment["Jwt__SigningKey"] = Convert.ToHexString(RandomNumberGenerator.GetBytes(48));
             start.Environment["IRP_ADMIN_USERNAME"] = "admin";
             start.Environment["IRP_ADMIN_PASSWORD"] = "Arya@12345";
             start.Environment["Cors__Origins__0"] = LocalUrl;
+            start.Environment["Arya__Backup__Enabled"] = "true";
+            start.Environment["Arya__Backup__Directory"] = Path.Combine(_dataDirectory, "Backups");
+            start.Environment["Arya__Backup__SettingsFile"] = Path.Combine(_dataDirectory, "backup-settings.json");
+            start.Environment["Arya__Backup__IntervalHours"] = "24";
 
             _server = Process.Start(start) ?? throw new InvalidOperationException("سرویس محلی اجرا نشد.");
             _server.OutputDataReceived += (_, e) => CaptureLocalServerLog(e.Data, "stdout");
@@ -130,6 +141,7 @@ public sealed partial class MainWindow
                     : "بارگذاری رابط آریا ناموفق بود.";
                 if (e.IsSuccess) UpdateDesktopStatusBar();
                 if (e.IsSuccess) SendUpdatePreferencesToWebView();
+                if (e.IsSuccess) SendBackupPreferencesToWebView();
                 if (e.IsSuccess) SendApplicationInfoToWebView();
             };
             _web.Source = new Uri(LocalUrl);

@@ -1,3 +1,4 @@
+/* وضعیت مرحله D: فیلدهای تاریخ و ساعت PITR از کنترل‌های Kashi استفاده می‌کنند؛ شمار کنترل‌های زمانی ۶ و انواع ورودی‌های Base TextBox برابر ۷۶ است و آزمون با قرارداد فعلی هماهنگ شده است. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت Workstream C: layout تقویم و dropdown در دو عرض و دو تم آزموده و screenshotها در artifacts/kashi-layout ذخیره می‌شوند. تغییر بعدی نیازمند تأیید مالک پروژه است. */
 /* وضعیت مرحله A: آزمون DOM واقعی در 390/1280 و تم روشن/تیره؛ Action باید راست و Clear چپ باشد. */
 import { createServer } from "node:http";
@@ -91,7 +92,7 @@ try {
     const expected = {
       "arya-select": 28,
       "arya-combobox": 11,
-      "arya-time-picker": 5,
+      "arya-time-picker": 6,
       "arya-checkbox": 2,
       "arya-file-upload": 1
     };
@@ -105,7 +106,7 @@ try {
       input.parentElement?.classList.contains("arya-modern-field")
     );
     const timeFields = [...document.querySelectorAll("arya-time-picker")];
-    const timeFieldsBaseTextBox = timeFields.length === 5 && timeFields.every(control =>
+    const timeFieldsBaseTextBox = timeFields.length === 6 && timeFields.every(control =>
       control.inputElement?.parentElement?.classList.contains("arya-modern-field") &&
       !!control.inputElement.parentElement.querySelector("[data-arya-textbox-clear]") &&
       !!control.inputElement.parentElement.querySelector(".arya-time-open-btn")
@@ -201,7 +202,7 @@ try {
     const dateComponents = [...document.querySelectorAll("arya-calendar-picker")];
     const appCoreSource = await (await fetch("/js/arya-app-core.js", { cache: "no-store" })).text();
     const datePickerSource = await (await fetch("/arya/arya-calendar-picker.js", { cache: "no-store" })).text();
-    if (dateComponents.length !== 19 ||
+    if (dateComponents.length !== 20 ||
         !dateComponents.every(control => typeof control.open === "function" &&
           typeof control.render === "function" && typeof control.commit === "function" &&
           typeof control.refresh === "function" && control.input?.classList.contains("date-display") &&
@@ -749,11 +750,11 @@ try {
     if (result.counts[tag] !== count) throw new Error(`Unexpected ${tag} count: ${result.counts[tag]} (expected ${count}).`);
   }
   if (!result.manifestAryaEnabled || !result.manifestLegacyDisabled || !result.allKashi ||
-      result.textboxTypeCount !== 73 || !result.textboxFieldsWrapped || !result.timeFieldsBaseTextBox || !result.legacyGlobalsAbsent ||
+      result.textboxTypeCount !== 76 || !result.textboxFieldsWrapped || !result.timeFieldsBaseTextBox || !result.legacyGlobalsAbsent ||
       !result.providerReady || !result.managedOptionsLoaded || !result.customDialogUsesAryaControls || !result.chartSettingsUseAryaControls || result.timeFormValue !== "13:45" ||
       result.timeResetValue !== "" || !result.checkboxChangeWorks || !result.fileUploadRead ||
-      !result.fileUploadCleared || result.dateDisplayCount !== 19 ||
-      result.dateHiddenFieldCount !== 19 || result.calendarPickerElementCount !== 19 || !result.dateFieldsEnhanced ||
+      !result.fileUploadCleared || result.dateDisplayCount !== 20 ||
+      result.dateHiddenFieldCount !== 20 || result.calendarPickerElementCount !== 20 || !result.dateFieldsEnhanced ||
       result.dateCalendarChecks.length !== 3 ||
       result.dateShortYearChecks?.jalali !== "2026-03-21" ||
       result.dateShortYearChecks?.gregorian !== "2026-03-21" ||

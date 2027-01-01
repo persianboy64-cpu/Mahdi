@@ -8,7 +8,6 @@ on:
   push:
     branches: ["main", "database-postgresql-unification", "feat/arya-controls", "feat/kashi-base", "fix/all-issues", "fix/all-issues-continuation", "feat/arya-stage-e"]
   pull_request:
-    branches: ["fix/all-issues-continuation"]
   workflow_dispatch:
 # وضعیت مرحله D: هر اجرای CI شناسهٔ هم‌زمانی مستقل دارد تا اجرای جدید، آزمون Windows قبلی را لغو یا در صف جایگزین نکند.
 concurrency:

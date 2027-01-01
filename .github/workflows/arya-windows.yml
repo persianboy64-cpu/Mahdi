@@ -930,7 +930,7 @@ jobs:
           if (!(Test-Path -LiteralPath $pgVersion -PathType Leaf)) { throw "PostgreSQL data directory is missing before rollback test." }
           $appExeHashBefore = (Get-FileHash -LiteralPath $appExe -Algorithm SHA256).Hash
           "stable-before-update" | Set-Content -LiteralPath $probe -Encoding ascii
-          $iscc = "\${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (!(Test-Path -LiteralPath $iscc)) { throw "Inno Setup compiler not found: $iscc" }
           $testInstaller = Join-Path $env:RUNNER_TEMP "Arya-Rollback-Fault-Test.exe"
           & $iscc "/DEnableRollbackFault=yes" "/O$env:RUNNER_TEMP" "/FArya-Rollback-Fault-Test" "AryaSetup.iss"
@@ -955,34 +955,34 @@ jobs:
             "/SILENT", "/NORESTART", "/SP-", "/DIR=$installDir", "/NOAUTOLAUNCH", "/LOG=$rollbackLog"
           ) -PassThru
           if (-not $setup.WaitForExit(840000)) {
-            $tail = if (Test-Path -LiteralPath $rollbackLog -PathType Leaf) { (Get-Content -LiteralPath $rollbackLog -Tail 100) -join "\`n" } else { "<installer log missing>" }
+            $tail = if (Test-Path -LiteralPath $rollbackLog -PathType Leaf) { (Get-Content -LiteralPath $rollbackLog -Tail 100) -join [Environment]::NewLine } else { "<installer log missing>" }
             & taskkill.exe /PID $setup.Id /T /F | Out-Null
-            throw "Rollback installer did not exit within 840 seconds. Installer log tail:\`n$tail"
+            throw "Rollback installer did not exit within 840 seconds. Installer log tail: $tail"
           }
 
           $setup.Refresh()
           Write-Host "Rollback fault-injection installer exit code: $($setup.ExitCode)"
-          $logTail = if (Test-Path -LiteralPath $rollbackLog -PathType Leaf) { (Get-Content -LiteralPath $rollbackLog -Tail 100) -join "\`n" } else { "<installer log missing>" }
+          $logTail = if (Test-Path -LiteralPath $rollbackLog -PathType Leaf) { (Get-Content -LiteralPath $rollbackLog -Tail 100) -join [Environment]::NewLine } else { "<installer log missing>" }
           Write-Host "Rollback installer log tail:"
           Write-Host $logTail
           if ($setup.ExitCode -ne 4) {
-            throw "Expected Inno Setup fatal-installation exit code 4 from the injected failure; received $($setup.ExitCode). Installer log tail:\`n$logTail"
+            throw "Expected Inno Setup fatal-installation exit code 4 from the injected failure; received $($setup.ExitCode). Installer log tail: $logTail"
           }
 
           $injectedMarker = Join-Path $updatesDir "rollback-fault-injected.marker"
           if (!(Test-Path -LiteralPath $injectedMarker -PathType Leaf)) {
-            throw "Fault-injection hook did not confirm the first installed file. Installer log tail:\`n$logTail"
+            throw "Fault-injection hook did not confirm the first installed file. Installer log tail: $logTail"
           }
           if ((Get-Content -LiteralPath $injectedMarker -Raw).Trim() -ne "after-file-install") { throw "Fault-injection marker does not confirm the AfterInstall callback." }
 
           $deinitializeMarker = Join-Path $updatesDir "rollback-deinitialize.marker"
-          if (!(Test-Path -LiteralPath $deinitializeMarker -PathType Leaf)) { throw "DeinitializeSetup did not run after the injected installation failure. Installer log tail:\`n$logTail" }
+          if (!(Test-Path -LiteralPath $deinitializeMarker -PathType Leaf)) { throw "DeinitializeSetup did not run after the injected installation failure. Installer log tail: $logTail" }
           $restoreStartedMarker = Join-Path $updatesDir "rollback-restore-started.marker"
-          if (!(Test-Path -LiteralPath $restoreStartedMarker -PathType Leaf)) { throw "Rollback did not enter the restore phase. Installer log tail:\`n$logTail" }
+          if (!(Test-Path -LiteralPath $restoreStartedMarker -PathType Leaf)) { throw "Rollback did not enter the restore phase. Installer log tail: $logTail" }
           $restoreFinishedMarker = Join-Path $updatesDir "rollback-restore-finished.marker"
-          if (!(Test-Path -LiteralPath $restoreFinishedMarker -PathType Leaf)) { throw "Rollback did not finish the restore phase. Installer log tail:\`n$logTail" }
+          if (!(Test-Path -LiteralPath $restoreFinishedMarker -PathType Leaf)) { throw "Rollback did not finish the restore phase. Installer log tail: $logTail" }
           if ((Get-Content -LiteralPath $restoreFinishedMarker -Raw).Trim() -ne "restore-completed=1") {
-            throw "Rollback restore reported failure: $(Get-Content -LiteralPath $restoreFinishedMarker -Raw). Installer log tail:\`n$logTail"
+            throw "Rollback restore reported failure: $(Get-Content -LiteralPath $restoreFinishedMarker -Raw). Installer log tail: $logTail"
           }
 
           if (Test-Path -LiteralPath $partialProbe) { throw "Rollback left the partial-install probe behind." }
